@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/moonlight/Client.h"
+#include "lumivo/moonlight/Client.h"
 
 #include <algorithm>
 #include <cstdlib>
 
-namespace veyra::moonlight {
+namespace lumivo::moonlight {
 
 namespace {
 
@@ -205,4 +205,4 @@ std::string ServerClient::boxArt(int appId) {
     return response.body;
 }
 
-} // namespace veyra::moonlight
+} // namespace lumivo::moonlight

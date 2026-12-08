@@ -1,4 +1,4 @@
-#include "veyra/sink/WasapiAudioSink.h"
+#include "lumivo/sink/WasapiAudioSink.h"
 #include <chrono>
 #include <cmath>
 #include <iostream>
@@ -14,7 +14,7 @@ int wmain(int argc,wchar_t** argv){
     using Clock=std::chrono::steady_clock;
     bool all=true;
     for(double rate:{.25,.5,1.,1.3,1.5,1.8,2.,3.,4.})for(double start:{0.,1200.}){
-        veyra::sink::AudioPipeline audio;
+        lumivo::sink::AudioPipeline audio;
         if(!audio.open(argv[1])||!audio.setPlaybackRate(rate))return 1;
         for(double invalid:{0.,-.5,.249,4.001,std::numeric_limits<double>::infinity(),std::numeric_limits<double>::quiet_NaN()})
             if(audio.setPlaybackRate(invalid))return 1;

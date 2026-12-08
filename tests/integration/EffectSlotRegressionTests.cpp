@@ -9,14 +9,14 @@
 // them against a recorded baseline. One case per process keeps the NGX core
 // lifetime out of the comparison.
 //
-//   veyra_effect_slot_regression_tests.exe --list
-//   veyra_effect_slot_regression_tests.exe --case <name>
-#include "veyra/engine/PreviewGpuSession.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/FileIdentity.h"
-#include "veyra/RuntimePaths.h"
+//   lumivo_effect_slot_regression_tests.exe --list
+//   lumivo_effect_slot_regression_tests.exe --case <name>
+#include "lumivo/engine/PreviewGpuSession.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/RuntimePaths.h"
 #include <d3d12sdklayers.h>
 #include <algorithm>
 #include <array>
@@ -36,7 +36,7 @@ extern "C" {
 }
 
 namespace {
-using namespace veyra;
+using namespace lumivo;
 using engine::ChainNode;
 using engine::EffectChain;
 using engine::EffectType;

@@ -14,11 +14,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "veyra/remoteplay/Types.h"
-#include "veyra/xbox/Protocol.h"
-#include "veyra/xbox/GamepadBridge.h"
+#include "lumivo/remoteplay/Types.h"
+#include "lumivo/xbox/Protocol.h"
+#include "lumivo/xbox/GamepadBridge.h"
 
-using namespace veyra;
+using namespace lumivo;
 using json = nlohmann::json;
 
 namespace {

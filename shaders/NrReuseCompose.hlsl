@@ -1,6 +1,6 @@
 // NR inference reuse, motion step (docs/NR_INFERENCE_REUSE_2026-11-07.md).
 //
-// Veyra's own design: a frame that skips NR inference reuses the change made
+// Lumivo's own design: a frame that skips NR inference reuses the change made
 // by the last frame that did infer. This pass keeps the motion from the
 // current frame back to that inferred frame.
 //

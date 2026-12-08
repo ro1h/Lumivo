@@ -1,4 +1,4 @@
-#include "veyra/ui/QmlDataDirectory.h"
+#include "lumivo/ui/QmlDataDirectory.h"
 
 #include <filesystem>
 #include <fstream>
@@ -21,7 +21,7 @@ bool check(bool condition, const char* message) {
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 2) { std::cerr << "usage: veyra_qml_data_tests <new scratch directory>\n"; return 2; }
+    if (argc != 2) { std::cerr << "usage: lumivo_qml_data_tests <new scratch directory>\n"; return 2; }
     const std::filesystem::path root(argv[1]);
     if (std::filesystem::exists(root)) { std::cerr << "scratch directory already exists\n"; return 2; }
     const auto old = root / "legacy";
@@ -31,14 +31,14 @@ int main(int argc, char** argv) {
     write(old / "ui-session.v1", "original session");
     write(old / "private-key.txt", "do not copy");
 
-    const auto first = veyra::ui::prepareQmlDataDirectory(old, current);
+    const auto first = lumivo::ui::prepareQmlDataDirectory(old, current);
     if (!first.ok) std::cerr << "migration error: " << first.error << '\n';
     bool ok = check(first.ok && first.copied == 2, "first migration copies two allowlisted files");
     ok &= check(read(current / "user-presets.v1") == "original preset", "preset copied");
     ok &= check(!std::filesystem::exists(current / "private-key.txt"), "unknown file excluded");
     write(current / "user-presets.v1", "edited in 2.0.0");
     write(old / "ui-session.v1", "edited in 1.4.4");
-    const auto second = veyra::ui::prepareQmlDataDirectory(old, current);
+    const auto second = lumivo::ui::prepareQmlDataDirectory(old, current);
     if (!second.ok) std::cerr << "second migration error: " << second.error << '\n';
     ok &= check(second.ok && second.copied == 0, "second launch does not migrate again");
     ok &= check(read(current / "user-presets.v1") == "edited in 2.0.0", "new preset preserved");

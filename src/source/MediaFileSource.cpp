@@ -1,8 +1,8 @@
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/source/DolbyVisionRpu.h"
-#include "veyra/pipeline/DolbyVisionP7.h"
-#include "veyra/pipeline/PqTransfer.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/source/DolbyVisionRpu.h"
+#include "lumivo/pipeline/DolbyVisionP7.h"
+#include "lumivo/pipeline/PqTransfer.h"
 
 #include <climits>
 #include <cstddef>
@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -29,20 +29,20 @@ extern "C" {
 #include <libavutil/hwcontext_d3d12va.h>
 #include <libavutil/hwcontext.h>
 }
-#if VEYRA_HAVE_LIBDOVI
+#if LUMIVO_HAVE_LIBDOVI
 // After the extern "C" block so <libavutil/dovi_meta.h> has C linkage here.
-#include "veyra/source/LibDoviBridge.h"
+#include "lumivo/source/LibDoviBridge.h"
 #endif
 
 #include <thread>
 #include <algorithm>
-namespace veyra::source {
+namespace lumivo::source {
 namespace {
 // Custom (P5): dump the RPU compositing parameters of the first frames so the
 // BL+EL reconstruction can be prototyped and validated outside the renderer.
-// Gated by VEYRA_DOVI_MAPPING_DUMP=<path>; never on in production.
+// Gated by LUMIVO_DOVI_MAPPING_DUMP=<path>; never on in production.
 void dumpDoviMapping(const AVDOVIMetadata& meta, unsigned frameIndex) {
-    static const char* path = std::getenv("VEYRA_DOVI_MAPPING_DUMP");
+    static const char* path = std::getenv("LUMIVO_DOVI_MAPPING_DUMP");
     static std::ofstream out;
     static bool opened = false;
     static unsigned written = 0;
@@ -170,7 +170,7 @@ bool MediaFileSource::fallbackToSoftware(std::string_view reason)
         return false;
     }
     if (requireHardwareDecode_) {
-        veyra::log::error("source-file", std::format(
+        lumivo::log::error("source-file", std::format(
             "hardware decode required by the user setting; refusing the software fallback (reason={})", reason));
         return false;
     }
@@ -179,7 +179,7 @@ bool MediaFileSource::fallbackToSoftware(std::string_view reason)
     // sees a Discontinuity flag so temporal history resets (sweep B5).
     const bool midStream = framesRead_ != 0;
     const int64_t resumeUs = lastPtsUs_;
-    veyra::log::warn("source-file", std::format(
+    lumivo::log::warn("source-file", std::format(
         "D3D12VA {} fallback to software reason={} path=redacted resumeUs={}", midStream ? "mid-stream" : "first-frame", reason, resumeUs));
     deinterlacer_.close();filterDraining_=false;
     // Custom (P7 fix): the frames held for pairing belong to the hardware decoder
@@ -192,21 +192,21 @@ bool MediaFileSource::fallbackToSoftware(std::string_view reason)
     if (!demuxer_.shared()) {
         demuxer_.close();
         if (!demuxer_.open(path_,cancelled_)) {
-            veyra::log::error("source-file", "software fallback could not reopen demuxer");
+            lumivo::log::error("source-file", "software fallback could not reopen demuxer");
             return false;
         }
     }
     const auto* params = demuxer_.videoCodecParameters();
     if (params == nullptr || !decoder_.openSoftware(params, demuxer_.videoTimeBaseNum(),
             demuxer_.videoTimeBaseDen(), softwareDecodeThreads(params->width, params->height))) {
-        veyra::log::error("source-file", "software fallback decoder open failed");
+        lumivo::log::error("source-file", "software fallback decoder open failed");
         return false;
     }
     info_.hardwareDecodeActive = false;
     if (midStream && resumeUs != INT64_MIN) {
         // A live session cannot go back: the software decoder continues at the current position.
-        if (demuxer_.shared() && !demuxer_.seekable()) veyra::log::warn("source-file", "software fallback on a live source continues at the current position");
-        else if (!demuxer_.seekToUs(std::max<int64_t>(0, resumeUs))) veyra::log::warn("source-file", "software fallback could not seek back; continuing from stream start");
+        if (demuxer_.shared() && !demuxer_.seekable()) lumivo::log::warn("source-file", "software fallback on a live source continues at the current position");
+        else if (!demuxer_.seekToUs(std::max<int64_t>(0, resumeUs))) lumivo::log::warn("source-file", "software fallback could not seek back; continuing from stream start");
         else resumeAfterUs_ = resumeUs;
         decoder_.flushBuffers();
         // The engine treats Seek as a hard history reset; frames the hardware
@@ -218,7 +218,7 @@ bool MediaFileSource::fallbackToSoftware(std::string_view reason)
     info_.videoDecodePath = "software";
     info_.containerName = demuxer_.formatName();
     startTimeUs_ = demuxer_.startTimeUs();
-    veyra::log::info("source-file", std::format("container start_us={} (PTS are absolute; frame timestamps subtract this)", startTimeUs_));
+    lumivo::log::info("source-file", std::format("container start_us={} (PTS are absolute; frame timestamps subtract this)", startTimeUs_));
     info_.videoPixelFormatName = params->format >= 0 && av_get_pix_fmt_name(static_cast<AVPixelFormat>(params->format))
         ? av_get_pix_fmt_name(static_cast<AVPixelFormat>(params->format)) : "unknown";
     draining_ = false;
@@ -238,7 +238,7 @@ bool MediaFileSource::openEnhancementSplitter(const AVCodecParameters* params) {
     if (params == nullptr) return false;
     const AVBitStreamFilter* filter = av_bsf_get_by_name("dovi_split");
     if (filter == nullptr) {
-        veyra::log::info("source-dovi-el", "dovi_split bitstream filter unavailable; using the built-in NAL walk");
+        lumivo::log::info("source-dovi-el", "dovi_split bitstream filter unavailable; using the built-in NAL walk");
         return false;
     }
     AVBSFContext* context = nullptr;
@@ -253,7 +253,7 @@ bool MediaFileSource::openEnhancementSplitter(const AVCodecParameters* params) {
     // parameter sets. The walk sniffs them from the stream instead.
     if (av_packet_side_data_get(context->par_in->coded_side_data,
             context->par_in->nb_coded_side_data, AV_PKT_DATA_HEVC_CONF) == nullptr) {
-        veyra::log::info("source-dovi-el", "container carries no hvcE record; using the built-in NAL walk");
+        lumivo::log::info("source-dovi-el", "container carries no hvcE record; using the built-in NAL walk");
         return fail();
     }
     context->time_base_in = AVRational{demuxer_.videoTimeBaseNum(), demuxer_.videoTimeBaseDen()};
@@ -261,7 +261,7 @@ bool MediaFileSource::openEnhancementSplitter(const AVCodecParameters* params) {
     if (av_bsf_init(context) < 0) return fail();
     elSplitter_ = context;
     elSplitterActive_ = true;
-    veyra::log::info("source-dovi-el", std::format("dovi_split filter ready mode=el EL {}x{} extradata={} bytes",
+    lumivo::log::info("source-dovi-el", std::format("dovi_split filter ready mode=el EL {}x{} extradata={} bytes",
         context->par_out->width, context->par_out->height, context->par_out->extradata_size));
     return true;
 }
@@ -332,7 +332,7 @@ AVPacket* MediaFileSource::buildEnhancementPacket(const AVPacket* packet) {
             return nullptr;
         }
     }
-#if VEYRA_HAVE_LIBDOVI
+#if LUMIVO_HAVE_LIBDOVI
     // Dolby's own test material keeps the RPU in the enhancement layer (type 62
     // NAL) and ships no dovi_config, so FFmpeg never exposes
     // AV_FRAME_DATA_DOVI_METADATA for it. Parse that NAL with libdovi here: the
@@ -390,10 +390,10 @@ bool MediaFileSource::openEnhancementDecoder(const AVCodecParameters* elParams, 
     elLayerOpen_ = elDecoder_.openSoftware(elParams, timeBaseNum, timeBaseDen, 2,
         /*lowLatency=*/true, /*tolerateErrors=*/true);
     if (!elLayerOpen_) {
-        veyra::log::error("source-dovi-el", "enhancement layer decoder refused the parameter sets");
+        lumivo::log::error("source-dovi-el", "enhancement layer decoder refused the parameter sets");
         return false;
     }
-    veyra::log::info("source-dovi-el", std::format("enhancement layer decoder opened extradata={} bytes {}x{}",
+    lumivo::log::info("source-dovi-el", std::format("enhancement layer decoder opened extradata={} bytes {}x{}",
         elParams->extradata_size, elDecoder_.width(), elDecoder_.height()));
     return true;
 }
@@ -427,9 +427,9 @@ void MediaFileSource::dropStaleEl(int64_t oldestBasePts) {
 // same access units as the base layer. Any failure disables the path instead of
 // disturbing playback.
 void MediaFileSource::parseCm4FromBasePacket(const AVPacket* packet) {
-#if !VEYRA_HAVE_LIBDOVI
+#if !LUMIVO_HAVE_LIBDOVI
     // Every symbol this function needs comes from the libdovi bridge, which is
-    // compiled out in a reduced build (VEYRA_ENABLE_LIBDOVI=OFF).
+    // compiled out in a reduced build (LUMIVO_ENABLE_LIBDOVI=OFF).
     (void)packet;
     baseCm4Valid_ = false;
 #else
@@ -500,7 +500,7 @@ bool MediaFileSource::feedEnhancementLayer(const AVPacket* packet) {
         // recovery points) must not leave the previous frame's curve in place.
         elDoviMetaValid_ = false;
         if (!demuxer_.takeElPacket(&elPacket)) return false;
-#if VEYRA_HAVE_LIBDOVI
+#if LUMIVO_HAVE_LIBDOVI
         {
             const uint8_t* p = elPacket->data;
             const size_t n = size_t(elPacket->size);
@@ -559,7 +559,7 @@ bool MediaFileSource::feedEnhancementLayer(const AVPacket* packet) {
     // means the splitter is not extracting it and a low pairing rate means the
     // queue gives up too early. Both look like flicker on screen.
     if (elFeedCalls_ % 300 == 0) {
-        veyra::log::info("source-dovi-el", std::format(
+        lumivo::log::info("source-dovi-el", std::format(
             "EL coverage feed={} carried={} ({:.1f}%) delivered_without_layer={}",
             elFeedCalls_, elPacketHits_,
             elFeedCalls_ ? 100.0 * double(elPacketHits_) / double(elFeedCalls_) : 0.0,
@@ -569,7 +569,7 @@ bool MediaFileSource::feedEnhancementLayer(const AVPacket* packet) {
     av_packet_free(&elPacket);
     if (!sent) {
         if (++elLayerMisses_ == 30) {
-            veyra::log::warn("source-dovi-el", "enhancement layer decoder rejects packets; disabling");
+            lumivo::log::warn("source-dovi-el", "enhancement layer decoder rejects packets; disabling");
             elLayerEnabled_ = false;
             closeEnhancementLayer();
         }
@@ -615,7 +615,7 @@ bool MediaFileSource::feedEnhancementLayer(const AVPacket* packet) {
     elTotalMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - elStart).count();
     ++elPackets;
     if (elLayerFrames_ <= 3 || (elLayerFrames_ && elLayerFrames_ % 100 == 0))
-        veyra::log::info("source-dovi-el", std::format("decoded={} status={} format={} {}x{} avgCost={:.2f}ms over {} packets held={} waiting={}",
+        lumivo::log::info("source-dovi-el", std::format("decoded={} status={} format={} {}x{} avgCost={:.2f}ms over {} packets held={} waiting={}",
             elLayerFrames_, int(elDecoder_.receiveStatus()),
             elFrame_ ? int(elFrame_->format) : -1,
             elFrame_ ? elFrame_->width : 0, elFrame_ ? elFrame_->height : 0,
@@ -629,7 +629,7 @@ bool MediaFileSource::feedEnhancementLayer(const AVPacket* packet) {
 void MediaFileSource::closeEnhancementLayer() {
     elDecoder_.close();
     if (elFrame_ != nullptr) { av_frame_free(&elFrame_); elFrame_ = nullptr; }
-#if VEYRA_HAVE_LIBDOVI
+#if LUMIVO_HAVE_LIBDOVI
     if (elDoviMeta_ != nullptr) { av_free(elDoviMeta_); elDoviMeta_ = nullptr; elDoviMetaValid_ = false; }
     // Custom (完整 C): the base-layer RPU buffer and its anchors go with the layer.
     elDoviCm4_ = {};
@@ -692,7 +692,7 @@ SourceReadStatus MediaFileSource::read(pipeline::FramePacket& out, const AVFrame
     if (elMelDrop_) {
         elMelDrop_ = false;
         elLayerEnabled_ = false;
-        veyra::log::info("source-dovi-el",
+        lumivo::log::info("source-dovi-el",
             "RPU declares no usable residual on the observed frames; MEL layer, composing skipped");
         closeEnhancementLayer();
         for (auto& entry : elByPts_) av_frame_free(&entry.second);
@@ -718,7 +718,7 @@ SourceReadStatus MediaFileSource::read(pipeline::FramePacket& out, const AVFrame
             AVFrame* el = nullptr;
             bool deliver = false;
             bool withLayer = false;
-            if (std::getenv("VEYRA_DOVI_EL_PTS") != nullptr) {
+            if (std::getenv("LUMIVO_DOVI_EL_PTS") != nullptr) {
                 static unsigned waitDbg = 0;
                 if (++waitDbg <= 10 || waitDbg % 100 == 0) {
                     std::string keys;
@@ -741,7 +741,7 @@ SourceReadStatus MediaFileSource::read(pipeline::FramePacket& out, const AVFrame
             }
             if (deliver) {
                 if (withLayer) {
-                    if (std::getenv("VEYRA_DOVI_EL_PTS") != nullptr) {
+                    if (std::getenv("LUMIVO_DOVI_EL_PTS") != nullptr) {
                         static unsigned okDbg = 0;
                         if (++okDbg <= 8)
                             log::info("source-dovi-el", std::format("PAIRED held pts={} el=1", headPts));
@@ -772,7 +772,7 @@ SourceReadStatus MediaFileSource::read(pipeline::FramePacket& out, const AVFrame
         AVFrame* el = nullptr;
         {
             static unsigned dbg = 0;
-            if (std::getenv("VEYRA_DOVI_EL_PTS") != nullptr && ++dbg <= 12) {
+            if (std::getenv("LUMIVO_DOVI_EL_PTS") != nullptr && ++dbg <= 12) {
                 const int64_t bp = ptsOf(frame);
                 std::string keys;
                 for (const auto& kv : elByPts_) keys += std::format("{} ", kv.first);
@@ -780,7 +780,7 @@ SourceReadStatus MediaFileSource::read(pipeline::FramePacket& out, const AVFrame
             }
         }
         if (takeElNear(ptsOf(frame), &el)) {
-            if (std::getenv("VEYRA_DOVI_EL_PTS") != nullptr) {
+            if (std::getenv("LUMIVO_DOVI_EL_PTS") != nullptr) {
                 static unsigned okDbg2 = 0;
                 if (++okDbg2 <= 8)
                     log::info("source-dovi-el", std::format("PAIRED direct pts={} el={}", ptsOf(frame), el?1:0));
@@ -901,23 +901,23 @@ bool MediaFileSource::open(const SourceOpenDesc& desc)
         auto opened = media::DemuxSession::open(session, &failure);
         if (!opened || !demuxer_.openShared(std::move(opened))) {
             errorMessage_ = failure.empty() ? L"无法打开视频，请查看诊断" : failure;
-            veyra::log::error("source-file", "shared demux session open failed");
+            lumivo::log::error("source-file", "shared demux session open failed");
             return false;
         }
     } else if (!demuxer_.open(desc.path,cancelled_)) {
-        veyra::log::error("source-file", "demuxer open failed");
+        lumivo::log::error("source-file", "demuxer open failed");
         return false;
     }
     // Damaged data is tolerated on the player's network sources and MPEG-TS; export
     // and every offline user keep the strict stop.
     tolerant_ = desc.tolerateCorruption && (media::networkMediaInput(desc.path) || demuxer_.formatName().find("mpegts") != std::string::npos);
-    veyra::log::info("source-file", "stage: demux opened, reading codec parameters");
+    lumivo::log::info("source-file", "stage: demux opened, reading codec parameters");
     const AVCodecParameters* params = demuxer_.videoCodecParameters();
     if (params == nullptr) {
-        veyra::log::error("source-file", "no video codec parameters");
+        lumivo::log::error("source-file", "no video codec parameters");
         return false;
     }
-    veyra::log::info("source-file", std::format("stage: codec={} {}x{} preferHw={} device={}",
+    lumivo::log::info("source-file", std::format("stage: codec={} {}x{} preferHw={} device={}",
         avcodec_get_name(params->codec_id), params->width, params->height,
         desc.preferHardwareDecode ? 1 : 0, desc.d3d12Device ? 1 : 0));
 
@@ -935,9 +935,9 @@ bool MediaFileSource::open(const SourceOpenDesc& desc)
                 demuxer_.videoTimeBaseDen(), desc.d3d12AdapterLuid,
                 static_cast<ID3D12Device*>(desc.d3d12Device));
             if (decoderOpen) {
-                veyra::log::info("source-file", "D3D11VA decode active (HEVC/interlaced compatibility; NT-handle surfaces shared to D3D12)");
+                lumivo::log::info("source-file", "D3D11VA decode active (HEVC/interlaced compatibility; NT-handle surfaces shared to D3D12)");
             } else {
-                veyra::log::warn("source-file", "D3D11VA open failed; falling back to software decode (explicit)");
+                lumivo::log::warn("source-file", "D3D11VA open failed; falling back to software decode (explicit)");
             }
         } else {
             decoderOpen = decoder_.openD3D12VA(params, demuxer_.videoTimeBaseNum(),
@@ -945,14 +945,14 @@ bool MediaFileSource::open(const SourceOpenDesc& desc)
                 static_cast<ID3D12Device*>(desc.d3d12Device),
                 static_cast<ID3D12CommandQueue*>(desc.d3d12Queue));
             if (decoderOpen) {
-                veyra::log::info("source-file", "D3D12VA decode active (shared device)");
+                lumivo::log::info("source-file", "D3D12VA decode active (shared device)");
             } else {
-                veyra::log::warn("source-file", "D3D12VA open failed; falling back to software decode (explicit)");
+                lumivo::log::warn("source-file", "D3D12VA open failed; falling back to software decode (explicit)");
             }
         }
     }
     if (!decoderOpen && desc.requireHardwareDecode) {
-        veyra::log::error("source-file", "hardware decode required by the user setting and not available; not falling back to software");
+        lumivo::log::error("source-file", "hardware decode required by the user setting and not available; not falling back to software");
         return false;
     }
     if (!decoderOpen) {
@@ -960,7 +960,7 @@ bool MediaFileSource::open(const SourceOpenDesc& desc)
             demuxer_.videoTimeBaseDen(), softwareDecodeThreads(params->width, params->height));
     }
     if (!decoderOpen) {
-        veyra::log::error("source-file", "decoder open failed");
+        lumivo::log::error("source-file", "decoder open failed");
         close();
         return false;
     }
@@ -983,7 +983,7 @@ bool MediaFileSource::open(const SourceOpenDesc& desc)
             if (info_.rotationDegrees == 90 || info_.rotationDegrees == 270) aspect = 1.0 / aspect;
             if (std::isfinite(aspect) && aspect > 0.0) info_.displayAspect = aspect;
         }
-        veyra::log::info("source-file", std::format("display aspect={:.4f} sar={}/{} rotation={}", info_.displayAspect, num, den, info_.rotationDegrees));
+        lumivo::log::info("source-file", std::format("display aspect={:.4f} sar={}/{} rotation={}", info_.displayAspect, num, den, info_.rotationDegrees));
     }
     const int64_t durUs = demuxer_.durationUs();
     if (durUs > 0) {
@@ -1002,7 +1002,7 @@ bool MediaFileSource::open(const SourceOpenDesc& desc)
     info_.videoPixelFormatName = params->format >= 0 && av_get_pix_fmt_name(static_cast<AVPixelFormat>(params->format))
         ? av_get_pix_fmt_name(static_cast<AVPixelFormat>(params->format)) : "unknown";
     startTimeUs_ = demuxer_.startTimeUs();
-    veyra::log::info("source-file", std::format("container start_us={} (PTS are absolute; frame timestamps subtract this)", startTimeUs_));
+    lumivo::log::info("source-file", std::format("container start_us={} (PTS are absolute; frame timestamps subtract this)", startTimeUs_));
     info_.color = parseColor(params);
     // Some IPTV 4K feeds carry HLG while declaring no transfer anywhere (the SPS
     // VUI omits the colour fields and SEI 147 writes 0). With the switch on such a
@@ -1011,7 +1011,7 @@ bool MediaFileSource::open(const SourceOpenDesc& desc)
     // carrier transcodes that re-encode 4K to 8 bits and look washed out.
     iptvHlg_ = desc.iptvHlgMode;
     if (source::applyIptvHlgInference(info_.color, desc.iptvHlgMode)) {
-        veyra::log::info("source-file", std::format(
+        lumivo::log::info("source-file", std::format(
             "HLG auto-detect: BT2020 NCL + {} with no declared transfer -> HLG "
             "(inferred, source=iptv-hlg, mode={}; turn the switch off if the picture darkens)",
             info_.videoPixelFormatName, static_cast<int>(desc.iptvHlgMode)));
@@ -1021,7 +1021,7 @@ bool MediaFileSource::open(const SourceOpenDesc& desc)
         // for the hint so a viewer on an 8-bit feed is still told that the 8-bit
         // compatible level exists.
         info_.looksLikeUndeclaredHlg = true;
-        veyra::log::info("source-file", std::format(
+        lumivo::log::info("source-file", std::format(
             "looks like an undeclared IPTV HLG feed: BT2020 NCL + {} and no declared "
             "transfer; keeping SDR and suggesting the HLG auto-detect switch",
             info_.videoPixelFormatName));
@@ -1155,7 +1155,7 @@ bool MediaFileSource::open(const SourceOpenDesc& desc)
     epoch_ = 1;
     ++epoch_; // fresh open = new epoch
 
-    veyra::log::info("source-file", std::format(
+    lumivo::log::info("source-file", std::format(
         "opened {}x{} dur={}s avgFps={:.3f} container={} codec={} pixelFmt={} hw={} matrix={}{} range={}{} transfer={}{}",
         info_.width, info_.height,
         info_.duration.isUnknown() ? -1.0 : info_.duration.toDouble(),
@@ -1309,14 +1309,14 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
             else if (now - noOutputSince_ >= std::chrono::seconds(10) && now - lastForcedReconnect_ >= std::chrono::seconds(30)) {
                 lastForcedReconnect_ = now;
                 noOutputSince_ = {};
-                veyra::log::warn("source-file", "no decodable picture for 10 s while data keeps arriving; reconnecting");
+                lumivo::log::warn("source-file", "no decodable picture for 10 s while data keeps arriving; reconnecting");
                 demuxer_.session()->requestReconnect("no decodable picture for 10 s");
             }
         }
         const AVPacket* packet = demuxer_.currentPacket();
         if (packet->flags & AV_PKT_FLAG_CORRUPT) {
             if (!tolerant_) {
-                veyra::log::error("source-file", "corrupt video packet; refusing to skip source data");
+                lumivo::log::error("source-file", "corrupt video packet; refusing to skip source data");
                 errorMessage_ = L"源视频包含损坏数据，已停止处理";
                 return SourceReadStatus::Error;
             }
@@ -1324,7 +1324,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
             const auto now = std::chrono::steady_clock::now();
             if (now - lastCorruptLog_ >= std::chrono::seconds(1)) {
                 lastCorruptLog_ = now;
-                veyra::log::warn("source-file", std::format("damaged video packet from the network (policy={} packetsSoFar={}); decoding continues",
+                lumivo::log::warn("source-file", std::format("damaged video packet from the network (policy={} packetsSoFar={}); decoding continues",
                     corruptPolicy_ == media::CorruptPolicy::WaitKeyframe ? "wait-keyframe" : "conceal", corruptPacketsSeen_));
             }
             if (corruptPolicy_ == media::CorruptPolicy::WaitKeyframe) {
@@ -1338,7 +1338,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
             if (!clean && std::chrono::steady_clock::now() - waitKeyframeSince_ < std::chrono::seconds(5)) {
                 continue;
             }
-            if (!clean) veyra::log::warn("source-file", "no clean keyframe within 5 s after damaged data; decoding continues without waiting");
+            if (!clean) lumivo::log::warn("source-file", "no clean keyframe within 5 s after damaged data; decoding continues without waiting");
             waitKeyframe_ = false;
         }
         // Custom (P5): feed the enhancement layer BEFORE the base layer so its
@@ -1381,7 +1381,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
     // before the filter; checking it again would count the same loss once per field.
     if (!deinterlacer_.active() && ((frame->flags & AV_FRAME_FLAG_CORRUPT) || frame->decode_error_flags)) {
         if (!tolerant_) {
-            veyra::log::error("source-file", std::format("corrupt decoded frame flags={} decodeErrors={}", frame->flags, frame->decode_error_flags));
+            lumivo::log::error("source-file", std::format("corrupt decoded frame flags={} decodeErrors={}", frame->flags, frame->decode_error_flags));
             errorMessage_ = L"源视频包含损坏画面，已停止处理";
             return SourceReadStatus::Error;
         }
@@ -1390,7 +1390,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
         }
     }
     if (frame->width <= 0 || frame->height <= 0 || uint32_t(frame->width) != info_.width || uint32_t(frame->height) != info_.height) {
-        veyra::log::error("source-file", std::format("frame extent changed: opened={}x{} decoded={}x{}; file processing stopped before upload", info_.width, info_.height, frame->width, frame->height));
+        lumivo::log::error("source-file", std::format("frame extent changed: opened={}x{} decoded={}x{}; file processing stopped before upload", info_.width, info_.height, frame->width, frame->height));
         errorMessage_ = L"视频中途改变分辨率，当前文件处理不支持，已安全停止";
         return SourceReadStatus::Error;
     }
@@ -1401,7 +1401,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
     const int tbDen = deinterlacer_.active()?deinterlacer_.timeBaseDen():decoder_.frameTimeBaseDen();
     out.pts = framePts(frame, tbNum, tbDen, startTimeUs_);
     if (!out.pts.isUnknown() && frame->pts == AV_NOPTS_VALUE && (ptsFallbacks_++ % 300) == 0)
-        veyra::log::info("source-file", std::format("frame pts missing; using {} (count={})", frame->best_effort_timestamp != AV_NOPTS_VALUE ? "best_effort_timestamp" : "pkt_dts", ptsFallbacks_));
+        lumivo::log::info("source-file", std::format("frame pts missing; using {} (count={})", frame->best_effort_timestamp != AV_NOPTS_VALUE ? "best_effort_timestamp" : "pkt_dts", ptsFallbacks_));
     if (frame->duration > 0 && tbDen > 0) {
         out.duration = pipeline::Rational{frame->duration * static_cast<int64_t>(tbNum), tbDen};
     } else if (info_.averageFps > 0.0) {
@@ -1413,7 +1413,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
     out.colorInfo = pipeline::resolveFrameColor(*frame,info_.color);
     auto& dv=info_.dolbyVision;
     // Level 1 (per-frame brightness). Read for every Dolby Vision profile and
-    // logged under VEYRA_DOVI_TRACE so the wiring is provable.
+    // logged under LUMIVO_DOVI_TRACE so the wiring is provable.
     // The value belongs to THIS frame: assigning it before the extraction made
     // every frame carry the previous one's brightness, which the curve then
     // followed one frame late (and the first frame had none at all).
@@ -1432,7 +1432,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
         }
     }
     // Custom (P5): compare the base frame's timestamp with the enhancement frame''s.
-    if (std::getenv("VEYRA_DOVI_EL_PTS") != nullptr && elFrame_ != nullptr && frame != nullptr) {
+    if (std::getenv("LUMIVO_DOVI_EL_PTS") != nullptr && elFrame_ != nullptr && frame != nullptr) {
         static unsigned ptsPairs = 0;
         if (++ptsPairs <= 6) {
             const int64_t bp = frame->best_effort_timestamp != AV_NOPTS_VALUE
@@ -1467,7 +1467,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
             metaSide != nullptr && metaSide->size >= sizeof(AVDOVIMetadata)) {
             metaPtr = reinterpret_cast<const AVDOVIMetadata*>(metaSide->data);
         }
-#if VEYRA_HAVE_LIBDOVI
+#if LUMIVO_HAVE_LIBDOVI
         else if (elDoviMetaValid_ && elDoviMeta_ != nullptr) {
             // RPU came from the enhancement layer via libdovi (see attachEnhancementLayer).
             metaPtr = elDoviMeta_;
@@ -1565,7 +1565,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
             }
         }
     }
-    if (std::getenv("VEYRA_DOVI_TRACE")) {
+    if (std::getenv("LUMIVO_DOVI_TRACE")) {
         static int doviProbeCount = 0;
         if (doviProbeCount < 3 || doviProbeCount % 200 == 0) {
             log::info("dovi-probe", std::format("n={} present={} profile={} valid={} maxPq={:.4f}",
@@ -1589,7 +1589,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
             const auto* meta=reinterpret_cast<const AVDOVIMetadata*>(side->data);
             const auto built=buildDolbyVisionP5(*meta,info_.color.dolbyVisionP5);
 		doviFrameInfo=extractDoviFrameInfo(*meta,info_.dolbyVision.profile);
-		if(doviFrameInfo.valid&&std::getenv("VEYRA_DOVI_TRACE"))
+		if(doviFrameInfo.valid&&std::getenv("LUMIVO_DOVI_TRACE"))
 			log::info("dovi-trace",std::format("profile={} minPq={:.4f} maxPq={:.4f} avgPq={:.4f}",
 			           static_cast<int>(doviFrameInfo.profile),doviFrameInfo.minPq,doviFrameInfo.maxPq,doviFrameInfo.avgPq));
             usable=built.usable;
@@ -1664,7 +1664,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
     // first IDR) and info_.color stay in lockstep.
     if (source::applyIptvHlgInference(out.colorInfo, iptvHlg_)) {
         if (info_.color.colorSource != pipeline::ColorSource::IptvHlg) {
-            veyra::log::info("source-file", std::format(
+            lumivo::log::info("source-file", std::format(
                 "HLG auto-detect (frame): BT2020 NCL + {} with no declared transfer -> HLG "
                 "(inferred, source=iptv-hlg, mode={}; turn the switch off if the picture darkens)",
                 info_.videoPixelFormatName, static_cast<int>(iptvHlg_)));
@@ -1673,7 +1673,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
                && iptvHlg_ != source::IptvHlgMode::OnWith8Bit
                && source::looksLikeUndeclaredIptvHlg(out.colorInfo, true)) {
         info_.looksLikeUndeclaredHlg = true;
-        veyra::log::info("source-file", std::format(
+        lumivo::log::info("source-file", std::format(
             "looks like an undeclared IPTV HLG feed (frame): BT2020 NCL + {} and no declared "
             "transfer; keeping SDR and suggesting the HLG auto-detect switch",
             info_.videoPixelFormatName));
@@ -1756,7 +1756,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
         info_.videoPixelFormatName = name;
     }
     if (framesRead_ == 0) {
-        veyra::log::info("source-file", std::format(
+        lumivo::log::info("source-file", std::format(
             "first-frame codec={} format={} hw={} hdr={} matrix={} transfer={} range={} chromaLocation={}",
             info_.videoCodecName, info_.videoPixelFormatName, decoder_.hardwareActive(), out.colorInfo.isHdrPath(),
             static_cast<int>(out.colorInfo.matrix), static_cast<int>(out.colorInfo.transfer),
@@ -1827,7 +1827,7 @@ readAgain:   // a damaged picture was dropped (corrupt policy WaitKeyframe): fet
 
 bool MediaFileSource::decodeAheadEligible(const AVFrame* frame) const
 {
-    static const bool disabled = std::getenv("VEYRA_TEST_NO_DECODE_AHEAD") != nullptr;
+    static const bool disabled = std::getenv("LUMIVO_TEST_NO_DECODE_AHEAD") != nullptr;
     // nonBlocking_ identifies the playback consumer. Local files use a direct
     // demuxer even in playback; network inputs use the shared demuxer and keep
     // their existing buffering and recovery. Leave offline readers unchanged.
@@ -1858,14 +1858,14 @@ void MediaFileSource::decodeAhead()
     if (got != media::FFmpegDemuxer::ReadResult::Packet) return;
     const AVPacket* packet = demuxer_.currentPacket();
     if (packet->flags & AV_PKT_FLAG_CORRUPT) {
-        veyra::log::error("source-file", "corrupt video packet; refusing to skip source data");
+        lumivo::log::error("source-file", "corrupt video packet; refusing to skip source data");
         decodeAheadError_ = L"源视频包含损坏数据，已停止处理";
         return;
     }
     if (!decoder_.sendPacket(packet)) { decodeAheadSoftwareFallback_ = true; return; }
     if (!decodeAheadLogged_) {
         decodeAheadLogged_ = true;
-        veyra::log::info("source-file", "decode-ahead active: the next packet is sent to the D3D12 decoder when a frame is handed out (VEYRA_TEST_NO_DECODE_AHEAD=1 turns it off)");
+        lumivo::log::info("source-file", "decode-ahead active: the next packet is sent to the D3D12 decoder when a frame is handed out (LUMIVO_TEST_NO_DECODE_AHEAD=1 turns it off)");
     }
 }
 
@@ -1897,7 +1897,7 @@ void MediaFileSource::resetCorruptionState()
 // the timeline continuous.
 void MediaFileSource::beginDiscontinuity()
 {
-    veyra::log::info("source-file", "network source reconnected: resetting the decoder at the new keyframe");
+    lumivo::log::info("source-file", "network source reconnected: resetting the decoder at the new keyframe");
     deinterlacer_.close();
     filterDraining_ = false;
     decoder_.flushBuffers();   // the session starts the new connection at a keyframe
@@ -1919,7 +1919,7 @@ bool MediaFileSource::tolerateDecoderError()
     }
     ++decoderErrorsSeen_;
     if (++errorsInWindow_ > 12) {
-        veyra::log::warn("source-file", std::format("decoder rejected {} packets within 2 s; treating it as a decoder failure", errorsInWindow_));
+        lumivo::log::warn("source-file", std::format("decoder rejected {} packets within 2 s; treating it as a decoder failure", errorsInWindow_));
         return false;
     }
     if (decoder_.lastError() != AVERROR_INVALIDDATA && decoderErrorsSeen_ > 3 && decoder_.hardwareActive()) {
@@ -1949,7 +1949,7 @@ bool MediaFileSource::keepDamagedPicture(const AVFrame* frame)
     const auto now = std::chrono::steady_clock::now();
     if (now - lastCorruptLog_ >= std::chrono::seconds(1)) {
         lastCorruptLog_ = now;
-        veyra::log::warn("source-file", std::format("damaged picture flags={} decodeErrors={} policy={} picturesSoFar={}",
+        lumivo::log::warn("source-file", std::format("damaged picture flags={} decodeErrors={} policy={} picturesSoFar={}",
             frame->flags, frame->decode_error_flags, drop ? "wait-keyframe" : "conceal", corruptFramesSeen_));
     }
     if (drop) startKeyframeWait();
@@ -1962,7 +1962,7 @@ bool MediaFileSource::seek(const pipeline::Rational& targetSeconds)
     if((media::networkMediaInput(path_)||demuxer_.shared())&&!demuxer_.seekable()&&
        !(demuxer_.session()&&demuxer_.session()->timeshiftEnabled()))return false;
     if (targetSeconds.isUnknown() || targetSeconds.den == 0 || targetSeconds.isNegative()) {
-        veyra::log::error("source-file", "seek target must be a known non-negative rational");
+        lumivo::log::error("source-file", "seek target must be a known non-negative rational");
         return false;
     }
     const int64_t targetUs = rationalToUs(targetSeconds);
@@ -2003,7 +2003,7 @@ bool MediaFileSource::seek(const pipeline::Rational& targetSeconds)
     resumeAfterUs_ = INT64_MIN;
     ++epoch_;
     ++seekCount_;
-    veyra::log::info("source-file", std::format("seek targetUs={} epoch={}", targetUs, epoch_));
+    lumivo::log::info("source-file", std::format("seek targetUs={} epoch={}", targetUs, epoch_));
     return true;
 }
 
@@ -2033,4 +2033,4 @@ void MediaFileSource::close() noexcept
     cancelled_ = nullptr;
 }
 
-} // namespace veyra::source
+} // namespace lumivo::source

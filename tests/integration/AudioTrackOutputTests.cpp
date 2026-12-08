@@ -1,17 +1,17 @@
-#include "veyra/engine/ExportJobManager.h"
-#include "veyra/engine/FgCompatibilityProbe.h"
-#include "veyra/sink/WasapiAudioSink.h"
+#include "lumivo/engine/ExportJobManager.h"
+#include "lumivo/engine/FgCompatibilityProbe.h"
+#include "lumivo/sink/WasapiAudioSink.h"
 #include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <thread>
 #include <vector>
 
-using namespace veyra::engine;
+using namespace lumivo::engine;
 using Clock=std::chrono::steady_clock;
 
 // Fixture: video plus 440 Hz Spanish and 880 Hz English mono tracks.
-bool verifyPcm(veyra::sink::AudioPipeline& audio,int stream,double frequency){
+bool verifyPcm(lumivo::sink::AudioPipeline& audio,int stream,double frequency){
     if(!audio.selectTrack(stream))return false;
     audio.setPaused(true);audio.startThread(nullptr,false,1000);
     const auto deadline=Clock::now()+std::chrono::seconds(10);
@@ -29,7 +29,7 @@ bool verifyPcm(veyra::sink::AudioPipeline& audio,int stream,double frequency){
     return ok;
 }
 bool verifyExport(const std::filesystem::path& output){
-    veyra::sink::AudioPipeline audio;
+    lumivo::sink::AudioPipeline audio;
     return audio.open(output.wstring())&&audio.tracks().size()==1&&audio.tracks()[0].language=="eng"&&verifyPcm(audio,audio.tracks()[0].streamIndex,880);
 }
 int wmain(int argc,wchar_t** argv){
@@ -38,9 +38,9 @@ int wmain(int argc,wchar_t** argv){
     if(argc==3&&std::wstring_view(argv[1])==L"--export-worker")return runExportWorker(reinterpret_cast<HANDLE>(_wcstoui64(argv[2],nullptr,10)));
     if(argc!=3)return 2;
     std::filesystem::create_directories(argv[2]);
-    veyra::Logger::instance().openFile((std::filesystem::path(argv[2])/L"audio-tracks.log").wstring());
-    veyra::Logger::instance().setConsoleEnabled(false);
-    veyra::sink::AudioPipeline audio;
+    lumivo::Logger::instance().openFile((std::filesystem::path(argv[2])/L"audio-tracks.log").wstring());
+    lumivo::Logger::instance().setConsoleEnabled(false);
+    lumivo::sink::AudioPipeline audio;
     if(!audio.open(argv[1])||audio.tracks().size()!=2)return 1;
     const auto tracks=audio.tracks();
     if(tracks[0].language!="spa"||tracks[1].language!="eng")return 1;

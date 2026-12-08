@@ -34,7 +34,7 @@ inline void damageProbeImages(QQuickItem* root, int& count, int& notReady) {
 }
 
 inline void installSoftwareUiDamageProbe(QQuickWindow* window, QObject* bridge) {
-    const auto evidence = qEnvironmentVariable("VEYRA_TEST_DAMAGE_EVIDENCE");
+    const auto evidence = qEnvironmentVariable("LUMIVO_TEST_DAMAGE_EVIDENCE");
     if (evidence.isEmpty()) return;
     QDir().mkpath(evidence);
     struct State {

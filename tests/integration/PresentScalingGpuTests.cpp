@@ -3,8 +3,8 @@
 // with a CPU model of the intended filter, the old bilinear blit, and a
 // Lanczos-3 reference, then measures what one blit costs on the GPU.
 //
-//   veyra_present_scaling_tests [--shader-dir DIR] [--adapter N]
-//   veyra_present_scaling_tests --image IN.raw --out DIR --size WxH [--size WxH ...]
+//   lumivo_present_scaling_tests [--shader-dir DIR] [--adapter N]
+//   lumivo_present_scaling_tests --image IN.raw --out DIR --size WxH [--size WxH ...]
 //
 // .raw: "VRAW", int32 width, int32 height, then width*height RGBA float32
 // (linear light). Image mode renders the old and the new blit at each size.
@@ -328,7 +328,7 @@ struct Gpu {
         DXGI_ADAPTER_DESC1 desc{};
         adapter->GetDesc1(&desc);
         adapterName = narrow(desc.Description);
-        if (GetEnvironmentVariableW(L"VEYRA_PRESENT_TEST_DEBUG", nullptr, 0) > 0) {
+        if (GetEnvironmentVariableW(L"LUMIVO_PRESENT_TEST_DEBUG", nullptr, 0) > 0) {
             ComPtr<ID3D12Debug> debug;
             if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug)))) debug->EnableDebugLayer();
         }

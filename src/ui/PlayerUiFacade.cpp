@@ -1,10 +1,10 @@
-#include "veyra/ui/PlayerUiFacade.h"
+#include "lumivo/ui/PlayerUiFacade.h"
 
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
-#include "veyra/engine/PresetStore.h"
-#include "veyra/media/NetworkScheme.h"
-#include "veyra/ui/NetworkHistory.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
+#include "lumivo/engine/PresetStore.h"
+#include "lumivo/media/NetworkScheme.h"
+#include "lumivo/ui/NetworkHistory.h"
 
 #include <windows.h>
 
@@ -15,7 +15,7 @@
 #include <iomanip>
 #include <sstream>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 constexpr std::string_view protectedRecentPrefix = "dpapi:";
 std::string utf8(const std::wstring& s) {
@@ -35,7 +35,7 @@ std::wstring wide(const std::string& s) {
 // Network buffering keeps the playback position frozen, so its own numbers have
 // to count as a change. Rounded to what the panel prints so the 100 ms stat
 // refresh does not repaint on every poll.
-bool sameNetwork(const veyra::media::NetworkStats& a, const veyra::media::NetworkStats& b) {
+bool sameNetwork(const lumivo::media::NetworkStats& a, const lumivo::media::NetworkStats& b) {
     return a.active == b.active && a.live == b.live && a.state == b.state && a.bandwidthLow == b.bandwidthLow &&
         a.httpMatroskaSubtitles == b.httpMatroskaSubtitles &&
         a.reconnects == b.reconnects && a.reconnectAttempt == b.reconnectAttempt && a.stalls == b.stalls &&
@@ -48,7 +48,7 @@ bool sameNetwork(const veyra::media::NetworkStats& a, const veyra::media::Networ
 // Only the fields the UI can show are compared. Comparing the whole struct is
 // fine too, but calling it out keeps the intent visible: a change here is what
 // makes the UI repaint.
-bool sameSnapshot(const veyra::engine::PlayerSnapshot& a, const veyra::engine::PlayerSnapshot& b) {
+bool sameSnapshot(const lumivo::engine::PlayerSnapshot& a, const lumivo::engine::PlayerSnapshot& b) {
     return sameNetwork(a.network, b.network) &&
         (!a.network.active || (a.metrics.flow.counters.realPresented > 0) == (b.metrics.flow.counters.realPresented > 0)) &&
         a.displayVrrMinimumHz==b.displayVrrMinimumHz&&a.displayCompositionMode==b.displayCompositionMode&&
@@ -96,19 +96,19 @@ bool sameSnapshot(const veyra::engine::PlayerSnapshot& a, const veyra::engine::P
 }
 } // namespace
 
-PlayerUiFacade::PlayerUiFacade(veyra::engine::EngineController& engine, std::filesystem::path dataDirectory)
+PlayerUiFacade::PlayerUiFacade(lumivo::engine::EngineController& engine, std::filesystem::path dataDirectory)
     : engine_(engine),
-      presets_((dataDirectory.empty() ? veyra::runtime::localDataDirectory() : dataDirectory) / L"presets.v1"),
-      dataDirectory_(dataDirectory.empty() ? veyra::runtime::localDataDirectory() : dataDirectory),
+      presets_((dataDirectory.empty() ? lumivo::runtime::localDataDirectory() : dataDirectory) / L"presets.v1"),
+      dataDirectory_(dataDirectory.empty() ? lumivo::runtime::localDataDirectory() : dataDirectory),
       chainSessionStore_(dataDirectory_ / L"chain-session.v1") {}
 
-bool PlayerUiFacade::loadChainSession(veyra::engine::ChainSession& session) {
+bool PlayerUiFacade::loadChainSession(lumivo::engine::ChainSession& session) {
     const bool loaded = chainSessionStore_.load(session);
     error_ = chainSessionStore_.error();
     return loaded;
 }
 
-bool PlayerUiFacade::saveChainSession(const veyra::engine::ChainSession& session) {
+bool PlayerUiFacade::saveChainSession(const lumivo::engine::ChainSession& session) {
     if (chainSessionStore_.save(session)) return true;
     error_ = chainSessionStore_.error(); return false;
 }
@@ -122,11 +122,11 @@ PlayerUiFacade::Frame PlayerUiFacade::poll() {
     const bool stockFallback = snapshot.rejectedRevision > pendingNrRevision_ &&
         snapshot.desired.revision == snapshot.rejectedRevision && recoveredLab.enabledModels == 0 &&
         !snapshot.backendWarning.empty() &&
-        veyra::engine::NrModelLabSettings::sameValues(recoveredLab.values(), pending_.nrModelLab.values());
+        lumivo::engine::NrModelLabSettings::sameValues(recoveredLab.values(), pending_.nrModelLab.values());
     if ((rejectedLabEdit || stockFallback) && recoveredLab != pending_.nrModelLab) {
         pending_.nrModelLab = recoveredLab;
         lastAcceptedSettings_.reset();
-        veyra::log::info("ui-nr-lab", std::format("rejectedRevision={} restoredModels={}",
+        lumivo::log::info("ui-nr-lab", std::format("rejectedRevision={} restoredModels={}",
             snapshot.rejectedRevision, unsigned(recoveredLab.enabledModels)));
     }
     if(pendingNrRevision_&&snapshot.rejectedRevision==pendingNrRevision_&&pending_.nrRuntime==requestedNrRuntime_) {
@@ -139,7 +139,7 @@ PlayerUiFacade::Frame PlayerUiFacade::poll() {
         lastAcceptedSettings_.reset();
         for(uint32_t i=0;i<pending_.nrLayerCount&&i<pending_.nrLayers.size();++i)
             pending_.nrLayers[i].runtime=pending_.nrRuntime;
-        veyra::log::info("ui-nr-rollback",std::format("rejectedRevision={} restoredRuntime={}",snapshot.rejectedRevision,veyra::engine::nrRuntimeName(pending_.nrRuntime)));
+        lumivo::log::info("ui-nr-rollback",std::format("rejectedRevision={} restoredRuntime={}",snapshot.rejectedRevision,lumivo::engine::nrRuntimeName(pending_.nrRuntime)));
     }
     // A GPU/provider failure arrives after command admission. Match the exact
     // accepted revision so a stale rejection cannot overwrite a newer choice.
@@ -148,8 +148,8 @@ PlayerUiFacade::Frame PlayerUiFacade::poll() {
     // Never reconcile a rejection older than the UI's latest accepted edit.
     const bool recoveredGraphFg=snapshot.rejectedRevision>=pendingFgRevision_&&
         snapshot.desired.revision==snapshot.rejectedRevision&&
-        (requestedFgBackend_==veyra::engine::FrameGenerationBackend::Vfg||requestedFgBackend_==veyra::engine::FrameGenerationBackend::AmdVfg||requestedFgBackend_==veyra::engine::FrameGenerationBackend::Anr||
-         requestedFgBackend_==veyra::engine::FrameGenerationBackend::AmdFrc||requestedFgBackend_==veyra::engine::FrameGenerationBackend::Rife)&&
+        (requestedFgBackend_==lumivo::engine::FrameGenerationBackend::Vfg||requestedFgBackend_==lumivo::engine::FrameGenerationBackend::AmdVfg||requestedFgBackend_==lumivo::engine::FrameGenerationBackend::Anr||
+         requestedFgBackend_==lumivo::engine::FrameGenerationBackend::AmdFrc||requestedFgBackend_==lumivo::engine::FrameGenerationBackend::Rife)&&
         snapshot.desired.frameGenerationBackend==requestedFgBackend_&&
         snapshot.desired.vfgQuality==requestedVfgQuality_&&
         snapshot.desired.amdVfgFlowResolution==requestedAmdVfgFlowResolution_&&
@@ -167,12 +167,12 @@ PlayerUiFacade::Frame PlayerUiFacade::poll() {
         pending_.amdVfgFlowResolution=snapshot.desired.amdVfgFlowResolution;pendingFgRevision_=0;
         lastHandledFgRejection_=snapshot.rejectedRevision;
         lastAcceptedSettings_.reset();
-        veyra::log::info("ui-fg-rollback",std::format("rejectedRevision={} restoredBackend={} restoredMultiplier={}",
+        lumivo::log::info("ui-fg-rollback",std::format("rejectedRevision={} restoredBackend={} restoredMultiplier={}",
             snapshot.rejectedRevision,int(pending_.frameGenerationBackend),pending_.multiplier));
     }else if(snapshot.rejectedRevision!=0&&snapshot.rejectedRevision!=lastHandledFgRejection_&&
              (pendingFgRevision_==0||snapshot.rejectedRevision>=pendingFgRevision_)&&
-             snapshot.desired.frameGenerationBackend==veyra::engine::FrameGenerationBackend::Vfg&&
-             pending_.frameGenerationBackend==veyra::engine::FrameGenerationBackend::Vfg&&
+             snapshot.desired.frameGenerationBackend==lumivo::engine::FrameGenerationBackend::Vfg&&
+             pending_.frameGenerationBackend==lumivo::engine::FrameGenerationBackend::Vfg&&
              !snapshot.backendWarning.empty()&&
              (snapshot.desired.vfgQuality!=pending_.vfgQuality||
               snapshot.desired.vfgAutoRegulate!=pending_.vfgAutoRegulate||
@@ -191,7 +191,7 @@ PlayerUiFacade::Frame PlayerUiFacade::poll() {
         pendingFgRevision_=0;
         lastHandledFgRejection_=snapshot.rejectedRevision;
         lastAcceptedSettings_.reset();
-        veyra::log::info("ui-fg-rollback",std::format(
+        lumivo::log::info("ui-fg-rollback",std::format(
             "vfg-downgrade rejectedRevision={} restoredQuality={} restoredAutoRegulate={} restoredFgSmooth={} restoredMultiplier={}",
             snapshot.rejectedRevision,pending_.vfgQuality,pending_.vfgAutoRegulate?1:0,pending_.fgSmooth?1:0,pending_.multiplier));
     }
@@ -202,7 +202,7 @@ PlayerUiFacade::Frame PlayerUiFacade::poll() {
         snapshot.applied.revision >= snapshot.rejectedRevision &&
         snapshot.applied.revision == snapshot.desired.revision && !snapshot.applying &&
         pending_.sr && snapshot.applied.sr) {
-        using namespace veyra::engine;
+        using namespace lumivo::engine;
         constexpr auto ultra = videoSrQualityFor(VideoSrFamily::Deblur, 4);
         constexpr auto medium = videoSrQualityFor(VideoSrFamily::Deblur, 2);
         const auto restoreTier = [&](uint32_t& pending, uint32_t desired, uint32_t applied) {
@@ -217,7 +217,7 @@ PlayerUiFacade::Frame PlayerUiFacade::poll() {
         if (primary || secondary) {
             pendingSrRevision_ = snapshot.applied.revision;
             lastAcceptedSettings_.reset();
-            veyra::log::info("ui-sr-rollback", std::format("rejectedRevision={} quality={} dualQuality={}",
+            lumivo::log::info("ui-sr-rollback", std::format("rejectedRevision={} quality={} dualQuality={}",
                 snapshot.rejectedRevision, pending_.videoSrQuality, pending_.dualSrQuality));
         }
     }
@@ -236,10 +236,10 @@ PlayerUiFacade::Frame PlayerUiFacade::poll() {
     return frame;
 }
 
-bool PlayerUiFacade::applySettings(const veyra::engine::EnhancementSettings& savedSettings,
-                                  std::optional<veyra::engine::ChainRuntimeOrder> order) {
+bool PlayerUiFacade::applySettings(const lumivo::engine::EnhancementSettings& savedSettings,
+                                  std::optional<lumivo::engine::ChainRuntimeOrder> order) {
     auto settings=savedSettings;
-    settings.content=veyra::engine::currentContentRate(settings.content);
+    settings.content=lumivo::engine::currentContentRate(settings.content);
     // Same-value gate, complementing the engine-side one in
     // EngineController::publishSettingsRequest. That gate returns early for a
     // request EQUAL to desired_, but a request that differs in any non-video
@@ -264,7 +264,7 @@ bool PlayerUiFacade::applySettings(const veyra::engine::EnhancementSettings& sav
     }
     uint64_t acceptedRevision=0;
     if (!engine_.requestSettings(settings, order,&acceptedRevision)) return false;
-    veyra::log::info("ui-settings-request", std::format(
+    lumivo::log::info("ui-settings-request", std::format(
         "accepted srTarget={} quality={} fgBackend={} flowBackend={} srPrescale={} srOutput={}",
         int(settings.srTarget), settings.videoSrQuality, int(settings.frameGenerationBackend), int(settings.opticalFlowBackend),
         uint32_t(settings.srPrescale), uint32_t(settings.srOutput)));
@@ -291,11 +291,11 @@ bool PlayerUiFacade::applyPreset(size_t index) {
     const auto& entries = presets_.entries();
     if (index >= entries.size()) { error_ = L"预设不存在"; return false; }
     auto settings = pending_;
-    veyra::engine::PresetLibrary::apply(entries[index], settings);
+    lumivo::engine::PresetLibrary::apply(entries[index], settings);
     return applySettings(settings);
 }
 
-bool PlayerUiFacade::savePreset(const veyra::engine::PresetEntry& entry, bool replace) {
+bool PlayerUiFacade::savePreset(const lumivo::engine::PresetEntry& entry, bool replace) {
     if (!presets_.put(entry, replace)) { error_ = presets_.error(); return false; }
     return true;
 }
@@ -315,28 +315,28 @@ bool PlayerUiFacade::importLegacyStores() {
     // downgrade still finds them. Their positional schema is owned by
     // PresetStore, so the migration goes through that parser instead of
     // re-implementing it (and silently reading fields in the wrong order).
-    std::vector<veyra::engine::PresetEntry> imported;
+    std::vector<lumivo::engine::PresetEntry> imported;
     auto readStore = [&imported](const std::filesystem::path& path, bool chainOnly) {
         if (!std::filesystem::exists(path)) return;
-        veyra::engine::PresetStore store(path);
+        lumivo::engine::PresetStore store(path);
         if (!store.load()) return;   // corrupt or unsupported: leave it alone
         for (const auto& legacy : store.entries()) {
             if (legacy.name.empty()) continue;
-            veyra::engine::PresetEntry entry;
+            lumivo::engine::PresetEntry entry;
             entry.name = legacy.name;
             entry.note = chainOnly ? L"由旧的 NR 预设导入" : L"由旧预设导入";
-            entry.kind = veyra::engine::ChainMode::List;
+            entry.kind = lumivo::engine::ChainMode::List;
             entry.builtin = false;
             if (chainOnly) {
                 auto settings = legacy.settings;
                 settings.color = {};
                 settings.videoHdr = {};
                 settings.multiplier = 1;
-                entry.contents = veyra::engine::presetContentMask(veyra::engine::PresetContent::Chain);
-                entry.chain = veyra::engine::toChain(settings);
+                entry.contents = lumivo::engine::presetContentMask(lumivo::engine::PresetContent::Chain);
+                entry.chain = lumivo::engine::toChain(settings);
             } else {
-                entry.contents = veyra::engine::kPresetAllContent;
-                entry.chain = veyra::engine::toChain(legacy.settings);
+                entry.contents = lumivo::engine::kPresetAllContent;
+                entry.chain = lumivo::engine::toChain(legacy.settings);
                 entry.color = legacy.settings.color;
                 entry.fg = {std::max(2u, legacy.settings.multiplier), legacy.settings.frameGenerationBackend};
                 entry.audioSync = legacy.settings.audioSync;
@@ -400,7 +400,7 @@ std::filesystem::path PlayerUiFacade::preferencesPath() const {
 bool PlayerUiFacade::savePreferencesLocked() {
     std::ostringstream out;
     out.imbue(std::locale::classic());
-    out << "VEYRA_UI_SESSION 1\n";
+    out << "LUMIVO_UI_SESSION 1\n";
     out << recent_.size() << '\n';
     for (const auto& entry : recent_) {
         // The legacy reader skips empty paths, so a downgrade still loads
@@ -447,7 +447,7 @@ bool PlayerUiFacade::loadPreferences() {
     std::string magic;
     int version = 0;
     size_t count = 0;
-    if (!(in >> magic >> version) || magic != "VEYRA_UI_SESSION" || version != 1) { error_ = L"界面状态版本不支持"; return false; }
+    if (!(in >> magic >> version) || magic != "LUMIVO_UI_SESSION" || version != 1) { error_ = L"界面状态版本不支持"; return false; }
     if (!(in >> count) || count > 32) { error_ = L"界面状态条目数非法"; return false; }
     std::vector<RecentEntry> recent;
     for (size_t i = 0; i < count; ++i) {

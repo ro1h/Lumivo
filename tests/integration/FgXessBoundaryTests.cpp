@@ -1,7 +1,7 @@
 // XeSS counterpart of FgMotionBoundaryTests (J0 for the "jelly" field report, 2026-10-12).
 // XeSS generates and presents its frames inside the provider swapchain, so this test drives
 // the product EnhanceGraph + VideoPresenter in a borderless full-screen window, asks the
-// provider to present only interpolated frames (VEYRA_TEST_XESS_ONLY_INTERPOLATED, test-only
+// provider to present only interpolated frames (LUMIVO_TEST_XESS_ONLY_INTERPOLATED, test-only
 // switch in XessPresenter) and scores what reaches the screen through DXGI desktop duplication.
 // Scene: a side-running third-person character (static torso/head, swinging limbs) over a
 // background that pans D px per 30 fps source frame (the camera follows the character).
@@ -15,17 +15,17 @@
 //   ideal-uncovered0 / ideal-limbs0 - ideal motion with zero in just-uncovered background or on
 //              the limbs: how much each region's motion matters to the interpolated result
 // bars adds dense vertical background rails for the accepted repeated-texture regression.
-// usage: veyra_fg_xess_boundary_tests <outDir> <run|orbit|bars> <speedPx> <variant> [tag]
-// Product-flow knobs for experiments (environment): VEYRA_TEST_FLOW_FULL=1 (flow at full
-// resolution), VEYRA_TEST_FLOW_QUALITY=0|1|2, VEYRA_TEST_FLOW_VALIDATE=0, VEYRA_TEST_FLOW_BACKEND=
-// dis|amd, VEYRA_TEST_NVOF_GRID=1|2|4 (read by EnhanceGraph).
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
+// usage: lumivo_fg_xess_boundary_tests <outDir> <run|orbit|bars> <speedPx> <variant> [tag]
+// Product-flow knobs for experiments (environment): LUMIVO_TEST_FLOW_FULL=1 (flow at full
+// resolution), LUMIVO_TEST_FLOW_QUALITY=0|1|2, LUMIVO_TEST_FLOW_VALIDATE=0, LUMIVO_TEST_FLOW_BACKEND=
+// dis|amd, LUMIVO_TEST_NVOF_GRID=1|2|4 (read by EnhanceGraph).
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
 #include <d3d11.h>
 #include <dxgi1_6.h>
 #include <d3d12sdklayers.h>
@@ -48,11 +48,11 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-using namespace veyra;
+using namespace lumivo;
 using Microsoft::WRL::ComPtr;
 namespace {
 constexpr int W=2560,H=1440,FlowW=1280,FlowH=720,Band=40,X0=480,CW=1600;
-// FidelityFX optical flow (VEYRA_TEST_FLOW_BACKEND=amd) zeroes its first frames while it
+// FidelityFX optical flow (LUMIVO_TEST_FLOW_BACKEND=amd) zeroes its first frames while it
 // warms up: run longer and score only after it.
 int N=16,Warmup=4;
 
@@ -199,15 +199,15 @@ int wmain(int argc,wchar_t** argv){
     const int mode=variant==L"zero"?0:variant==L"product"?1:variant==L"ideal"?2:variant==L"inverted"?3:variant==L"idealdepth"?4:variant==L"productdepth"?5:variant==L"ideal-uncovered0"?6:variant==L"ideal-limbs0"?7:-1;if(mode<0)return 2;
     std::filesystem::create_directories(dir);CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     const std::string label=std::format("xess-{}{}-{}{}",bars?"bars":run?"run":"orbit",speed,std::filesystem::path(variant).string(),argc==6?"-"+std::filesystem::path(argv[5]).string():std::string());
-    SetEnvironmentVariableW(L"VEYRA_TEST_XESS_ONLY_INTERPOLATED",L"1");
+    SetEnvironmentVariableW(L"LUMIVO_TEST_XESS_ONLY_INTERPOLATED",L"1");
     const HMONITOR monitor=MonitorFromPoint({0,0},MONITOR_DEFAULTTOPRIMARY);MONITORINFO mi{sizeof(mi)};GetMonitorInfoW(monitor,&mi);
     if(mi.rcMonitor.right-mi.rcMonitor.left!=W||mi.rcMonitor.bottom-mi.rcMonitor.top!=H){std::cerr<<"primary monitor must be 2560x1440"<<std::endl;return 2;}
-    WNDCLASSW wc{};wc.lpfnWndProc=proc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"VeyraXessBoundary";wc.hCursor=nullptr;RegisterClassW(&wc);
+    WNDCLASSW wc{};wc.lpfnWndProc=proc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"LumivoXessBoundary";wc.hCursor=nullptr;RegisterClassW(&wc);
     HWND window=CreateWindowExW(WS_EX_TOPMOST,wc.lpszClassName,L"XeSS boundary test",WS_POPUP,mi.rcMonitor.left,mi.rcMonitor.top,W,H,nullptr,nullptr,wc.hInstance,nullptr);
     if(!window)return 2;ShowWindow(window,SW_SHOW);SetForegroundWindow(window);UpdateWindow(window);
     auto pump=[]{MSG m;while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}};
     pump();
-    if(wchar_t b[8]{};GetEnvironmentVariableW(L"VEYRA_TEST_FLOW_BACKEND",b,8)&&std::wstring(b)==L"amd"){N=22;Warmup=10;}
+    if(wchar_t b[8]{};GetEnvironmentVariableW(L"LUMIVO_TEST_FLOW_BACKEND",b,8)&&std::wstring(b)==L"amd"){N=22;Warmup=10;}
     const Scene scene=makeScene(run,speed,bars);
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status st=Status::Ok;gfx::DeviceContextDesc dd;dd.enableDebugLayer=true;
     if(!ctx.initialize(dd,st)||!ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),6,st))return 2;
@@ -216,10 +216,10 @@ int wmain(int argc,wchar_t** argv){
     gd.enableNr=false;gd.enableSr=false;gd.enableFg=true;gd.fgMultiplier=2;gd.frameGenerationBackend=engine::FrameGenerationBackend::XeSS;
     gd.fgMotion=mode==1||mode==5?engine::MotionSource::OpticalFlow:engine::MotionSource::Zero;
     auto knob=[](const wchar_t* name)->std::wstring{wchar_t v[16]{};return GetEnvironmentVariableW(name,v,16)?std::wstring(v):std::wstring();};
-    if(knob(L"VEYRA_TEST_FLOW_FULL")==L"1"){gd.flowWidth=W;gd.flowHeight=H;}
-    if(const auto q=knob(L"VEYRA_TEST_FLOW_QUALITY");!q.empty())gd.flowQuality=engine::FlowQuality(std::clamp(_wtoi(q.c_str()),0,2));
-    if(knob(L"VEYRA_TEST_FLOW_VALIDATE")==L"0")gd.validateMotion=false;
-    if(const auto b=knob(L"VEYRA_TEST_FLOW_BACKEND");b==L"dis")gd.opticalFlowBackend=engine::OpticalFlowBackend::GpuDis;else if(b==L"amd")gd.opticalFlowBackend=engine::OpticalFlowBackend::AmdFidelityFx;gd.runtimeAbsPath=runtime::localRuntimeDirectory().wstring();
+    if(knob(L"LUMIVO_TEST_FLOW_FULL")==L"1"){gd.flowWidth=W;gd.flowHeight=H;}
+    if(const auto q=knob(L"LUMIVO_TEST_FLOW_QUALITY");!q.empty())gd.flowQuality=engine::FlowQuality(std::clamp(_wtoi(q.c_str()),0,2));
+    if(knob(L"LUMIVO_TEST_FLOW_VALIDATE")==L"0")gd.validateMotion=false;
+    if(const auto b=knob(L"LUMIVO_TEST_FLOW_BACKEND");b==L"dis")gd.opticalFlowBackend=engine::OpticalFlowBackend::GpuDis;else if(b==L"amd")gd.opticalFlowBackend=engine::OpticalFlowBackend::AmdFidelityFx;gd.runtimeAbsPath=runtime::localRuntimeDirectory().wstring();
     ComPtr<ID3D12Resource> motion,upload,depthUpload;const bool probe=(mode>=2&&mode<=4)||mode>=6,layered=mode==4||mode==5;
     if(layered&&!(depthUpload=pipeline::makeUploadBuffer(ctx.device(),uint64_t(W)*H*4)))return 2;
     if(probe){

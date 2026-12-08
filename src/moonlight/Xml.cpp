@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/moonlight/Xml.h"
+#include "lumivo/moonlight/Xml.h"
 
 #include <cctype>
 #include <cstdint>
 
-namespace veyra::moonlight::xml {
+namespace lumivo::moonlight::xml {
 
 namespace {
 
@@ -225,4 +225,4 @@ std::optional<std::string> fromHex(std::string_view hex) {
     return out;
 }
 
-} // namespace veyra::moonlight::xml
+} // namespace lumivo::moonlight::xml

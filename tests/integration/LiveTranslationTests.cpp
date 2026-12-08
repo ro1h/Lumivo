@@ -22,7 +22,7 @@
 #include <chrono>
 #include <cstdio>
 
-using veyra::ui::LiveTranslation;
+using lumivo::ui::LiveTranslation;
 
 namespace {
 int failures = 0;
@@ -34,7 +34,7 @@ void check(bool passed, const char* name) {
 // LiveTranslation launches its own executable for the OS reader. In this test
 // only, that entry point supplies a reproducible caption over the same pipe.
 int fixtureReader() {
-    const auto mode = qgetenv("VEYRA_TEST_CAPTION_SCENARIO");
+    const auto mode = qgetenv("LUMIVO_TEST_CAPTION_SCENARIO");
     for (int i = 0; i < 44; ++i) {
         if (mode == "zh") {
             std::puts(R"({"ready":true,"text":"請選擇簡體中文。"})");
@@ -51,7 +51,7 @@ int fixtureReader() {
 
 
 void sentenceChecks() {
-    using veyra::ui::LiveSentences;
+    using lumivo::ui::LiveSentences;
     LiveSentences sentences;
     auto output = sentences.appendFinal(QStringLiteral("Dr. Miller measured 3.14 meters. Move now!"), QStringLiteral("en"), 2000000, 100);
     check(output.size() == 2 && output[0].text == QStringLiteral("Dr. Miller measured 3.14 meters.")
@@ -89,16 +89,16 @@ void sentenceChecks() {
     check(output.empty() && sentences.flush(3300).size() == 1,
           "seek baseline skips text retained by Windows");
 
-    const auto packet = veyra::ui::asr::frame(veyra::ui::asr::FrameType::Audio, 41, 1234000, QByteArrayView("xyz", 3));
-    veyra::ui::asr::FrameHeader header;
+    const auto packet = lumivo::ui::asr::frame(lumivo::ui::asr::FrameType::Audio, 41, 1234000, QByteArrayView("xyz", 3));
+    lumivo::ui::asr::FrameHeader header;
     std::memcpy(&header, packet.constData(), sizeof(header));
-    check(header.magic == veyra::ui::asr::frameMagic && header.bytes == 3 && header.epoch == 41 &&
+    check(header.magic == lumivo::ui::asr::frameMagic && header.bytes == 3 && header.epoch == 41 &&
           header.playoutUs == 1234000 && packet.size() == 35, "worker audio protocol metadata round trips");
 }
 
 
 void speechHypothesisChecks() {
-    using veyra::ui::LiveSpeechText;
+    using lumivo::ui::LiveSpeechText;
     LiveSpeechText speech;
     auto result = speech.update(1, 1000000, 2000000, QStringLiteral("The bridge is closed."), false);
     check(result.committed.isEmpty() && result.draft == QStringLiteral("The bridge is closed."),
@@ -127,7 +127,7 @@ void speechHypothesisChecks() {
     result = speech.update(2, 5000000, 6500000, QStringLiteral("Try that door."), true);
     check(result.committed == QStringLiteral("Try that door."), "stream reset clears interim history");
 
-    veyra::ui::LiveSentences sentences;
+    lumivo::ui::LiveSentences sentences;
     const auto timed = sentences.appendFinal(QStringLiteral("Go now. Wait here."), QStringLiteral("en"), 4500000, 100,
         {{6, 2300000}, {17, 3550000}});
     check(timed.size() == 2 && timed[0].wordEndUs == 2300000 && timed[1].wordEndUs == 3550000,
@@ -135,7 +135,7 @@ void speechHypothesisChecks() {
 }
 
 void fallbackDownloadChecks(const QString& root, bool domestic, int model) {
-    using namespace veyra::ui;
+    using namespace lumivo::ui;
     QTcpServer unavailable;
     if (!unavailable.listen(QHostAddress::LocalHost)) { check(false, "test fallback endpoint listens"); return; }
     QObject::connect(&unavailable, &QTcpServer::newConnection, &unavailable, [&] {
@@ -178,7 +178,7 @@ void fallbackDownloadChecks(const QString& root, bool domestic, int model) {
 
 void recognitionDownloadChecks(const QString& root, bool whisper) {
     LiveTranslation asr(root);
-    check(asr.recognitionSource() == LiveTranslation::VeyraAudio && !asr.enabled(), "Veyra audio is the default source and remains opt-in");
+    check(asr.recognitionSource() == LiveTranslation::LumivoAudio && !asr.enabled(), "Lumivo audio is the default source and remains opt-in");
     if (whisper) asr.setRecognitionModel(1);
     if (asr.recognitionInstalled()) { check(true, "pinned recognition model already installed"); return; }
     asr.downloadRecognitionModel();
@@ -195,7 +195,7 @@ void recognitionDownloadChecks(const QString& root, bool whisper) {
 }
 
 void pinnedArchiveChecks(const QString& root, const QUrl& fixtureBase, int model) {
-    using namespace veyra::ui;
+    using namespace lumivo::ui;
     if (fixtureBase.scheme() != QStringLiteral("http") || !QHostAddress(fixtureBase.host()).isLoopback()) {
         check(false, "pinned archive fixture uses a loopback HTTP server");
         return;
@@ -233,13 +233,13 @@ void pinnedArchiveChecks(const QString& root, const QUrl& fixtureBase, int model
 }
 
 void audioTapChecks() {
-    using namespace veyra::ui::asr;
+    using namespace lumivo::ui::asr;
     AudioTap::Block block;
     auto tap = std::make_shared<AudioTap>();
     const int stream = 0;
     const int secondary = 1;
     std::array<float, 480 * 6> input{};
-    auto format = veyra::sink::AudioFormat{6, SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER |
+    auto format = lumivo::sink::AudioFormat{6, SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER |
         SPEAKER_LOW_FREQUENCY | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT};
     for (size_t frame = 0; frame < 480; ++frame) input[frame * 6 + 2] = 1.0f;
     tap->renderedPcm(input.data(), 480, format, 1000000, &stream);
@@ -260,7 +260,7 @@ void audioTapChecks() {
 
 
 void stressChecks(const QString& root, const QString& file, int seconds, int extraMs) {
-    using namespace veyra;
+    using namespace lumivo;
     QFile pcmFile(file);
     if (!pcmFile.open(QIODevice::ReadOnly)) { check(false, "stress PCM opens"); return; }
     const auto data = pcmFile.readAll();
@@ -271,7 +271,7 @@ void stressChecks(const QString& root, const QString& file, int seconds, int ext
     }
     std::vector<float> samples(size_t(data.size()) / sizeof(float));
     std::memcpy(samples.data(), data.constData(), size_t(data.size()));
-    qputenv("VEYRA_TEST_ASR_DECODE_DELAY_MS", QByteArray::number(extraMs));
+    qputenv("LUMIVO_TEST_ASR_DECODE_DELAY_MS", QByteArray::number(extraMs));
     ui::LiveAsr asr(root);
     asr.configure(ui::asr::Whisper, QStringLiteral("en"), 4);
     if (!asr.installed()) { check(false, "Whisper stress model installed"); return; }
@@ -374,7 +374,7 @@ void apiChecks(const QString& root, const QByteArray& mode = {}) {
     translation.setTargetLanguage(QStringLiteral("zh-CN"));
     if (!mode.isEmpty()) {
         if (mode == "zh") translation.setSourceLanguage(QStringLiteral("zh"));
-        qputenv("VEYRA_TEST_CAPTION_SCENARIO", mode);
+        qputenv("LUMIVO_TEST_CAPTION_SCENARIO", mode);
         translation.setPlayback(12, true, false);
         translation.setEnabled(true);
         if (mode == "burst") {
@@ -392,7 +392,7 @@ void apiChecks(const QString& root, const QByteArray& mode = {}) {
                   "zh recognition maps to Simplified Chinese locally without a translation request");
         }
         translation.setEnabled(false);
-        qunsetenv("VEYRA_TEST_CAPTION_SCENARIO");
+        qunsetenv("LUMIVO_TEST_CAPTION_SCENARIO");
         return;
     }
     translation.setEnabled(true);
@@ -603,10 +603,10 @@ int main(int argc, char** argv) {
     const auto args = app.arguments();
     if (args.size() == 2 && args.at(1) == QStringLiteral("--read-live-captions")) return fixtureReader();
     if (args.size() == 2 && args.at(1) == QStringLiteral("--asr-worker"))
-        return veyra::ui::asr::runWorker(unsigned(std::clamp(qEnvironmentVariableIntValue("VEYRA_TEST_ASR_DECODE_DELAY_MS"), 0, 3000)));
+        return lumivo::ui::asr::runWorker(unsigned(std::clamp(qEnvironmentVariableIntValue("LUMIVO_TEST_ASR_DECODE_DELAY_MS"), 0, 3000)));
     if (args.size() < 2 || !QDir().mkpath(args.at(1))) return 2;
     if (args.size() == 5 && args[2] == QStringLiteral("--asr-pinned-archive")) {
-        const int model = args[4] == QStringLiteral("parakeet") ? veyra::ui::asr::Parakeet : veyra::ui::asr::Whisper;
+        const int model = args[4] == QStringLiteral("parakeet") ? lumivo::ui::asr::Parakeet : lumivo::ui::asr::Whisper;
         pinnedArchiveChecks(args[1], QUrl(args[3]), model);
         return failures ? 1 : 0;
     }
@@ -619,7 +619,7 @@ int main(int argc, char** argv) {
     audioTapChecks();
     if (args.contains(QStringLiteral("--asr-fallback"))) {
         fallbackDownloadChecks(args.at(1), args.contains(QStringLiteral("--domestic")),
-            args.contains(QStringLiteral("--whisper")) ? veyra::ui::asr::Whisper : veyra::ui::asr::Parakeet);
+            args.contains(QStringLiteral("--whisper")) ? lumivo::ui::asr::Whisper : lumivo::ui::asr::Parakeet);
         return failures ? 1 : 0;
     }
     if (args.contains(QStringLiteral("--asr-download"))) {

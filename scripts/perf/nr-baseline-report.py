@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 TASK = 'perf-nr-20261004'
 spec = importlib.util.spec_from_file_location('perf_matrix', ROOT / 'scripts/perf/nr-matrix.py')
 matrix = importlib.util.module_from_spec(spec)
@@ -36,15 +36,15 @@ for setting in matrix.CONFIGS:
         if values:
             data[key] = {'medianOfThreeRuns': statistics.median(values), 'min': min(values), 'max': max(values), 'runValues': values}
     summary.append({'setting': setting, 'actualConfig': matrix.CONFIGS[setting], 'metrics': data})
-package = BASE / 'test-packages' / TASK / 'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable'
+package = BASE / 'test-packages' / TASK / 'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable'
 assert not package.exists()
 shutil.copytree(matrix.PACKAGE, package, copy_function=matrix.copy_dependency,
                 ignore=shutil.ignore_patterns('*.log', 'logs', 'user-data-2.0.0', '*.dmp'))
-shutil.copy2(BASE / 'build' / TASK / 'A/veyra_qml_ui.exe', package / 'veyra_qml_ui.exe')
-assert matrix.digest(package / 'veyra_qml_ui.exe') == runs[0][1]['exeSha256']
-main = (package / 'qml/Veyra/Main.qml').read_text(encoding='utf-8')
-assert 'NrPerfProbe' not in main and not (package / 'qml/Veyra/NrPerfProbe.qml').exists()
-for path in (package / 'qml/Veyra').glob('*.qml'):
+shutil.copy2(BASE / 'build' / TASK / 'A/lumivo_qml_ui.exe', package / 'lumivo_qml_ui.exe')
+assert matrix.digest(package / 'lumivo_qml_ui.exe') == runs[0][1]['exeSha256']
+main = (package / 'qml/Lumivo/Main.qml').read_text(encoding='utf-8')
+assert 'NrPerfProbe' not in main and not (package / 'qml/Lumivo/NrPerfProbe.qml').exists()
+for path in (package / 'qml/Lumivo').glob('*.qml'):
     relative = path.relative_to(package).as_posix()
     before = subprocess.check_output(['git', '-C', str(ROOT), 'show', '8cdc612120cbf23ba116a33c3cb0a53e2043f718:' + relative])
     assert path.read_text(encoding='utf-8').replace('\r\n', '\n') == before.decode('utf-8').replace('\r\n', '\n'), relative

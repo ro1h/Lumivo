@@ -4,7 +4,7 @@
 // It keeps decoded pictures alive the way the engine does (one waiting in the
 // mailbox, one being read, two held by the graph) so pool pressure is realistic.
 //
-// usage: veyra_stream_decode_bench <file> [fps=60] [seconds=0 (whole file)] [--burst] [--software]
+// usage: lumivo_stream_decode_bench <file> [fps=60] [seconds=0 (whole file)] [--burst] [--software]
 //   --burst  feeds frames back to back instead of at the frame rate (throughput).
 #include <windows.h>
 #include <d3d12.h>
@@ -27,13 +27,13 @@ extern "C" {
 #include <thread>
 #include <vector>
 
-#include "veyra/source/CaptureCompressedDecoder.h"
+#include "lumivo/source/CaptureCompressedDecoder.h"
 
 using Microsoft::WRL::ComPtr;
 using Clock = std::chrono::steady_clock;
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc < 2) { std::printf("usage: veyra_stream_decode_bench <file> [fps] [seconds] [--burst]\n"); return 2; }
+    if (argc < 2) { std::printf("usage: lumivo_stream_decode_bench <file> [fps] [seconds] [--burst]\n"); return 2; }
     // FFmpeg takes UTF-8 file names on Windows.
     const int bytes = WideCharToMultiByte(CP_UTF8, 0, argv[1], -1, nullptr, 0, nullptr, nullptr);
     std::string path(size_t(std::max(bytes, 1)) - 1, '\0');
@@ -55,10 +55,10 @@ int wmain(int argc, wchar_t** argv) {
     const int stream = av_find_best_stream(input, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
     if (stream < 0) { std::printf("no video stream\n"); return 1; }
     const AVCodecParameters* par = input->streams[stream]->codecpar;
-    veyra::source::CaptureCodec codec = par->codec_id == AV_CODEC_ID_H264 ? veyra::source::CaptureCodec::H264
-        : par->codec_id == AV_CODEC_ID_HEVC ? veyra::source::CaptureCodec::Hevc
-        : par->codec_id == AV_CODEC_ID_AV1 ? veyra::source::CaptureCodec::Av1 : veyra::source::CaptureCodec::None;
-    if (codec == veyra::source::CaptureCodec::None) { std::printf("unsupported codec\n"); return 1; }
+    lumivo::source::CaptureCodec codec = par->codec_id == AV_CODEC_ID_H264 ? lumivo::source::CaptureCodec::H264
+        : par->codec_id == AV_CODEC_ID_HEVC ? lumivo::source::CaptureCodec::Hevc
+        : par->codec_id == AV_CODEC_ID_AV1 ? lumivo::source::CaptureCodec::Av1 : lumivo::source::CaptureCodec::None;
+    if (codec == lumivo::source::CaptureCodec::None) { std::printf("unsupported codec\n"); return 1; }
 
     // Annex-B for H.264/HEVC, like the stream sources receive it.
     const AVBitStreamFilter* filter = av_bsf_get_by_name(par->codec_id == AV_CODEC_ID_H264 ? "h264_mp4toannexb"
@@ -102,7 +102,7 @@ int wmain(int argc, wchar_t** argv) {
     ComPtr<ID3D12CommandQueue> queue;
     device->CreateCommandQueue(&qd, IID_PPV_ARGS(&queue));
 
-    veyra::source::CaptureCompressedDecoder decoder;
+    lumivo::source::CaptureCompressedDecoder decoder;
     decoder.setStreamProfile(true);
     if (!decoder.open(codec, width, height, nullptr, 0, software ? nullptr : device.Get(), software ? nullptr : queue.Get())) { std::printf("decoder open failed\n"); return 1; }
     std::printf("backend=%s\n", decoder.backendName());

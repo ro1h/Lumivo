@@ -6,7 +6,7 @@
 // only gets real Atmos/DTS:X when the endpoint advertises these formats; the
 // player can then forward the capture bitstream without decoding.
 //
-// Usage: veyra_bitstream_probe [sampleRate] [--write-test]
+// Usage: lumivo_bitstream_probe [sampleRate] [--write-test]
 #include <windows.h>
 #include <initguid.h>
 #include <ks.h>

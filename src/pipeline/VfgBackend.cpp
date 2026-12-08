@@ -1,12 +1,12 @@
-#include "veyra/pipeline/VfgBackend.h"
-#include "veyra/pipeline/VfgAmpereCompat.h"
-#include "veyra/pipeline/VfgFlowScalePatch.h"
-#include "veyra/pipeline/FrameBatch.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/core/SceneCadenceAnalyzer.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/VfgBackend.h"
+#include "lumivo/pipeline/VfgAmpereCompat.h"
+#include "lumivo/pipeline/VfgFlowScalePatch.h"
+#include "lumivo/pipeline/FrameBatch.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/core/SceneCadenceAnalyzer.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/Log.h"
 #include <Windows.h>
 #include <array>
 #include <algorithm>
@@ -22,11 +22,11 @@
 #include <mutex>
 #include <thread>
 #include <vector>
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
 #include <cuda.h>
 #endif
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 namespace fs=std::filesystem;
 std::atomic<bool> g_cudaProcessPoisoned{false};
@@ -70,7 +70,7 @@ void setVfgRuntimeEnv(const char* name,const char* value){
 
 std::wstring VfgBackend::runtimeDirectory(const std::wstring& root){
     std::array<wchar_t,32768> overridePath{};
-    const auto size=GetEnvironmentVariableW(L"VEYRA_VFG_RUNTIME",overridePath.data(),DWORD(overridePath.size()));
+    const auto size=GetEnvironmentVariableW(L"LUMIVO_VFG_RUNTIME",overridePath.data(),DWORD(overridePath.size()));
     if(size){
         if(size>=overridePath.size()||!fs::path(overridePath.data()).is_absolute())return {};
         return fs::path(overridePath.data()).lexically_normal().wstring();
@@ -81,7 +81,7 @@ std::wstring VfgBackend::runtimeDirectory(const std::wstring& root){
     return choices[0].lexically_normal().wstring();
 }
 bool VfgBackend::runtimeAvailable(const std::wstring& root){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     const auto directory=runtimeDirectory(root);
     return !directory.empty()&&regularFile(fs::path(directory)/L"NVVideoEffects.dll")&&
         regularFile(fs::path(directory)/L"NVCVImage.dll")&&
@@ -91,8 +91,8 @@ bool VfgBackend::runtimeAvailable(const std::wstring& root){
 #endif
 }
 bool VfgBackend::cudaProcessPoisoned(){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
-    if(GetEnvironmentVariableW(L"VEYRA_TEST_VFG_RESET_CUDA_POISON",nullptr,0)>0)
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
+    if(GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_RESET_CUDA_POISON",nullptr,0)>0)
         g_cudaProcessPoisoned.store(false,std::memory_order_relaxed);
     return g_cudaProcessPoisoned.load(std::memory_order_relaxed);
 #else
@@ -101,7 +101,7 @@ bool VfgBackend::cudaProcessPoisoned(){
 }
 
 struct VfgBackend::Impl {
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     // Only function signatures from the public C API. NVCV owns its opaque
     // image descriptors; format conversion and the tested RGB10A2/P32 mapping
     // do not duplicate proprietary image struct definitions.
@@ -166,7 +166,7 @@ struct VfgBackend::Impl {
     unsigned lastParity=2;
     bool lastReset=false;
     // GPU shot-change test (shaders/VfgShotChange.hlsl) instead of the SDK's
-    // AutomaticShotChangeDetection; VEYRA_TEST_VFG_AUTO_SHOT_CHANGE=1 restores
+    // AutomaticShotChangeDetection; LUMIVO_TEST_VFG_AUTO_SHOT_CHANGE=1 restores
     // the SDK detection (and skips this test) for same-EXE A/B runs.
     bool gpuShotChange=false;
     Microsoft::WRL::ComPtr<ID3D12RootSignature> cutRoot;
@@ -187,7 +187,7 @@ struct VfgBackend::Impl {
     bool asynchronous=false,stopping=false;
     unsigned outstanding=0;
     unsigned rejectRun=0,runCount=0; // process-local deterministic failure test
-    double testRunDelayMs=0; // VEYRA_TEST_VFG_DELAY_MS: a slower GPU, on this worker only
+    double testRunDelayMs=0; // LUMIVO_TEST_VFG_DELAY_MS: a slower GPU, on this worker only
     double subframeYieldMs=1.0; // idle gap after a mixed tier's High subframe so its copy/present blit does not contend with sub+1 CUDA
     uint64_t subframeYields=0;
     std::atomic<bool> stopRequested{false};
@@ -284,7 +284,7 @@ struct VfgBackend::Impl {
         for(unsigned i=0;i<names.size();++i)message+=std::format(" {}MeanMs={:.4f} {}MaxMs={:.4f} {}Calls={}",names[i],cpuSamples[i]?cpuSum[i]/cpuSamples[i]:0,names[i],cpuMax[i],names[i],cpuSamples[i]);
         log::info("vfg-cpu",message);cpuSum={};cpuMax={};cpuSamples={};nextCpuLog=std::chrono::steady_clock::now()+std::chrono::seconds(1);
     }
-    // Test-only GPU split (VEYRA_TEST_VFG_GPU_PROFILE): CUDA events on the SDK
+    // Test-only GPU split (LUMIVO_TEST_VFG_GPU_PROFILE): CUDA events on the SDK
     // stream around each Run. "handoff" is the stream idle time between two
     // subframes of one pair (D3D copy/signal round trip); "pair" is the idle
     // time before a pair's first Run, which includes the rest of the graph.
@@ -610,7 +610,7 @@ struct VfgBackend::Impl {
             // its post-FG copyOutput and presentation blit execute without waiting for the
             // next subframe's CUDA time slice (L3-M2). Fast paths (2X, single-model tiers,
             // Medium+Low mixed, reset pairs, sync/export) never yield.
-            // VEYRA_TEST_VFG_SUBFRAME_YIELD_MS (default 1.0 ms, 0 disables).
+            // LUMIVO_TEST_VFG_SUBFRAME_YIELD_MS (default 1.0 ms, 0 disables).
             if(ok&&!job.reset&&effects[0].mode==2u&&(mixed||(job.mixedFallback&&effects[1].handle))&&
                job.sub==engine::vfgPrimarySubframe(job.multiplier)&&job.sub+1<job.multiplier&&
                subframeYieldMs>0.0&&!stopRequested.load(std::memory_order_relaxed)){
@@ -693,9 +693,9 @@ VfgBackend::~VfgBackend(){shutdown();}
 
 bool VfgBackend::initialize(gfx::D3D12DeviceContext& context,const std::wstring& root,unsigned width,unsigned height,DXGI_FORMAT format,unsigned multiplier,unsigned quality,bool asynchronousSubmission,bool fastFallback,unsigned mediumFlowResolution,unsigned highFlowResolution){
     shutdown();
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     if(cudaProcessPoisoned()){
-        log::error("vfg","CUDA context poisoned in this process; restart Veyra before using VFG");
+        log::error("vfg","CUDA context poisoned in this process; restart Lumivo before using VFG");
         return false;
     }
     // Guarantee leak-free teardown (including private CUDA context, patches,
@@ -717,23 +717,23 @@ bool VfgBackend::initialize(gfx::D3D12DeviceContext& context,const std::wstring&
     p.highFlowRes=highFlowResolution;
     {
         wchar_t envMed[16]{};
-        if(GetEnvironmentVariableW(L"VEYRA_TEST_VFG_MED_FLOW_RES",envMed,16)>0){
+        if(GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_MED_FLOW_RES",envMed,16)>0){
             const unsigned v=unsigned(std::clamp(_wtoi(envMed),360,1440));
             if(v)p.mediumFlowRes=v;
         }
         wchar_t envHigh[16]{};
-        if(GetEnvironmentVariableW(L"VEYRA_TEST_VFG_HIGH_FLOW_RES",envHigh,16)>0){
+        if(GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_HIGH_FLOW_RES",envHigh,16)>0){
             const unsigned v=unsigned(std::clamp(_wtoi(envHigh),384,540));
             if(v)p.highFlowRes=v;
         }
     }
-    p.gpuShotChange=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_AUTO_SHOT_CHANGE",nullptr,0)==0;
-    p.profileCpu=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_CPU_PROFILE",nullptr,0)>0;
-    {wchar_t delay[16]{};if(GetEnvironmentVariableW(L"VEYRA_TEST_VFG_DELAY_MS",delay,16))p.testRunDelayMs=std::clamp(_wtof(delay),0.0,40.0);}
+    p.gpuShotChange=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_AUTO_SHOT_CHANGE",nullptr,0)==0;
+    p.profileCpu=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_CPU_PROFILE",nullptr,0)>0;
+    {wchar_t delay[16]{};if(GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_DELAY_MS",delay,16))p.testRunDelayMs=std::clamp(_wtof(delay),0.0,40.0);}
     // Permanent 60/120 Hz frame pacing invariant (AGENTS.md): 4X mixed High-subframe yield (default 1.0 ms).
-    {wchar_t yield[16]{};if(GetEnvironmentVariableW(L"VEYRA_TEST_VFG_SUBFRAME_YIELD_MS",yield,16))p.subframeYieldMs=std::clamp(_wtof(yield),0.0,3.0);}
+    {wchar_t yield[16]{};if(GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_SUBFRAME_YIELD_MS",yield,16))p.subframeYieldMs=std::clamp(_wtof(yield),0.0,3.0);}
     wchar_t reject[16]{};
-    const auto rejectLength=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_REJECT_RUN",reject,16);
+    const auto rejectLength=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_REJECT_RUN",reject,16);
     if(rejectLength&&rejectLength<16)p.rejectRun=unsigned(std::clamp(_wtoi(reject),0,1000000));
     std::array<wchar_t,32768> system{};const auto n=GetSystemDirectoryW(system.data(),UINT(system.size()));if(!n||n>=system.size())return false;
     HMODULE driver=load(fs::path(system.data())/L"nvcuda.dll");if(!driver)return false;p.libraries.push_back(driver);
@@ -751,7 +751,7 @@ bool VfgBackend::initialize(gfx::D3D12DeviceContext& context,const std::wstring&
     BIND_CU(cuImportExternalSemaphore,"cuImportExternalSemaphore");BIND_CU(cuDestroyExternalSemaphore,"cuDestroyExternalSemaphore");
     BIND_CU(cuWaitExternalSemaphoresAsync,"cuWaitExternalSemaphoresAsync");BIND_CU(cuSignalExternalSemaphoresAsync,"cuSignalExternalSemaphoresAsync");
     BIND_CU(cuGetErrorName,"cuGetErrorName");BIND_CU(cuGetErrorString,"cuGetErrorString");
-    p.profileGpu=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_GPU_PROFILE",nullptr,0)>0;
+    p.profileGpu=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_GPU_PROFILE",nullptr,0)>0;
     if(p.profileGpu){
         BIND_CU(cuEventCreate,"cuEventCreate");BIND_CU(cuEventRecord,"cuEventRecord");BIND_CU(cuEventQuery,"cuEventQuery");
         BIND_CU(cuEventElapsedTime,"cuEventElapsedTime");BIND_CU(cuEventDestroy,"cuEventDestroy_v2");
@@ -772,7 +772,7 @@ bool VfgBackend::initialize(gfx::D3D12DeviceContext& context,const std::wstring&
     const bool ampere=vfgAmpereArchitecture(major,minor);
     if(!ampere&&!vfgNativeArchitecture(major,minor)){log::error("vfg",std::format("Windows VFG requires SM86 (experimental), Ada or Blackwell; compute={}.{}",major,minor));return false;}
     const bool isAda=(major==8&&minor==9);
-    const bool adaAllowFastMedium=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_ADA_ALLOW_FAST_MEDIUM",nullptr,0)>0;
+    const bool adaAllowFastMedium=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_ADA_ALLOW_FAST_MEDIUM",nullptr,0)>0;
     bool effectiveFastFallback=fastFallback&&!p.mixed&&quality>0;
     if(effectiveFastFallback&&quality==2&&isAda&&!adaAllowFastMedium){
         log::info("vfg","skipping Medium (mode=1) fast-fallback model on Ada (SM 8.9) to prevent known SDK CUDA 700 fault (#145)");
@@ -792,7 +792,7 @@ bool VfgBackend::initialize(gfx::D3D12DeviceContext& context,const std::wstring&
     p.adaMedium=adaMedium;
     if(willLoadMedium){
         wchar_t test[16]{};
-        const auto len=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_ADA_FAULT_RUN",test,DWORD(std::size(test)));
+        const auto len=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_ADA_FAULT_RUN",test,DWORD(std::size(test)));
         if(len&&len<std::size(test))p.injectAdaFaultRun=unsigned(std::clamp(_wtoi(test),0,1000000));
     }
     // Isolate VFG High, mixed tiers (3/4/5), and Ada Medium in a private CUDA
@@ -800,12 +800,12 @@ bool VfgBackend::initialize(gfx::D3D12DeviceContext& context,const std::wstring&
     // primary context with NGX NR/VSR/DLSS (#517 static 47/53 blend freeze;
     // #145 Ada CUDA 700). Keep Ampere (SM 8.6, e.g. RTX 3050) on the primary
     // context where private-context init fails (#557).
-    // Diagnostic override: VEYRA_TEST_VFG_PRIVATE_CONTEXT=0 forces primary
+    // Diagnostic override: LUMIVO_TEST_VFG_PRIVATE_CONTEXT=0 forces primary
     // context for A/B testing; any other non-empty value forces private context.
     bool usePrivateContext=!ampere&&(adaMedium||willLoadHigh||p.mixed);
     {
         wchar_t privEnv[16]{};
-        const auto privLen=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_PRIVATE_CONTEXT",privEnv,DWORD(std::size(privEnv)));
+        const auto privLen=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_PRIVATE_CONTEXT",privEnv,DWORD(std::size(privEnv)));
         if(privLen>0){
             usePrivateContext=(privLen>=std::size(privEnv))||(std::wstring_view(privEnv)!=L"0");
         }
@@ -941,8 +941,8 @@ bool VfgBackend::initialize(gfx::D3D12DeviceContext& context,const std::wstring&
     catch(...){log::error("vfg","VFG worker creation failed");return false;}
     const bool sliceWatchDisabled=[]{
         wchar_t value[64]{};
-        const bool guardOff=GetEnvironmentVariableW(L"VEYRA_TEST_CUDA_SLICE_GUARD",value,64)>0&&value[0]==L'0'&&value[1]==0;
-        const bool probeActive=GetEnvironmentVariableW(L"VEYRA_TEST_CUDA_SLICE_PROBE_MS",value,64)>0&&std::wcstod(value,nullptr)>0.0;
+        const bool guardOff=GetEnvironmentVariableW(L"LUMIVO_TEST_CUDA_SLICE_GUARD",value,64)>0&&value[0]==L'0'&&value[1]==0;
+        const bool probeActive=GetEnvironmentVariableW(L"LUMIVO_TEST_CUDA_SLICE_PROBE_MS",value,64)>0&&std::wcstod(value,nullptr)>0.0;
         return guardOff&&!probeActive;
     }();
     if(p.asynchronous&&!sliceWatchDisabled){
@@ -953,25 +953,25 @@ bool VfgBackend::initialize(gfx::D3D12DeviceContext& context,const std::wstring&
     p.ready=true;initGuard.committed=true;log::info("vfg","native VFG initialized; GPU-only D3D12 buffer/fence bridge");return true;
 #else
     (void)context;(void)root;(void)width;(void)height;(void)format;(void)multiplier;(void)quality;(void)asynchronousSubmission;(void)fastFallback;
-    log::error("vfg","VFG unavailable: configure VEYRA_CUDA_DRIVER_INCLUDE_DIR");return false;
+    log::error("vfg","VFG unavailable: configure LUMIVO_CUDA_DRIVER_INCLUDE_DIR");return false;
 #endif
 }
 bool VfgBackend::adaMediumMemoryFault() const {
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     return impl_&&impl_->adaMemoryFault.load();
 #else
     return false;
 #endif
 }
 bool VfgBackend::created()const{
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     return impl_->ready;
 #else
     return false;
 #endif
 }
 bool VfgBackend::capture(ID3D12GraphicsCommandList* list,ID3D12Resource* texture,unsigned parity,CaptureMode mode){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     auto& p=*impl_;if(!p.ready||p.failed.load()||!list||!texture||parity>1)return false;
     const auto desc=texture->GetDesc();if(desc.Width!=p.width||desc.Height!=p.height||desc.Format!=p.format)return false;
     auto* buffer=p.inputs[parity].resource.Get();
@@ -989,14 +989,14 @@ bool VfgBackend::capture(ID3D12GraphicsCommandList* list,ID3D12Resource* texture
 #endif
 }
 bool VfgBackend::fastReady()const{
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     return impl_->ready&&impl_->effects[1].handle;
 #else
     return false;
 #endif
 }
 bool VfgBackend::generate(unsigned parity,unsigned sub,unsigned multiplier,bool reset,bool fast,bool mixedFallback){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     auto& p=*impl_;if(!p.ready||p.failed.load()||parity>1||multiplier<2||multiplier>p.maxMultiplier||sub<1||sub>=multiplier)return false;
     return p.handoff(parity,sub,multiplier,reset,fast,mixedFallback);
 #else
@@ -1004,7 +1004,7 @@ bool VfgBackend::generate(unsigned parity,unsigned sub,unsigned multiplier,bool 
 #endif
 }
 bool VfgBackend::enqueueGenerate(unsigned parity,unsigned sub,unsigned multiplier,bool reset,bool fast,uint64_t& token,bool mixedFallback){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     auto& p=*impl_;if(!p.ready||p.failed.load()||parity>1||multiplier<2||multiplier>p.maxMultiplier||sub<1||sub>=multiplier)return false;
     return p.enqueueOnly(parity,sub,multiplier,reset,fast,mixedFallback,token);
 #else
@@ -1012,14 +1012,14 @@ bool VfgBackend::enqueueGenerate(unsigned parity,unsigned sub,unsigned multiplie
 #endif
 }
 int64_t VfgBackend::cudaRunStartHost100ns()const{
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     return impl_->ready&&!impl_->failed.load()?impl_->runStartHost.load(std::memory_order_acquire):0;
 #else
     return 0;
 #endif
 }
 bool VfgBackend::waitCompletion(uint64_t token){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     auto& p=*impl_;if(!p.ready||!token)return false;
     return p.waitOnly(token);
 #else
@@ -1027,14 +1027,14 @@ bool VfgBackend::waitCompletion(uint64_t token){
 #endif
 }
 VfgBackend::SubmissionState VfgBackend::submissionState(unsigned slot)const{
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     return slot<kOutputs&&!impl_->failed.load()?impl_->states[slot].load():SubmissionState::Failed;
 #else
     (void)slot;return SubmissionState::Failed;
 #endif
 }
 bool VfgBackend::copyOutput(ID3D12GraphicsCommandList* list,ID3D12Resource* texture,unsigned slot){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     auto& p=*impl_;if(!p.ready||!list||!texture||slot>=2*(p.maxMultiplier-1))return false;
     const auto desc=texture->GetDesc();if(desc.Width!=p.width||desc.Height!=p.height||desc.Format!=p.format)return false;
     auto* buffer=p.outputs[slot].resource.Get();
@@ -1072,14 +1072,14 @@ bool VfgBackend::copyOutput(ID3D12GraphicsCommandList* list,ID3D12Resource* text
 #endif
 }
 ID3D12Resource* VfgBackend::shotChangeResults()const{
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     return impl_->gpuShotChange?impl_->cutResults.Get():nullptr;
 #else
     return nullptr;
 #endif
 }
 void VfgBackend::shutdown(){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     auto& p=*impl_;p.ready=false;p.stopWorker();
     const bool hadAdaFault=p.adaMemoryFault.load();
     bool teardownPoisoned=false;
@@ -1128,7 +1128,7 @@ void VfgBackend::shutdown(){
             (void)p.cuCtxDestroyFn(probeCtx);
         }else if(isPoisonCode(probeRes)){
             g_cudaProcessPoisoned.store(true,std::memory_order_relaxed);
-            log::error("vfg-cuda",std::format("CUDA process context poisoned after Ada Medium fault (probe cuCtxCreate_v2 result={}); restart Veyra to restore VFG",unsigned(probeRes)));
+            log::error("vfg-cuda",std::format("CUDA process context poisoned after Ada Medium fault (probe cuCtxCreate_v2 result={}); restart Lumivo to restore VFG",unsigned(probeRes)));
         }
     }
     if(p.mediumEnvOwned){setVfgRuntimeEnv("FGX_LARGE_FLOW_RESOLUTION","");p.mediumEnvOwned=false;}

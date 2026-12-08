@@ -1,8 +1,8 @@
-#include "veyra/pipeline/VfxSrBackend.h"
-#include "veyra/pipeline/VfgBackend.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/VfxSrBackend.h"
+#include "lumivo/pipeline/VfgBackend.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/Log.h"
 #include <Windows.h>
 #include <wrl/client.h>
 #include <array>
@@ -10,11 +10,11 @@
 #include <filesystem>
 #include <format>
 #include <vector>
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
 #include <cuda.h>
 #endif
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 namespace fs=std::filesystem;
 constexpr DWORD kDllFlags=LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32|LOAD_LIBRARY_SEARCH_USER_DIRS;
@@ -43,7 +43,7 @@ bool hr(HRESULT value,const char* operation){
 }
 
 bool VfxSrBackend::runtimeAvailable(const std::wstring& root){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     const fs::path directory=VfgBackend::runtimeDirectory(root);
     if(directory.empty())return false;
     for(auto name:{L"NVVideoEffects.dll",L"NVCVImage.dll",L"nvngxruntime.dll",L"cudart64_12.dll",L"nvVFXVideoSuperRes.dll",L"nvngx_vsr.dll"})
@@ -55,7 +55,7 @@ bool VfxSrBackend::runtimeAvailable(const std::wstring& root){
 }
 
 struct VfxSrBackend::Impl {
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     int (__cdecl* create)(const char*,void**)=nullptr;
     void (__cdecl* destroy)(void*)=nullptr;
     int (__cdecl* setU32)(void*,const char*,unsigned)=nullptr;
@@ -163,7 +163,7 @@ VfxSrBackend::~VfxSrBackend(){shutdown();}
 bool VfxSrBackend::initialize(gfx::D3D12DeviceContext& context,const std::wstring& root,unsigned inputWidth,unsigned inputHeight,
                               unsigned outputWidth,unsigned outputHeight,unsigned quality){
     shutdown();
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     auto& p=*impl_;
     if(context.adapter().vendorId!=0x10DE||!runtimeAvailable(root)||!engine::vfxVideoSr(quality)||
        !inputWidth||!inputHeight||outputWidth<inputWidth||outputHeight<inputHeight){
@@ -244,7 +244,7 @@ bool VfxSrBackend::initialize(gfx::D3D12DeviceContext& context,const std::wstrin
 }
 
 bool VfxSrBackend::created()const{
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     return impl_->ready;
 #else
     return false;
@@ -252,7 +252,7 @@ bool VfxSrBackend::created()const{
 }
 
 bool VfxSrBackend::copyIn(ID3D12GraphicsCommandList* list,ID3D12Resource* texture){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     return impl_->copy(list,texture,impl_->input,true);
 #else
     (void)list;(void)texture;return false;
@@ -260,7 +260,7 @@ bool VfxSrBackend::copyIn(ID3D12GraphicsCommandList* list,ID3D12Resource* textur
 }
 
 bool VfxSrBackend::copyOut(ID3D12GraphicsCommandList* list,ID3D12Resource* texture){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     return impl_->copy(list,texture,impl_->output,false);
 #else
     (void)list;(void)texture;return false;
@@ -268,7 +268,7 @@ bool VfxSrBackend::copyOut(ID3D12GraphicsCommandList* list,ID3D12Resource* textu
 }
 
 bool VfxSrBackend::run(ID3D12CommandQueue* queue){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     auto& p=*impl_;
     if(!p.ready||!queue)return false;
     const uint64_t value=++p.signalValue;
@@ -296,7 +296,7 @@ bool VfxSrBackend::run(ID3D12CommandQueue* queue){
 }
 
 void VfxSrBackend::shutdown(){
-#ifdef VEYRA_HAVE_CUDA_DRIVER_HEADERS
+#ifdef LUMIVO_HAVE_CUDA_DRIVER_HEADERS
     auto& p=*impl_;p.ready=false;
     if(p.cudaContext&&p.cuCtxPushCurrentFn&&p.cuCtxPopCurrentFn){
         Impl::Current current(p);

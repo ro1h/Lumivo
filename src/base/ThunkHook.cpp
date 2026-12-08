@@ -1,8 +1,8 @@
-#include "veyra/ThunkHook.h"
+#include "lumivo/ThunkHook.h"
 
 #include <format>
 
-namespace veyra {
+namespace lumivo {
 
 namespace {
 
@@ -149,4 +149,4 @@ void ThunkHook::releaseTrampoline() {
     }
 }
 
-} // namespace veyra
+} // namespace lumivo

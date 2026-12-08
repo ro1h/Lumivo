@@ -1,4 +1,4 @@
-"""Stage or package the optional Qt Quick subtitle/HUD display, independently of Veyra."""
+"""Stage or package the optional Qt Quick subtitle/HUD display, independently of Lumivo."""
 
 import argparse
 from pathlib import Path
@@ -7,7 +7,7 @@ import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[2]
-QML = ROOT / 'qml' / 'Veyra' / 'overlay'
+QML = ROOT / 'qml' / 'Lumivo' / 'overlay'
 QML_FILES = ('Hud.qml', 'VideoOverlayLayer.qml', 'GameSubCaption.qml', 'PoliceChannelOverlay.qml', 'RadioLyricsOverlay.qml')
 HUD_FONTS = ('SourceHanSansSC-Regular.otf', 'SourceHanSansSC-Medium.otf',
              'RobotoCondensed-Regular.ttf', 'RobotoCondensed-Italic.ttf', 'RobotoCondensed-Medium.ttf',

@@ -3,7 +3,7 @@
 #include <cmath>
 #include <vector>
 
-#include "veyra/core/SceneCadenceAnalyzer.h"
+#include "lumivo/core/SceneCadenceAnalyzer.h"
 
 namespace {
 int g_failures = 0;
@@ -30,7 +30,7 @@ std::vector<double> makeHistogram(double mean) {
 }
 
 int main() {
-    using namespace veyra::core;
+    using namespace lumivo::core;
 
     // Baseline: first frame establishes reference.
     {

@@ -52,7 +52,7 @@ class Bridge(QObject):
         self.caption = dict(visible=True, source='radio', original='Hello, Vice City.', translation='你好，罪恶都市。')
         self.enabled = True
         self.has_source = True
-        self.hud_source = QUrl.fromLocalFile(str(ROOT/'qml/Veyra/overlay/Hud.qml'))
+        self.hud_source = QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/overlay/Hud.qml'))
         self.calls = 0
         self.include_hud = False
         self.vcam_enabled = False
@@ -115,7 +115,7 @@ class Bridge(QObject):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--out-dir',type=Path,default=Path('/tmp/veyra-overlay-tests'))
+    parser.add_argument('--out-dir',type=Path,default=Path('/tmp/lumivo-overlay-tests'))
     parser.add_argument('--font-file',type=Path,help='Private subtitle font for cross-platform QA')
     args=parser.parse_args()
     args.out_dir.mkdir(parents=True,exist_ok=True)
@@ -130,7 +130,7 @@ import "overlay" as Display
 Window {
     width: 1920; height: 1080; visible: true; color: "transparent"
     Display.VideoOverlayLayer { objectName: "testLayer"; anchors.fill: parent; reducedMotion: true }
-}''',QUrl.fromLocalFile(str(ROOT/'qml/Veyra/OverlayTest.qml')))
+}''',QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/OverlayTest.qml')))
     if not engine.rootObjects(): raise RuntimeError(warnings)
     win=engine.rootObjects()[0]
     layer=win.findChild(QObject,'testLayer')
@@ -421,15 +421,15 @@ Window { width:960; height:640; visible:true
     Display.VideoOverlayLayer { anchors.fill:parent; videoRect:Qt.rect(0,50,960,540)
         Rectangle { objectName:"extraHud"; x:12; y:20; width:20; height:20; color:"cyan" }
     }
-}''',QUrl.fromLocalFile(str(ROOT/'qml/Veyra/HudSlotTest.qml')))
+}''',QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/HudSlotTest.qml')))
     hudWin=engine.rootObjects()[-1];wait()
     hud=hudWin.findChild(QQuickItem,'extraHud')
     check('future HUD slot maps to video origin',hud.parentItem().y()==50 and hud.parentItem().height()==540)
     # Load the exact production Main.qml HUD controller block with a minimal bridge, not a copy.
-    source=(ROOT/'qml/Veyra/Main.qml').read_text(encoding='utf-8')
+    source=(ROOT/'qml/Lumivo/Main.qml').read_text(encoding='utf-8')
     start=source.index('    readonly property var gameSubHudState:')
     end=source.index('    // Where the picture sits',start)
-    bridge=Bridge();engine.rootContext().setContextProperty('veyra',bridge)
+    bridge=Bridge();engine.rootContext().setContextProperty('lumivo',bridge)
     harness='''import QtQuick
 import "overlay" as Display
 Window {
@@ -441,7 +441,7 @@ Window {
     QtObject { id:toast; function show(message, persistent) { root.loadNotice=message } }
     Item { id:videoHost; objectName:"videoHost"; x:20; y:30; width:920; height:540 }
 '''+source[start:end]+'\n}'
-    engine.loadData(harness.encode(),QUrl.fromLocalFile(str(ROOT/'qml/Veyra/NativeSurfaceTest.qml')))
+    engine.loadData(harness.encode(),QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/NativeSurfaceTest.qml')))
     check('production HUD controller QML loads',len(engine.rootObjects())==3)
     owner=engine.rootObjects()[-1];wait()
     video_host=owner.findChild(QQuickItem,'videoHost')

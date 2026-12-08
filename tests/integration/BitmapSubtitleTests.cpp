@@ -1,9 +1,9 @@
-#include "veyra/engine/Subtitles.h"
+#include "lumivo/engine/Subtitles.h"
 #include <cmath>
 #include <iostream>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     if(argc!=2)return 2;
     int failed=0;
     auto check=[&](bool pass,const char* name){std::cout<<(pass?"PASS ":"FAIL ")<<name<<'\n';failed+=!pass;};

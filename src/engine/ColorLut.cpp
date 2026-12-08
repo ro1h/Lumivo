@@ -1,4 +1,4 @@
-#include "veyra/engine/ColorLut.h"
+#include "lumivo/engine/ColorLut.h"
 #include <windows.h>
 #include <bcrypt.h>
 #include <algorithm>
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <fstream>
 #include <sstream>
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 std::string trim(std::string s){
     const auto first=s.find_first_not_of(" \t\r\n");
@@ -203,4 +203,4 @@ bool ColorLutStore::resolve(const std::wstring& name,ColorLutData& out)const{
     out=normalizeCubeDomain(parseCube(text));
     return out.valid();
 }
-} // namespace veyra::engine
+} // namespace lumivo::engine

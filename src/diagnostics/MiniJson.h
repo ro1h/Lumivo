@@ -16,7 +16,7 @@
 #include <variant>
 #include <vector>
 
-namespace veyra::diagnostics::json {
+namespace lumivo::diagnostics::json {
 
 struct Value;
 using Array = std::vector<Value>;

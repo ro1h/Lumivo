@@ -1,4 +1,4 @@
-# Generates qml/Veyra/backdrop.png, the window background (G1.2), from app.css .vy:
+# Generates qml/Lumivo/backdrop.png, the window background (G1.2), from app.css .vy:
 #   background: radial-gradient(120% 90% at 12% 0%, #17171C 0%, #0C0C10 45%, #070709 100%)
 #   .vy::after: fractal noise at opacity .045, mix-blend-mode overlay
 # The gradient is relative to the box (ellipse radii 1.2 w and 0.9 h, centre 0.12 w, 0),
@@ -22,4 +22,4 @@ rng = np.random.default_rng(20260926)
 grain = rng.random((H, W)) + rng.random((H, W)) - 1.0      # triangular, -1..1
 img += 0.9 + 0.55 * grain[..., None]
 out = np.clip(np.round(img), 0, 255).astype(np.uint8)
-Image.fromarray(out, 'RGB').save(sys.argv[1] if len(sys.argv) > 1 else 'qml/Veyra/backdrop.png', optimize=True)
+Image.fromarray(out, 'RGB').save(sys.argv[1] if len(sys.argv) > 1 else 'qml/Lumivo/backdrop.png', optimize=True)

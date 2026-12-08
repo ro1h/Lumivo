@@ -44,7 +44,7 @@ def main():
 import "overlay" as Display
 Window { width:1920; height:1080; visible:true; color:"#18202a"
  Display.PoliceChannelOverlay { anchors.fill:parent; reducedMotion:true; currentTimeSec:100 }
-}''',QUrl.fromLocalFile(str(ROOT/'qml/Veyra/PoliceRelationsTest.qml')))
+}''',QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/PoliceRelationsTest.qml')))
     assert engine.rootObjects(),warnings
     window=engine.rootObjects()[0];hud=window.findChild(QQuickItem,'policeOverlay')
     plates=hud.findChildren(QQuickItem,'policeCaptionPlate')

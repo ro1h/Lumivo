@@ -5,7 +5,7 @@
 // both kinds of machine - with and without the component - and they must hold
 // without any capture hardware attached.
 
-#include "veyra/source/AverMediaAudioSwitch.h"
+#include "lumivo/source/AverMediaAudioSwitch.h"
 
 #include <windows.h>
 
@@ -28,7 +28,7 @@ void check(bool condition, const char* what) {
 } // namespace
 
 int wmain() {
-    using veyra::source::AverMediaAudioSwitch;
+    using lumivo::source::AverMediaAudioSwitch;
 
     // Device-path classification. AVerMedia's VID is 0x07CA; the GC553G2 is
     // PID 0x2553, which is what the shipped component also matches on.
@@ -83,11 +83,11 @@ int wmain() {
     }
 
     {
-        std::vector<veyra::source::AverMediaUsbFunction> none;
+        std::vector<lumivo::source::AverMediaUsbFunction> none;
         check(AverMediaAudioSwitch::pickAudioFunction(none) == nullptr, "no candidates -> no audio function");
-        std::vector<veyra::source::AverMediaUsbFunction> single{{L"USB\\\\VID_07CA&PID_2553\\\\x", L"USB3 Video", L"\\\\?\\\\usb#vid_07ca&pid_2553#x#{g}"}};
+        std::vector<lumivo::source::AverMediaUsbFunction> single{{L"USB\\\\VID_07CA&PID_2553\\\\x", L"USB3 Video", L"\\\\?\\\\usb#vid_07ca&pid_2553#x#{g}"}};
         check(AverMediaAudioSwitch::pickAudioFunction(single) == &single.front(), "a single candidate is used");
-        std::vector<veyra::source::AverMediaUsbFunction> composite{
+        std::vector<lumivo::source::AverMediaUsbFunction> composite{
             {L"USB\\\\VID_07CA&PID_2553&MI_00\\\\x", L"USB3 Video", L"\\\\?\\\\usb#vid_07ca&pid_2553&mi_00#x#{g}"},
             {L"USB\\\\VID_07CA&PID_2553&MI_02\\\\x", L"USB3 Digital Audio", L"\\\\?\\\\usb#vid_07ca&pid_2553&mi_02#x#{g}"}};
         const auto* picked = AverMediaAudioSwitch::pickAudioFunction(composite);
@@ -119,7 +119,7 @@ int wmain() {
         check(!status.componentFound, "status marks the component as absent");
         check(!status.dllsLoaded, "status marks the DLLs as not loaded");
         check(!status.detail.empty(), "status carries a reason for the log");
-        check(status.state == veyra::source::AverMediaSwitchState::Unavailable,
+        check(status.state == lumivo::source::AverMediaSwitchState::Unavailable,
               "status state is Unavailable");
     } else {
         // With a component present the call is allowed to succeed or fail (no

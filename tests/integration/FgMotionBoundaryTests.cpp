@@ -16,13 +16,13 @@
 //              product flow or zero; FG motion zero. Real frames are then NR output.
 // Scenes: orbit (camera turns: background pans, character static on screen) and
 // walk (static camera, character moves). Diagnostic readback only.
-// usage: veyra_fg_motion_boundary_tests <outDir> <dlss|fsr> <orbit|walk> <variant>
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
+// usage: lumivo_fg_motion_boundary_tests <outDir> <dlss|fsr> <orbit|walk> <variant>
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
 #include <d3d12sdklayers.h>
 #include <DirectXPackedVector.h>
 #include <algorithm>
@@ -38,7 +38,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-using namespace veyra;
+using namespace lumivo;
 namespace {
 constexpr int W=3840,H=2160,FlowW=1920,FlowH=1080,N=10,D=40,Band=64,Warmup=2,Block=8;
 constexpr int BW=W+(N+2)*D; // background strip wide enough for the orbit pan

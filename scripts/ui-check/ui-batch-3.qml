@@ -3,18 +3,18 @@
     // pro subtitle/audio buttons, hiding the cinema pill. Needs --page pro and VIDEO.
     property var uiStart: ({})
     property var uiSlider: null
-    function uiLog(m) { veyra.logUi("uitest", m) }
+    function uiLog(m) { lumivo.logUi("uitest", m) }
     function uiFail(m) { uiRun.failed = true; uiLog("UITEST_FAIL " + m) }
     function uiFind(item, test, out) {
         if (test(item)) out.push(item)
         for (const c of item.children) uiFind(c, test, out)
         return out
     }
-    Timer { interval: 150; running: true; repeat: true; onTriggered: veyra.logUi("uitest-tick", "") }
-    onXChanged: veyra.logUi("uitest", "win x=" + x)
-    onYChanged: veyra.logUi("uitest", "win y=" + y)
+    Timer { interval: 150; running: true; repeat: true; onTriggered: lumivo.logUi("uitest-tick", "") }
+    onXChanged: lumivo.logUi("uitest", "win x=" + x)
+    onYChanged: lumivo.logUi("uitest", "win y=" + y)
     readonly property var uiSteps: [
-        [1500, () => veyra.openUrl("@VIDEO@")],
+        [1500, () => lumivo.openUrl("@VIDEO@")],
         [3000, () => {
             if (root.page !== "pro") return uiFail("start page " + root.page)
             const a = root.screenArea
@@ -38,7 +38,7 @@
             uiLog("UITEST_NOTE page drag moved " + dx + "," + dy)
             if (dx < 95 || dy < 45) return uiFail("dragging the pro header moved the window by " + dx + "," + dy)
             proPage.tab = "audio"
-            veyra.volume = 0.5
+            lumivo.volume = 0.5
         }],
         [1200, () => {
             // A slider in the inspector: the first visible one (the 声音 tab's volume).

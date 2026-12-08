@@ -4,7 +4,7 @@
   py -3.11 -I run_network_tests.py [--only name,name] [--skip-big] [--out <dir>]
 
 Each scenario starts slow_server.py (or mediamtx for RTSP) as a child process, runs
-veyra_network_buffer_tests against it, evaluates the thresholds below and writes
+lumivo_network_buffer_tests against it, evaluates the thresholds below and writes
 <out>/<scenario>.json; the run ends with <out>/summary.json and summary.md.
 
 Thresholds (from the task):
@@ -89,7 +89,7 @@ def standstills(rows, minimum=1.0):
 # ----------------------------------------------------------------------------------------- scenarios
 def selftest(out, a):
     checks = []
-    p = subprocess.run([str(APP / 'veyra_network_buffer_tests.exe'), 'selftest'], cwd=str(APP), capture_output=True, text=True, timeout=60)
+    p = subprocess.run([str(APP / 'lumivo_network_buffer_tests.exe'), 'selftest'], cwd=str(APP), capture_output=True, text=True, timeout=60)
     check(checks, 'selftest exit code 0', p.returncode == 0, p.stdout.strip()[-200:] or p.stderr.strip()[-200:])
     return finish('selftest', out, checks, {'stdout': p.stdout[-600:]})
 
@@ -99,7 +99,7 @@ def local_ab(out, a):
     for name in ('av-720p30-60s.mp4', 'av-720p30-60s.mkv'):
         f = MEDIA / name
         rc1, direct, _ = run_exe('source', f, out / f'ab-{name}-direct', dict(hash=1, frames=900))
-        rc2, session, _ = run_exe('source', f, out / f'ab-{name}-session', dict(hash=1, frames=900), env=dict(VEYRA_TEST_FORCE_DEMUX_SESSION=1))
+        rc2, session, _ = run_exe('source', f, out / f'ab-{name}-session', dict(hash=1, frames=900), env=dict(LUMIVO_TEST_FORCE_DEMUX_SESSION=1))
         data[name] = {'direct': direct, 'session': session}
         check(checks, f'{name}: direct run ok', rc1 == 0 and direct and not direct['session'], f'rc={rc1}')
         check(checks, f'{name}: session run ok', rc2 == 0 and session and session['session'], f'rc={rc2}')
@@ -450,7 +450,7 @@ def rtsp(out, a):
 
 def nas_slow(out, a):
     checks, data = [], {}
-    env = dict(VEYRA_TEST_FORCE_DEMUX_SESSION=1, VEYRA_TEST_SLOW_IO=0.2)
+    env = dict(LUMIVO_TEST_FORCE_DEMUX_SESSION=1, LUMIVO_TEST_SLOW_IO=0.2)
     rc, res, sec = run_exe('engine', MEDIA / 'av-720p30-60s.mp4', out / 'nas-slow', dict(seconds=40), env=env)
     data.update(result=res)
     check(checks, 'never ends in an error', rc == 0 and res and not res['failed'], f'rc={rc}')
@@ -465,7 +465,7 @@ def nas_slow(out, a):
 def subtitle_scan(out, a):
     checks, data = [], {}
     f = MEDIA / 'av-720p30-60s-subs.mkv'
-    paced_env = dict(VEYRA_TEST_FORCE_REMOTE_PATH=1, VEYRA_TEST_SLOW_IO=4)
+    paced_env = dict(LUMIVO_TEST_FORCE_REMOTE_PATH=1, LUMIVO_TEST_SLOW_IO=4)
     rc1, paced, _ = run_exe('scan', f, out / 'scan-paced', dict(closedSeconds=3), env=paced_env)
     rc2, toggle, _ = run_exe('scan', f, out / 'scan-toggle', dict(closedSeconds=1, toggle=1, closeAfter=1.0, closedAgainSeconds=2.0), env=paced_env)
     rc3, local, _ = run_exe('scan', f, out / 'scan-local', dict(closedSeconds=0.5))

@@ -1,7 +1,7 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/Log.h"
 #include <chrono>
 #include <iostream>
 #include <filesystem>
@@ -9,11 +9,11 @@
 #include <regex>
 #include <string>
 #include <vector>
-#ifdef VEYRA_ENABLE_REMOTEPLAY
-#include "veyra/remoteplay/ProfileStore.h"
-#include "veyra/source/RemotePlaySource.h"
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
+#include "lumivo/remoteplay/ProfileStore.h"
+#include "lumivo/source/RemotePlaySource.h"
 #endif
-using namespace veyra;
+using namespace lumivo;
 using namespace std::chrono_literals;
 namespace {
 __declspec(noinline) int providerRecovery(const wchar_t* input,const wchar_t* output,std::wstring_view mode){
@@ -42,7 +42,7 @@ __declspec(noinline) int providerRecovery(const wchar_t* input,const wchar_t* ou
         if(!amd){std::cout<<"AMD adapter unavailable\n";CoUninitialize();return 2;}
         gfx::setPreferredAdapterLuid(amd);
     }
-    HWND window=CreateWindowExW(WS_EX_NOACTIVATE,L"STATIC",L"Veyra provider regression",WS_OVERLAPPEDWINDOW,
+    HWND window=CreateWindowExW(WS_EX_NOACTIVATE,L"STATIC",L"Lumivo provider regression",WS_OVERLAPPEDWINDOW,
         40,40,1000,620,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(!window)return 2;
     ShowWindow(window,SW_SHOWNOACTIVATE);
@@ -87,8 +87,8 @@ __declspec(noinline) int providerRecovery(const wchar_t* input,const wchar_t* ou
         };
         const auto stop=[&]{engine.stop();return until([&](const auto&){return engine.idle();},10);};
         if(vfg){
-            SetEnvironmentVariableW(L"VEYRA_TEST_VFG_PRIVATE_CONTEXT",L"1");
-            if(!cached)SetEnvironmentVariableW(ada?L"VEYRA_TEST_VFG_ADA_FAULT_RUN":L"VEYRA_TEST_VFG_REJECT_RUN",L"55");
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VFG_PRIVATE_CONTEXT",L"1");
+            if(!cached)SetEnvironmentVariableW(ada?L"LUMIVO_TEST_VFG_ADA_FAULT_RUN":L"LUMIVO_TEST_VFG_REJECT_RUN",L"55");
         }
         engine.open(window,input,options);
         if(ada||cached){
@@ -97,7 +97,7 @@ __declspec(noinline) int providerRecovery(const wchar_t* input,const wchar_t* ou
                 return s.running&&s.fgActive&&s.applied.vfgQuality==0&&s.frames>70&&
                     s.backendWarning.find(L"VFG")!=std::wstring::npos&&s.metrics.flow.counters.generatedPresented>8;
             },24);
-            SetEnvironmentVariableW(L"VEYRA_TEST_VFG_ADA_FAULT_RUN",nullptr);
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VFG_ADA_FAULT_RUN",nullptr);
             bool dlss=false;
             if(low&&!cached){
                 auto next=engine.snapshot().desired;
@@ -115,7 +115,7 @@ __declspec(noinline) int providerRecovery(const wchar_t* input,const wchar_t* ou
         }else if(vfg){
             ok=until([](const auto& s){return s.fgActive&&s.generated>8;},25);
             ok=ok&&until([](const auto& s){return s.running&&!s.fgActive&&s.frames>70;},25);
-            SetEnvironmentVariableW(L"VEYRA_TEST_VFG_REJECT_RUN",nullptr);
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VFG_REJECT_RUN",nullptr);
             ok=stop()&&ok;
             if(ok){
                 engine.open(window,input,options);
@@ -295,8 +295,8 @@ __declspec(noinline) static int runContentCadenceReplay(engine::EngineController
     }
     const auto begin=std::chrono::steady_clock::now();
     wchar_t durationText[16]{};
-    const int sampleSeconds=GetEnvironmentVariableW(L"VEYRA_TEST_CADENCE_SECONDS",durationText,16)?std::clamp(_wtoi(durationText),5,75):20;
-    const bool capacityFault=GetEnvironmentVariableW(L"VEYRA_TEST_DXGI_CAPACITY_STALL",nullptr,0)>0;
+    const int sampleSeconds=GetEnvironmentVariableW(L"LUMIVO_TEST_CADENCE_SECONDS",durationText,16)?std::clamp(_wtoi(durationText),5,75):20;
+    const bool capacityFault=GetEnvironmentVariableW(L"LUMIVO_TEST_DXGI_CAPACITY_STALL",nullptr,0)>0;
     auto lastRealPresent=begin;
     auto realPresented=start->metrics.flow.counters.realPresented;
     auto generatedAtLongestGap=start->metrics.flow.counters.generatedPresented;
@@ -357,7 +357,7 @@ int wmain(int argc,wchar_t**argv){
             return providerRecovery(argv[1],argv[2],mode);
     }
     if(argc==4&&(wcscmp(argv[3],L"--inactive-effects")==0||wcscmp(argv[3],L"--inactive-effects-node")==0))return inactiveEffectsTest(argv[1],argv[2],wcscmp(argv[3],L"--inactive-effects-node")==0);
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     // Explicit opt-in; uses existing local pairing without changing it. Runs
     // the actual shared engine, audio endpoint, GPU admission and presenter.
     if((argc==3||(argc==4&&(std::wstring_view(argv[3])==L"--reconnect"||std::wstring_view(argv[3])==L"--cancel-reconnect"||std::wstring_view(argv[3])==L"--manual-reconnect"||std::wstring_view(argv[3])==L"--repeat-outage")))&&std::wstring_view(argv[1])==L"--last-paired-ps5"){
@@ -374,16 +374,16 @@ int wmain(int argc,wchar_t**argv){
         engine::EngineController engine;engine.setVolume(0,true);
         engine::PlayerOptions options;options.nr=options.sr=options.fg=true;options.fgMultiplier=2;options.settings.videoSrQuality=2;
         source::RemotePlayConnectDesc request;request.request=std::move(*saved);request.request.video={1920,1080,60,80000,remoteplay::Codec::H264};request.decodeMode=source::RemotePlayConnectDesc::DecodeMode::Hardware;
-        if(reconnect)SetEnvironmentVariableW(L"VEYRA_TEST_REMOTEPLAY_DISCONNECT_AFTER_FRAMES",cancelReconnect?L"120":L"600");
-        if(repeatOutage)SetEnvironmentVariableW(L"VEYRA_TEST_REMOTEPLAY_REPEAT_OUTAGE",L"1");
-        if(!reconnect)SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",L"0");
+        if(reconnect)SetEnvironmentVariableW(L"LUMIVO_TEST_REMOTEPLAY_DISCONNECT_AFTER_FRAMES",cancelReconnect?L"120":L"600");
+        if(repeatOutage)SetEnvironmentVariableW(L"LUMIVO_TEST_REMOTEPLAY_REPEAT_OUTAGE",L"1");
+        if(!reconnect)SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",L"0");
         engine.openRemotePlay(window,std::move(request),options);
         const auto start=std::chrono::steady_clock::now();unsigned overloadSamples=0,overloadTimings=0;double early=-1,late=-1;uint64_t maxGenerated=0;bool failed=false;int lastSecond=-1;
         unsigned recoveryEpisodes=0;bool wasRecovering=false;
         bool sawRecovery=false,resumed=false,cancelled=false,playedBefore=false;uint64_t recoveryFrames=0,recoveryGenerated=0;unsigned attempts=0,postHealthySamples=0;
         while(std::chrono::steady_clock::now()-start<(repeatOutage?115s:reconnect?50s:120s)){
             const int second=int(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now()-start).count());
-            SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",!reconnect&&second>=30&&second<38?L"35":nullptr);
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",!reconnect&&second>=30&&second<38?L"35":nullptr);
             MSG msg;while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}
             const auto s=engine.snapshot();if(s.failed){failed=true;char message[1024]{};WideCharToMultiByte(CP_UTF8,0,s.status.c_str(),-1,message,sizeof(message),nullptr,nullptr);std::cout<<"ENGINE_FAILED "<<message<<std::endl;break;}
             maxGenerated=std::max(maxGenerated,s.generated);
@@ -400,9 +400,9 @@ int wmain(int argc,wchar_t**argv){
             if(second!=lastSecond&&second%5==0){lastSecond=second;std::cout<<"PS5 t="<<second<<" presented="<<s.metrics.flow.presentSubmitFps<<" generated="<<s.generated<<" nrMs="<<s.metrics.flow.gpuTiming[size_t(diagnostics::GpuStage::Nr)].mean.value_or(-1)<<" audioDelay="<<s.captureAudio.compensationMs<<" pcm="<<s.captureAudio.bufferedMs<<" resets="<<s.captureAudio.resets<<" recovering="<<s.remoteRecovering<<" attempts="<<attempts<<std::endl;}
             std::this_thread::sleep_for(20ms);
         }
-        SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",nullptr);
-        SetEnvironmentVariableW(L"VEYRA_TEST_REMOTEPLAY_DISCONNECT_AFTER_FRAMES",nullptr);
-        SetEnvironmentVariableW(L"VEYRA_TEST_REMOTEPLAY_REPEAT_OUTAGE",nullptr);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",nullptr);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_REMOTEPLAY_DISCONNECT_AFTER_FRAMES",nullptr);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_REMOTEPLAY_REPEAT_OUTAGE",nullptr);
         const auto final=engine.snapshot();engine.stop();
         const auto stopDeadline=std::chrono::steady_clock::now()+10s;while(!engine.idle()&&std::chrono::steady_clock::now()<stopDeadline)std::this_thread::sleep_for(10ms);
         if(reconnect){
@@ -441,7 +441,7 @@ int wmain(int argc,wchar_t**argv){
         DestroyWindow(window);CoUninitialize();return ok?0:1;
     }
 #endif
-    SetEnvironmentVariableW(L"VEYRA_VERBOSE_FRAME_LOGS",L"1");
+    SetEnvironmentVariableW(L"LUMIVO_VERBOSE_FRAME_LOGS",L"1");
     const bool settingsRebuild=argc==4&&wcscmp(argv[3],L"--settings-rebuild")==0;
     const bool captureRelease=argc==4&&wcscmp(argv[3],L"--capture-release")==0;
     const bool captureDriverExit=argc==4&&wcscmp(argv[3],L"--capture-driver-exit")==0;
@@ -462,23 +462,23 @@ int wmain(int argc,wchar_t**argv){
     if(nrFirst){options.captureReplayForTest=false;options.nr=options.sr=options.fg=true;options.realtime=false;options.fgMultiplier=2;options.settings.lowLatency=true;options.settings.videoSrQuality=2;engine.setVolume(0,true);}
     const bool seekStress=argc==4&&wcscmp(argv[3],L"--seek-stress")==0;
     const bool backendRecovery=argc==4&&wcscmp(argv[3],L"--backend-recovery")==0;
-    if(backendRecovery){options.captureReplayForTest=false;options.nr=true;options.fg=false;engine.setVolume(0,true);SetEnvironmentVariableW(L"VEYRA_TEST_NR_INIT_FAILURE",L"1");}
+    if(backendRecovery){options.captureReplayForTest=false;options.nr=true;options.fg=false;engine.setVolume(0,true);SetEnvironmentVariableW(L"LUMIVO_TEST_NR_INIT_FAILURE",L"1");}
     if(seekStress){options.captureReplayForTest=false;options.nr=options.fg=true;options.realtime=false;options.fgMultiplier=3;engine.setVolume(0,true);}
     const bool halfRate=argc==4&&wcscmp(argv[3],L"--half-rate")==0;
     const bool sourceGap=argc==4&&wcscmp(argv[3],L"--source-gap")==0;
-    if(sourceGap){SetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_SOURCE_GAP",L"1");options.nr=options.fg=true;options.fgMultiplier=2;}
+    if(sourceGap){SetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_SOURCE_GAP",L"1");options.nr=options.fg=true;options.fgMultiplier=2;}
     const bool overload=(argc==4&&std::wstring(argv[3]).find(L"--overload")==0);
     const bool fileOverload=argc==4&&wcscmp(argv[3],L"--file-overload")==0;
     const bool fileEndpoint=argc==4&&wcscmp(argv[3],L"--file-endpoint")==0;
     const bool fileRecovery=argc==4&&wcscmp(argv[3],L"--file-fg-recovery")==0;
     if(fileRecovery){
         options.captureReplayForTest=false;options.nr=options.fg=true;options.fgMultiplier=2;engine.setVolume(0,true);
-        SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",L"0");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",L"0");
     }
     const bool fileContinuity=argc==4&&wcscmp(argv[3],L"--file-continuity")==0;
     if(fileContinuity){options.captureReplayForTest=false;options.nr=options.fg=true;options.realtime=false;options.settings.frameGenerationBackend=engine::FrameGenerationBackend::XeSS;engine.setVolume(0,true);}
-    if(fileEndpoint){options.captureReplayForTest=false;SetEnvironmentVariableW(L"VEYRA_TEST_FILE_ENDPOINT_LOSS",L"1");engine.setVolume(0,true);}
-    if(overload){options.nr=options.sr=options.fg=true;options.realtime=false;options.fgMultiplier=4;options.settings.videoSrQuality=4;SetEnvironmentVariableW(L"VEYRA_VERBOSE_FRAME_LOGS",nullptr);}
+    if(fileEndpoint){options.captureReplayForTest=false;SetEnvironmentVariableW(L"LUMIVO_TEST_FILE_ENDPOINT_LOSS",L"1");engine.setVolume(0,true);}
+    if(overload){options.nr=options.sr=options.fg=true;options.realtime=false;options.fgMultiplier=4;options.settings.videoSrQuality=4;SetEnvironmentVariableW(L"LUMIVO_VERBOSE_FRAME_LOGS",nullptr);}
     if(halfRate)options.settings.content=engine::ContentRate::Capture60To30;
     // --dedup-transport|auto|half|fps30: file replay through the live capture path
     // with CPU decode and DLSS 2X, for content-cadence A/B runs (ContentDedup.h).
@@ -514,9 +514,9 @@ int wmain(int argc,wchar_t**argv){
     if(fileOverload){options.captureReplayForTest=false;options.nr=options.sr=options.fg=true;options.realtime=false;options.fgMultiplier=4;options.settings.videoSrQuality=4;}
     int failures=0;auto check=[&](bool pass,const char* s){std::cout<<(pass?"PASS ":"FAIL ")<<s<<std::endl;if(!pass)++failures;};
     auto until=[&](auto predicate,int seconds=8){auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(seconds);while(std::chrono::steady_clock::now()<deadline){MSG msg;while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}auto s=engine.snapshot();if(s.failed){std::wcerr<<s.status<<'\n';return false;}if(predicate(s))return true;std::this_thread::sleep_for(5ms);}return false;};
-    if(captureNoVideo)SetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_CAPTURE_NO_VIDEO",L"1");
-    if(captureRelease)SetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_CAPTURE_RELEASE",L"1");
-    if(captureDriverWait)SetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_CAPTURE_DRIVER_WAIT",L"1");
+    if(captureNoVideo)SetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_CAPTURE_NO_VIDEO",L"1");
+    if(captureRelease)SetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_CAPTURE_RELEASE",L"1");
+    if(captureDriverWait)SetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_CAPTURE_DRIVER_WAIT",L"1");
     engine.open(window,argv[1],options);
     if(captureDriverWait){
         check(until([](const auto& s){return s.frames>=120&&s.captureRecovering&&s.captureReconnectAttempts==1;},25),
@@ -618,14 +618,14 @@ int wmain(int argc,wchar_t**argv){
     }
     if(backendRecovery){
         check(until([](const auto& s){return s.frames>20&&!s.applied.nr&&!s.backendWarning.empty();},25),"injected NR init failure retains real basic playback");
-        SetEnvironmentVariableW(L"VEYRA_TEST_NR_INIT_FAILURE",nullptr);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_NR_INIT_FAILURE",nullptr);
         auto enabled=engine.snapshot().applied;enabled.nr=true;
         check(engine.requestSettings(enabled),"retry NR explicitly after initialization failure");
         check(until([](const auto& s){return !s.applying&&s.applied.nr&&s.nrActive;},25),"real NR runs after explicit retry");
         const auto before=engine.snapshot();
-        SetEnvironmentVariableW(L"VEYRA_TEST_NR_RUNTIME_FAILURE",L"1");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_NR_RUNTIME_FAILURE",L"1");
         check(until([&](const auto& s){return s.frames>before.frames+20&&!s.applied.nr&&!s.backendWarning.empty();},25),"injected NR Evaluate failure releases commands and keeps playback advancing");
-        SetEnvironmentVariableW(L"VEYRA_TEST_NR_RUNTIME_FAILURE",nullptr);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_NR_RUNTIME_FAILURE",nullptr);
         enabled=engine.snapshot().applied;enabled.nr=true;
         check(engine.requestSettings(enabled),"retry NR after runtime recovery");
         check(until([](const auto& s){return !s.applying&&s.applied.nr&&s.nrActive;},25),"real NR resumes in same session after runtime recovery");
@@ -633,9 +633,9 @@ int wmain(int argc,wchar_t**argv){
         check(engine.requestSettings(enabled),"enable real XeSS before presentation fault");
         check(until([](const auto& s){return !s.applying&&s.fgActive&&s.generated>10;},25),"XeSS generates real frames before injected fault");
         const auto xessBefore=engine.snapshot();
-        SetEnvironmentVariableW(L"VEYRA_TEST_XESS_PRESENT_FAILURE",L"1");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_XESS_PRESENT_FAILURE",L"1");
         check(until([&](const auto& s){return s.frames>xessBefore.frames+20&&s.applied.multiplier==1&&!s.applying&&!s.backendWarning.empty();},25),"XeSS presentation fault recovers through new scheduler and swapchain");
-        SetEnvironmentVariableW(L"VEYRA_TEST_XESS_PRESENT_FAILURE",nullptr);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_XESS_PRESENT_FAILURE",nullptr);
         enabled=engine.snapshot().applied;enabled.multiplier=2;
         check(engine.requestSettings(enabled),"explicitly retry XeSS after presentation recovery");
         check(until([](const auto& s){return !s.applying&&s.fgActive&&s.generated>10;},25),"XeSS generates again in the same session");
@@ -671,13 +671,13 @@ int wmain(int argc,wchar_t**argv){
     if(fileRecovery){
         check(until([](const auto& s){return s.metrics.flow.generatedPresentFps>15&&s.metrics.flow.presentSubmitFps>45;},15),"NR plus 2X starts with real generated presentation");
         const auto before=engine.snapshot();const auto wallStart=std::chrono::steady_clock::now();
-        SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",L"70");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",L"70");
         check(until([&](const auto& s){return s.processedCompleted>=before.processedCompleted+40;},15),"slow owner still advances source output");
         const auto slow=engine.snapshot();const auto seconds=std::chrono::duration<double>(std::chrono::steady_clock::now()-wallStart).count();
         check(slow.audioVideoWaits==before.audioVideoWaits,"insufficient output rate never stops steady audio");
         check(std::abs(slow.position-before.position-seconds)<.3,"slow preview follows one-times media timeline");
         check(slow.previewSkipped>0&&slow.lateMs<250,"overload skips distributed source opportunities and bounds latency");
-        SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",nullptr);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",nullptr);
         check(until([&](const auto& s){return s.applied.revision==before.applied.revision&&s.metrics.flow.generatedPresentFps>15&&s.metrics.flow.presentSubmitFps>45;},12),"FG recovers without changing settings or restarting audio");
         const auto recovered=engine.snapshot();check(recovered.audioVideoWaits==before.audioVideoWaits,"recovery retains continuous audio");
         std::cout<<"FILE_RECOVERY slowPresent="<<slow.metrics.flow.presentSubmitFps<<" recoveredPresent="<<recovered.metrics.flow.presentSubmitFps<<" generatedPresent="<<recovered.metrics.flow.generatedPresentFps<<" skipped="<<slow.previewSkipped<<"\n";
@@ -810,11 +810,11 @@ int wmain(int argc,wchar_t**argv){
     check(flow.counters.commandSlotHighWater<=6&&flow.counters.presentationBatchHighWater<=2,"command and presentation queues remain bounded");
     check(flow.counters.fgCandidate==flow.counters.fgSkippedBeforeEval+flow.counters.fgEvaluated+flow.counters.fgSkippedForReset,"each candidate is accounted before evaluate");
     if(argc==4&&wcscmp(argv[3],L"--reset-rollback")==0){
-        SetEnvironmentVariableW(L"VEYRA_TEST_REJECT_NR_DISABLE",L"1");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_REJECT_NR_DISABLE",L"1");
         settings=state.desired;settings.nr=false;engine.requestSettings(settings);
         const auto rejected=engine.snapshot().desired.revision;
         check(until([&](const auto& s){return s.rejectedRevision==rejected&&!s.applying&&s.applied.nr;}),"failed first evaluation restores previous NR configuration");
-        SetEnvironmentVariableW(L"VEYRA_TEST_REJECT_NR_DISABLE",nullptr);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_REJECT_NR_DISABLE",nullptr);
         check(until([&](const auto& s){const auto& r=s.metrics.flow.reset;return r.settingsRevision==rejected&&r.outcome==diagnostics::ResetOutcome::RolledBack&&r.totalMs.has_value();}),"failed reset keeps rejected revision and rollback timing instead of success");
         check(until([&](const auto& s){return s.frames>state.frames+5&&s.metrics.flow.counters.realReady>0;}),"restored graph produces completed real frames after rollback");
         state=engine.snapshot();

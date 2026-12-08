@@ -1,10 +1,10 @@
 #include "CaptureGraphPreparation.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/Log.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/Log.h"
 #include <chrono>
 #include <format>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 struct ComApartment {
     HRESULT result=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
@@ -24,7 +24,7 @@ HWND CapturePreviewWindow::open(HWND parent){
     RECT rect{};
     if(!GetClientRect(parent,&rect))return nullptr;
     const auto instance=GetModuleHandleW(nullptr);
-    constexpr auto name=L"VeyraCapturePreviewWindow";
+    constexpr auto name=L"LumivoCapturePreviewWindow";
     WNDCLASSW cls{};cls.hInstance=instance;cls.lpszClassName=name;cls.lpfnWndProc=previewWndProc;
     if(!RegisterClassW(&cls)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return nullptr;
     window_=CreateWindowExW(WS_EX_NOACTIVATE|WS_EX_NOPARENTNOTIFY,name,L"",WS_VISIBLE|WS_CHILD|WS_DISABLED,

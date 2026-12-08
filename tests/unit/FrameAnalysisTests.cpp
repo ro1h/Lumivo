@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// veyra_frame_analysis_tests <empty directory>
+// lumivo_frame_analysis_tests <empty directory>
 // A synthetic 性能诊断 package with four hitches of known cause and two known
 // environment problems; the analyzer has to name each of them.
-#include "veyra/diagnostics/FrameAnalysis.h"
+#include "lumivo/diagnostics/FrameAnalysis.h"
 #include "../../src/diagnostics/MiniJson.h"
 #include <algorithm>
 #include <cstdio>
@@ -15,8 +15,8 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-namespace analysis = veyra::diagnostics::analysis;
-namespace json = veyra::diagnostics::json;
+namespace analysis = lumivo::diagnostics::analysis;
+namespace json = lumivo::diagnostics::json;
 
 namespace {
 constexpr int64_t H0 = 1000000000000;   // host ticks (100 ns)
@@ -79,25 +79,25 @@ void writeVfrPackage(const fs::path& dir, bool mixedPresentIntervals = false) {
     const int64_t end = H0 + 2000000 + (mixedPresentIntervals ? present : pts) + 1000000;
     std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.host < b.host; });
     std::ofstream trace(dir / "raw" / "trace.csv", std::ios::binary);
-    trace << "# schema=veyra-frame-trace/1\n# pid=1\n# host_ticks_per_second=10000000\n# started_host=" << H0 << "\n# ended_host=" << end
+    trace << "# schema=lumivo-frame-trace/1\n# pid=1\n# host_ticks_per_second=10000000\n# started_host=" << H0 << "\n# ended_host=" << end
           << "\n# requested_ms=60000\n# termination=shutdown\n# recorded=" << rows.size() << "\n# dropped=0\n# capacity=200000000\n# started_utc_ms=" << U0
-          << "\n# writer=veyra-diagnostic-stream/2\n# finalized=1\n"
+          << "\n# writer=lumivo-diagnostic-stream/2\n# finalized=1\n"
              "event,host,session,revision,epoch,source,batch,fence,pts,detail,count,ms,decodedHost,processHost,readyHost,presentBeginHost,"
              "presentEndHost,entryDeviationMs,returnDeviationMs,queueDepth,mediaDeviationValid,providerInstance,providerCycle,preparationCycle,"
              "providerCallerRva,providerScheduleBeginHost,providerFenceSampled,providerFenceBefore,providerFenceAtDeadline,providerFenceTarget,"
              "frameKind,stage,arrivalHost,deadlineHost,sourceA,sourceAHost,gpuBegin,gpuEnd,gpuFrequency,presentCallHost\n";
     for (const auto& r : rows) trace << row(r);
     trace << "# complete=1\n";
-    std::ofstream(dir / "raw" / "telemetry.csv", std::ios::binary) << "host,utc_ms,cpu_total,cpu_veyra,gpu_busy_max\n";
-    std::ofstream log(dir / "raw" / "veyra-log.txt", std::ios::binary);
+    std::ofstream(dir / "raw" / "telemetry.csv", std::ios::binary) << "host,utc_ms,cpu_total,cpu_lumivo,gpu_busy_max\n";
+    std::ofstream log(dir / "raw" / "lumivo-log.txt", std::ios::binary);
     // started_utc_ms U0 is 2026-11-27T17:20:00Z.
     log << "2026-11-27T17:20:01.000Z t=1 [INFO ] [qml-window] region probe=normal visible=true regionType=3 regionBoxType=3\n"
            "2026-11-27T17:20:02.000Z t=1 [INFO ] [gpu-priority] requested=5 automatic=true actual=4\n"
            "2026-11-27T17:20:03.000Z t=1 [INFO ] [gpu-priority] requested=5 automatic=true actual=5\n"
            "2026-11-27T17:20:30.000Z t=1 [INFO ] [qml-window] region probe=normal visible=true regionType=0 regionBoxType=0\n";
     std::ofstream(dir / "raw" / "snapshot.json", std::ios::binary)
-        << "{\"schema\":\"veyra-diagnostic-snapshot/1\",\"system\":{\"modules\":{\"flagged\":[]},\"processes\":{\"flagged\":[]},"
-           "\"power\":{\"acLine\":\"online\"}},\"veyra\":{\"version\":\"C\"},\"interface\":{}}";
+        << "{\"schema\":\"lumivo-diagnostic-snapshot/1\",\"system\":{\"modules\":{\"flagged\":[]},\"processes\":{\"flagged\":[]},"
+           "\"power\":{\"acLine\":\"online\"}},\"lumivo\":{\"version\":\"C\"},\"interface\":{}}";
     std::ofstream(dir / "raw" / "events.json", std::ios::binary) << "{\"events\":[],\"trace\":{\"startedUtcMs\":" << U0 << "}}";
 }
 
@@ -150,9 +150,9 @@ void writePackage(const fs::path& dir, bool smoothMotion) {
     rows.push_back(mark);
     const int64_t end = H0 + int64_t(frames) * Frame + shift;
     std::ofstream trace(dir / "raw" / "trace.csv", std::ios::binary);
-    trace << "# schema=veyra-frame-trace/1\n# pid=1\n# host_ticks_per_second=10000000\n# started_host=" << H0 << "\n# ended_host=" << end
+    trace << "# schema=lumivo-frame-trace/1\n# pid=1\n# host_ticks_per_second=10000000\n# started_host=" << H0 << "\n# ended_host=" << end
           << "\n# requested_ms=60000\n# termination=shutdown\n# recorded=" << rows.size() << "\n# dropped=0\n# capacity=200000000\n# started_utc_ms=" << U0
-          << "\n# writer=veyra-diagnostic-stream/2\n# finalized=1\n"
+          << "\n# writer=lumivo-diagnostic-stream/2\n# finalized=1\n"
              "event,host,session,revision,epoch,source,batch,fence,pts,detail,count,ms,decodedHost,processHost,readyHost,presentBeginHost,"
              "presentEndHost,entryDeviationMs,returnDeviationMs,queueDepth,mediaDeviationValid,providerInstance,providerCycle,preparationCycle,"
              "providerCallerRva,providerScheduleBeginHost,providerFenceSampled,providerFenceBefore,providerFenceAtDeadline,providerFenceTarget,"
@@ -160,10 +160,10 @@ void writePackage(const fs::path& dir, bool smoothMotion) {
     for (const auto& r : rows) trace << row(r);
     trace << "# complete=1\n";
     std::ofstream telemetry(dir / "raw" / "telemetry.csv", std::ios::binary);
-    telemetry << "host,utc_ms,cpu_total,cpu_veyra,gpu_busy_max,gpu_veyra_max,gpu_others_max,gpu_top_other_util,gpu_top_other_name,ui_gap_ms\n";
+    telemetry << "host,utc_ms,cpu_total,cpu_lumivo,gpu_busy_max,gpu_lumivo_max,gpu_others_max,gpu_top_other_util,gpu_top_other_name,ui_gap_ms\n";
     for (int s = 1; s <= 22; ++s)
         telemetry << (H0 + int64_t(s) * 10000000) << "," << (U0 + s * 1000) << ",30,4,90,30,60,60,Game.exe,250\n";
-    std::ofstream log(dir / "raw" / "veyra-log.txt", std::ios::binary);
+    std::ofstream log(dir / "raw" / "lumivo-log.txt", std::ios::binary);
     for (int s = 1; s <= 20; ++s) {
         char line[400];
         std::snprintf(line, sizeof(line),
@@ -180,11 +180,11 @@ void writePackage(const fs::path& dir, bool smoothMotion) {
         }
     }
     std::ofstream snapshot(dir / "raw" / "snapshot.json", std::ios::binary);
-    snapshot << "{\"schema\":\"veyra-diagnostic-snapshot/1\",\"system\":{\"modules\":{\"flagged\":["
+    snapshot << "{\"schema\":\"lumivo-diagnostic-snapshot/1\",\"system\":{\"modules\":{\"flagged\":["
              << (smoothMotion ? "{\"module\":\"NvPresent64.dll\",\"product\":\"NVIDIA Smooth Motion\"}" : "")
              << "]},\"processes\":{\"flagged\":[]},\"power\":{\"acLine\":\"online\"},\"gpus\":[{\"name\":\"Test GPU\",\"driver\":\"1.2.3.4\"}],"
                 "\"displays\":[],\"os\":{\"product\":\"Windows\",\"build\":\"26200.1\"},\"graphics\":{\"hagsEnabled\":true}},"
-                "\"veyra\":{\"version\":\"" << (smoothMotion ? "A" : "B") << "\",\"preferences\":{\"fgQuality\":" << (smoothMotion ? 1 : 2) << "}},"
+                "\"lumivo\":{\"version\":\"" << (smoothMotion ? "A" : "B") << "\",\"preferences\":{\"fgQuality\":" << (smoothMotion ? 1 : 2) << "}},"
                 "\"interface\":{\"variableRefresh\":false,\"fgMultiplier\":2}}";
     std::ofstream events(dir / "raw" / "events.json", std::ios::binary);
     events << "{\"events\":[{\"type\":\"setting\",\"name\":\"fgQuality\",\"previous\":1,\"value\":2,\"host\":" << (H0 + 120000000)
@@ -208,9 +208,9 @@ void writeScanoutPackage(const fs::path& dir, int seconds, const std::string& te
     }
     const int64_t end = H0 + int64_t(frames) * Frame;
     std::ofstream trace(dir / "raw" / "trace.csv", std::ios::binary);
-    trace << "# schema=veyra-frame-trace/1\n# pid=1\n# host_ticks_per_second=10000000\n# started_host=" << H0 << "\n# ended_host=" << end
+    trace << "# schema=lumivo-frame-trace/1\n# pid=1\n# host_ticks_per_second=10000000\n# started_host=" << H0 << "\n# ended_host=" << end
           << "\n# requested_ms=" << (seconds * 1000) << "\n# termination=duration\n# recorded=" << rows.size() << "\n# dropped=0\n# capacity=200000000\n# started_utc_ms=" << U0
-          << "\n# writer=veyra-diagnostic-stream/2\n# finalized=1\n"
+          << "\n# writer=lumivo-diagnostic-stream/2\n# finalized=1\n"
              "event,host,session,revision,epoch,source,batch,fence,pts,detail,count,ms,decodedHost,processHost,readyHost,presentBeginHost,"
              "presentEndHost,entryDeviationMs,returnDeviationMs,queueDepth,mediaDeviationValid,providerInstance,providerCycle,preparationCycle,"
              "providerCallerRva,providerScheduleBeginHost,providerFenceSampled,providerFenceBefore,providerFenceAtDeadline,providerFenceTarget,"
@@ -218,11 +218,11 @@ void writeScanoutPackage(const fs::path& dir, int seconds, const std::string& te
     for (const auto& r : rows) trace << row(r);
     trace << "# complete=1\n";
     std::ofstream(dir / "raw" / "telemetry.csv", std::ios::binary) << telemetryBody;
-    if (!logBody.empty()) std::ofstream(dir / "raw" / "veyra-log.txt", std::ios::binary) << logBody;
+    if (!logBody.empty()) std::ofstream(dir / "raw" / "lumivo-log.txt", std::ios::binary) << logBody;
     std::ofstream(dir / "raw" / "snapshot.json", std::ios::binary)
-        << "{\"schema\":\"veyra-diagnostic-snapshot/1\",\"system\":{\"modules\":{\"flagged\":[]},\"processes\":{\"flagged\":[]},"
+        << "{\"schema\":\"lumivo-diagnostic-snapshot/1\",\"system\":{\"modules\":{\"flagged\":[]},\"processes\":{\"flagged\":[]},"
            "\"power\":{\"acLine\":\"online\"},\"displays\":[{\"monitor\":\"Panel60\",\"width\":3840,\"height\":2160,\"refreshHz\":60.0,\"primary\":true}]},"
-           "\"veyra\":{\"version\":\"2.2.4\"},\"interface\":" << interfaceJson << "}";
+           "\"lumivo\":{\"version\":\"2.2.4\"},\"interface\":" << interfaceJson << "}";
     std::ofstream(dir / "raw" / "events.json", std::ios::binary) << "{\"events\":[],\"trace\":{\"startedUtcMs\":" << U0 << "}}";
 }
 
@@ -267,7 +267,7 @@ int wmain(int argc, wchar_t** argv) {
     passed &= check(read(root / "a" / "SUMMARY.md").find("Smooth Motion") != std::string::npos, "SUMMARY.md names the finding");
     // Log-only analysis (versions without the recorder).
     fs::create_directories(root / "log");
-    passed &= check(analysis::analyze(root / "a" / "raw" / "veyra-log.txt", root / "log", options, error) == 0, "log-only analysis");
+    passed &= check(analysis::analyze(root / "a" / "raw" / "lumivo-log.txt", root / "log", options, error) == 0, "log-only analysis");
     try {
         const auto logOnly = json::parse(read(root / "log" / "report.json"));
         bool g3 = false;
@@ -281,9 +281,9 @@ int wmain(int argc, wchar_t** argv) {
         const fs::path empty = root / "empty";
         fs::create_directories(empty / "raw");
         std::ofstream(empty / "raw" / "trace.csv", std::ios::binary)
-            << "# schema=veyra-frame-trace/1\n# pid=1\n# host_ticks_per_second=10000000\n# started_host=" << H0 << "\n# ended_host=" << (H0 + 300000000)
+            << "# schema=lumivo-frame-trace/1\n# pid=1\n# host_ticks_per_second=10000000\n# started_host=" << H0 << "\n# ended_host=" << (H0 + 300000000)
             << "\n# requested_ms=30000\n# termination=duration\n# recorded=0\n# dropped=0\n# capacity=200000000\n# started_utc_ms=" << U0
-            << "\n# writer=veyra-diagnostic-stream/2\n# finalized=1\nevent,host,session,revision,epoch,source,batch,pts,detail,count,ms\n# complete=1\n";
+            << "\n# writer=lumivo-diagnostic-stream/2\n# finalized=1\nevent,host,session,revision,epoch,source,batch,pts,detail,count,ms\n# complete=1\n";
         passed &= check(analysis::analyze(empty, empty, options, error) == 0, "empty recording analysed");
         const auto report = json::parse(read(empty / "report.json"));
         passed &= check(report["summary"]["noFrames"].boolean() && !report["findings"].array().empty() &&
@@ -295,7 +295,7 @@ int wmain(int argc, wchar_t** argv) {
     try {
         const auto cmp = json::parse(read(root / "cmp" / "compare.json"));
         bool version = false, pref = false;
-        for (const auto& d : cmp["environmentDifferences"].array()) version |= d["name"].string() == "veyraVersion";
+        for (const auto& d : cmp["environmentDifferences"].array()) version |= d["name"].string() == "lumivoVersion";
         for (const auto& d : cmp["preferenceDifferences"].array()) pref |= d["name"].string() == "fgQuality";
         passed &= check(version && pref && !cmp["metrics"].array().empty(), "compare lists version and setting differences");
     } catch (const std::exception& ex) { std::cout << ex.what() << "\n"; passed = false; }
@@ -332,7 +332,7 @@ int wmain(int argc, wchar_t** argv) {
 
     // True scanout drop & 1% low detection tests (2026-12-04).
     const std::string scanoutHeader =
-        "host,utc_ms,cpu_total,cpu_veyra,gpu_busy_max,gpu_veyra_max,gpu_others_max,submit_fps,low1_fps,display_refresh_hz,"
+        "host,utc_ms,cpu_total,cpu_lumivo,gpu_busy_max,gpu_lumivo_max,gpu_others_max,submit_fps,low1_fps,display_refresh_hz,"
         "scanout_fps,scanout_low1_fps,scanout_drops,scanout_repeats,scanout_supported,scanout_composed,display_lock_active,"
         "scanout_displayed,scanout_multi_repeats\n";
     // (a) Healthy 60 Hz stream (drops=0, low1=59.9) -> verdict="pass", G0 allowed.
@@ -461,7 +461,7 @@ int wmain(int argc, wchar_t** argv) {
     // (e) Log fallback ([display-latency] + [display-lock]) when telemetry lacks scanout columns.
     {
         std::ostringstream tel, log;
-        tel << "host,utc_ms,cpu_total,cpu_veyra,gpu_busy_max\n";
+        tel << "host,utc_ms,cpu_total,cpu_lumivo,gpu_busy_max\n";
         for (int s = 1; s <= 10; ++s) {
             tel << (H0 + int64_t(s) * 10000000) << "," << (U0 + s * 1000) << ",20,3,50\n";
             char line[360];

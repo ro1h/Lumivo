@@ -1,4 +1,4 @@
-#include "veyra/sink/AudioGain.h"
+#include "lumivo/sink/AudioGain.h"
 #include <array>
 #include <cmath>
 #include <iostream>
@@ -11,7 +11,7 @@ void require(bool ok,const char* message){if(!ok)throw std::runtime_error(messag
 bool near(float a,float b){return std::abs(a-b)<0.00001f;}
 }
 int main()try{
-    using namespace veyra::sink;
+    using namespace lumivo::sink;
     require(kMaxAudioGain==3.0f,"shared maximum is 300 percent");
     require(clampAudioGain(-1)==0&&clampAudioGain(9)==3,"gain bounds");
     require(clampAudioGain(std::numeric_limits<float>::quiet_NaN())==0,"NaN gain rejected");

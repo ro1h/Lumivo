@@ -108,7 +108,7 @@ class SettingsBridge(QObject):
     def gameSubDatabaseName(self): return 'resources.json'
 
     @Property(str, notify=gameSubChanged)
-    def gameSubDirectory(self): return 'C:/Veyra/GameSub'
+    def gameSubDirectory(self): return 'C:/Lumivo/GameSub'
 
     @Slot(result=bool)
     def openGameSubDirectory(self):
@@ -260,7 +260,7 @@ def main():
     app = QGuiApplication(sys.argv)
     bridge = SettingsBridge()
     engine = QQmlApplicationEngine()
-    engine.rootContext().setContextProperty('veyra', bridge)
+    engine.rootContext().setContextProperty('lumivo', bridge)
     warnings = []
     engine.warnings.connect(lambda ws: warnings.extend(str(w) for w in ws))
     checks = []
@@ -286,7 +286,7 @@ Window {
     Display.Hud {
         id: hud; objectName: "hud"; width: 1920; height: 1080; visible: false
     }
-}''', QUrl.fromLocalFile(str(ROOT/'qml/Veyra/GameSubSettingsTest.qml')))
+}''', QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/GameSubSettingsTest.qml')))
     if not engine.rootObjects():
         raise AssertionError(warnings)
     win = engine.rootObjects()[0]

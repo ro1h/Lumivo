@@ -1,4 +1,4 @@
-// veyra_fg_harness: Phase 6 probe entry point.
+// lumivo_fg_harness: Phase 6 probe entry point.
 //   --fg-cap       DLSSG capability query (JSON evidence)
 //   --fg-test      DLSSG 2X truth harness (translation + scene cut)
 //   --audio-test   WASAPI event-mode audio probe
@@ -12,14 +12,14 @@
 #include "audio_test.h"
 #include "fg_test.h"
 #include "../nr_harness/harness_util.h"
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 namespace {
 
 void printUsage()
 {
     std::fprintf(stderr,
-        "usage: veyra_fg_harness --fg-cap | --fg-test | --fg-planar6 | --fg-planar-alt | --audio-test\n"
+        "usage: lumivo_fg_harness --fg-cap | --fg-test | --fg-planar6 | --fg-planar-alt | --audio-test\n"
         "  [--runtime-dir DIR] [--run-id ID] [--log-file FILE] [--json-file FILE]\n"
         "  [--capture-dir DIR] [--dlssg-transfusion ada|ampere]\n");
 }
@@ -28,7 +28,7 @@ void printUsage()
 
 int main(int argc, char** argv)
 {
-    using namespace veyra::harness;
+    using namespace lumivo::harness;
 
     bool doCap = false, doFgTest = false, doAudio = false;
     bool planarSix = false, alternateGroups = false;
@@ -70,7 +70,7 @@ int main(int argc, char** argv)
         return 2;
     }
     if (runtimeDir.empty()) runtimeDir = L"runtime_local\\nvidia";
-    if (!logFile.empty()) (void)veyra::Logger::instance().openFile(logFile);
+    if (!logFile.empty()) (void)lumivo::Logger::instance().openFile(logFile);
 
     if (doCap) {
         FgTestArgs args{};

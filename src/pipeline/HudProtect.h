@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "veyra/diagnostics/GpuTimer.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/diagnostics/GpuTimer.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 
 #include <chrono>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 
 // The history and post-composition scratch are bounded by the union of the
 // configured regions. Only the textures handed to the FG providers are full size.

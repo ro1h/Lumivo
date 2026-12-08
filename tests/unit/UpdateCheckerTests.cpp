@@ -1,4 +1,4 @@
-#include "veyra/ui/UpdateChecker.h"
+#include "lumivo/ui/UpdateChecker.h"
 #include <QCoreApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -8,11 +8,11 @@
 #include <QtTest>
 #include <memory>
 
-using veyra::ui::UpdateChecker;
+using lumivo::ui::UpdateChecker;
 namespace {
 QByteArray release(QString tag = QStringLiteral("v2.0.8"), bool prerelease = false, bool draft = false,
                    QString url = {}) {
-    if (url.isEmpty()) url = QStringLiteral("https://github.com/Likely7/Veyra-NRVideo/releases/tag/") + tag;
+    if (url.isEmpty()) url = QStringLiteral("https://github.com/ro1h/Lumivo/releases/tag/") + tag;
     return QJsonDocument(QJsonObject{{"tag_name", tag}, {"draft", draft}, {"prerelease", prerelease},
                                     {"html_url", url}}).toJson();
 }
@@ -51,7 +51,10 @@ private slots:
         QTest::addColumn<QString>("local"); QTest::addColumn<QByteArray>("body");
         QTest::addColumn<int>("http"); QTest::addColumn<QString>("result");
         QTest::newRow("new") << QStringLiteral("2.0.7") << release() << 200 << QStringLiteral("available");
-        QTest::newRow("same-test-r2") << QStringLiteral("2.0.7-test-r2") << release("v2.0.7") << 200 << QStringLiteral("current");
+        // SemVer: a pre-release build is older than the final release of the same version.
+        QTest::newRow("prerelease-local-to-final") << QStringLiteral("2.0.7-test-r2") << release("v2.0.7") << 200 << QStringLiteral("available");
+        QTest::newRow("alpha-to-stable") << QStringLiteral("0.1.0-alpha") << release("v0.1.0") << 200 << QStringLiteral("available");
+        QTest::newRow("prerelease-local-newer-core") << QStringLiteral("0.2.0-alpha") << release("v0.1.0") << 200 << QStringLiteral("current");
         QTest::newRow("same") << QStringLiteral("2.0.7") << release("v2.0.7") << 200 << QStringLiteral("current");
         QTest::newRow("old") << QStringLiteral("2.0.9") << release() << 200 << QStringLiteral("current");
         QTest::newRow("numeric-10-over-9") << QStringLiteral("2.0.9") << release("v2.0.10") << 200 << QStringLiteral("available");
@@ -67,7 +70,7 @@ private slots:
         QTest::newRow("missing-fields") << QStringLiteral("2.0.7") << QByteArray("{\"tag_name\":\"v2.0.8\"}") << 200 << QStringLiteral("invalid-release");
         QTest::newRow("untrusted-link") << QStringLiteral("2.0.7") << release("v2.0.8", false, false, "https://example.com/update") << 200 << QStringLiteral("invalid-release");
         QTest::newRow("other-repo") << QStringLiteral("2.0.7") << release("v2.0.8", false, false, "https://github.com/other/repo/releases/tag/v2.0.8") << 200 << QStringLiteral("invalid-release");
-        QTest::newRow("mismatched-tag") << QStringLiteral("2.0.7") << release("v2.0.8", false, false, "https://github.com/Likely7/Veyra-NRVideo/releases/tag/v2.0.9") << 200 << QStringLiteral("invalid-release");
+        QTest::newRow("mismatched-tag") << QStringLiteral("2.0.7") << release("v2.0.8", false, false, "https://github.com/ro1h/Lumivo/releases/tag/v2.0.9") << 200 << QStringLiteral("invalid-release");
         QTest::newRow("overflow") << QStringLiteral("2.0.7") << release("v2.0.2147483648") << 200 << QStringLiteral("invalid-release");
         QTest::newRow("unknown-local") << QStringLiteral("dev") << release() << 200 << QStringLiteral("invalid-release");
         QTest::newRow("404") << QStringLiteral("2.0.7") << release() << 404 << QStringLiteral("http-404-network-203");
@@ -89,12 +92,55 @@ private slots:
             QCOMPARE(server.requests, 1);
             QCOMPARE(available.size(), result == "available" ? 1 : 0);
             QCOMPARE(notices.size(), manual && result != "available" ? 1 : 0);
-            QVERIFY(server.request.toLower().contains("user-agent: veyra-update-check"));
+            QVERIFY(server.request.toLower().contains("user-agent: lumivo-update-check"));
             QVERIFY(!server.request.toLower().contains("authorization:"));
             if (result == "available") {
                 QVERIFY(!checker.latestVersion().isEmpty()); QVERIFY(!checker.releaseUrl().isEmpty());
             } else { QVERIFY(checker.latestVersion().isEmpty()); QVERIFY(checker.releaseUrl().isEmpty()); }
         }
+    }
+    void betaChannel_data() {
+        QTest::addColumn<QString>("local"); QTest::addColumn<QByteArray>("body");
+        QTest::addColumn<QString>("result"); QTest::addColumn<QString>("version");
+        const auto list = [](std::initializer_list<QByteArray> items) {
+            QByteArray out = "[";
+            for (const auto& item : items) { if (out.size() > 1) out += ','; out += item; }
+            return out + ']';
+        };
+        QTest::newRow("beta-newer") << QStringLiteral("0.1.0-alpha")
+            << list({release("v0.1.0-beta.1", true), release("v0.1.0-alpha", true)}) << QStringLiteral("available") << QStringLiteral("0.1.0-beta.1");
+        QTest::newRow("numeric-identifiers") << QStringLiteral("0.1.0-beta.2")
+            << list({release("v0.1.0-beta.10", true), release("v0.1.0-beta.9", true)}) << QStringLiteral("available") << QStringLiteral("0.1.0-beta.10");
+        QTest::newRow("final-beats-beta") << QStringLiteral("0.1.0-beta.3")
+            << list({release("v0.1.0-beta.4", true), release("v0.1.0")}) << QStringLiteral("available") << QStringLiteral("0.1.0");
+        QTest::newRow("same") << QStringLiteral("0.1.0-beta.1")
+            << list({release("v0.1.0-beta.1", true), release("v0.1.0-alpha", true)}) << QStringLiteral("current") << QString();
+        QTest::newRow("skips-draft-and-foreign") << QStringLiteral("0.1.0-alpha")
+            << list({release("v0.3.0", false, true), release("v0.2.0", false, false, "https://example.com/x"), release("v0.1.0-beta", true)})
+            << QStringLiteral("available") << QStringLiteral("0.1.0-beta");
+        QTest::newRow("single-object") << QStringLiteral("0.1.0-alpha") << release("v0.1.0-rc.1", true)
+            << QStringLiteral("available") << QStringLiteral("0.1.0-rc.1");
+        QTest::newRow("empty") << QStringLiteral("0.1.0-alpha") << QByteArray("[]") << QStringLiteral("invalid-release") << QString();
+    }
+    void betaChannel() {
+        QFETCH(QString, local); QFETCH(QByteArray, body); QFETCH(QString, result); QFETCH(QString, version);
+        Server server; server.body = body;
+        UpdateChecker checker(local, nullptr, server.endpoint());
+        checker.setIncludePrereleases(true);
+        QSignalSpy done(&checker, &UpdateChecker::completed);
+        checker.check(false);
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 1, 3000);
+        QCOMPARE(done[0][0].toString(), result);
+        QCOMPARE(checker.latestVersion(), version);
+    }
+    void stableIgnoresList() {
+        // The Stable channel never reads a release list, even one with a newer final release.
+        Server server; server.body = "[" + release("v9.0.0") + "]";
+        UpdateChecker checker("0.1.0", nullptr, server.endpoint());
+        QSignalSpy done(&checker, &UpdateChecker::completed);
+        checker.check(false);
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 1, 3000);
+        QCOMPARE(done[0][0].toString(), QStringLiteral("invalid-release"));
     }
     void timeoutAndCoalescing() {
         Server server; server.hang = true;

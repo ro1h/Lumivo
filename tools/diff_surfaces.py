@@ -15,7 +15,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 # 参与比对的路径（相对包根），支持 glob
 WATCH = [
-    "veyra_qml_ui.exe",
+    "lumivo_qml_ui.exe",
     "shaders/**/*.dxil",
     "shaders/**/*.cso",
     "qml/**/*.qml",

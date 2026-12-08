@@ -1,13 +1,13 @@
 import QtQuick
 import QtQuick.Window
 import QtTest
-import Veyra
+import Lumivo
 
 Item {
     id: root
     width: 1000; height: 650
     QtObject {
-        id: veyra
+        id: lumivo
         property bool hasSource: false
         property bool isCapture: false
         property bool running: false
@@ -53,7 +53,7 @@ Item {
     CineBar { id: bar; x: 50; y: 220; width: 840; height: bar.implicitHeight }
     Window { id: wideHost; width: 1920; height: 1080 }
     FullscreenBar { id: fullscreenBar; owner: wideHost; shown: false; pictureBottom: wideHost.height }
-    Shortcut { sequence: "Right"; onActivated: veyra.seekBy(5) }
+    Shortcut { sequence: "Right"; onActivated: lumivo.seekBy(5) }
     SignalSpy { id: moveSpy; target: bar; signalName: "requestMove" }
     SignalSpy { id: hideSpy; target: bar; signalName: "requestHide" }
     SignalSpy { id: dialogSpy; target: bar; signalName: "requestDialog" }
@@ -65,17 +65,17 @@ Item {
             root.Window.window.width = 1000
             root.Window.window.height = 650
             root.Window.window.requestActivate()
-            veyra.seeks = []; veyra.duration = 100; veyra.isCapture = false
-            veyra.relativeSeeks = []; veyra.stopRequests = []
-            veyra.ps5 = {canEndStream:false, ending:false}
-            veyra.hasSource = false
-            veyra.currentPresetName = ""
-            veyra.positionText = "0:30"
-            veyra.durationText = "1:40"
-            veyra.liveTimeshift = {enabled: false, available: false, start: 0, end: 0}
+            lumivo.seeks = []; lumivo.duration = 100; lumivo.isCapture = false
+            lumivo.relativeSeeks = []; lumivo.stopRequests = []
+            lumivo.ps5 = {canEndStream:false, ending:false}
+            lumivo.hasSource = false
+            lumivo.currentPresetName = ""
+            lumivo.positionText = "0:30"
+            lumivo.durationText = "1:40"
+            lumivo.liveTimeshift = {enabled: false, available: false, start: 0, end: 0}
             bar.width = 840
             bar.fullscreen = true
-            bar.hasTimeline = Qt.binding(() => veyra.timelineSeekable)
+            bar.hasTimeline = Qt.binding(() => lumivo.timelineSeekable)
             fullscreenBar.cinema = false
             wideHost.width = 1920
             wideHost.height = 1080
@@ -101,7 +101,7 @@ Item {
             const stop = findChild(bar, "ps5-end-stream")
             const forward = glyphButton(bar, "fwd10")
             verify(stop && forward)
-            veyra.ps5 = {canEndStream:true, ending:false}
+            lumivo.ps5 = {canEndStream:true, ending:false}
             tryCompare(stop, "visible", true)
             verify(stop.enabled)
             verify(!forward.visible, "The stop control replaces the forward transport slot")
@@ -109,14 +109,14 @@ Item {
             mouseClick(stop, stop.width / 2, stop.height / 2)
             compare(dialogSpy.count, 1)
             compare(dialogSpy.signalArguments[0][0], "ps5-stop")
-            compare(veyra.stopRequests.length, 0, "Opening the choice must not disconnect or send a power command")
-            compare(veyra.relativeSeeks.length, 0)
+            compare(lumivo.stopRequests.length, 0, "Opening the choice must not disconnect or send a power command")
+            compare(lumivo.relativeSeeks.length, 0)
             compare(moveSpy.count, 0, "Clicking the stop control must not move the window")
         }
         function test_ps5_ending_stays_visible_but_disabled_data() { return transportModes() }
         function test_ps5_ending_stays_visible_but_disabled(data) {
             bar.fullscreen = data.full
-            veyra.ps5 = {canEndStream:false, ending:true}
+            lumivo.ps5 = {canEndStream:false, ending:true}
             const stop = findChild(bar, "ps5-end-stream")
             verify(stop)
             tryCompare(stop, "visible", true)
@@ -125,8 +125,8 @@ Item {
             waitForPolish(bar); wait(30)
             mouseClick(stop, stop.width / 2, stop.height / 2)
             compare(dialogSpy.count, 0)
-            compare(veyra.stopRequests.length, 0)
-            compare(veyra.relativeSeeks.length, 0)
+            compare(lumivo.stopRequests.length, 0)
+            compare(lumivo.relativeSeeks.length, 0)
         }
         function test_no_ps5_restores_transport_and_seek_data() { return transportModes() }
         function test_no_ps5_restores_transport_and_seek(data) {
@@ -134,20 +134,20 @@ Item {
             const stop = findChild(bar, "ps5-end-stream")
             const forward = glyphButton(bar, "fwd10")
             verify(stop && forward)
-            veyra.ps5 = {canEndStream:true, ending:false}
+            lumivo.ps5 = {canEndStream:true, ending:false}
             tryCompare(stop, "visible", true)
-            veyra.ps5 = {canEndStream:false, ending:false}
+            lumivo.ps5 = {canEndStream:false, ending:false}
             tryCompare(stop, "visible", false)
             verify(forward.visible)
             waitForPolish(bar); wait(30)
             mouseClick(forward, forward.width / 2, forward.height / 2)
-            compare(veyra.relativeSeeks.length, 1)
-            compare(veyra.relativeSeeks[0], 10)
+            compare(lumivo.relativeSeeks.length, 1)
+            compare(lumivo.relativeSeeks[0], 10)
             const rail = findChild(bar, "cine-seek")
             mouseClick(rail, rail.width * .6, rail.height / 2)
-            fuzzyCompare(veyra.seeks[veyra.seeks.length-1], 60, 1)
+            fuzzyCompare(lumivo.seeks[lumivo.seeks.length-1], 60, 1)
             compare(dialogSpy.count, 0)
-            compare(veyra.stopRequests.length, 0)
+            compare(lumivo.stopRequests.length, 0)
         }
         function test_unified_floating_island_geometry_data() {
             return [
@@ -164,9 +164,9 @@ Item {
         }
         function test_unified_floating_island_geometry(data) {
             wideHost.width = data.width
-            veyra.isCapture = data.capture
-            veyra.duration = data.timeshift ? 0 : 100
-            veyra.liveTimeshift = {enabled:data.timeshift, available:data.timeshift, start:10, end:70}
+            lumivo.isCapture = data.capture
+            lumivo.duration = data.timeshift ? 0 : 100
+            lumivo.liveTimeshift = {enabled:data.timeshift, available:data.timeshift, start:10, end:70}
             fullscreenBar.cinema = data.cinema
             compare(fullscreenBar.barWidth, data.expW)
             compare(fullscreenBar.barHeight, data.expH)
@@ -179,9 +179,9 @@ Item {
         function test_unified_timeline_seeks_precisely_and_keeps_keyboard_shortcut() {
             bar.width = 960
             bar.fullscreen = true
-            veyra.duration = 3 * 3600
-            veyra.positionText = "0:54:00"
-            veyra.durationText = "3:00:00"
+            lumivo.duration = 3 * 3600
+            lumivo.positionText = "0:54:00"
+            lumivo.durationText = "3:00:00"
             verify(waitForRendering(bar))
             const rail = findChild(bar, "cine-seek")
             tryVerify(function() { return rail.width > bar.width * .78 }, 500,
@@ -193,11 +193,11 @@ Item {
             mouseMove(rail, rail.width * .75, y, 20)
             mouseRelease(rail, rail.width * .75, y)
             verify(!bar.interacting)
-            fuzzyCompare(veyra.seeks[veyra.seeks.length - 1], 8100, veyra.duration / rail.width)
-            const count = veyra.seeks.length
+            fuzzyCompare(lumivo.seeks[lumivo.seeks.length - 1], 8100, lumivo.duration / rail.width)
+            const count = lumivo.seeks.length
             keyClick(Qt.Key_Right)
-            tryVerify(function() { return veyra.seeks.length === count + 1 })
-            compare(veyra.seeks[veyra.seeks.length - 1], 3245)
+            tryVerify(function() { return lumivo.seeks.length === count + 1 })
+            compare(lumivo.seeks[lumivo.seeks.length - 1], 3245)
         }
         function test_controls_and_more_button_fit_cleanly_data() {
             const longPreset = "Long custom preset name ".repeat(8)
@@ -211,9 +211,9 @@ Item {
         function test_controls_and_more_button_fit_cleanly(data) {
             bar.width = data.width
             bar.fullscreen = data.full
-            veyra.hasSource = true
-            veyra.isCapture = data.capture
-            veyra.currentPresetName = data.preset
+            lumivo.hasSource = true
+            lumivo.isCapture = data.capture
+            lumivo.currentPresetName = data.preset
             verify(waitForRendering(bar))
             const more = findChild(bar, "cine-more")
             const fullBtn = findChild(bar, "cine-fullscreen")
@@ -242,8 +242,8 @@ Item {
             for (let i = 1; i <= 6; ++i) mouseMove(rail, rail.width * (.2 + .1*i), y, 30)
             mouseRelease(rail, rail.width * .8, y)
             compare(bar.interacting, false)
-            verify(veyra.seeks.length > 0)
-            fuzzyCompare(veyra.seeks[veyra.seeks.length-1], 80, 1)
+            verify(lumivo.seeks.length > 0)
+            fuzzyCompare(lumivo.seeks[lumivo.seeks.length-1], 80, 1)
             compare(moveSpy.count, 0, "Scrubbing must never move the window")
         }
         function test_drag_outside_clamps_and_retains_preview() {
@@ -257,46 +257,46 @@ Item {
             verify(bar.seekPreviewOpen, "Keep the preview inside the native mask while dragging outside")
             mouseRelease(rail, rail.width + 25, -25)
             compare(bar.interacting, false)
-            compare(veyra.seeks[veyra.seeks.length-1], 100)
+            compare(lumivo.seeks[lumivo.seeks.length-1], 100)
         }
         function test_capture_does_not_seek() {
-            veyra.isCapture = true
+            lumivo.isCapture = true
             compare(bar.hasTimeline, false)
             compare(bar.implicitHeight, 48)
             compare(bar.interacting, false)
-            compare(veyra.seeks.length, 0)
+            compare(lumivo.seeks.length, 0)
         }
         function test_click_seek() {
             const rail = findChild(bar, "cine-seek")
             mouseClick(rail, rail.width * .6, rail.height / 2)
-            fuzzyCompare(veyra.seeks[veyra.seeks.length-1], 60, 1)
+            fuzzyCompare(lumivo.seeks[lumivo.seeks.length-1], 60, 1)
             compare(bar.interacting, false)
         }
         function test_live_seek_and_return_data() {
             return [{tag:"minimal",full:false},{tag:"fullscreen",full:true}]
         }
         function test_live_seek_and_return(data) {
-            veyra.duration = 0
-            veyra.liveTimeshift = {enabled: true, available: true, start: 10, end: 70}
+            lumivo.duration = 0
+            lumivo.liveTimeshift = {enabled: true, available: true, start: 10, end: 70}
             bar.fullscreen = data.full
             const rail = findChild(bar, "cine-seek")
             mouseClick(rail, rail.width * .5, rail.height / 2)
-            fuzzyCompare(veyra.seeks[0], 40, 0.5)
+            fuzzyCompare(lumivo.seeks[0], 40, 0.5)
             const live = findChild(bar, "cine-return-live")
             verify(live && live.visible)
             mouseClick(live)
-            compare(veyra.seeks[1], 70)
+            compare(lumivo.seeks[1], 70)
         }
         function test_cancel_stops_pending_seek() {
             const rail = findChild(bar, "cine-seek")
             const y = rail.height / 2
             mousePress(rail, rail.width * .2, y)
             mouseMove(rail, rail.width * .7, y, 10)
-            veyra.isCapture = true
+            lumivo.isCapture = true
             tryCompare(bar, "interacting", false)
-            const count = veyra.seeks.length
+            const count = lumivo.seeks.length
             wait(180)
-            compare(veyra.seeks.length, count)
+            compare(lumivo.seeks.length, count)
             mouseRelease(rail, rail.width * .7, y)
         }
     }

@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 enum class GameSubDisplayMode { TranslationFirst = 0, OriginalOnly = 1, Bilingual = 2 };
 enum class SupplementalCaption { LiveTranslation, None, GameSubOriginal, GameSubTranslated, GameSubBilingual };
@@ -45,4 +45,4 @@ constexpr SupplementalCaption supplementalCaption(bool gameSub, bool playing, bo
     return original ? SupplementalCaption::GameSubOriginal : SupplementalCaption::None;
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

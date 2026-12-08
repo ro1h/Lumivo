@@ -1,12 +1,12 @@
 """Only owned NR competition; actual independent FG presentation queue HIGH."""
 from pathlib import Path
 import csv,importlib.util,json,os,re,shutil,subprocess,sys,time,statistics
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];full_graph=sys.argv[3:] == ['graph'];matrix.assert_gpu_tests_idle()
 app=BASE/'tests'/TASK/(label+'-load-app');assert not app.exists()
-shutil.copytree(BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
-shutil.copy2(BASE/'build'/TASK/variant/'veyra_nr_gpu_competition_load.exe',app/'veyra_nr_gpu_competition_load.exe')
+shutil.copytree(BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
+shutil.copy2(BASE/'build'/TASK/variant/'lumivo_nr_gpu_competition_load.exe',app/'lumivo_nr_gpu_competition_load.exe')
 matrix.stage(variant,label);results=[]
 for multiplier in (2,3):
  setting='S4-'+str(multiplier);matrix.CONFIGS[setting]={**matrix.CONFIGS['S4'],'multiplier':multiplier}
@@ -19,8 +19,8 @@ for multiplier in (2,3):
    for p in (out,tmp):p.mkdir(parents=True,exist_ok=False)
    env=os.environ.copy()
    for key in tuple(env):
-    if key.upper().startswith('VEYRA_'):env.pop(key)
-   env.update(TEMP=str(tmp),TMP=str(tmp));command=[str(app/'veyra_nr_gpu_competition_load.exe'),str(matrix.SOURCES['M1']),str(out),'100']
+    if key.upper().startswith('LUMIVO_'):env.pop(key)
+   env.update(TEMP=str(tmp),TMP=str(tmp));command=[str(app/'lumivo_nr_gpu_competition_load.exe'),str(matrix.SOURCES['M1']),str(out),'100']
    print('QUEUE_START',name,flush=True);started=time.monotonic()
    with (out/'console.log').open('xb') as console:
     load=subprocess.Popen(command,cwd=app,env=env,stdout=console,stderr=subprocess.STDOUT)
@@ -29,8 +29,8 @@ for multiplier in (2,3):
       if 'LOAD_READY' in (out/'console.log').read_text(encoding='utf-8',errors='replace'):break
       time.sleep(.25)
      assert load.poll() is None and 'LOAD_READY' in (out/'console.log').read_text(encoding='utf-8',errors='replace')
-     test_env={'VEYRA_TEST_PRESENT_QUEUE_PRIORITY':priority}
-     if mode.startswith('compute-'):test_env['VEYRA_TEST_GRAPH_COMPUTE']='1'
+     test_env={'LUMIVO_TEST_PRESENT_QUEUE_PRIORITY':priority}
+     if mode.startswith('compute-'):test_env['LUMIVO_TEST_GRAPH_COMPUTE']='1'
      matrix.run(variant,'M1',setting,name,50,allowedGpuPids=(load.pid,),testEnv=test_env,stageLabel=label)
      assert load.poll() is None,'load ended before target';(out/'stop').write_text('owned target complete',encoding='utf-8');rc=load.wait(timeout=20)
     finally:
@@ -53,7 +53,7 @@ for multiplier in (2,3):
    result={'name':name,'multiplier':multiplier,'repeat':repeat,'priority':priority,'producerMode':mode,'actualQueuePriorities':actual,
     'presentIntervalsMs':{'p50':pct(.5),'p95':pct(.95),'p99':pct(.99),'max':max(intervals),'count':len(intervals)},
     'loadCompletedFpsMedian':statistics.median(fps),'targetSummary':receipt['summary'],'targetExeSha256':receipt['exeSha256'],
-    'loadExeSha256':matrix.digest(app/'veyra_nr_gpu_competition_load.exe'),'command':command,'passed':receipt['passed'],
+    'loadExeSha256':matrix.digest(app/'lumivo_nr_gpu_competition_load.exe'),'command':command,'passed':receipt['passed'],
     'measurement':'Actual successful software Present return intervals, two NR plus SR plus DLSS2X/3X, own three-NR competing load; no scanout'}
    (out/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');results.append(result)
    print('QUEUE_RESULT',name,result['presentIntervalsMs'],result['loadCompletedFpsMedian'],flush=True)

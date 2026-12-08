@@ -34,7 +34,7 @@ def main():
 import "overlay" as Display
 Window { width:1920; height:1080; visible:true
 Display.Hud { objectName:"hud"; width:1920; height:1080 }
-}''', QUrl.fromLocalFile(str(ROOT/"qml/Veyra/PoliceIdleTest.qml")))
+}''', QUrl.fromLocalFile(str(ROOT/"qml/Lumivo/PoliceIdleTest.qml")))
     assert engine.rootObjects(), warnings
     window = engine.rootObjects()[0]
     host = window.findChild(QObject, "hud")

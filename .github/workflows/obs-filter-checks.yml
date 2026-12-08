@@ -55,5 +55,5 @@ jobs:
       - name: Verify install layout
         run: |
           DESTDIR="$PWD/out/stage" cmake --install out/obs --prefix /usr
-          test -f out/stage/usr/lib/obs-plugins/veyra-filter.so
-          test -f out/stage/usr/share/obs/obs-plugins/veyra-filter/veyra.effect
+          test -f out/stage/usr/lib/obs-plugins/lumivo-filter.so
+          test -f out/stage/usr/share/obs/obs-plugins/lumivo-filter/lumivo.effect

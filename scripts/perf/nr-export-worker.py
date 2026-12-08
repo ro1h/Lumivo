@@ -1,11 +1,11 @@
 """Existing real worker/queue lifecycle checks, in an isolated ordinary export stage."""
 from pathlib import Path
 import importlib.util,json,os,shutil,subprocess,sys,time
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];matrix.assert_gpu_tests_idle();app=BASE/'tests'/TASK/(label+'-app');assert not app.exists()
-shutil.copytree(BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
-exe=app/'veyra_export_workflow_tests.exe';shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe)
+shutil.copytree(BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
+exe=app/'lumivo_export_workflow_tests.exe';shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe)
 payload={str(p.relative_to(app)):matrix.digest(p) for p in app.rglob('*') if p.is_file() and p.suffix.lower() in ('.exe','.dll','.qml')}
 folder=BASE/'logs'/TASK/(label+'-summary');folder.mkdir(parents=True,exist_ok=False)
 (folder/'artifacts.json').write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -16,8 +16,8 @@ for mode in ('lifecycle','lifecycle-boundary','queue','clip-hevc-mp4','clip-hevc
  dest=out/'queue' if mode=='queue' else out/('export.mkv' if 'mkv' in mode else 'export.mp4')
  env=os.environ.copy()
  for key in tuple(env):
-  if key.upper().startswith('VEYRA_'):env.pop(key)
- env.update(TEMP=str(tmp),TMP=str(tmp),VEYRA_LOG_FILE=str(out/'engine.log'))
+  if key.upper().startswith('LUMIVO_'):env.pop(key)
+ env.update(TEMP=str(tmp),TMP=str(tmp),LUMIVO_LOG_FILE=str(out/'engine.log'))
  command=[str(exe),mode,str(matrix.SOURCES['M1']),str(dest)];print('START',name,flush=True);start=time.monotonic()
  with (out/'console.log').open('xb') as stream:
   try:rc=subprocess.run(command,cwd=app,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=250).returncode

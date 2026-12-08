@@ -1,8 +1,8 @@
-#include "veyra/pipeline/ColorGradeInstance.h"
+#include "lumivo/pipeline/ColorGradeInstance.h"
 #include <bit>
 #include <cstring>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 constexpr std::array<UINT,3> widths{ColorGradeTables::kCurveEntries,ColorGradeTables::kHueEntries,ColorGradeTables::kLumEntries};
 ComPtr<ID3D12Resource> makeLut(ID3D12Device* device,unsigned size){
@@ -12,7 +12,7 @@ ComPtr<ID3D12Resource> makeLut(ID3D12Device* device,unsigned size){
     d.Format=DXGI_FORMAT_R32G32B32A32_FLOAT;d.SampleDesc.Count=1;
     ComPtr<ID3D12Resource> result;
     const HRESULT hr=device->CreateCommittedResource(&hp,D3D12_HEAP_FLAG_NONE,&d,D3D12_RESOURCE_STATE_COMMON,nullptr,IID_PPV_ARGS(&result));
-    if(FAILED(hr))veyra::log::error("color-instance",std::format("LUT allocation size={} hr=0x{:08X}",size,unsigned(hr)));
+    if(FAILED(hr))lumivo::log::error("color-instance",std::format("LUT allocation size={} hr=0x{:08X}",size,unsigned(hr)));
     return result;
 }
 }
@@ -57,7 +57,7 @@ bool ColorGradeInstance::setLut(ID3D12Device* device,const float* rgb,unsigned s
     auto upload=makeUploadBuffer(device,uint64_t(pitch)*size*size);
     if(!texture||!upload)return false;
     void* p=nullptr;const HRESULT hr=upload->Map(0,nullptr,&p);
-    if(FAILED(hr)){veyra::log::error("color-instance",std::format("LUT map hr=0x{:08X}",unsigned(hr)));return false;}
+    if(FAILED(hr)){lumivo::log::error("color-instance",std::format("LUT map hr=0x{:08X}",unsigned(hr)));return false;}
     for(unsigned z=0;z<size;++z)for(unsigned y=0;y<size;++y){
         auto* row=reinterpret_cast<float*>(static_cast<uint8_t*>(p)+(size_t(z)*size+y)*pitch);
         for(unsigned x=0;x<size;++x){
@@ -108,7 +108,7 @@ bool ColorGradeInstance::dispatch(ID3D12GraphicsCommandList* list,StateTracker& 
         const float* data[]={tables_.curve.data(),tables_.hue.data(),tables_.lum.data()};
         for(size_t t=0;t<textures_.size();++t){
             void* p=nullptr;const HRESULT hr=uploads_[slot][t]->Map(0,nullptr,&p);
-            if(FAILED(hr)){veyra::log::error("color-instance",std::format("table map slot={} table={} hr=0x{:08X}",slot,t,unsigned(hr)));return false;}
+            if(FAILED(hr)){lumivo::log::error("color-instance",std::format("table map slot={} table={} hr=0x{:08X}",slot,t,unsigned(hr)));return false;}
             std::memcpy(p,data[t],size_t(widths[t])*16);uploads_[slot][t]->Unmap(0,nullptr);
             copy(textures_[t].Get(),uploads_[slot][t].Get(),widths[t],1,1,widths[t]*16);
         }

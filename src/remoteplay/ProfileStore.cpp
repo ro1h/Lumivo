@@ -1,4 +1,4 @@
-#include "veyra/remoteplay/ProfileStore.h"
+#include "lumivo/remoteplay/ProfileStore.h"
 #include <windows.h>
 #include <wincrypt.h>
 #include <shlobj.h>
@@ -7,9 +7,9 @@
 #include <cstring>
 #include <fstream>
 #include <vector>
-namespace veyra::remoteplay {
+namespace lumivo::remoteplay {
 std::filesystem::path profileDirectory(){
-    constexpr auto overrideName=L"VEYRA_REMOTEPLAY_PROFILE_DIR";
+    constexpr auto overrideName=L"LUMIVO_REMOTEPLAY_PROFILE_DIR";
     const DWORD size=GetEnvironmentVariableW(overrideName,nullptr,0);
     if(size){
         if(size>32768)throw std::runtime_error("Remote Play profile override is too long");
@@ -25,7 +25,7 @@ std::filesystem::path profileDirectory(){
     const auto hr=SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&raw);
     if(FAILED(hr))throw std::runtime_error("Cannot resolve Remote Play user data directory");
     std::filesystem::path result(raw);CoTaskMemFree(raw);
-    return result/L"Veyra"/L"remoteplay";
+    return result/L"Lumivo"/L"remoteplay";
 }
 ProfileMigration migrateProfiles(const std::filesystem::path& legacyRoot){
     return migrateProfilesTo(legacyRoot,profileDirectory());
@@ -81,7 +81,7 @@ bool saveProfile(const std::filesystem::path& path,const NativeConnectRequest& r
     b.push_back(uint8_t(request.consoleId.size()));
     b.insert(b.end(),request.consoleId.begin(),request.consoleId.end());
     DATA_BLOB input{DWORD(b.size()),b.data()};ProtectedBlob encrypted;
-    if(!CryptProtectData(&input,L"Veyra PS5 pairing",nullptr,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&encrypted.value))return false;
+    if(!CryptProtectData(&input,L"Lumivo PS5 pairing",nullptr,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&encrypted.value))return false;
     std::error_code ec;std::filesystem::create_directories(path.parent_path(),ec);if(ec)return false;
     auto temp=path;temp+=L"."+std::to_wstring(GetCurrentProcessId())+L"."+std::to_wstring(GetTickCount64())+L".tmp";
     HANDLE file=CreateFileW(temp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);

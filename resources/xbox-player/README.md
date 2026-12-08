@@ -1,8 +1,8 @@
 # Xbox V2 player bundle (vendored build artifact)
 
-`veyra-xbox-player.js` is the **built** IIFE bundle of the V2 Xbox transport
-player. It is consumed by `cmake/VeyraXboxWebEmbed.cmake`, which embeds it as a
-plain byte array into `veyra_xbox_web` at build time (no Node/Qt needed to build
+`lumivo-xbox-player.js` is the **built** IIFE bundle of the V2 Xbox transport
+player. It is consumed by `cmake/LumivoXboxWebEmbed.cmake`, which embeds it as a
+plain byte array into `lumivo_xbox_web` at build time (no Node/Qt needed to build
 the C++ side). `WebView2Host` loads it into an offscreen WebView2.
 
 ## Provenance
@@ -30,8 +30,8 @@ the C++ side). `WebView2Host` loads it into an offscreen WebView2.
    mechanism verified offline on WebView2 142.
 3. **Wait for ICE gathering to complete** before the xHome ICE exchange, and
    apply buffered remote candidates only after `setRemoteDescription` settles.
-4. Adds the Veyra host bridge (`VeyraBridge`), host-driven gamepad
-   (`HostGamepadDriver`), encoded-export worker, and the `veyra-main` entry.
+4. Adds the Lumivo host bridge (`LumivoBridge`), host-driven gamepad
+   (`HostGamepadDriver`), encoded-export worker, and the `lumivo-main` entry.
 
 ## Rebuild
 
@@ -39,14 +39,14 @@ the C++ side). `WebView2Host` loads it into an offscreen WebView2.
 git clone https://github.com/Geocld/XStreaming-player
 cd XStreaming-player
 git checkout 8e178aef067ec31625311865e5ee51a6924823e2
-# apply the Veyra patch, then:
+# apply the Lumivo patch, then:
 npm ci
 npm run build
 # stage the artifact:
-cp dist/assets/veyra-xbox-player.js <veyra>/resources/xbox-player/
+cp dist/assets/lumivo-xbox-player.js <lumivo>/resources/xbox-player/
 ```
 
-Dev override: set `VEYRA_XBOX_PLAYER_JS` to a bundle path to load it from disk
+Dev override: set `LUMIVO_XBOX_PLAYER_JS` to a bundle path to load it from disk
 instead of the embedded array.
 
 ## License

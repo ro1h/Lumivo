@@ -3,9 +3,9 @@
 param([Parameter(Mandatory=$true)][string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 $out = [IO.Path]::GetFullPath($OutputDirectory)
-$artifactRoot = [IO.Path]::GetFullPath('E:/项目/Veyra/')
+$artifactRoot = [IO.Path]::GetFullPath('E:/项目/Lumivo/')
 if (-not $out.StartsWith($artifactRoot,[StringComparison]::OrdinalIgnoreCase)) {
-    throw 'OutputDirectory must be inside E:/项目/Veyra/'
+    throw 'OutputDirectory must be inside E:/项目/Lumivo/'
 }
 if (Test-Path -LiteralPath $out) { throw 'OutputDirectory already exists; preserve previous evidence' }
 New-Item -ItemType Directory -Path $out | Out-Null

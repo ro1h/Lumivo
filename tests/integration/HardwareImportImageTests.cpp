@@ -1,9 +1,9 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <iostream>
 #include <cmath>
 #include <fstream>
@@ -13,7 +13,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/hwcontext_d3d12va.h>
 }
-using namespace veyra;
+using namespace lumivo;
 #include "HardwareImportFixtures.h"
 #include "D3D11FrameLeaseFixture.h"
 

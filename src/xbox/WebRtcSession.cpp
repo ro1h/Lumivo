@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Channel set-up, handshake and messages follow Greenlight's player (unknownskl/greenlight
 // packages/player/src/client/lib, MIT): channel.ts, control.ts, message.ts, input.ts, sdp.ts.
-#include "veyra/xbox/WebRtcSession.h"
+#include "lumivo/xbox/WebRtcSession.h"
 
 #include <windows.h>
 
@@ -13,9 +13,9 @@
 #include <random>
 #include <sstream>
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
-namespace veyra::xbox {
+namespace lumivo::xbox {
 
 class VideoReceivingSession final : public rtc::RtcpReceivingSession {
 public:
@@ -91,8 +91,8 @@ std::string message(const std::string& target, const json& content) {
 void logOnce() {
     static std::once_flag once;
     std::call_once(once, [] {
-        // VEYRA_XBOX_RTC_DEBUG=1 logs libdatachannel's ICE/DTLS/SCTP details (for field diagnosis).
-        const bool debug = GetEnvironmentVariableA("VEYRA_XBOX_RTC_DEBUG", nullptr, 0) > 0;
+        // LUMIVO_XBOX_RTC_DEBUG=1 logs libdatachannel's ICE/DTLS/SCTP details (for field diagnosis).
+        const bool debug = GetEnvironmentVariableA("LUMIVO_XBOX_RTC_DEBUG", nullptr, 0) > 0;
         rtc::InitLogger(debug ? rtc::LogLevel::Verbose : rtc::LogLevel::Info, [](rtc::LogLevel level, std::string text) {
             if (level <= rtc::LogLevel::Error) log::warn("xbox-rtc", text);
             else log::info("xbox-rtc", text);
@@ -289,7 +289,7 @@ bool WebRtcSession::start(Signaling& signaling, std::string* error, std::chrono:
         std::string text = c.candidate();
         if (text.rfind("a=", 0) == 0) text = text.substr(2);
         candidates.push_back({text, c.mid(), c.mid() == "0" ? 0 : (c.mid() == "1" ? 1 : 2)});
-        if (GetEnvironmentVariableA("VEYRA_XBOX_RTC_DEBUG", nullptr, 0) > 0) log::info("xbox", "local candidate [" + text + "] mid " + c.mid());
+        if (GetEnvironmentVariableA("LUMIVO_XBOX_RTC_DEBUG", nullptr, 0) > 0) log::info("xbox", "local candidate [" + text + "] mid " + c.mid());
     }
     log::info("xbox", "offer codecs:\n" + describeCodecs(offer));
     // The whole offer (no candidates, no account data): a refused offer can then be compared
@@ -320,7 +320,7 @@ bool WebRtcSession::start(Signaling& signaling, std::string* error, std::chrono:
         std::string text = c.candidate;
         if (text.rfind("a=", 0) == 0) text = text.substr(2);
         while (!text.empty() && text.back() == ' ') text.pop_back();
-        if (GetEnvironmentVariableA("VEYRA_XBOX_RTC_DEBUG", nullptr, 0) > 0) log::info("xbox", "remote candidate [" + text + "] mid " + c.sdpMid);
+        if (GetEnvironmentVariableA("LUMIVO_XBOX_RTC_DEBUG", nullptr, 0) > 0) log::info("xbox", "remote candidate [" + text + "] mid " + c.sdpMid);
         try {
             pc_->addRemoteCandidate(rtc::Candidate(text, c.sdpMid.empty() ? "0" : c.sdpMid));
             ++added;
@@ -383,7 +383,7 @@ void WebRtcSession::onMessageChannel(const std::string& text) {
         bool initialized=sendControl(json{{"message", "authorizationRequest"}, {"accessKey", "4BDB3609-C1F1-4195-9B37-FEFF45DA8B8E"}}.dump());
         initialized &= scheduleGamepadResyncLocked();
         if (requestResolution_) {
-            // Greenlight PR #1752 and Veyra PR #274 send both messages to request a home-stream profile.
+            // Greenlight PR #1752 and Lumivo PR #274 send both messages to request a home-stream profile.
             const json extent = {{"width", videoWidth_}, {"height", videoHeight_}};
             const bool sentPreference = sendControl(json{{"message", "VideoPreference"}, {"type", "VideoPreference"},
                 {"resolution", extent}, {"dimensions", extent}, {"maxFPS", 60}}.dump());
@@ -582,4 +582,4 @@ WebRtcStats WebRtcSession::stats() const {
     return s;
 }
 
-} // namespace veyra::xbox
+} // namespace lumivo::xbox

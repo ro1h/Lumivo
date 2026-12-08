@@ -1,9 +1,9 @@
 #pragma once
-#include "veyra/engine/DeadlineWait.h"
+#include "lumivo/engine/DeadlineWait.h"
 #include <vector>
 
 inline int deadlineWaitChecks(){
-    using veyra::engine::DeadlineWait;
+    using lumivo::engine::DeadlineWait;
     DeadlineWait wait;int failures=0;
     auto check=[&](bool ok,const char* label){std::cout<<(ok?"PASS ":"FAIL ")<<label<<'\n';failures+=!ok;};
     const auto source=CreateEventW(nullptr,FALSE,FALSE,nullptr),gpu=CreateEventW(nullptr,FALSE,FALSE,nullptr);

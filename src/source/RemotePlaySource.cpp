@@ -1,8 +1,8 @@
-#include "veyra/source/RemotePlaySource.h"
+#include "lumivo/source/RemotePlaySource.h"
 
-#include "veyra/Log.h"
-#include "veyra/media/FfmpegLog.h"
-#include "veyra/pipeline/ColorMetadata.h"
+#include "lumivo/Log.h"
+#include "lumivo/media/FfmpegLog.h"
+#include "lumivo/pipeline/ColorMetadata.h"
 
 #include <algorithm>
 #include <chrono>
@@ -26,7 +26,7 @@ extern "C" {
 #endif
 }
 
-namespace veyra::source {
+namespace lumivo::source {
 namespace {
 
 std::shared_ptr<AVFrame> cloneFrame(const AVFrame* frame)
@@ -70,7 +70,7 @@ RemotePlaySource::~RemotePlaySource()
 
 bool RemotePlaySource::open(const SourceOpenDesc&)
 {
-    veyra::log::error("remoteplay", "RemotePlaySource requires connect() with PS5 credentials");
+    lumivo::log::error("remoteplay", "RemotePlaySource requires connect() with PS5 credentials");
     return false;
 }
 
@@ -99,12 +99,12 @@ bool RemotePlaySource::connect(const RemotePlayConnectDesc& desc,std::stop_token
 {
     close();
     if (stopFailed_) {
-        veyra::log::error("remoteplay", "connect refused: previous session did not stop successfully");
+        lumivo::log::error("remoteplay", "connect refused: previous session did not stop successfully");
         return false;
     }
     if (stop.stop_requested()) return false;
     if (const auto error=desc.request.validate()) {
-        veyra::log::error("remoteplay", *error);
+        lumivo::log::error("remoteplay", *error);
         return false;
     }
     request_ = remoteplay::NativeConnectRequest{};
@@ -127,7 +127,7 @@ bool RemotePlaySource::connect(const RemotePlayConnectDesc& desc,std::stop_token
         inbox_ = std::make_shared<remoteplay::SessionInbox>(desc.queueLimits);
     } catch (...) {
         request_ = remoteplay::NativeConnectRequest{};
-        veyra::log::error("remoteplay", "invalid queue limits");
+        lumivo::log::error("remoteplay", "invalid queue limits");
         return false;
     }
     auto token = inbox_->begin(static_cast<remoteplay::HostTime>(origin100ns_));
@@ -135,10 +135,10 @@ bool RemotePlaySource::connect(const RemotePlayConnectDesc& desc,std::stop_token
     token_ = token; // Keep a second weak token; backend owns the moved copy.
     const auto started = backend_.start(request_, token, discardMedia_, stop);
     if(!started.diagnostics.empty())
-        veyra::log::info("remoteplay-psn",started.operation+" code="+std::to_string(started.code)+" "+started.diagnostics);
+        lumivo::log::info("remoteplay-psn",started.operation+" code="+std::to_string(started.code)+" "+started.diagnostics);
     request_.psnToken.clear(); // Backend copied it into its owned PSN session.
     if (!started.ok) {
-        veyra::log::error("remoteplay", std::format("{} failed code={}", started.operation, started.code));
+        lumivo::log::error("remoteplay", std::format("{} failed code={}", started.operation, started.code));
         close();
         return false;
     }
@@ -163,7 +163,7 @@ bool RemotePlaySource::connect(const RemotePlayConnectDesc& desc,std::stop_token
     decoderReady_ = false;
     waitingForFirstFrame_ = true;
     pendingOpenFlag_ = true;
-    veyra::log::info("remoteplay", std::format("session started host={} profile={}x{}@{} codec={} requestedBitrateKbps={} (bandwidth request, not measured throughput)",
+    lumivo::log::info("remoteplay", std::format("session started host={} profile={}x{}@{} codec={} requestedBitrateKbps={} (bandwidth request, not measured throughput)",
         request_.psn ? "PSN" : request_.host, request_.video.width, request_.video.height, request_.video.fps,
         request_.video.codec == remoteplay::Codec::H264 ? "H264" : request_.video.codec == remoteplay::Codec::H265Hdr ? "H265_HDR" : "H265",request_.video.bitrateKbps));
     return true;
@@ -182,14 +182,14 @@ void RemotePlaySource::submitPendingLoginPin(){
     for(auto& digit:pin)static_cast<volatile char&>(digit)=0;
     if(!result.ok){
         inbox_->loginPinSubmitFailed(requestId);
-        veyra::log::warn("remoteplay",std::format("{} code={}",result.operation,result.code));
+        lumivo::log::warn("remoteplay",std::format("{} code={}",result.operation,result.code));
     }
 }
 
 bool RemotePlaySource::openDecoder(remoteplay::Codec codec, std::uint32_t width, std::uint32_t height)
 {
     if(decodeMode_==RemotePlayConnectDesc::DecodeMode::Hardware&&!decodeDevice_){
-        veyra::log::error("remoteplay-decode","hardware requested without the engine D3D12 device");return false;
+        lumivo::log::error("remoteplay-decode","hardware requested without the engine D3D12 device");return false;
     }
     // Surface FFmpeg/d3d12va warnings and errors (e.g. "No space for new Reference frame!").
     media::ffmpeglog::installApp();
@@ -207,7 +207,7 @@ bool RemotePlaySource::openDecoder(remoteplay::Codec codec, std::uint32_t width,
     const AVCodecID codecId = codec == remoteplay::Codec::H264 ? AV_CODEC_ID_H264 : AV_CODEC_ID_HEVC;
     const AVCodec* decoder = avcodec_find_decoder(codecId);
     if (decoder == nullptr) {
-        veyra::log::error("remoteplay", "FFmpeg decoder unavailable");
+        lumivo::log::error("remoteplay", "FFmpeg decoder unavailable");
         return false;
     }
     codecContext_ = avcodec_alloc_context3(decoder);
@@ -242,16 +242,16 @@ bool RemotePlaySource::openDecoder(remoteplay::Codec codec, std::uint32_t width,
         }else{
             av_buffer_unref(&device);hardwareFallback_=true;
             if(decodeMode_==RemotePlayConnectDesc::DecodeMode::Hardware){
-                veyra::log::error("remoteplay-decode",std::format("requested hardware unavailable code={}; choose automatic or software",result));
+                lumivo::log::error("remoteplay-decode",std::format("requested hardware unavailable code={}; choose automatic or software",result));
                 avcodec_free_context(&codecContext_);return false;
             }
-            veyra::log::warn("remoteplay-decode",std::format("D3D12VA device init failed code={}; falling back to software",result));
+            lumivo::log::warn("remoteplay-decode",std::format("D3D12VA device init failed code={}; falling back to software",result));
         }
     }
 #endif
     const int opened = avcodec_open2(codecContext_, decoder, nullptr);
     if (opened < 0) {
-        veyra::log::error("remoteplay", std::format("FFmpeg remote decoder open failed code={}", opened));
+        lumivo::log::error("remoteplay", std::format("FFmpeg remote decoder open failed code={}", opened));
         const bool retrySoftware=codecContext_->hw_device_ctx&&!hardwareFallback_&&decodeMode_==RemotePlayConnectDesc::DecodeMode::Automatic;
         avcodec_free_context(&codecContext_);
         if(retrySoftware){hardwareFallback_=true;return openDecoder(codec,width,height);}
@@ -265,7 +265,7 @@ bool RemotePlaySource::openDecoder(remoteplay::Codec codec, std::uint32_t width,
     decoderReady_ = true;
     info_.width = width;
     info_.height = height;
-    veyra::log::info("remoteplay", std::format("{} decoder opened codec={} {}x{} (active format confirmed on first output)",codecContext_->hw_device_ctx?"D3D12VA":"software", decoder->name, width, height));
+    lumivo::log::info("remoteplay", std::format("{} decoder opened codec={} {}x{} (active format confirmed on first output)",codecContext_->hw_device_ctx?"D3D12VA":"software", decoder->name, width, height));
     return true;
 }
 
@@ -279,12 +279,12 @@ pipeline::FramePacket RemotePlaySource::makePacket(const remoteplay::VideoSample
     packet.arrivalHost100ns = sample.arrival100ns;
     const auto stamp = clock_.video(sourceIndex, sample.arrival100ns);
     if (stamp) {
-        if(sourceIndex%600==0)veyra::log::info("remoteplay-clock",std::format("wireIndex={} ptsMs={:.3f} arrivalMinusPtsMs={:.3f} nominalFps={} (arrival-disciplined local estimate, not PS5 native PTS)",sourceIndex,double(stamp->pts100ns)/10000,double(sample.arrival100ns-static_cast<int64_t>(origin100ns_)-stamp->pts100ns)/10000,info_.averageFps));
+        if(sourceIndex%600==0)lumivo::log::info("remoteplay-clock",std::format("wireIndex={} ptsMs={:.3f} arrivalMinusPtsMs={:.3f} nominalFps={} (arrival-disciplined local estimate, not PS5 native PTS)",sourceIndex,double(stamp->pts100ns)/10000,double(sample.arrival100ns-static_cast<int64_t>(origin100ns_)-stamp->pts100ns)/10000,info_.averageFps));
         packet.pts = pipeline::Rational{stamp->pts100ns, 10000000};
         packet.duration = pipeline::Rational{stamp->duration100ns, 10000000};
         if (stamp->discontinuity) packet.flags |= static_cast<pipeline::FrameFlags>(pipeline::FrameFlagBits::Discontinuity);
     } else {
-        veyra::log::error("remoteplay-clock",std::format("invalid local timestamp wireIndex={} arrival100ns={} origin100ns={}",sourceIndex,sample.arrival100ns,origin100ns_));
+        lumivo::log::error("remoteplay-clock",std::format("invalid local timestamp wireIndex={} arrival100ns={} origin100ns={}",sourceIndex,sample.arrival100ns,origin100ns_));
         packet.pts = pipeline::Rational::unknown();
         packet.duration = pipeline::Rational::unknown();
     }
@@ -305,7 +305,7 @@ bool RemotePlaySource::drainDecoder(std::uint64_t sourceIndex, const pipeline::F
             return true;
         }
         if (result < 0) {
-            veyra::log::error("remoteplay", std::format("avcodec_receive_frame failed code={}", result));
+            lumivo::log::error("remoteplay", std::format("avcodec_receive_frame failed code={}", result));
             return false;
         }
         auto clone = cloneFrame(decoderFrame_);
@@ -313,7 +313,7 @@ bool RemotePlaySource::drainDecoder(std::uint64_t sourceIndex, const pipeline::F
         const auto stamp = std::find_if(packetStamps_.begin(), packetStamps_.end(),
             [&](const PacketStamp& value) { return value.id == decoderFrame_->pts; });
         if (stamp == packetStamps_.end()) {
-            veyra::log::error("remoteplay", "decoded frame has no matching packet timestamp");
+            lumivo::log::error("remoteplay", "decoded frame has no matching packet timestamp");
             return false;
         }
         pipeline::FramePacket packet = stamp->packet;
@@ -333,7 +333,7 @@ bool RemotePlaySource::drainDecoder(std::uint64_t sourceIndex, const pipeline::F
         packet.colorInfo = pipeline::resolveFrameColor(*decoderFrame_, fallback);
         // Actual frame transfer wins over the requested profile, including SDR fallback.
         packet.colorInfo.preserveSdrCodeValues = !packet.colorInfo.isHdrPath();
-        if(sequence_==1)veyra::log::info("remoteplay-sampling",std::format("fine={} chromaLocation={} assumedLeft={}",packet.colorInfo.reconstructChroma,int(packet.colorInfo.chromaLocation),packet.colorInfo.chromaLocation==pipeline::ChromaLocation::Unknown));
+        if(sequence_==1)lumivo::log::info("remoteplay-sampling",std::format("fine={} chromaLocation={} assumedLeft={}",packet.colorInfo.reconstructChroma,int(packet.colorInfo.chromaLocation),packet.colorInfo.chromaLocation==pipeline::ChromaLocation::Unknown));
         packet.colorInfo.pixelFormat = pixelFormatFromFrame(*decoderFrame_);
         if (decoderFrame_->width <= 0 || decoderFrame_->height <= 0 ||
             decoderFrame_->width > 1920 || decoderFrame_->height > 1080 ||
@@ -348,13 +348,13 @@ bool RemotePlaySource::drainDecoder(std::uint64_t sourceIndex, const pipeline::F
         }
         info_.color = packet.colorInfo;
         const bool hardware=decoderFrame_->format==AV_PIX_FMT_D3D12;
-        if(sequence_==1||info_.hardwareDecodeActive!=hardware)veyra::log::info("remoteplay-decode",std::format("actual={} pixelFormat={} {}x{} fallback={}",hardware?"D3D12VA":"software",decoderFrame_->format,decoderFrame_->width,decoderFrame_->height,hardwareFallback_));
+        if(sequence_==1||info_.hardwareDecodeActive!=hardware)lumivo::log::info("remoteplay-decode",std::format("actual={} pixelFormat={} {}x{} fallback={}",hardware?"D3D12VA":"software",decoderFrame_->format,decoderFrame_->width,decoderFrame_->height,hardwareFallback_));
         info_.hardwareDecodeActive=hardware;
 #ifdef _WIN32
         if(sequence_==1&&hardware){
             auto* native=reinterpret_cast<AVD3D12VAFrame*>(decoderFrame_->data[0]);
             if(native&&native->texture){const auto d=native->texture->GetDesc();
-                veyra::log::info("remoteplay-texture",std::format("visible={}x{} resource={}x{} array={} mip={} slice={} format={} flags=0x{:X} crop={}/{}/{}/{} fence={}",decoderFrame_->width,decoderFrame_->height,d.Width,d.Height,d.DepthOrArraySize,d.MipLevels,native->subresource_index,unsigned(d.Format),unsigned(d.Flags),decoderFrame_->crop_left,decoderFrame_->crop_top,decoderFrame_->crop_right,decoderFrame_->crop_bottom,native->sync_ctx.fence_value));
+                lumivo::log::info("remoteplay-texture",std::format("visible={}x{} resource={}x{} array={} mip={} slice={} format={} flags=0x{:X} crop={}/{}/{}/{} fence={}",decoderFrame_->width,decoderFrame_->height,d.Width,d.Height,d.DepthOrArraySize,d.MipLevels,native->subresource_index,unsigned(d.Format),unsigned(d.Flags),decoderFrame_->crop_left,decoderFrame_->crop_top,decoderFrame_->crop_right,decoderFrame_->crop_bottom,native->sync_ctx.fence_value));
             }
         }
 #endif
@@ -401,7 +401,7 @@ bool RemotePlaySource::submitPacket(std::span<const std::uint8_t> bytes,
             if (!drainDecoder(sourceIndex, sourcePacket)) { ok = false; break; }
             continue;
         }
-        veyra::log::error("remoteplay", std::format("avcodec_send_packet failed code={}", send));
+        lumivo::log::error("remoteplay", std::format("avcodec_send_packet failed code={}", send));
         ok = false;
         break;
     }
@@ -416,7 +416,7 @@ SourceReadStatus RemotePlaySource::read(pipeline::FramePacket& out, const AVFram
     if (inbox_->takeIdrRequest(remoteplay::monotonic100ns())) {
         const auto idr = backend_.requestIdr();
         if (!idr.ok) {
-            veyra::log::warn("remoteplay", std::format("{} code={}", idr.operation, idr.code));
+            lumivo::log::warn("remoteplay", std::format("{} code={}", idr.operation, idr.code));
             if (token_) inbox_->decodeFailed(token_->generation());
         }
     }
@@ -469,12 +469,12 @@ SourceReadStatus RemotePlaySource::read(pipeline::FramePacket& out, const AVFram
         flushDecoder();
         if(codecContext_&&codecContext_->hw_device_ctx&&!hardwareFallback_){
             if(decodeMode_==RemotePlayConnectDesc::DecodeMode::Hardware){
-                veyra::log::error("remoteplay-decode","requested hardware decode failed; choose automatic or software");
+                lumivo::log::error("remoteplay-decode","requested hardware decode failed; choose automatic or software");
                 inbox_->decodeFailed(sample.generation);return SourceReadStatus::Error;
             }
             hardwareFallback_=true;avcodec_free_context(&codecContext_);decoderReady_=false;
             info_.hardwareDecodeActive=false;
-            veyra::log::warn("remoteplay-decode","hardware decode failed; switching to software at next keyframe");
+            lumivo::log::warn("remoteplay-decode","hardware decode failed; switching to software at next keyframe");
         }
         inbox_->decodeFailed(sample.generation);
         return SourceReadStatus::Waiting;
@@ -554,7 +554,7 @@ void RemotePlaySource::close() noexcept
                 inbox_->finishStop();
                 token_.reset();
             } else {
-                veyra::log::error("remoteplay", std::format("{} failed code={}; session remains stopping",stopped.operation,stopped.code));
+                lumivo::log::error("remoteplay", std::format("{} failed code={}; session remains stopping",stopped.operation,stopped.code));
             }
         } catch (...) { stopFailed_ = true; }
     }
@@ -578,4 +578,4 @@ std::size_t RemotePlayAudioSource::pull(float* stereo, std::size_t frames, doubl
     return count;
 }
 
-} // namespace veyra::source
+} // namespace lumivo::source

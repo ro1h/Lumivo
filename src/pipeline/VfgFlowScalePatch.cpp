@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/pipeline/VfgFlowScalePatch.h"
-#include "veyra/pipeline/VfgAmpereCompat.h"
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/VfgFlowScalePatch.h"
+#include "lumivo/pipeline/VfgAmpereCompat.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
 
 #include <array>
 #include <atomic>
@@ -10,7 +10,7 @@
 #include <format>
 #include <mutex>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace detail {
 struct VfgFlowScaleState {
     HMODULE module = nullptr;
@@ -157,4 +157,4 @@ bool VfgFlowScalePatch::reset() {
     }
     return ok && !patchPoisoned;
 }
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

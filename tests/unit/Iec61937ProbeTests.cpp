@@ -6,7 +6,7 @@
 // the two properties that make the diagnostic trustworthy: it confirms only on
 // repeated, consistent bursts, and it stays bounded and silent otherwise.
 
-#include "veyra/sink/BitstreamAudio.h"
+#include "lumivo/sink/BitstreamAudio.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -53,18 +53,18 @@ void appendPcmNoise(std::vector<uint8_t>& out, size_t bytes) {
 } // namespace
 
 int wmain() {
-    using veyra::sink::BitstreamKind;
-    using veyra::sink::Iec61937Probe;
+    using lumivo::sink::BitstreamKind;
+    using lumivo::sink::Iec61937Probe;
 
-    check(veyra::sink::classifyIec61937DataType(0x01) == BitstreamKind::Ac3, "data type 0x01 maps to AC-3");
-    check(veyra::sink::classifyIec61937DataType(0x15) == BitstreamKind::Eac3, "data type 0x15 maps to E-AC-3");
-    check(veyra::sink::classifyIec61937DataType(0x0B) == BitstreamKind::Dts, "data type 0x0B maps to DTS");
-    check(veyra::sink::classifyIec61937DataType(0x0C) == BitstreamKind::Dts, "data type 0x0C maps to DTS");
-    check(veyra::sink::classifyIec61937DataType(0x0D) == BitstreamKind::Dts, "data type 0x0D maps to DTS");
-    check(veyra::sink::classifyIec61937DataType(0x11) == BitstreamKind::DtsHd, "data type 0x11 maps to DTS-HD");
-    check(veyra::sink::classifyIec61937DataType(0x16) == BitstreamKind::TrueHd, "data type 0x16 maps to TrueHD");
-    check(veyra::sink::classifyIec61937DataType(0x42) == BitstreamKind::None, "an unknown data type is rejected");
-    check(veyra::sink::classifyIec61937DataType(0x00) == BitstreamKind::None, "data type 0 is rejected");
+    check(lumivo::sink::classifyIec61937DataType(0x01) == BitstreamKind::Ac3, "data type 0x01 maps to AC-3");
+    check(lumivo::sink::classifyIec61937DataType(0x15) == BitstreamKind::Eac3, "data type 0x15 maps to E-AC-3");
+    check(lumivo::sink::classifyIec61937DataType(0x0B) == BitstreamKind::Dts, "data type 0x0B maps to DTS");
+    check(lumivo::sink::classifyIec61937DataType(0x0C) == BitstreamKind::Dts, "data type 0x0C maps to DTS");
+    check(lumivo::sink::classifyIec61937DataType(0x0D) == BitstreamKind::Dts, "data type 0x0D maps to DTS");
+    check(lumivo::sink::classifyIec61937DataType(0x11) == BitstreamKind::DtsHd, "data type 0x11 maps to DTS-HD");
+    check(lumivo::sink::classifyIec61937DataType(0x16) == BitstreamKind::TrueHd, "data type 0x16 maps to TrueHD");
+    check(lumivo::sink::classifyIec61937DataType(0x42) == BitstreamKind::None, "an unknown data type is rejected");
+    check(lumivo::sink::classifyIec61937DataType(0x00) == BitstreamKind::None, "data type 0 is rejected");
 
     {   // Two consistent bursts in one buffer: confirmed.
         std::vector<uint8_t> carrier;

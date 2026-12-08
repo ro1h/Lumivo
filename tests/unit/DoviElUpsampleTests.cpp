@@ -1,6 +1,6 @@
 // Unit tests for Annex B 的 EL 空间上采样（ETSI GS CCM 001 V1.1.1 Annex B）。
 //
-// 模块是纯头文件（include/veyra/engine/DoviElUpsample.h），这里直接头文件测试，
+// 模块是纯头文件（include/lumivo/engine/DoviElUpsample.h），这里直接头文件测试，
 // 不需要链接引擎或 FFmpeg：上采样本身不碰 RPU，只吃两个整数平面。
 //
 // 两层覆盖：
@@ -27,10 +27,10 @@
 #include <string_view>
 #include <vector>
 
-#include "veyra/engine/DoviElUpsample.h"
+#include "lumivo/engine/DoviElUpsample.h"
 
-#ifndef VEYRA_YUV_SHADER
-#error "VEYRA_YUV_SHADER 未定义：CMake 应把 shaders/YuvToLinearRgb.hlsl 的绝对路径传进来"
+#ifndef LUMIVO_YUV_SHADER
+#error "LUMIVO_YUV_SHADER 未定义：CMake 应把 shaders/YuvToLinearRgb.hlsl 的绝对路径传进来"
 #endif
 
 namespace {
@@ -60,11 +60,11 @@ void testConstantPlane() {
     bool lumaOk = true, chromaOk = true;
     for (int y2 = 0; y2 < 2 * h && lumaOk; ++y2) {
         for (int x2 = 0; x2 < 2 * w; ++x2) {
-            if (veyra::engine::doviUpsampleElLuma(luma.data(), w, h, x2, y2) != 1000) {
+            if (lumivo::engine::doviUpsampleElLuma(luma.data(), w, h, x2, y2) != 1000) {
                 lumaOk = false;
                 break;
             }
-            if (veyra::engine::doviUpsampleElChroma(chroma.data(), w, h, x2, y2) != 1000) {
+            if (lumivo::engine::doviUpsampleElChroma(chroma.data(), w, h, x2, y2) != 1000) {
                 chromaOk = false;
                 break;
             }
@@ -78,11 +78,11 @@ void testConstantPlane() {
 void testSingleSample() {
     const uint16_t v = 1000;
     std::vector<uint16_t> plane(1, v);
-    checkEq(veyra::engine::doviUpsampleElLuma(plane.data(), 1, 1, 0, 0), v,
+    checkEq(lumivo::engine::doviUpsampleElLuma(plane.data(), 1, 1, 0, 0), v,
             "1x1 亮度平面 (0,0)");
-    checkEq(veyra::engine::doviUpsampleElLuma(plane.data(), 1, 1, 1, 1), v,
+    checkEq(lumivo::engine::doviUpsampleElLuma(plane.data(), 1, 1, 1, 1), v,
             "1x1 亮度平面 (1,1)");
-    checkEq(veyra::engine::doviUpsampleElChroma(plane.data(), 1, 1, 0, 0), v,
+    checkEq(lumivo::engine::doviUpsampleElChroma(plane.data(), 1, 1, 0, 0), v,
             "1x1 色度平面 (0,0)");
 }
 
@@ -95,12 +95,12 @@ void testImpulse() {
     std::vector<uint16_t> luma(size_t(w) * h, 0);
     luma[size_t(1) * w + 1] = 1024;
 
-    checkEq(veyra::engine::doviUpsampleElLuma(luma.data(), w, h, 2, 2), 888,
+    checkEq(lumivo::engine::doviUpsampleElLuma(luma.data(), w, h, 2, 2), 888,
             "亮度冲激 (1,1)=1024 在 (2,2) 得 888（111*1024+64>>7）");
     // 水平奇数相位会把 888 摊到左右两列，权重里 2456 起主导作用：
     // 22*0 + 94*0 - 524*0 + 2456*888 + 2456*0 - 524*0 + 94*0 + 22*0 + 2048 = 2181128
     // >>12 = 532。
-    checkEq(veyra::engine::doviUpsampleElLuma(luma.data(), w, h, 3, 2), 532,
+    checkEq(lumivo::engine::doviUpsampleElLuma(luma.data(), w, h, 3, 2), 532,
             "亮度冲激在水平奇数相位 (3,2) 得 532（2456*888+2048>>12）");
 }
 
@@ -110,12 +110,12 @@ void testHorizontalWeights() {
     // 只有 col 0 命中，权值是 22 + 94 - 524 + 2456。
     auto colFn = [](int col) -> uint16_t { return col == 0 ? 4096 : 0; };
     // 22+94-524+2456 = 2048；2048*4096 + 2048 = 8388608 + 2048 = 8390656，>>12 = 2048。
-    checkEq(veyra::engine::doviAnnexBHorizontal(colFn, 8, 1), 2048,
+    checkEq(lumivo::engine::doviAnnexBHorizontal(colFn, 8, 1), 2048,
             "水平 8 抽头：col0=4096 在奇数相位 1 得 2048");
 
     // 偶数相位必须是纯复制，不能带滤波痕迹。
     auto ramp = [](int col) -> uint16_t { return uint16_t(100 + col); };
-    checkEq(veyra::engine::doviAnnexBHorizontal(ramp, 8, 6), 103,
+    checkEq(lumivo::engine::doviAnnexBHorizontal(ramp, 8, 6), 103,
             "水平偶数相位 6 复制 col 3");
 }
 
@@ -132,7 +132,7 @@ void testEdgeReplication() {
     // col -2、-1 复制到 col 0（4096），col 0 也是 4096，col 1、2 是 0。
     // (22 + 94 + 2456 + 2456) * 4096 + 2048 = 5028 * 4096 + 2048 = 20594688 + 2048 = 20596736
     // >>12 = 5028... 注意垂直那一步也会改变数值，这里只验证不崩且非零。
-    const uint16_t got = veyra::engine::doviUpsampleElLuma(luma.data(), w, h, 1, 0);
+    const uint16_t got = lumivo::engine::doviUpsampleElLuma(luma.data(), w, h, 1, 0);
     check(got != 0, "左边界越界按像素复制（结果非零，未补黑）");
 }
 
@@ -150,8 +150,8 @@ void testFullSweep() {
     int overshoot = 0;
     for (int y2 = 0; y2 < 2 * h; ++y2) {
         for (int x2 = 0; x2 < 2 * w; ++x2) {
-            const uint16_t l = veyra::engine::doviUpsampleElLuma(luma.data(), w, h, x2, y2);
-            const uint16_t c = veyra::engine::doviUpsampleElChroma(chroma.data(), w, h, x2, y2);
+            const uint16_t l = lumivo::engine::doviUpsampleElLuma(luma.data(), w, h, x2, y2);
+            const uint16_t c = lumivo::engine::doviUpsampleElChroma(chroma.data(), w, h, x2, y2);
             if (l > 1023 || c > 1023) ++overshoot;
         }
     }
@@ -166,7 +166,7 @@ void testClipOrder() {
     bool ok = true;
     for (int y2 = 0; y2 < 2 * h && ok; ++y2) {
         for (int x2 = 0; x2 < 2 * w; ++x2) {
-            if (veyra::engine::doviUpsampleElLuma(luma.data(), w, h, x2, y2) != 0xFFFF) {
+            if (lumivo::engine::doviUpsampleElLuma(luma.data(), w, h, x2, y2) != 0xFFFF) {
                 ok = false;
                 break;
             }
@@ -190,14 +190,14 @@ void testClipOrder() {
 // 下面不再有 shader:: 命名空间，因为那份抄件已经删掉了。
 // ---------------------------------------------------------------------------
 
-// 把 .hlsl 整个读进来。路径由 CMake 的 VEYRA_YUV_SHADER 定义传入——构建系统
+// 把 .hlsl 整个读进来。路径由 CMake 的 LUMIVO_YUV_SHADER 定义传入——构建系统
 // 知道源码树在哪，测试不该去猜相对路径。
 std::string readShaderSource() {
     const std::filesystem::path path(
-        std::u8string_view(reinterpret_cast<const char8_t*>(VEYRA_YUV_SHADER)));
+        std::u8string_view(reinterpret_cast<const char8_t*>(LUMIVO_YUV_SHADER)));
     std::ifstream f(path, std::ios::binary);
     if (!f) {
-        std::printf("FAIL 打不开着色器源文件 %s\n", VEYRA_YUV_SHADER);
+        std::printf("FAIL 打不开着色器源文件 %s\n", LUMIVO_YUV_SHADER);
         ++failures;
         return {};
     }

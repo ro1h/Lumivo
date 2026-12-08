@@ -8,7 +8,7 @@ $summary=@{units='MiB = 1048576 bytes';allocationOwner='unconfirmed';notes=@(
     'Tracked resources cover selected graph/NR textures and graph uploads only; not Qt/decoder/SDK internal allocations.',
     'User markers annotate phases; use engine logs to verify actual changes. Whole-session endpoints mix stages and are not a steady-state leak rate.')}
 $lines=New-Object 'System.Collections.Generic.List[string]'
-$lines.Add('Veyra 显存诊断摘要（根因未确认，不能据此单独判定驱动泄漏）')
+$lines.Add('Lumivo 显存诊断摘要（根因未确认，不能据此单独判定驱动泄漏）')
 function Add-Range($Rows,$TimeColumn,$ValueColumn,$Label){
     if($Rows.Count -lt 2){$lines.Add($Label+'：有效样本不足');return $null}
     $first=$Rows[0];$last=$Rows[-1];$seconds=([double]$last.$TimeColumn-[double]$first.$TimeColumn)/1000

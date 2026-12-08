@@ -4,12 +4,12 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace veyra::source::magewell {
+namespace lumivo::source::magewell {
 
 enum class ArmResult { NoFrame, Armed, Stop };
 
 // One DMA at a time. If the next buffering notification is already pending, start
-// its DMA in the other slot before copying the completed frame into Veyra's mailbox.
+// its DMA in the other slot before copying the completed frame into Lumivo's mailbox.
 // With no notification pending, publish immediately. This introduces no frame queue.
 template <class Arm, class Complete, class Publish>
 void pumpFrames(Arm&& arm, Complete&& complete, Publish&& publish) {
@@ -94,4 +94,4 @@ private:
     unsigned missed_ = 0, slots_ = 0, unhealthyWindows_ = 0;
 };
 
-} // namespace veyra::source::magewell
+} // namespace lumivo::source::magewell

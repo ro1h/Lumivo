@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// From elefterian's Veyra AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
-// Veyra-AMD, XeSS depth experiment (VEYRA_AMD_XESS_LOWMV / VEYRA_AMD_XESS_DEPTH_OBJ): the depth XeSS-FG gets,
+// From elefterian's Lumivo AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
+// Lumivo-AMD, XeSS depth experiment (LUMIVO_AMD_XESS_LOWMV / LUMIVO_AMD_XESS_DEPTH_OBJ): the depth XeSS-FG gets,
 // at the size of its motion texture. 0.9 everywhere, and nearer (smaller is closer by default) on the exact
 // object blocks of the thin-part growth (block mask > 0.9; 0.75 marks only the ring next to the object):
 // 0.9 - 0.8 x smoothstep(0.45, 0.75, C) with the object confidence C of the thin grow memory (flat 0.9 while

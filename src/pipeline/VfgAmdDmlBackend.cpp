@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // AMD-ONLY VFG DirectML + HLSL frame generation backend (VendorId == 0x1002).
 // Strictly separated from NVIDIA native CUDA VfgBackend (VendorId == 0x10DE).
-#include "veyra/pipeline/VfgAmdDmlBackend.h"
-#include "veyra/pipeline/VfgBackend.h"
-#include "veyra/pipeline/FrameBatch.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/core/SceneCadenceAnalyzer.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/pipeline/VfgAmdDmlBackend.h"
+#include "lumivo/pipeline/VfgBackend.h"
+#include "lumivo/pipeline/FrameBatch.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/core/SceneCadenceAnalyzer.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
 #include "../gfx/FenceEventWait.h"
 #include "VfgEma32OnnxBuilder.h"
 #include "VfgMediumOnnxBuilder.h"
@@ -31,13 +31,13 @@
 #include <unordered_map>
 #include <vector>
 
-#ifdef VEYRA_HAS_VFG_AMD_DML
+#ifdef LUMIVO_HAS_VFG_AMD_DML
 #include <DirectML.h>
 #include <onnxruntime_c_api.h>
 #include <dml_provider_factory.h>
 #endif
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace fs = std::filesystem;
 
 namespace {
@@ -119,8 +119,8 @@ void transitionBarrier(D3D12_RESOURCE_BARRIER& b, ID3D12Resource* r,
 } // namespace
 
 fs::path VfgAmdDmlBackend::findDirectMlDll() {
-    const auto dmlOv = envOverrideDir(L"VEYRA_VFG_DML_RUNTIME");
-    const auto ov = envOverrideDir(L"VEYRA_AMD_VFG_RUNTIME");
+    const auto dmlOv = envOverrideDir(L"LUMIVO_VFG_DML_RUNTIME");
+    const auto ov = envOverrideDir(L"LUMIVO_AMD_VFG_RUNTIME");
     const auto vfgDmlApp = appVfgDmlDir();
     const auto app = appAmdVfgDir();
     const auto nvVfgApp = appNvidiaVfgDir();
@@ -141,8 +141,8 @@ fs::path VfgAmdDmlBackend::findDirectMlDll() {
 }
 
 fs::path VfgAmdDmlBackend::findOrtDll() {
-    const auto dmlOv = envOverrideDir(L"VEYRA_VFG_DML_RUNTIME");
-    const auto ov = envOverrideDir(L"VEYRA_AMD_VFG_RUNTIME");
+    const auto dmlOv = envOverrideDir(L"LUMIVO_VFG_DML_RUNTIME");
+    const auto ov = envOverrideDir(L"LUMIVO_AMD_VFG_RUNTIME");
     const auto vfgDmlApp = appVfgDmlDir();
     const auto app = appAmdVfgDir();
     const auto nvVfgApp = appNvidiaVfgDir();
@@ -163,9 +163,9 @@ fs::path VfgAmdDmlBackend::findOrtDll() {
 }
 
 fs::path VfgAmdDmlBackend::findModelDll(const std::wstring& runtimeRoot) {
-    const auto dmlOv = envOverrideDir(L"VEYRA_VFG_DML_RUNTIME");
-    const auto ov = envOverrideDir(L"VEYRA_AMD_VFG_RUNTIME");
-    const auto vfgOv = envOverrideDir(L"VEYRA_VFG_RUNTIME");
+    const auto dmlOv = envOverrideDir(L"LUMIVO_VFG_DML_RUNTIME");
+    const auto ov = envOverrideDir(L"LUMIVO_AMD_VFG_RUNTIME");
+    const auto vfgOv = envOverrideDir(L"LUMIVO_VFG_RUNTIME");
     const auto vfgDmlApp = appVfgDmlDir();
     const auto app = appAmdVfgDir();
     const auto nvVfgApp = appNvidiaVfgDir();
@@ -246,7 +246,7 @@ uint64_t VfgAmdDmlBackend::estimatedVramBytes(uint32_t width, uint32_t height, u
     return fullInputs + tensorAndWorkspace;
 }
 
-#ifdef VEYRA_HAS_VFG_AMD_DML
+#ifdef LUMIVO_HAS_VFG_AMD_DML
 
 bool VfgAmdDmlBackend::compiledIn() { return true; }
 
@@ -324,7 +324,7 @@ SharedDmlRuntime acquireSharedRuntime() {
     }
     rt.dml = static_cast<const OrtDmlApi*>(rawDml);
 
-    if (OrtStatus* envSt = rt.ort->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "veyra-amd-vfg", &rt.env)) {
+    if (OrtStatus* envSt = rt.ort->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "lumivo-amd-vfg", &rt.env)) {
         rt.error = rt.ort->GetErrorMessage(envSt);
         rt.ort->ReleaseStatus(envSt);
         rt.ort = nullptr;
@@ -1188,7 +1188,7 @@ bool VfgAmdDmlBackend::initialize(gfx::D3D12DeviceContext& context,
         : (engine::validVfgHighFlowResolution(flowResolution) ? flowResolution : 540u);
     if (quality == 2u) {
         wchar_t envBuf[16]{};
-        if (GetEnvironmentVariableW(L"VEYRA_TEST_AMD_VFG_FLOW_RES", envBuf, 16) > 0) {
+        if (GetEnvironmentVariableW(L"LUMIVO_TEST_AMD_VFG_FLOW_RES", envBuf, 16) > 0) {
             const unsigned v = unsigned(std::clamp(_wtoi(envBuf), 384, 540));
             if (engine::validVfgHighFlowResolution(v)) targetFlowRes = v;
         }
@@ -1226,7 +1226,7 @@ bool VfgAmdDmlBackend::initialize(gfx::D3D12DeviceContext& context,
         : amd_vfg_detail::computeFgxFlowGeometry(width, height, targetFlowRes);
     {
         wchar_t envBuf[16]{};
-        p.profileMedium = (quality == 1u && GetEnvironmentVariableW(L"VEYRA_TEST_MED_PROFILE", envBuf, 16) > 0 && envBuf[0] == L'1');
+        p.profileMedium = (quality == 1u && GetEnvironmentVariableW(L"LUMIVO_TEST_MED_PROFILE", envBuf, 16) > 0 && envBuf[0] == L'1');
     }
 
     if (!checkHr(p.rt.createDevice(p.device.Get(), DML_CREATE_DEVICE_FLAG_NONE, IID_PPV_ARGS(&p.dmlDevice)), "DMLCreateDevice")) {
@@ -1242,13 +1242,13 @@ bool VfgAmdDmlBackend::initialize(gfx::D3D12DeviceContext& context,
     amd_vfg_detail::FgxMediumHybridBackbonePlan medHybridPlan;
     if (quality == 1u) {
         bool medGraphCapture = false;
-        bool medHlslGelu = true; // Default: in-place HLSL ExactGelu (testable with VEYRA_TEST_MED_HLSL_GELU=0)
+        bool medHlslGelu = true; // Default: in-place HLSL ExactGelu (testable with LUMIVO_TEST_MED_HLSL_GELU=0)
         {
             wchar_t envBuf[16]{};
-            if (GetEnvironmentVariableW(L"VEYRA_TEST_MED_GRAPH_CAPTURE", envBuf, 16) > 0 && envBuf[0] == L'1') {
+            if (GetEnvironmentVariableW(L"LUMIVO_TEST_MED_GRAPH_CAPTURE", envBuf, 16) > 0 && envBuf[0] == L'1') {
                 medGraphCapture = true;
             }
-            if (GetEnvironmentVariableW(L"VEYRA_TEST_MED_HLSL_GELU", envBuf, 16) > 0 && envBuf[0] == L'0') {
+            if (GetEnvironmentVariableW(L"LUMIVO_TEST_MED_HLSL_GELU", envBuf, 16) > 0 && envBuf[0] == L'0') {
                 medHlslGelu = false;
             }
         }
@@ -1936,7 +1936,7 @@ struct VfgAmdDmlBackend::Impl {};
 VfgAmdDmlBackend::VfgAmdDmlBackend() = default;
 VfgAmdDmlBackend::~VfgAmdDmlBackend() = default;
 bool VfgAmdDmlBackend::initialize(gfx::D3D12DeviceContext&, ID3D12CommandQueue*, const std::wstring&, unsigned, unsigned, DXGI_FORMAT, unsigned, unsigned, unsigned) {
-    log::error("amd-vfg", "AMD VFG DirectML unavailable: configure VEYRA_ORT_DML_ROOT");
+    log::error("amd-vfg", "AMD VFG DirectML unavailable: configure LUMIVO_ORT_DML_ROOT");
     return false;
 }
 bool VfgAmdDmlBackend::created() const { return false; }
@@ -1951,4 +1951,4 @@ void VfgAmdDmlBackend::shutdown() {}
 
 #endif
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

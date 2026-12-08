@@ -6,7 +6,7 @@ index 407d5d8..9e344f6 100644
  #define DUID_PREFIX "0000000700410080"
  
  #define CHIAKI_DUID_STR_SIZE 49
-+#define CHIAKI_VEYRA_PSN_CANCEL_API 1
++#define CHIAKI_LUMIVO_PSN_CANCEL_API 1
  
  /** Handle to holepunching session state */
  typedef struct session_t* ChiakiHolepunchSession;

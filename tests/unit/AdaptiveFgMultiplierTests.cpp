@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 DosukaSOL and the PushFPS contributors (https://github.com/DosukaSOL/PushFPS).
-// Ported into Veyra on 2026-11-19 from PushFPS tests/unit/PushAdaptiveFgTests.cpp (commit 3be641ca) and adapted: renamed and wired
-// into Veyra's settings, engine and interface.
+// Ported into Lumivo on 2026-11-19 from PushFPS tests/unit/PushAdaptiveFgTests.cpp (commit 3be641ca) and adapted: renamed and wired
+// into Lumivo's settings, engine and interface.
 // Adaptive frame generation (engine/AdaptiveFgMultiplier.h): the per-pair multiplier choice and its hold.
-#include "veyra/engine/AdaptiveFgMultiplier.h"
+#include "lumivo/engine/AdaptiveFgMultiplier.h"
 #include <cstdio>
 #include <string>
 
-using namespace veyra::engine;
+using namespace lumivo::engine;
 static int failures = 0;
 static void check(bool ok, const std::string& label) {
     std::printf("%s %s\n", ok ? "PASS" : "FAIL", label.c_str());

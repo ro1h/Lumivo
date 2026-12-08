@@ -1,14 +1,14 @@
 import QtQuick
 import QtTest
-import Veyra
-import VeyraTest 1.0
+import Lumivo
+import LumivoTest 1.0
 
 Item {
     width: 640
     height: 200
 
     // Minimal bridge mock so TopDock renders identically to Main.qml.
-    property var veyra: QtObject {
+    property var lumivo: QtObject {
         property bool exportRunning: false
         property bool running: true
         property bool captureRecovering: false

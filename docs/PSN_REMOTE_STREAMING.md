@@ -1,9 +1,9 @@
 # PSN remote streaming in this fork
 
-This fork adds a PSN route to Veyra's existing Remote Play source. The decoded
+This fork adds a PSN route to Lumivo's existing Remote Play source. The decoded
 video, audio, controller input, HDR and enhancement pipeline keep using the
-existing Veyra implementation. The Sony password is entered in the system
-browser, not in Veyra.
+existing Lumivo implementation. The Sony password is entered in the system
+browser, not in Lumivo.
 
 ## Connect
 
@@ -16,7 +16,7 @@ browser, not in Veyra.
 4. Select a listed PS5, or **主 PS4**, choose video settings and click **连接**.
    The PSN handshake registers the session remotely; a previous LAN pairing
    and the eight-digit LAN pairing code are not required for this route.
-5. To disconnect, reopen this dialog and click **断开**, or use Veyra's existing
+5. To disconnect, reopen this dialog and click **断开**, or use Lumivo's existing
    Stop action. Cancellation also interrupts in-progress PSN setup.
 
 The console must already have Remote Play enabled and use the signed-in account.
@@ -30,7 +30,7 @@ and frame generation operate on the received video as they did before.
 
 ## Storage and reconnection
 
-`%LOCALAPPDATA%/Veyra/remoteplay/psn-account.dat` contains the account ID, access
+`%LOCALAPPDATA%/Lumivo/remoteplay/psn-account.dat` contains the account ID, access
 and refresh tokens encrypted with Windows DPAPI for the current Windows user.
 No token is exposed as a QML property, logged, saved in settings.ini, or placed
 on a command line. Token refresh is bounded and rotated tokens are saved atomically.
@@ -50,14 +50,14 @@ not existing LAN pairing profiles or an already-running stream.
 The saved PSN selection is also bound to the public account ID. Switching
 accounts requires selecting the console again, including the primary-PS4 route
 whose zero-filled DUID is shared across accounts. For an isolated test or portable
-profile, set `VEYRA_REMOTEPLAY_PROFILE_DIR` to an absolute directory; without this
+profile, set `LUMIVO_REMOTEPLAY_PROFILE_DIR` to an absolute directory; without this
 override the existing Windows-user storage location remains in use. `--data-dir`
 alone does not redirect Remote Play storage.
 
 ## Source and build
 
-Source checkout: `D:/Projects/Veyra-NRVideo`, branch `feat/psn-remote-streaming`.
-Base Veyra commit: `fe8df5328a62849eb2d79053564b9574ab68aecd`.
+Source checkout: `D:/Projects/Lumivo`, branch `feat/psn-remote-streaming`.
+Base Lumivo commit: `fe8df5328a62849eb2d79053564b9574ab68aecd`.
 Chiaki remains pinned to `0e16950165f06e5c3291537c2eeba6e852be7120` with the
 patches listed in `scripts/remoteplay/dependency-lock.json`. RUDP is enabled.
 The additional patches bound/cancel PSN setup, join an unestablished WebSocket
@@ -70,32 +70,32 @@ A native-only service/test build does not require the proprietary video SDKs:
 
 ```powershell
 cmake -S services/remoteplay-probe -B <native-build> -G Ninja `
-  -DCMAKE_BUILD_TYPE=Release -DVEYRA_RP_BUILD_NATIVE=ON `
-  -DVEYRA_RP_BUILD_PSN_TESTS=ON `
-  -DVEYRA_RP_CHIAKI_SOURCE_DIR=<patched-stage> `
-  -DVEYRA_RP_CHIAKI_VERIFY_DIR=<clean-pinned-checkout> `
+  -DCMAKE_BUILD_TYPE=Release -DLUMIVO_RP_BUILD_NATIVE=ON `
+  -DLUMIVO_RP_BUILD_PSN_TESTS=ON `
+  -DLUMIVO_RP_CHIAKI_SOURCE_DIR=<patched-stage> `
+  -DLUMIVO_RP_CHIAKI_VERIFY_DIR=<clean-pinned-checkout> `
   -DCMAKE_PREFIX_PATH=<matching-compiler-dependencies-and-Qt>
 cmake --build <native-build> --parallel 2
 ctest --test-dir <native-build> --output-on-failure --timeout 60
 ```
 
-Full Veyra additionally needs its original MSVC/Windows SDK, Qt, FFmpeg,
-NVIDIA and other enabled backend dependencies. `VEYRA_DXC_EXECUTABLE` can select
-DXC from a portable Windows SDK. `VEYRA_VIRTUALCAM_X86_PAYLOAD` can select the
+Full Lumivo additionally needs its original MSVC/Windows SDK, Qt, FFmpeg,
+NVIDIA and other enabled backend dependencies. `LUMIVO_DXC_EXECUTABLE` can select
+DXC from a portable Windows SDK. `LUMIVO_VIRTUALCAM_X86_PAYLOAD` can select the
 32-bit camera DLL independently rebuilt from the same source with a portable
 x86 compiler; the default still builds that payload with Visual Studio.
 Do not mix MinGW and MSVC libraries, replace
 patched FFmpeg with an unrelated binary, or disable the enhancement graph and
-present that as a complete Veyra build.
+present that as a complete Lumivo build.
 
 ## Local Windows build (2026-11-21)
 
-The full `veyra_qml_ui.exe` compiled with portable MSVC 14.44, Windows SDK
+The full `lumivo_qml_ui.exe` compiled with portable MSVC 14.44, Windows SDK
 10.0.26100 and Qt 6.8.3. The local package is
-`D:/Projects/Veyra-NRVideo-work/package/Veyra-2.2.0-PSN`.
+`D:/Projects/Lumivo-work/package/Lumivo-2.2.0-PSN`.
 Its 91 shaders and x86/x64 camera payloads were rebuilt and checked against
 the staged files. Existing, unmodified runtime DLLs came from the user's
-installed Veyra 2.2.0; Qt dependencies were deployed from the matching SDK.
+installed Lumivo 2.2.0; Qt dependencies were deployed from the matching SDK.
 
 This PSN build enables DLSS NR/SR/FG, NVIDIA Optical Flow, the shared enhancement
 graph, FSR/XeSS/AMF interfaces, deinterlacing and libdovi. Moonlight and Xbox
@@ -104,7 +104,7 @@ static backend and libass are not configured; the existing styled subtitle
 renderer remains available. These build choices do not remove their source.
 
 The machine-specific configuration and build scripts are retained under
-`D:/Projects/Veyra-NRVideo-work/scripts`, with the exact CMake options in
+`D:/Projects/Lumivo-work/scripts`, with the exact CMake options in
 `app-build-configuration.json`. This portable CMake distribution requires
 `CMAKE_NINJA_CMCLDEPS_RC=OFF` because it does not include `cmcldeps.exe`.
 The final C++ build retains `/EHsc` exception unwinding.
@@ -135,7 +135,7 @@ The final C++ build retains `/EHsc` exception unwinding.
   wake or connection operation was triggered by these offline tests.
 
 Development artifacts and logs are isolated under
-`D:/Projects/Veyra-NRVideo-work`; no existing user application, pairing file,
+`D:/Projects/Lumivo-work`; no existing user application, pairing file,
 console session, driver or installed runtime was modified for the tests.
 
 ## PS5 connection failure follow-up
@@ -163,11 +163,11 @@ The summary's event field is a bitset (bit 0 is event 1); bit 10 separately mark
 the fixed upstream PONG-timeout error. No raw upstream strings, tokens, JSON,
 console/account/session IDs or addresses are retained in these summaries.
 
-The follow-up package is staged separately as `Veyra-2.2.0-PSN-fix1`. Its user
+The follow-up package is staged separately as `Lumivo-2.2.0-PSN-fix1`. Its user
 launcher retains the original Windows Remote Play account store and existing UI
 preferences, and sends logs to
-`D:/Projects/Veyra-NRVideo-work/diagnostics/psn-start-failure/fix1-user.log`.
-Close the old Veyra window and disconnect other Remote Play clients before
+`D:/Projects/Lumivo-work/diagnostics/psn-start-failure/fix1-user.log`.
+Close the old Lumivo window and disconnect other Remote Play clients before
 retrying. Only a real retry can establish whether the connection problem is
 resolved; the offline regressions cover the identified code defects.
 
@@ -213,10 +213,10 @@ verification disabled only in its test client, without changing trust stores.
 Verification: exact ten-patch stage verification, MSVC product build, 84 UCRT
 regressions, five MSVC offline test groups, and both isolated full-application
 startup checks passed. The standalone WSS reproducer and receipts are under
-`D:/Projects/Veyra-NRVideo-work/scripts/tests/ws-timeout`; the remaining logs
+`D:/Projects/Lumivo-work/scripts/tests/ws-timeout`; the remaining logs
 are `logs/fix2-*`, `fix2-test-results.json`, and
 `tests/psn-fix2-smoke/20261121-221713-59d9e01b/result.json` in the same work root.
-The separate package is `package/Veyra-2.2.0-PSN-fix2`. Its launcher preserves
+The separate package is `package/Lumivo-2.2.0-PSN-fix2`. Its launcher preserves
 the user's existing account/UI preferences and records new attempts in
 `diagnostics/psn-start-failure/fix2-user.log`. No real-console connection was
 initiated by these tests, and the running fix1 package was not replaced.
@@ -273,11 +273,11 @@ fonts in the offscreen Qt test. A screenshot-harness attempt initially treated
 Qt's void image-save result as a boolean; that harness error was corrected and
 the failed log retained. No product failure was hidden by the correction.
 
-Receipts under D:/Projects/Veyra-NRVideo-work: fix3-test-results.json,
+Receipts under D:/Projects/Lumivo-work: fix3-test-results.json,
 fix3-pin-test-results.json, fix3-qml-result.json, and
 tests/psn-fix3-smoke/20261121-230620-2c4fb7fd/result.json. The six new core tests
 were also run explicitly because the existing CTest cache predates those names.
-The package is package/Veyra-2.2.0-PSN-fix3. Its launcher preserves existing
+The package is package/Lumivo-2.2.0-PSN-fix3. Its launcher preserves existing
 login/preferences and logs to diagnostics/psn-start-failure/fix3-user.log.
 Live use of the new automatic prompt and actual console standby remain for the
 user to verify; these tests did not connect to or send power commands to a real
@@ -295,14 +295,14 @@ native transport/power behavior are unchanged.
 
 The same build also corrects an omitted CUDA driver header configuration from
 the earlier PSN packages. Their VFG DLLs were present, but an empty
-`VEYRA_CUDA_DRIVER_INCLUDE_DIR` compiled both native NVIDIA VFG and Video Effects
+`LUMIVO_CUDA_DRIVER_INCLUDE_DIR` compiled both native NVIDIA VFG and Video Effects
 SR as unavailable. DLSS FG and NVOF being enabled did not enable these backends.
 The build now sets this CMake path to the existing Optical Flow SDK's
 `NvOFFRUC/NvOFFRUCSample/cudart_header` directory (CUDA header version 11.4),
 outside the source tree. No CUDA Toolkit installation or driver change is needed.
 The seven files in `runtime/nvidia-vfg` are unchanged from the original local
 NVIDIA runtime package. The actual build configuration is recorded in
-`D:/Projects/Veyra-NRVideo-work/app-build-configuration.json`.
+`D:/Projects/Lumivo-work/app-build-configuration.json`.
 
 Verification: MSVC rebuild passed; 40 Qt Quick checks cover PIN/exit choices,
 windowed/fullscreen stop routing, ending state and restored seeking. Initial UI
@@ -320,7 +320,7 @@ Two isolated full-application checks also verified VFG is available and enabled
 in its menu, Video Effects SR availability, and the real page-to-exit-dialog
 routing. Receipts: `fix4-qml-result.json`, `fix4-vfg-result.json`, and
 `tests/psn-fix4-smoke/20261122-102044-031f7db2/result.json` under the work root.
-The independent package is `package/Veyra-2.2.0-PSN-fix4`; the user launcher
+The independent package is `package/Lumivo-2.2.0-PSN-fix4`; the user launcher
 keeps existing login/preferences and logs to
 `diagnostics/psn-start-failure/fix4-user.log`. No real console connection or
 power operation was performed by these tests.
@@ -340,6 +340,6 @@ disable through the real UI handler and stop the native music state, restart
 with the preference still off, re-enable and restart with it on. The silent
 portable-update probe never plays audio, logs in or connects to a console.
 Checks also confirm both home labels fit at 1280x900 and VFG remains available.
-Receipt: `D:/Projects/Veyra-NRVideo-work/fix5-ui-result.json`. Independent package:
-`package/Veyra-2.2.0-PSN-fix5`; the launcher retains existing user data and no
+Receipt: `D:/Projects/Lumivo-work/fix5-ui-result.json`. Independent package:
+`package/Lumivo-2.2.0-PSN-fix5`; the launcher retains existing user data and no
 longer forces the PSN dialog open on every launch.

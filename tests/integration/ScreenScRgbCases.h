@@ -1,8 +1,8 @@
 #pragma once
 
 // Synthetic GPU ingress isolates the HDR contract from desktop HDR hardware.
-inline int screenScRgbCases(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring){
-    using namespace veyra;using Microsoft::WRL::ComPtr;
+inline int screenScRgbCases(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring){
+    using namespace lumivo;using Microsoft::WRL::ComPtr;
     D3D12_RESOURCE_DESC td{};td.Dimension=D3D12_RESOURCE_DIMENSION_TEXTURE2D;td.Width=64;td.Height=16;
     td.DepthOrArraySize=td.MipLevels=1;td.Format=DXGI_FORMAT_R16G16B16A16_FLOAT;td.SampleDesc.Count=1;
     D3D12_HEAP_PROPERTIES hp{};hp.Type=D3D12_HEAP_TYPE_DEFAULT;ComPtr<ID3D12Resource> texture,upload;

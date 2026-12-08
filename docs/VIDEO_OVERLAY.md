@@ -10,14 +10,14 @@
 
 `GameSubController` 继续管理识别进程、epoch、音频时间及字幕有效期。`channelCaptions()` 保留已校验包中的频道，不改变识别算法。`QmlPlayerBridge.gameSubCaption` 输出原始英文、定稿译文、来源、audioId 及可选 channels；暂停、禁用、切源及重置继续由现有播放合同清空。
 
-`qml/Veyra/overlay/VideoOverlayLayer.qml` 是共同显示入口。`GameSubCaption.qml` 绘制电台/播客，`PoliceChannelOverlay.qml` 绘制警频字幕和状态，未来被动 HUD 通过 `hudItems` 默认子项插槽加入。额外 HUD 的坐标原点在 videoRect 左上角，父项尺寸是实际视频内容尺寸。
+`qml/Lumivo/overlay/VideoOverlayLayer.qml` 是共同显示入口。`GameSubCaption.qml` 绘制电台/播客，`PoliceChannelOverlay.qml` 绘制警频字幕和状态，未来被动 HUD 通过 `hudItems` 默认子项插槽加入。额外 HUD 的坐标原点在 videoRect 左上角，父项尺寸是实际视频内容尺寸。
 
 ```qml
 VideoOverlayLayer {
     anchors.fill: parent
     videoRect: projectedVideoRect
-    gameSubCaption: veyra.gameSubCaption
-    gameSubDisplayMode: veyra.gameSubDisplayMode
+    gameSubCaption: lumivo.gameSubCaption
+    gameSubDisplayMode: lumivo.gameSubDisplayMode
     policeStatus: confirmedPoliceStatus // 外部事件归并器的定稿状态
     Rectangle { x: 16; y: 16; width: 80; height: 24; color: "#AA18202B" }
 }
@@ -31,7 +31,7 @@ VideoOverlayLayer {
 
 ## 原生视频与透明窗口
 
-Veyra 视频位于独立 D3D12 子 HWND，普通主窗口 QML 文字会被其遮住。`Main.qml` 增加同进程的透明 Qt Quick 附属 Window，使用 Tool、Frameless、TransparentForInput、DoesNotAcceptFocus，跟随 videoHost 位置、大小和屏幕 DPI。它不读回视频、不把视频搬入 QML，也不切换用户选择的 UI 绘制后端。
+Lumivo 视频位于独立 D3D12 子 HWND，普通主窗口 QML 文字会被其遮住。`Main.qml` 增加同进程的透明 Qt Quick 附属 Window，使用 Tool、Frameless、TransparentForInput、DoesNotAcceptFocus，跟随 videoHost 位置、大小和屏幕 DPI。它不读回视频、不把视频搬入 QML，也不切换用户选择的 UI 绘制后端。
 
 `VideoOverlayLayout.h` 复用既有 PreviewView 与 GameSubBand，在物理像素中投影缩放、平移、旋转、黑边、原生像素及自适应宽屏，再转换成 QML 逻辑坐标；控件避让距离也按同一 DPI 转换。无有效视频或字幕区域时返回空矩形。
 
@@ -44,13 +44,13 @@ Veyra 视频位于独立 D3D12 子 HWND，普通主窗口 QML 文字会被其遮
 可在源码根运行：
 
 ```bash
-clang++ -std=c++20 -Wall -Wextra -I include tests/unit/VideoOverlayLayoutTests.cpp -o /tmp/veyra-overlay-layout-test
-/tmp/veyra-overlay-layout-test
-uv run --with PySide6-Essentials python3 tests/qml/test_video_overlay.py --out-dir /tmp/veyra-overlay-tests
-PYTHONPATH=scripts/gamesub/python uv run --with numpy --with scipy python3 -m unittest discover -s scripts/gamesub/tests -p test_veyra_worker.py -q
+clang++ -std=c++20 -Wall -Wextra -I include tests/unit/VideoOverlayLayoutTests.cpp -o /tmp/lumivo-overlay-layout-test
+/tmp/lumivo-overlay-layout-test
+uv run --with PySide6-Essentials python3 tests/qml/test_video_overlay.py --out-dir /tmp/lumivo-overlay-tests
+PYTHONPATH=scripts/gamesub/python uv run --with numpy --with scipy python3 -m unittest discover -s scripts/gamesub/tests -p test_lumivo_worker.py -q
 ```
 
-几何测试也接入 CMake 的 `veyra_video_overlay_layout_tests`。QML 测试使用真实 Qt Quick，覆盖透明像素、三种字幕模式、长句限行、多频道分区、窄窗、额外 HUD 坐标，以及从生产 Main.qml 直接加载的透明窗口生命周期合同。本轮增加双人衣着独立更新、姓名确认、未知归属、标记归属、单人/未来通报和明确清空检查。GTA6Sub 根项目的警用演示覆盖完整状态与双人外观，当前帧和验收 JSON 位于 `qml/police/previews-people/`，之前的验收帧保留。
+几何测试也接入 CMake 的 `lumivo_video_overlay_layout_tests`。QML 测试使用真实 Qt Quick，覆盖透明像素、三种字幕模式、长句限行、多频道分区、窄窗、额外 HUD 坐标，以及从生产 Main.qml 直接加载的透明窗口生命周期合同。本轮增加双人衣着独立更新、姓名确认、未知归属、标记归属、单人/未来通报和明确清空检查。GTA6Sub 根项目的警用演示覆盖完整状态与双人外观，当前帧和验收 JSON 位于 `qml/police/previews-people/`，之前的验收帧保留。
 
 本机 Qt 版本为 6.12.1；Windows 源码基线要求 Qt >=6.8。尚未完成 Windows C++ 编译和原生 D3D12 合成验收；发布前应在实际 Windows 包检查点击透传、菜单层级、全屏/最小化、跨屏 DPI、GPU/软件 UI 两种设置与录制输出行为。本轮不生成安装包或替换用户运行版本。
 
@@ -62,7 +62,7 @@ PYTHONPATH=scripts/gamesub/python uv run --with numpy --with scipy python3 -m un
 
 GameSubCaption 在 authoritative captionRect 或默认布局之后应用 `topObstacle`，VideoOverlayLayer 从警用卡片实际矩形提供障碍。警频字幕两行分页，所有页面保留原译文的源切片；页码只属于显示层。警频 HUD 按 1080p 基准画布等比缩放，缩小不改变字幕位置、换行或分页。
 
-`veyra_worker._Stream` 仅对明确 police 来源增加 4–60 秒、按文字长度计算的阅读保持。首次确认时固定期限，原音频结束更晚则保留原结束时间；新确认句立即打断，RESET/GAP/offset 清除。`presentation_id` 由既有 timeline revision、audioId 和 cue 边界组成，经 GameSubController 的 channel map 到 QML identity，用于区分同文的独立播报，不建立字幕队列。暂停/切源仍由既有播放门控清空。来源依据显式 metadata source_kind 或 police category，不从文件名猜测。
+`lumivo_worker._Stream` 仅对明确 police 来源增加 4–60 秒、按文字长度计算的阅读保持。首次确认时固定期限，原音频结束更晚则保留原结束时间；新确认句立即打断，RESET/GAP/offset 清除。`presentation_id` 由既有 timeline revision、audioId 和 cue 边界组成，经 GameSubController 的 channel map 到 QML identity，用于区分同文的独立播报，不建立字幕队列。暂停/切源仍由既有播放门控清空。来源依据显式 metadata source_kind 或 police category，不从文件名猜测。
 
 独立透明预览入口为 GTA6Sub 根目录的 `qml/police/render_police_only.py`；当前预览位于 `qml/police/previews-reviewed/`，历史帧保留。Windows 编译和 D3D12 实机验收、生产事件归并器仍未在本轮完成。
 

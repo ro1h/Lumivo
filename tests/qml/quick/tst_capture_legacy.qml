@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtTest
-import Veyra
+import Lumivo
 
 Item {
     width: 900; height: 650

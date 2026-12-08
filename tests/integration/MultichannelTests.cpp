@@ -1,13 +1,13 @@
-#include "veyra/sink/WasapiAudioSink.h"
-#include "veyra/sink/CaptureAudioSession.h"
-#include "veyra/sink/AudioGain.h"
+#include "lumivo/sink/WasapiAudioSink.h"
+#include "lumivo/sink/CaptureAudioSession.h"
+#include "lumivo/sink/AudioGain.h"
 #include <fstream>
 #include <filesystem>
 #include <iostream>
 #include <cmath>
 #include <chrono>
 #include <thread>
-using namespace veyra::sink;
+using namespace lumivo::sink;
 static void wave(const std::filesystem::path& path,unsigned rate,uint32_t mask,bool isolated=false){
     auto w=floatWave({6,mask});w.Format.nSamplesPerSec=rate;w.Format.nAvgBytesPerSec=rate*24;
     std::ofstream out(path,std::ios::binary);auto number=[&](uint32_t n){out.write(reinterpret_cast<const char*>(&n),4);};

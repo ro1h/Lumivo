@@ -4,18 +4,18 @@
 // complete Annex-B H.264 access units and Opus packets via RTCRtpScriptTransform
 // (probe-verified on WebView2 142), so the decode and audio chains below need
 // no bitstream conversion.
-#include "veyra/source/XboxWebSource.h"
-#include "veyra/xbox/DisconnectPolicy.h"
-#include "veyra/xbox/ErrorDiagnostics.h"
-#include "veyra/xbox/VideoDecodeRecovery.h"
-#include "veyra/xbox/WebView2Host.h"
+#include "lumivo/source/XboxWebSource.h"
+#include "lumivo/xbox/DisconnectPolicy.h"
+#include "lumivo/xbox/ErrorDiagnostics.h"
+#include "lumivo/xbox/VideoDecodeRecovery.h"
+#include "lumivo/xbox/WebView2Host.h"
 
 #include <windows.h>
 #include <mmreg.h>
 
 #include <opus/opus.h>
 
-#include "veyra/remoteplay/MappedController.h"
+#include "lumivo/remoteplay/MappedController.h"
 
 extern "C" {
 #include <libavutil/frame.h>
@@ -31,16 +31,16 @@ extern "C" {
 #include <utility>
 #include <vector>
 
-#include "veyra/Log.h"
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/sink/AudioFormat.h"
-#include "veyra/source/CaptureCompressedDecoder.h"
-#include "veyra/xbox/Account.h"
-#include "veyra/xbox/Protocol.h"
-#include "veyra/xbox/GamepadBridge.h"
-#include "veyra/xbox/StreamApi.h"
+#include "lumivo/Log.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/sink/AudioFormat.h"
+#include "lumivo/source/CaptureCompressedDecoder.h"
+#include "lumivo/xbox/Account.h"
+#include "lumivo/xbox/Protocol.h"
+#include "lumivo/xbox/GamepadBridge.h"
+#include "lumivo/xbox/StreamApi.h"
 
-namespace veyra::source {
+namespace lumivo::source {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -1121,4 +1121,4 @@ void XboxWebSource::close() noexcept {
         stats_.state = XboxStats::State::Idle;
 }
 
-} // namespace veyra::source
+} // namespace lumivo::source

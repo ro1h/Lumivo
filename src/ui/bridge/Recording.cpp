@@ -1,9 +1,9 @@
 // QML bridge: Recording responsibilities.
 #include "../QmlPlayerBridge_p.h"
-#include "veyra/engine/MicrophoneCapture.h"
-#include "veyra/ui/PlaybackServer.h"
+#include "lumivo/engine/MicrophoneCapture.h"
+#include "lumivo/ui/PlaybackServer.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 // --- live recording of the processed picture --------------------------------
 // The engine owns the encoder and the file; this side only starts, stops and
 // shows the state. The 3 second countdown is an interface animation and runs
@@ -12,7 +12,7 @@ QString QmlPlayerBridge::recordingDirectory() const {
     const QString chosen = impl_->prefString("recordDir");
     if (!chosen.isEmpty()) return chosen;
     const QString videos = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
-    return QDir(videos.isEmpty() ? QDir::homePath() : videos).filePath(QStringLiteral("Veyra"));
+    return QDir(videos.isEmpty() ? QDir::homePath() : videos).filePath(QStringLiteral("Lumivo"));
 }
 // 0 = automatic from the picture size and frame rate (LiveRecorder).
 int QmlPlayerBridge::recordingBitrateMbps() const { return std::clamp(impl_->prefInt("recordBitrateMbps", 0), 0, 400); }
@@ -53,7 +53,7 @@ engine::RecordingSettings QmlPlayerBridge::recordingOptions() const {
     options.includeOverlays = impl_->prefBool("recordGameSubHud", true);
     options.replaySeconds = uint32_t(replaySeconds());
     // Tests only: a small memory cap shows what the cap does.
-    if (const int mb = qEnvironmentVariableIntValue("VEYRA_TEST_REPLAY_MEMORY_MB"); mb > 0) options.replayMemoryBytes = uint64_t(mb) << 20;
+    if (const int mb = qEnvironmentVariableIntValue("LUMIVO_TEST_REPLAY_MEMORY_MB"); mb > 0) options.replayMemoryBytes = uint64_t(mb) << 20;
     return options;
 }
 
@@ -74,7 +74,7 @@ static void logRecordingRequest(const char* what, const QString& source, const Q
                                   binding.toStdString(),k.virtualKey,k.scanCode,k.autoRepeat,k.window.toStdString(),age);
         }else detail += " keyEvent=unobserved";
     }
-    veyra::log::info("ui-record", std::format("{} source={}{} {}", what, source.isEmpty() ? std::string("unnamed") : source.toStdString(), detail, outcome));
+    lumivo::log::info("ui-record", std::format("{} source={}{} {}", what, source.isEmpty() ? std::string("unnamed") : source.toStdString(), detail, outcome));
 }
 bool QmlPlayerBridge::startRecording(const QString& source) {
     const QString binding=source==QLatin1String("shortcut")?shortcuts().value("record").toString():QString();
@@ -126,7 +126,7 @@ void QmlPlayerBridge::syncReplay() {
     std::wstring error;
     const bool enabled = replayEnabled();
     if (!impl_->engine.setReplay(enabled, recordingOptions(), error)) emit notice(uiText(error), true);
-    veyra::log::info("ui-replay", std::format("replay {} seconds={} microphone={}", enabled ? "on" : "off", replaySeconds(),
+    lumivo::log::info("ui-replay", std::format("replay {} seconds={} microphone={}", enabled ? "on" : "off", replaySeconds(),
                                               recordingMicrophone() ? (recordingMicrophoneTrack() ? "track" : "mixed") : "off"));
     drawSubtitleOverlay();
     pollReplay();
@@ -258,7 +258,7 @@ void QmlPlayerBridge::refreshMicrophones() {
     for (const auto& device : engine::microphoneDevices())
         list.push_back(QVariantMap{{"id", QString::fromStdWString(device.id)}, {"label", QString::fromStdWString(device.name)}});
     impl_->microphones = list;
-    veyra::log::info("ui-record", std::format("microphones listed={}", list.size()));
+    lumivo::log::info("ui-record", std::format("microphones listed={}", list.size()));
     emit microphoneDevicesChanged();
 }
 
@@ -307,13 +307,13 @@ void QmlPlayerBridge::startExport() {
     if(!impl_->exportQueue.queue().start(wideOf(folder),*settings,impl_->exportHevc,impl_->exportRateControl,reason)){
         emit notice(uiText(reason),true);emit exportChanged();return;
     }
-    veyra::log::info("qml-export",std::format("export frozen bitrateMbps={} rateControl={} hevc={} srTarget={} srPrescale={} srOutput={}",
+    lumivo::log::info("qml-export",std::format("export frozen bitrateMbps={} rateControl={} hevc={} srTarget={} srPrescale={} srOutput={}",
         settings->exportBitrateMbps,int(impl_->exportRateControl),impl_->exportHevc,int(settings->srTarget),uint32_t(settings->srPrescale),uint32_t(settings->srOutput)));
     impl_->exportQueue.refresh();pollExport();emit navigate(QStringLiteral("exp"));
     // Leave the GPU to the export (field request 2026-10-02): whatever plays is closed,
     // unless 导出页 → 导出时关闭正在播放的内容 is off.
     if(impl_->prefBool("exportStopsPlayback",true)&&(hasSource()||impl_->openingSource)){
-        veyra::log::info("qml-export","export started: closing the playing source");
+        lumivo::log::info("qml-export","export started: closing the playing source");
         stopPlayback();emit notice(tr("已关闭正在播放的内容，显卡全部留给导出"),false);
     }
 }
@@ -333,7 +333,7 @@ void QmlPlayerBridge::requestApplicationRestart(bool overlayCompatibility) {
         return;
     }
     rememberPosition(true);
-    qApp->setProperty("veyraOverlayCompatRestart", overlayCompatibility);
+    qApp->setProperty("lumivoOverlayCompatRestart", overlayCompatibility);
     // main launches the replacement only after UI/engine owners unwind.
     QCoreApplication::exit(42);
 }
@@ -350,4 +350,4 @@ void QmlPlayerBridge::openAudioDialog() { emit navigate(QStringLiteral("audio"))
 void QmlPlayerBridge::openSubtitleDialog() { emit navigate(QStringLiteral("subtitle")); }
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

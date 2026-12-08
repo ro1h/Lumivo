@@ -83,9 +83,9 @@ def main():
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-#include "veyra/pipeline/SmaaLookupTables.h"
+#include "lumivo/pipeline/SmaaLookupTables.h"
 
-namespace veyra::pipeline::smaa {{
+namespace lumivo::pipeline::smaa {{
 const uint8_t kAreaTex[kAreaTexBytes]={{
 {rows(area)}
 }};

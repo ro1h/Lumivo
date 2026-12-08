@@ -1,9 +1,9 @@
 #pragma once
-#include "veyra/source/CaptureMediaType.h"
+#include "lumivo/source/CaptureMediaType.h"
 #include <vector>
 
 template<class Check> void captureFormatCases(Check check){
-    using namespace veyra::source;
+    using namespace lumivo::source;
     auto fourcc=[](const char* n){return GUID{captureFourcc(n[0],n[1],n[2],n[3]),0,0x10,{0x80,0,0,0xaa,0,0x38,0x9b,0x71}};};
     VIDEOINFOHEADER2 vi{};vi.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);vi.bmiHeader.biWidth=4;vi.bmiHeader.biHeight=4;vi.AvgTimePerFrame=166667;
     AM_MEDIA_TYPE t{};t.majortype=MEDIATYPE_Video;t.formattype=FORMAT_VideoInfo2;t.pbFormat=reinterpret_cast<BYTE*>(&vi);t.cbFormat=sizeof(vi);
@@ -62,8 +62,8 @@ template<class Check> void captureFormatCases(Check check){
     DXVA2_ExtendedFormat pq{};pq.VideoTransferFunction=15;
     pq.NominalRange=DXVA2_NominalRange_16_235;
     vi.dwControlFlags=pq.value|AMCONTROL_COLORINFO_PRESENT;
-    check(captureMediaLayout(t,l)&&l.color.transfer==veyra::pipeline::TransferFunction::PQ&&
-          l.color.primaries==veyra::pipeline::ColorPrimaries::BT2020,
+    check(captureMediaLayout(t,l)&&l.color.transfer==lumivo::pipeline::TransferFunction::PQ&&
+          l.color.primaries==lumivo::pipeline::ColorPrimaries::BT2020,
           "Y210 honors explicit PQ and resolves missing HDR primaries");
     vi.dwControlFlags=0;vi.bmiHeader.biSizeImage=0;
     t.subtype=fourcc("NV12");other=t;other.subtype=fourcc("NV21");check(!equivalentCaptureTypes(t,other),"UV to VU change cannot silently reuse layout");
@@ -107,7 +107,7 @@ template<class Check> void captureFormatCases(Check check){
         av_frame_free(&g);
     }
     t.subtype=fourcc("P010");DXVA2_ExtendedFormat ext{};ext.VideoTransferFunction=16;vi.dwControlFlags=ext.value|AMCONTROL_COLORINFO_PRESENT;
-    check(captureMediaLayout(t,l)&&l.color.transfer==veyra::pipeline::TransferFunction::HLG&&!l.color.transferAssumed,"capture HLG metadata is retained, never silently interpreted as SDR");vi.dwControlFlags=0;
+    check(captureMediaLayout(t,l)&&l.color.transfer==lumivo::pipeline::TransferFunction::HLG&&!l.color.transferAssumed,"capture HLG metadata is retained, never silently interpreted as SDR");vi.dwControlFlags=0;
     t.subtype=fourcc("ABCD");check(capturePixelName(t.subtype)==L"ABCD"&&!captureMediaLayout(t,l),"unknown FourCC readable but not advertised as native");
     t.subtype.Data2=3;check(capturePixelName(t.subtype).find(L"未知格式")!=std::wstring::npos&&!captureMediaLayout(t,l),"private GUID cannot alias standard FourCC");
 }

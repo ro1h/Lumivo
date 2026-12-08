@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 DosukaSOL and the PushFPS contributors (https://github.com/DosukaSOL/PushFPS).
-// Ported into Veyra on 2026-11-19 from PushFPS shaders/PushHudLockCompose.hlsl (commit 3be641ca) and adapted: renamed and wired
-// into Veyra's settings, engine and interface.
+// Ported into Lumivo on 2026-11-19 from PushFPS shaders/PushHudLockCompose.hlsl (commit 3be641ca) and adapted: renamed and wired
+// into Lumivo's settings, engine and interface.
 // Live HUD Lock, step 4 (pipeline/HudLock.h): in-place UAV RMW with early-out before
 // touching generatedTex (~95% of pixels never load/store generatedTex; no 4K scratch copy).
 // Supports translucent-aware regression lerp(A, B, t) + m * (G - lerp(fA, fB, t)) when pre-FG

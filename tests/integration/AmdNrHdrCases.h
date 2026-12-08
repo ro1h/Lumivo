@@ -6,8 +6,8 @@
 // Bounded diagnostic readback, equivalent to HdrNativeRoundTripCases::read.
 // Never called by playback. The production graph performs no CPU pixel reads.
 namespace amdHdrTest {
-inline bool read(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring,ID3D12Resource* tex,std::vector<float>& rgb){
-    using namespace veyra;if(!tex)return false;auto d=tex->GetDesc();
+inline bool read(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring,ID3D12Resource* tex,std::vector<float>& rgb){
+    using namespace lumivo;if(!tex)return false;auto d=tex->GetDesc();
     if(d.Format!=DXGI_FORMAT_R16G16B16A16_FLOAT&&d.Format!=DXGI_FORMAT_R10G10B10A2_UNORM)return false;
     D3D12_PLACED_SUBRESOURCE_FOOTPRINT fp{};UINT64 bytes;ctx.device()->GetCopyableFootprints(&d,0,1,0,&fp,nullptr,nullptr,&bytes);
     D3D12_HEAP_PROPERTIES hp{};hp.Type=D3D12_HEAP_TYPE_READBACK;D3D12_RESOURCE_DESC bd{};bd.Dimension=D3D12_RESOURCE_DIMENSION_BUFFER;bd.Width=bytes;bd.Height=1;bd.DepthOrArraySize=bd.MipLevels=1;bd.SampleDesc.Count=1;bd.Layout=D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
@@ -24,8 +24,8 @@ inline bool read(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing
     D3D12_RANGE none{};buffer->Unmap(0,&none);return true;
 }
 
-inline void run(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring,unsigned& checks,unsigned& failures){
-    using namespace veyra;using Microsoft::WRL::ComPtr;
+inline void run(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring,unsigned& checks,unsigned& failures){
+    using namespace lumivo;using Microsoft::WRL::ComPtr;
     constexpr unsigned w=128,h=32;
     const float patches[8][4]={{0,0,0,1},{.25f,.4f,.6f,1},{2.5375f,2.5375f,2.5375f,1},{12.5f,12.5f,12.5f,1},
                               {.5f,-.1f,.05f,1},{-.15f,1.25f,.05f,1},{.01f,.01f,.01f,1},{4,-.2f,.1f,1}};
@@ -70,7 +70,7 @@ inline void run(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing&
         for(unsigned layers:{0u,1u,2u})for(bool downsample:{false,true})for(bool temporal:{false,true})for(bool marker:{false,true})for(bool zeroStrength:{false,true}){
             if(!layers&&(downsample||temporal||marker))continue;
             if(zeroStrength&&(layers!=1||!marker||temporal||downsample))continue;
-            SetEnvironmentVariableA("VEYRA_TEST_LMXXF_MODE",marker?"marker":"identity");
+            SetEnvironmentVariableA("LUMIVO_TEST_LMXXF_MODE",marker?"marker":"identity");
             pipeline::EnhanceGraphDesc d;d.sourceWidth=d.workWidth=w;d.sourceHeight=d.workHeight=h;
             d.rgbInput=ingress==0;d.hdrInput=d.hdrOutput=true;d.captureBitDepth=10;d.hdrOutputMode=packed?engine::HdrOutputMode::Hdr10:engine::HdrOutputMode::ScRgb;
             d.enableNr=layers>0;d.enableSr=d.enableFg=false;d.nrRuntime=engine::NrRuntime::LmxxfAmd;d.nrMotion=engine::MotionSource::Zero;
@@ -106,6 +106,6 @@ inline void run(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing&
       }
       av_frame_free(&native);
     }
-    SetEnvironmentVariableA("VEYRA_TEST_LMXXF_MODE","identity");av_frame_free(&frame);
+    SetEnvironmentVariableA("LUMIVO_TEST_LMXXF_MODE","identity");av_frame_free(&frame);
 }
 }

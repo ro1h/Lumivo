@@ -1,10 +1,10 @@
 // Optional real-device integration test. Saves no media; validates the product
 // source's deferred Run, bounded mailbox, and reader-buffer lifetime.
-#include "veyra/source/CaptureCardSource.h"
-#include "veyra/source/CaptureFrameRate.h"
-#include "veyra/engine/DeadlineWait.h"
-#include "veyra/sink/HdmiBitstreamOutput.h"
-#include "veyra/Log.h"
+#include "lumivo/source/CaptureCardSource.h"
+#include "lumivo/source/CaptureFrameRate.h"
+#include "lumivo/engine/DeadlineWait.h"
+#include "lumivo/sink/HdmiBitstreamOutput.h"
+#include "lumivo/Log.h"
 #include <windows.h>
 #include <chrono>
 #include <thread>
@@ -24,7 +24,7 @@ int wmain(int argc,wchar_t** argv){
         // Passing nullptr for wakeEvent (waitLive(waitingForSource=false)) must
         // actually sleep instead of returning immediately, while still waking
         // immediately on auto-reset gpuReadyEvent.
-        veyra::engine::DeadlineWait dw;
+        lumivo::engine::DeadlineWait dw;
         HANDLE manualSignaled=CreateEventW(nullptr,TRUE,TRUE,nullptr);
         HANDLE autoGpuReady=CreateEventW(nullptr,FALSE,FALSE,nullptr);
         if(!manualSignaled||!autoGpuReady)return 2;
@@ -57,7 +57,7 @@ int wmain(int argc,wchar_t** argv){
         return failures?1:0;
     }
     if(argc==2&&wcscmp(argv[1],L"--gc573-audio-selection")==0){
-        using namespace veyra::source;
+        using namespace lumivo::source;
         const CaptureDevice gc573{L"Live Gamer 4K",L"PCI#VEN_1461&DEV_0054&SUBSYS_57301461&REV_00"};
         const CaptureDevice other{L"Other card",L"PCI#VEN_1461&DEV_0054&SUBSYS_00001461"};
         const bool encoded=CaptureCardSource::makeCapturePath(0,gc573,0,kCaptureAudioGc573Lpcm,nullptr).find(L":-6::")!=std::wstring::npos;
@@ -71,7 +71,7 @@ int wmain(int argc,wchar_t** argv){
         return ok?0:1;
     }
     if (argc == 2 && wcscmp(argv[1], L"--elgato-audio-selection") == 0) {
-        using namespace veyra::source;
+        using namespace lumivo::source;
         const CaptureDevice mk2{L"Game Capture 4K60 Pro MK.2",
             LR"(\\?\pci#ven_12ab&dev_0710#instance-a#{video})"};
         const CaptureDevice audioMk2{L"Game Capture 4K60 Pro MK.2 Audio",
@@ -166,29 +166,29 @@ int wmain(int argc,wchar_t** argv){
         if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 2;
         int result = 2;
         {
-            veyra::Logger::instance().openFile(L"bitstream-capture.log", false);
-            veyra::sink::HdmiBitstreamSettings settings;
+            lumivo::Logger::instance().openFile(L"bitstream-capture.log", false);
+            lumivo::sink::HdmiBitstreamSettings settings;
             settings.enabled = true;
-            for (const auto& endpoint : veyra::sink::HdmiBitstreamOutput::endpoints()) {
+            for (const auto& endpoint : lumivo::sink::HdmiBitstreamOutput::endpoints()) {
                 if (endpoint.name == argv[3]) settings.endpointId = endpoint.id;
             }
             if (!settings.endpointId.empty()) {
-                auto output = std::make_shared<veyra::sink::HdmiBitstreamOutput>();
+                auto output = std::make_shared<lumivo::sink::HdmiBitstreamOutput>();
                 output->configure(settings);
-                veyra::source::CaptureCardSource capture;
+                lumivo::source::CaptureCardSource capture;
                 capture.setHdmiBitstream(output);
-                veyra::source::SourceOpenDesc desc;
+                lumivo::source::SourceOpenDesc desc;
                 desc.path = argv[2];
                 if (capture.configure(desc) && capture.start()) {
                     const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(65);
                     unsigned active = 0;
                     uint64_t read = 0;
                     const AVFrame* frame = nullptr;
-                    veyra::pipeline::FramePacket packet;
+                    lumivo::pipeline::FramePacket packet;
                     while (std::chrono::steady_clock::now() < until) {
-                        if (capture.read(packet, &frame) == veyra::source::SourceReadStatus::Frame) {
+                        if (capture.read(packet, &frame) == lumivo::source::SourceReadStatus::Frame) {
                             ++read;
-                            if (output->state().status == veyra::sink::HdmiBitstreamStatus::Active) ++active;
+                            if (output->state().status == lumivo::sink::HdmiBitstreamStatus::Active) ++active;
                         }
                     }
                     const auto info = capture.info();
@@ -208,20 +208,20 @@ int wmain(int argc,wchar_t** argv){
         return result;
     }
     if(argc==4&&wcscmp(argv[1],L"--rate-test")==0){
-        double expected=0;if(!veyra::source::parseCaptureFrameRate(argv[3],expected))return 2;
+        double expected=0;if(!lumivo::source::parseCaptureFrameRate(argv[3],expected))return 2;
         CoInitializeEx(nullptr,COINIT_MULTITHREADED);
-        veyra::source::CaptureCardSource source;veyra::source::SourceOpenDesc desc;desc.path=argv[2];
+        lumivo::source::CaptureCardSource source;lumivo::source::SourceOpenDesc desc;desc.path=argv[2];
         if(desc.path.starts_with(L"capture:")){
             unsigned device=0;int format=0,audio=0;
             if(swscanf_s(argv[2],L"capture:%u:%d:%d",&device,&format,&audio)!=3||audio!=-1)return 2;
-            const auto devices=veyra::source::CaptureCardSource::deviceDetails();if(device>=devices.size())return 2;
-            const auto formats=veyra::source::CaptureCardSource::formatsByPath(devices[device].path);
-            const auto* selected=veyra::source::selectCaptureFormat(formats,format,L"");
+            const auto devices=lumivo::source::CaptureCardSource::deviceDetails();if(device>=devices.size())return 2;
+            const auto formats=lumivo::source::CaptureCardSource::formatsByPath(devices[device].path);
+            const auto* selected=lumivo::source::selectCaptureFormat(formats,format,L"");
             if(!selected)return 2;
             // An obsolete ordinal must not override the persisted format identity.
-            desc.path=veyra::source::CaptureCardSource::makeCapturePath(device,devices[device],999999,audio,nullptr,0,expected,selected->key);
+            desc.path=lumivo::source::CaptureCardSource::makeCapturePath(device,devices[device],999999,audio,nullptr,0,expected,selected->key);
             auto missing=desc;
-            missing.path=veyra::source::CaptureCardSource::makeCapturePath(device,devices[device],format,audio,nullptr,0,expected,L"missing-test-format");
+            missing.path=lumivo::source::CaptureCardSource::makeCapturePath(device,devices[device],format,audio,nullptr,0,expected,L"missing-test-format");
             if(source.configure(missing)){printf("FAIL missing format silently accepted\n");return 1;}
         }
         if(!source.configure(desc)){wprintf(L"RATE_REJECTED %ls\n",source.errorMessage().c_str());return 3;}
@@ -232,10 +232,10 @@ int wmain(int argc,wchar_t** argv){
             std::this_thread::sleep_for(std::chrono::seconds(1));
             const auto before=source.metrics();const auto begin=std::chrono::steady_clock::now();
             const auto until=begin+std::chrono::seconds(6);
-            const AVFrame* frame=nullptr;veyra::pipeline::FramePacket packet;
+            const AVFrame* frame=nullptr;lumivo::pipeline::FramePacket packet;
             double lastPts=-1;unsigned read=0;bool monotonic=true;
             while(std::chrono::steady_clock::now()<until){
-                if(source.read(packet,&frame)==veyra::source::SourceReadStatus::Frame){
+                if(source.read(packet,&frame)==lumivo::source::SourceReadStatus::Frame){
                     const double pts=packet.pts.toDouble();monotonic&=pts>lastPts;lastPts=pts;++read;
                 }
             }
@@ -251,8 +251,8 @@ int wmain(int argc,wchar_t** argv){
         source.close();CoUninitialize();return failures?1:0;
     }
     if(argc==2&&wcscmp(argv[1],L"--list")==0){
-        CoInitializeEx(nullptr,COINIT_MULTITHREADED);auto videos=veyra::source::CaptureCardSource::deviceDetails();auto audios=veyra::source::CaptureCardSource::deviceDetails(true);
-        for(unsigned d=0;d<videos.size();++d){wprintf(L"VIDEO %u %ls embeddedAudio=%d path=%ls\n",d,videos[d].name.c_str(),videos[d].hasEmbeddedAudio?1:0,videos[d].path.c_str());const auto formats=videos[d].path.empty()?veyra::source::CaptureCardSource::formats(d):veyra::source::CaptureCardSource::formatsByPath(videos[d].path);for(const auto& f:formats)wprintf(L"FORMAT %u:%d %ls\n",d,f.index,f.label.c_str());}
+        CoInitializeEx(nullptr,COINIT_MULTITHREADED);auto videos=lumivo::source::CaptureCardSource::deviceDetails();auto audios=lumivo::source::CaptureCardSource::deviceDetails(true);
+        for(unsigned d=0;d<videos.size();++d){wprintf(L"VIDEO %u %ls embeddedAudio=%d path=%ls\n",d,videos[d].name.c_str(),videos[d].hasEmbeddedAudio?1:0,videos[d].path.c_str());const auto formats=videos[d].path.empty()?lumivo::source::CaptureCardSource::formats(d):lumivo::source::CaptureCardSource::formatsByPath(videos[d].path);for(const auto& f:formats)wprintf(L"FORMAT %u:%d %ls\n",d,f.index,f.label.c_str());}
         for(unsigned a=0;a<audios.size();++a)wprintf(L"AUDIO %u [%ls] %ls path=%ls\n",a,audios[a].wasapi?L"WASAPI":L"DirectShow",audios[a].name.c_str(),audios[a].path.c_str());
         CoUninitialize();return videos.empty()?1:0;
     }
@@ -260,23 +260,23 @@ int wmain(int argc,wchar_t** argv){
     const bool outageTest=argc==2&&wcscmp(argv[1],L"--output-outage")==0;
     if(argc!=2&&!wasapiTest){printf("Specify capture:device:format:audio or --wasapi <explicit endpoint ID>; real hardware required\n");return 2;}
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
-    veyra::source::CaptureCardSource source;veyra::source::SourceOpenDesc d;d.path=argv[1];
+    lumivo::source::CaptureCardSource source;lumivo::source::SourceOpenDesc d;d.path=argv[1];
     if(outageTest){
-        const auto videos=veyra::source::CaptureCardSource::deviceDetails();
-        const auto audios=veyra::source::CaptureCardSource::deviceDetails(true);
+        const auto videos=lumivo::source::CaptureCardSource::deviceDetails();
+        const auto audios=lumivo::source::CaptureCardSource::deviceDetails(true);
         const auto video=std::find_if(videos.begin(),videos.end(),[](const auto& v){return v.name==L"USB3 Video";});
         const auto audio=std::find_if(audios.begin(),audios.end(),[](const auto& a){return !a.wasapi&&a.name.find(L"USB3 Digital Audio")!=std::wstring::npos;});
         if(video==videos.end()||audio==audios.end()){printf("FAIL explicit physical USB3 A/V fixture unavailable\n");return 3;}
-        d.path=veyra::source::CaptureCardSource::makeCapturePath(unsigned(video-videos.begin()),*video,0,unsigned(audio-audios.begin()),&*audio);
-        SetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_AUDIO_ENDPOINT_LOSS",L"1");
-        SetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_AUDIO_LONG_OUTAGE",L"1");
+        d.path=lumivo::source::CaptureCardSource::makeCapturePath(unsigned(video-videos.begin()),*video,0,unsigned(audio-audios.begin()),&*audio);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_AUDIO_ENDPOINT_LOSS",L"1");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_AUDIO_LONG_OUTAGE",L"1");
     }
     if(wasapiTest){
-        const auto videos=veyra::source::CaptureCardSource::deviceDetails();
+        const auto videos=lumivo::source::CaptureCardSource::deviceDetails();
         const auto video=std::find_if(videos.begin(),videos.end(),[](const auto& v){return v.name==L"USB3 Video";});
         if(video==videos.end()){printf("FAIL explicit USB3 Video fixture unavailable\n");return 3;}
-        const veyra::source::CaptureDevice audio{L"Explicit WASAPI test",argv[2],false,true};
-        d.path=veyra::source::CaptureCardSource::makeCapturePath(unsigned(video-videos.begin()),*video,0,0,&audio);
+        const lumivo::source::CaptureDevice audio{L"Explicit WASAPI test",argv[2],false,true};
+        d.path=lumivo::source::CaptureCardSource::makeCapturePath(unsigned(video-videos.begin()),*video,0,0,&audio);
     }
     int failures=0;auto check=[&](bool ok,const char* label){printf("%s %s\n",ok?"PASS":"FAIL",label);if(!ok)++failures;};
     if(!source.configure(d)){printf("FAIL configure\n");return 3;}
@@ -290,9 +290,9 @@ int wmain(int argc,wchar_t** argv){
     // anchors. Use the explicit audio-clock mode so the renderer remains
     // running while the test validates actual audio callbacks.
     source.setAudioSync(wasapiTest?0:2,0);
-    const AVFrame* frame=nullptr;veyra::pipeline::FramePacket packet;
+    const AVFrame* frame=nullptr;lumivo::pipeline::FramePacket packet;
     auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
-    auto readFrame=[&](){while(std::chrono::steady_clock::now()<deadline){auto r=source.read(packet,&frame);if(r==veyra::source::SourceReadStatus::Frame){if(wasapiTest)source.videoPresented(packet.pts.toDouble()*1000,std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()/100,packet.arrivalHost100ns);return true;}if(r==veyra::source::SourceReadStatus::Error)return false;}return false;};
+    auto readFrame=[&](){while(std::chrono::steady_clock::now()<deadline){auto r=source.read(packet,&frame);if(r==lumivo::source::SourceReadStatus::Frame){if(wasapiTest)source.videoPresented(packet.pts.toDouble()*1000,std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()/100,packet.arrivalHost100ns);return true;}if(r==lumivo::source::SourceReadStatus::Error)return false;}return false;};
     if(!readFrame()){printf("FAIL first frame\n");return 5;}
     if(outageTest){
         const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(7);
@@ -326,7 +326,7 @@ int wmain(int argc,wchar_t** argv){
     deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
     check(readFrame(),"read after consumer stall");
     auto recovered=source.metrics();
-    const bool recoveryDrop=veyra::pipeline::hasFrameFlag(packet.flags,veyra::pipeline::FrameFlagBits::Drop);
+    const bool recoveryDrop=lumivo::pipeline::hasFrameFlag(packet.flags,lumivo::pipeline::FrameFlagBits::Drop);
     if(wasapiTest){
         const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(2);
         while(std::chrono::steady_clock::now()<until){deadline=until;if(!readFrame())break;}

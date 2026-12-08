@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 DosukaSOL and the PushFPS contributors (https://github.com/DosukaSOL/PushFPS).
-// Ported into Veyra on 2026-11-19 from PushFPS tests/integration/PushGpuTests.cpp (commit 3be641ca,
+// Ported into Lumivo on 2026-11-19 from PushFPS tests/integration/PushGpuTests.cpp (commit 3be641ca,
 // the harness and testHudLock only) and adapted: renamed, standalone executable.
 //
 // Live HUD Lock (pipeline/HudLock.h) on a real D3D12 device (hardware, or WARP when no graphics
 // card is present): after a second of a still HUD over a moving picture, a generated frame takes
 // the HUD pixels from the held real frame and keeps its own everywhere else; a HUD that
-// disappears is released on that frame; a reset starts over. VEYRA_HUD_LOCK_GPU_DEBUG=1 enables
+// disappears is released on that frame; a reset starts over. LUMIVO_HUD_LOCK_GPU_DEBUG=1 enables
 // the D3D12 debug layer (when installed) and fails on its errors.
 #include <windows.h>
 #include <d3d12.h>
@@ -14,8 +14,8 @@
 #include <dxgi1_6.h>
 #include <DirectXPackedVector.h>
 #include <wrl/client.h>
-#include "veyra/pipeline/HudLock.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/pipeline/HudLock.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -27,7 +27,7 @@
 #include <utility>
 #include <vector>
 
-using namespace veyra;
+using namespace lumivo;
 using Microsoft::WRL::ComPtr;
 
 namespace {
@@ -49,7 +49,7 @@ struct Gpu {
     std::string adapter;
 
     bool create() {
-        if (GetEnvironmentVariableW(L"VEYRA_HUD_LOCK_GPU_DEBUG", nullptr, 0) > 0) {
+        if (GetEnvironmentVariableW(L"LUMIVO_HUD_LOCK_GPU_DEBUG", nullptr, 0) > 0) {
             ComPtr<ID3D12Debug> d;
             if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&d)))) { d->EnableDebugLayer(); debug = true; }
             else std::printf("NOTE D3D12 debug layer not installed; running without it\n");

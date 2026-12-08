@@ -1,13 +1,13 @@
-#include "veyra/base/InstanceWindow.h"
-#include "veyra/FileIdentity.h"
-#include "veyra/base/PortableFiles.h"
+#include "lumivo/base/InstanceWindow.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/base/PortableFiles.h"
 #include <cstdio>
 #include <filesystem>
 #include <string_view>
 #include <thread>
 
 namespace {
-using namespace veyra::instance;
+using namespace lumivo::instance;
 
 int fixture(const std::filesystem::path& directory, const std::filesystem::path& logs,
             std::wstring_view mode, const std::filesystem::path& installationLock) {
@@ -24,12 +24,12 @@ int fixture(const std::filesystem::path& directory, const std::filesystem::path&
     } else if (WaitForSingleObject(mutex, 0) != WAIT_OBJECT_0) return 2;
     HWND window = nullptr;
     if (mode == L"window" || mode == L"requested") {
-        window = CreateWindowExW(0, L"STATIC", L"Veyra recovery fixture", WS_OVERLAPPEDWINDOW,
+        window = CreateWindowExW(0, L"STATIC", L"Lumivo recovery fixture", WS_OVERLAPPEDWINDOW,
                                  0, 0, 200, 150, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         if (!window || !SetPropW(window, profile.key().c_str(), reinterpret_cast<HANDLE>(1))) return 2;
     }
     if (!profile.rememberOwner(mode != L"starting")) return 2;
-    const auto eventName = L"Local\\Veyra.Recovery.Fixture." + std::to_wstring(GetCurrentProcessId());
+    const auto eventName = L"Local\\Lumivo.Recovery.Fixture." + std::to_wstring(GetCurrentProcessId());
     const HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, eventName.c_str());
     if (!stop) return 2;
     std::thread worker;
@@ -52,7 +52,7 @@ int fixture(const std::filesystem::path& directory, const std::filesystem::path&
 }
 
 int wmain(int argc, wchar_t** argv) {
-    using namespace veyra::instance;
+    using namespace lumivo::instance;
     if (argc >= 5 && std::wstring_view(argv[1]) == L"--fixture")
         return fixture(argv[2], argv[3], argv[4], argc > 5 ? std::filesystem::path(argv[5]) : std::filesystem::path{});
 
@@ -74,12 +74,12 @@ int wmain(int argc, wchar_t** argv) {
     std::puts("PASS signaled handle confirms exit even if the request raced");
 
     // Pure-C++ SHA-256 profileKey must match BCrypt sha256Hex byte-for-byte
-    // so Veyra.exe stays compatible across in-app updates and rollbacks.
+    // so Lumivo.exe stays compatible across in-app updates and rollbacks.
     {
         for (const std::wstring_view sample : {
-                std::wstring_view(L"C:\\Veyra\\user-data-2.0.0"),
-                std::wstring_view(L"C:\\Users\\Test\\AppData\\Local\\Veyra\\a-longer-profile-path-spanning-multiple-sha256-blocks\\user-data-2.0.0"),
-                std::wstring_view(L"E:\\Veyra\\55bytes-boundary-check\\1234567890")}) {
+                std::wstring_view(L"C:\\Lumivo\\user-data-2.0.0"),
+                std::wstring_view(L"C:\\Users\\Test\\AppData\\Local\\Lumivo\\a-longer-profile-path-spanning-multiple-sha256-blocks\\user-data-2.0.0"),
+                std::wstring_view(L"E:\\Lumivo\\55bytes-boundary-check\\1234567890")}) {
             std::error_code ec;
             auto abs = std::filesystem::absolute(std::filesystem::path(sample), ec);
             auto can = std::filesystem::weakly_canonical(abs, ec);
@@ -87,9 +87,9 @@ int wmain(int argc, wchar_t** argv) {
             if (norm.filename().empty() && norm != norm.root_path()) norm = norm.parent_path();
             auto lower = norm.wstring();
             CharLowerBuffW(lower.data(), DWORD(lower.size()));
-            const auto expectedHash = veyra::sha256Hex(
+            const auto expectedHash = lumivo::sha256Hex(
                 reinterpret_cast<const uint8_t*>(lower.data()), lower.size() * sizeof(wchar_t));
-            const auto expected = L"Local\\Veyra.Qml.Profile." + std::wstring(expectedHash.begin(), expectedHash.end());
+            const auto expected = L"Local\\Lumivo.Qml.Profile." + std::wstring(expectedHash.begin(), expectedHash.end());
             const auto actual = profileKey(std::filesystem::path(sample));
             if (actual != expected || actual.empty()) {
                 std::puts("FAIL profileKey SHA-256 mismatch with BCrypt");
@@ -105,18 +105,18 @@ int wmain(int argc, wchar_t** argv) {
         const DWORD tempLen = GetTempPathW(MAX_PATH, tempBuf);
         if (!tempLen || tempLen >= MAX_PATH) return 2;
         const auto root = std::filesystem::path(tempBuf)
-            / (L"veyra-instance-test-" + std::to_wstring(GetCurrentProcessId()));
+            / (L"lumivo-instance-test-" + std::to_wstring(GetCurrentProcessId()));
         const auto logs = root / L"logs";
         std::error_code ec;
         std::filesystem::remove_all(root, ec);
         std::filesystem::create_directories(logs, ec);
         const DWORD fakePid = GetCurrentProcessId() + 1000;
-        const auto dumpPath = logs / (L"veyra-hang-20261126-000000-" + std::to_wstring(fakePid) + L".dmp");
-        if (!veyra::portable::writeSmallFile(dumpPath, "dump")) return 2;
+        const auto dumpPath = logs / (L"lumivo-hang-20261126-000000-" + std::to_wstring(fakePid) + L".dmp");
+        if (!lumivo::portable::writeSmallFile(dumpPath, "dump")) return 2;
         const auto logsU8 = logs.u8string();
         const std::string logsStr(reinterpret_cast<const char*>(logsU8.data()), logsU8.size());
         // windowReady=0 must NOT trigger EndPending.
-        if (!veyra::portable::writeSmallFile(root / L".veyra-instance.v1",
+        if (!lumivo::portable::writeSmallFile(root / L".lumivo-instance.v1",
                 std::to_string(fakePid) + " 1\n0\n" + logsStr)) return 2;
         bool called = false;
         if (reportStalledOwnerFromStamp(root, logs, [&](Notice, DWORD, const std::filesystem::path&) {
@@ -130,7 +130,7 @@ int wmain(int argc, wchar_t** argv) {
         Notice seenNotice = Notice::AlreadyOpen;
         DWORD seenPid = 0;
         std::filesystem::path seenDump;
-        if (!veyra::portable::writeSmallFile(root / L".veyra-instance.v1",
+        if (!lumivo::portable::writeSmallFile(root / L".lumivo-instance.v1",
                 std::to_string(fakePid) + " 1\n1\n" + logsStr)) return 2;
         const bool reported = reportStalledOwnerFromStamp(root, logs,
             [&](Notice n, DWORD pid, const std::filesystem::path& dump) {

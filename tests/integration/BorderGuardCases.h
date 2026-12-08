@@ -26,13 +26,13 @@ struct BorderScenarioResult {
 };
 
 static int borderGuardCases(int argc, wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     using diagnostics::GpuStage;
     const std::wstring mode = argc > 1 ? argv[1] : L"border";
     const auto has = [&](std::wstring_view tok) { return mode.find(tok) != std::wstring::npos; };
     const unsigned mult = has(L"-4x") ? 4u : 2u;
     const std::filesystem::path runtimeDir = argc > 2 ? std::filesystem::path(argv[2])
-        : (std::filesystem::path(VEYRA_PROJECT_ROOT) / "runtime_local/nvidia");
+        : (std::filesystem::path(LUMIVO_PROJECT_ROOT) / "runtime_local/nvidia");
     const std::wstring provider = argc > 3 ? std::wstring(argv[3]) : L"vfg";
 
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 2;

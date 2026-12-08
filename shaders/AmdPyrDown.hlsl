@@ -1,4 +1,4 @@
-// Veyra-AMD flow pyramid: 2x2 box downsample of a luma pair (next pyramid level).
+// Lumivo-AMD flow pyramid: 2x2 box downsample of a luma pair (next pyramid level).
 Texture2D<float> previousIn : register(t0);
 Texture2D<float> currentIn : register(t1);
 RWTexture2D<float> previousOut : register(u0);

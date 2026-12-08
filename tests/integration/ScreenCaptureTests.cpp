@@ -1,10 +1,10 @@
-#include "veyra/source/ScreenCaptureSource.h"
-#include "veyra/source/VirtualDesktop.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/engine/EngineController.h"
+#include "lumivo/source/ScreenCaptureSource.h"
+#include "lumivo/source/VirtualDesktop.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/engine/EngineController.h"
 #include <windows.h>
 #include <dwmapi.h>
 #include <shobjidl.h>
@@ -18,7 +18,7 @@
 extern "C" {
 #include <libavutil/frame.h>
 }
-using namespace veyra;
+using namespace lumivo;
 namespace {
 int failures=0;
 GUID homeDesktop{};
@@ -62,7 +62,7 @@ bool content(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,source::Scr
 }
 int xessResize(HWND target,unsigned multiplier,bool resizeTarget,unsigned seconds=45){
     using Clock=std::chrono::steady_clock;
-    HWND host=CreateWindowW(L"STATIC",L"Veyra XeSS capture regression",WS_OVERLAPPEDWINDOW|WS_VISIBLE,900,40,640,400,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+    HWND host=CreateWindowW(L"STATIC",L"Lumivo XeSS capture regression",WS_OVERLAPPEDWINDOW|WS_VISIBLE,900,40,640,400,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     SetWindowDisplayAffinity(host,WDA_EXCLUDEFROMCAPTURE);
     engine::EngineController controller;engine::PlayerOptions settings;
     settings.nr=settings.sr=false;settings.fg=true;settings.fgMultiplier=multiplier;settings.settings.frameGenerationBackend=engine::FrameGenerationBackend::XeSS;
@@ -102,7 +102,7 @@ int xessResize(HWND target,unsigned multiplier,bool resizeTarget,unsigned second
 }
 int recordCrop(source::ScreenCaptureOptions options, unsigned width, unsigned height,
                const std::filesystem::path& directory, std::wstring_view mode){
-    const HWND host=CreateWindowExW(WS_EX_NOACTIVATE,L"STATIC",L"Veyra cropped recording test",
+    const HWND host=CreateWindowExW(WS_EX_NOACTIVATE,L"STATIC",L"Lumivo cropped recording test",
         WS_OVERLAPPEDWINDOW|WS_VISIBLE,860,40,640,400,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(!host)return 2;
     engine::EngineController controller;
@@ -150,8 +150,8 @@ int wmain(int argc,wchar_t** argv){
     if(argc>3&&std::wstring(argv[1])==L"--xess-window")
         return xessResize(reinterpret_cast<HWND>(_wcstoui64(argv[2],nullptr,0)),unsigned(_wtoi(argv[3])),false,argc>4?unsigned(_wtoi(argv[4])):45);
     if(argc>1&&std::wstring(argv[1])==L"--target"){
-        WNDCLASSW wc{};wc.lpfnWndProc=pattern;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"VeyraScreenTestPattern";RegisterClassW(&wc);
-        auto window=CreateWindowW(wc.lpszClassName,L"Veyra capture test pattern",WS_OVERLAPPEDWINDOW|WS_VISIBLE,40,40,660,420,nullptr,nullptr,wc.hInstance,nullptr);SetTimer(window,1,16,nullptr);
+        WNDCLASSW wc{};wc.lpfnWndProc=pattern;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"LumivoScreenTestPattern";RegisterClassW(&wc);
+        auto window=CreateWindowW(wc.lpszClassName,L"Lumivo capture test pattern",WS_OVERLAPPEDWINDOW|WS_VISIBLE,40,40,660,420,nullptr,nullptr,wc.hInstance,nullptr);SetTimer(window,1,16,nullptr);
         auto end=GetTickCount64()+240000;MSG msg;while(GetTickCount64()<end){if(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){if(msg.message==WM_QUIT)break;TranslateMessage(&msg);DispatchMessageW(&msg);}else Sleep(2);}return 0;
     }
     wchar_t path[32768];GetModuleFileNameW(nullptr,path,32768);std::wstring command=L"\""+std::wstring(path)+L"\" --target";

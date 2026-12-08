@@ -15,16 +15,16 @@
 #include <vector>
 
 #include "harness_util.h"
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/ngx/NgxCoreHost.h"
-#include "veyra/ngx/DlssSrBackend.h"
-#include "veyra/ngx/NgxParameters.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/DlssSrBackend.h"
+#include "lumivo/ngx/NgxParameters.h"
 
-namespace veyra::harness {
+namespace lumivo::harness {
 
 namespace {
 
@@ -46,8 +46,8 @@ std::string scanField(const std::string& text, const char* key)
     return text.substr(start, end - start);
 }
 
-veyra::gfx::ComPtr<ID3D12Resource> makeTexture(
-    veyra::gfx::D3D12DeviceContext& context, uint32_t w, uint32_t h, DXGI_FORMAT fmt)
+lumivo::gfx::ComPtr<ID3D12Resource> makeTexture(
+    lumivo::gfx::D3D12DeviceContext& context, uint32_t w, uint32_t h, DXGI_FORMAT fmt)
 {
     D3D12_HEAP_PROPERTIES hp{};
     hp.Type = D3D12_HEAP_TYPE_DEFAULT;
@@ -56,7 +56,7 @@ veyra::gfx::ComPtr<ID3D12Resource> makeTexture(
     td.Width = w; td.Height = h; td.DepthOrArraySize = 1; td.MipLevels = 1;
     td.Format = fmt; td.SampleDesc.Count = 1;
     td.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
-    veyra::gfx::ComPtr<ID3D12Resource> r;
+    lumivo::gfx::ComPtr<ID3D12Resource> r;
     if (FAILED(context.device()->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &td,
             D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&r)))) {
         return nullptr;
@@ -68,19 +68,19 @@ veyra::gfx::ComPtr<ID3D12Resource> makeTexture(
 
 int runSrTest(const FrameLoopArgs& args)
 {
-#if defined(VEYRA_D3D12_DEBUG)
+#if defined(LUMIVO_D3D12_DEBUG)
     constexpr bool kDebug = true;
 #else
     constexpr bool kDebug = false;
 #endif
-    veyra::gfx::D3D12DeviceContext context;
-    veyra::gfx::DeviceContextDesc desc{};
+    lumivo::gfx::D3D12DeviceContext context;
+    lumivo::gfx::DeviceContextDesc desc{};
     desc.enableDebugLayer = kDebug;
     desc.commandSlotCount = 4;
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::Status status = lumivo::Status::Ok;
     if (!context.initialize(desc, status)) return 6;
 
-    veyra::gfx::CommandSlotRing ring;
+    lumivo::gfx::CommandSlotRing ring;
     if (!ring.initialize(context.device(), context.directQueue(), context.fence(), context.fenceEvent(), 4, status)) {
         context.shutdown(); return 7;
     }
@@ -96,7 +96,7 @@ int runSrTest(const FrameLoopArgs& args)
     const std::string engineVersion = scanField(idText, "engineVersion");
     if (projectId.empty()) { ring.shutdown(); context.shutdown(); return 7; }
 
-    veyra::ngx::NgxCoreHost coreHost;
+    lumivo::ngx::NgxCoreHost coreHost;
     if (!coreHost.initialize(context.device(), absRuntimeDir,
             projectId.c_str(), engineVersion.c_str(), status)) {
         ring.shutdown(); context.shutdown(); return 8;
@@ -108,7 +108,7 @@ int runSrTest(const FrameLoopArgs& args)
         NVSDK_NGX_Parameter* capParams = nullptr;
         const NVSDK_NGX_Result capResult = NVSDK_NGX_D3D12_GetCapabilityParameters(&capParams);
         log::info("sr-test", std::format("capability query result={} params={}",
-            veyra::ngxResultString(static_cast<uint64_t>(capResult)), capParams != nullptr ? "non-null" : "null"));
+            lumivo::ngxResultString(static_cast<uint64_t>(capResult)), capParams != nullptr ? "non-null" : "null"));
         if (capParams != nullptr && capResult == NVSDK_NGX_Result_Success) {
             int ssAvailable = 0;
             const NVSDK_NGX_Result g1 = capParams->Get(NVSDK_NGX_Parameter_SuperSampling_Available, &ssAvailable);
@@ -126,14 +126,14 @@ int runSrTest(const FrameLoopArgs& args)
     }
 
     // SR test: 1:1 bypass then 540p->1080p upscale.
-    veyra::ngx::DlssSrBackend srBackend;
+    lumivo::ngx::DlssSrBackend srBackend;
     NVSDK_NGX_Parameter* srParams = coreHost.allocateParameters(status);
     if (srParams == nullptr) { ring.shutdown(); coreHost.shutdown(); context.shutdown(); return 8; }
 
     // Test 1: 1:1 bypass (no SR feature should be created).
     bool bypassOk = false;
     {
-        veyra::ngx::DlssSrBackend::CreateDesc cdesc{};
+        lumivo::ngx::DlssSrBackend::CreateDesc cdesc{};
         cdesc.inputWidth = 1920; cdesc.inputHeight = 1080;
         cdesc.outputWidth = 1920; cdesc.outputHeight = 1080;
         cdesc.perfQuality = 1; // Balanced
@@ -154,10 +154,10 @@ int runSrTest(const FrameLoopArgs& args)
     // Test 2: 1080p-4K upscale (Playbook -16: "1080p-4K - SR->NR").
     bool upscaleOk = false;
     uint64_t upscaleEvals = 0;
-    veyra::gfx::ComPtr<ID3D12Resource> color540, output1080;
+    lumivo::gfx::ComPtr<ID3D12Resource> color540, output1080;
     {
         srBackend.release(); // clean up from bypass test
-        veyra::ngx::DlssSrBackend::CreateDesc cdesc{};
+        lumivo::ngx::DlssSrBackend::CreateDesc cdesc{};
         cdesc.inputWidth = 1920; cdesc.inputHeight = 1080;
         cdesc.outputWidth = 3840; cdesc.outputHeight = 2160;
         cdesc.perfQuality = 1;
@@ -198,7 +198,7 @@ int runSrTest(const FrameLoopArgs& args)
                     b[1].Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
                     lst->ResourceBarrier(2, b);
 
-                    veyra::ngx::DlssSrBackend::EvalDesc edesc{};
+                    lumivo::ngx::DlssSrBackend::EvalDesc edesc{};
                     edesc.color = color540.Get();
                     edesc.output = output1080.Get();
                     edesc.depth = zeroDepth.Get();
@@ -247,7 +247,7 @@ int runSrTest(const FrameLoopArgs& args)
     bool resizeOk = false;
     {
         srBackend.release();
-        veyra::ngx::DlssSrBackend::CreateDesc cdesc{};
+        lumivo::ngx::DlssSrBackend::CreateDesc cdesc{};
         cdesc.inputWidth = 1280; cdesc.inputHeight = 720;
         cdesc.outputWidth = 2560; cdesc.outputHeight = 1440;
         cdesc.perfQuality = 1;
@@ -294,7 +294,7 @@ int runSrTest(const FrameLoopArgs& args)
     }
     std::string json;
     json += "{\n";
-    json += "  \"probe\": \"veyra_sr_test\",\n";
+    json += "  \"probe\": \"lumivo_sr_test\",\n";
     json += std::format("  \"runId\": \"{}\",\n", jsonEscape(narrowText(args.runId)));
     json += std::format("  \"bypass11\": {},\n", bypassOk ? "true" : "false");
     json += std::format("  \"srCapabilityAvailable\": {},\n", srCapabilityAvailable ? "true" : "false");
@@ -311,4 +311,4 @@ int runSrTest(const FrameLoopArgs& args)
     return allOk ? 0 : 12;
 }
 
-} // namespace veyra::harness
+} // namespace lumivo::harness

@@ -1,11 +1,11 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/engine/VideoExportJob.h"
-#include "veyra/engine/ExportJobManager.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/engine/VideoExportJob.h"
+#include "lumivo/engine/ExportJobManager.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <chrono>
 #include <algorithm>
 #include <filesystem>
@@ -18,7 +18,7 @@ extern "C" {
 #include <libavutil/frame.h>
 }
 
-using namespace veyra;
+using namespace lumivo;
 namespace {
 int failures=0;
 void check(bool ok,const char* name){std::cout<<(ok?"PASS ":"FAIL ")<<name<<std::endl;failures+=!ok;}
@@ -67,7 +67,7 @@ void graphTest(){
 }
 
 void playbackTest(const std::wstring& path,bool overload){
-    SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",overload?L"150":nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",overload?L"150":nullptr);
     HWND window=CreateWindowExW(0,L"STATIC",L"File safety regression",WS_POPUP,0,0,640,360,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     engine::EngineController player;engine::PlayerOptions options;options.nr=options.sr=options.fg=false;player.setVolume(0,true);
     auto until=[&](auto predicate){
@@ -88,7 +88,7 @@ void playbackTest(const std::wstring& path,bool overload){
     player.pause(false);
     check(until([](const auto& s){return s.transport==engine::TransportState::Ended;}),"resume after paused tail seek reaches EOS");
     player.stop();check(until([&](const auto&){return player.idle();}),"playback worker closes");DestroyWindow(window);
-    SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",nullptr);
 }
 
 bool corruptLastVideoPacket(const std::filesystem::path& file){

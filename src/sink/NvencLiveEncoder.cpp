@@ -1,5 +1,5 @@
-#include "veyra/sink/NvencLiveEncoder.h"
-#include "veyra/Log.h"
+#include "lumivo/sink/NvencLiveEncoder.h"
+#include "lumivo/Log.h"
 
 #include <ffnvcodec/nvEncodeAPI.h>
 #include <wrl/client.h>
@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <format>
 
-namespace veyra::sink {
+namespace lumivo::sink {
 static_assert(NVENCAPI_MAJOR_VERSION==13&&NVENCAPI_MINOR_VERSION==0,"NVENC requires the audited 13.0 ABI headers");
 using Microsoft::WRL::ComPtr;
 
@@ -43,18 +43,18 @@ struct NvencLiveEncoder::Impl {
 
     bool fail(std::wstring message){
         error=std::move(message);
-        veyra::log::error("nvenc-live",std::string(error.begin(),error.end()));
+        lumivo::log::error("nvenc-live",std::string(error.begin(),error.end()));
         return false;
     }
     bool check(NVENCSTATUS code,const char* op){
         if(code==NV_ENC_SUCCESS){
-            if(successLogs<16){++successLogs;veyra::log::info("nvenc-live",std::format("{} ok",op));}
+            if(successLogs<16){++successLogs;lumivo::log::info("nvenc-live",std::format("{} ok",op));}
             return true;
         }
         const char* detail=encoder&&api.nvEncGetLastErrorString?api.nvEncGetLastErrorString(encoder):"";
         const auto text=std::format("{} status={} {}",op,int(code),detail?detail:"");
         error.assign(text.begin(),text.end());
-        veyra::log::error("nvenc-live",text);
+        lumivo::log::error("nvenc-live",text);
         return false;
     }
 };
@@ -195,7 +195,7 @@ bool NvencLiveEncoder::open(ID3D12Device* device,const Config& config,const std:
         out.resource.outputFencePoint.version=NV_ENC_FENCE_POINT_D3D12_VER;out.resource.outputFencePoint.pFence=p.fence.Get();
         out.resource.outputFencePoint.bSignal=1;
     }
-    veyra::log::info("nvenc-live",std::format("open codec={} hdr={} extent={}x{} fps={} vbrMbps={} inputs={} outputs={} bitstreamBytes={}",
+    lumivo::log::info("nvenc-live",std::format("open codec={} hdr={} extent={}x{} fps={} vbrMbps={} inputs={} outputs={} bitstreamBytes={}",
         config.hevc?"HEVC":"H264",config.hdr,config.width,config.height,fps,bits/1000000,p.inputs.size(),p.outputs.size(),bitstreamBytes));
     p.error.clear();
     return true;
@@ -264,4 +264,4 @@ void NvencLiveEncoder::close(){
     if(p.dll){FreeLibrary(p.dll);p.dll=nullptr;}
 }
 
-} // namespace veyra::sink
+} // namespace lumivo::sink

@@ -1,5 +1,5 @@
-#include "veyra/source/RemotePlaySource.h"
-#include "veyra/pipeline/ColorMetadata.h"
+#include "lumivo/source/RemotePlaySource.h"
+#include "lumivo/pipeline/ColorMetadata.h"
 #include <algorithm>
 #include <stdexcept>
 #include <cmath>
@@ -17,11 +17,11 @@ extern "C" {
 #include <filesystem>
 #include <source_location>
 #include <string_view>
-using namespace veyra;
-using namespace veyra::remoteplay;
-using namespace veyra::source;
+using namespace lumivo;
+using namespace lumivo::remoteplay;
+using namespace lumivo::source;
 static bool testHardware=false;
-namespace veyra::source {
+namespace lumivo::source {
 struct RemotePlaySourceTestAccess {
 static inline unsigned checks=0;
 static void check(bool ok, const std::source_location where=std::source_location::current()) {

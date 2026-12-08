@@ -1,11 +1,11 @@
-#include "veyra/source/WasapiAudioInput.h"
-#include "veyra/sink/AudioGain.h"
-#include "veyra/Log.h"
+#include "lumivo/source/WasapiAudioInput.h"
+#include "lumivo/sink/AudioGain.h"
+#include "lumivo/Log.h"
 #include <audioclient.h>
 #include <mmdeviceapi.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <wrl/client.h>
-#include "veyra/sink/AudioFormat.h"
+#include "lumivo/sink/AudioFormat.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -13,7 +13,7 @@
 #include <mutex>
 #include <thread>
 
-namespace veyra::source {
+namespace lumivo::source {
 using Microsoft::WRL::ComPtr;
 namespace {
 double hostMs(){return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();}
@@ -108,7 +108,7 @@ struct WasapiAudioInput::Impl {
         {std::lock_guard lock(mutex);error.clear();}
         log::info("wasapi-input",std::format("capture started shared=1 loopback={} rate={} channels={} bits={} validBits={} capacity={} timestamp=QPC-host-axis",int(virtualSpeaker),raw->nSamplesPerSec,raw->nChannels,raw->wBitsPerSample,format.validBits,capacity));
         HANDLE events[]={stopEvent.value,ready.value};uint64_t packets=0,estimated=0,gaps=0;double lastPacket=hostMs();
-        const bool injectLoss=GetEnvironmentVariableW(L"VEYRA_TEST_WASAPI_INPUT_LOSS",nullptr,0)>0;
+        const bool injectLoss=GetEnvironmentVariableW(L"LUMIVO_TEST_WASAPI_INPUT_LOSS",nullptr,0)>0;
         while(!stopping){
             const DWORD wait=WaitForMultipleObjects(2,events,FALSE,1000);
             if(wait==WAIT_OBJECT_0)break;

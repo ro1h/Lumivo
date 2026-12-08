@@ -1,13 +1,13 @@
 // Standalone checks for physical-button remapping. No SDL, console or window.
-#include "veyra/remoteplay/GamepadButtonMap.h"
+#include "lumivo/remoteplay/GamepadButtonMap.h"
 
 #include <array>
 #include <cstdint>
 #include <cstdio>
 #include <utility>
 
-using veyra::remoteplay::ControllerState;
-using veyra::remoteplay::GamepadButtonMap;
+using lumivo::remoteplay::ControllerState;
+using lumivo::remoteplay::GamepadButtonMap;
 
 namespace {
 int failures = 0;

@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 // At most one automatic startup request per process. A delayed capture query
 // or stream launch carries its origin explicitly until it creates a session.
@@ -39,4 +39,4 @@ private:
     std::uint64_t session_ = 0;
 };
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

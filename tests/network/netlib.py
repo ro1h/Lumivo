@@ -8,17 +8,17 @@ import time
 import urllib.request
 from pathlib import Path
 
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 TASK = 'claude-network-buffer-48-20261017'
 APP = BASE / 'tests' / TASK / 'app'
 MEDIA = BASE / 'tests' / TASK / 'media'
-EXE = APP / 'veyra_network_buffer_tests.exe'
+EXE = APP / 'lumivo_network_buffer_tests.exe'
 SERVER = Path(__file__).resolve().parent / 'slow_server.py'
 FFMPEG = Path('C:/Users/123/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-8.1.1-full_build/bin/ffmpeg.exe')
 
 
 def clean_env(extra=None):
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(('VEYRA_', 'QT_', 'QSG_', 'QML_'))}
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(('LUMIVO_', 'QT_', 'QSG_', 'QML_'))}
     tmp = BASE / 'tmp' / TASK / 'run'
     tmp.mkdir(parents=True, exist_ok=True)
     env.update(TEMP=str(tmp), TMP=str(tmp))
@@ -86,7 +86,7 @@ class Server:
 
 
 def run_exe(mode, target, outdir, options=None, env=None, timeout=280):
-    """Runs veyra_network_buffer_tests; returns (returncode, RESULT json or None, seconds)."""
+    """Runs lumivo_network_buffer_tests; returns (returncode, RESULT json or None, seconds)."""
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     cmd = [str(EXE), mode, str(target), str(outdir)] + [f'{k}={v}' for k, v in (options or {}).items()]

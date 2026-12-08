@@ -1,9 +1,9 @@
-#include "veyra/source/DirectShowFormatDiscovery.h"
+#include "lumivo/source/DirectShowFormatDiscovery.h"
 #include <array>
 #include <iostream>
 
-using namespace veyra::source;
-using namespace veyra::source::dshow;
+using namespace lumivo::source;
+using namespace lumivo::source::dshow;
 namespace {
 unsigned checks=0,failures=0;
 void check(bool ok,const char* text){++checks;if(!ok){++failures;std::cerr<<"FAIL "<<text<<'\n';}}

@@ -1,7 +1,7 @@
-#include "veyra/gfx/FsrSrBackend.h"
+#include "lumivo/gfx/FsrSrBackend.h"
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,16 +11,16 @@
 #include <string>
 #include <vector>
 
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
 #include "FidelityFxModule.h"
 #include <ffx_api_loader.h>
 #include <ffx_upscale.h>
 #include <dx12/ffx_api_dx12.h>
 #endif
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
 namespace {
 
 FfxApiSurfaceFormat surfaceFormatFromDxgi(DXGI_FORMAT format) {
@@ -114,7 +114,7 @@ struct FsrSrBackend::Impl {
     uint64_t evaluateCount = 0;
     uint64_t failureCount = 0;
     std::string providerVersion;
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     ffxFunctions functions{};
     ffxContext context = nullptr;
     FsrSrVersionMode versionMode = FsrSrVersionMode::Auto;
@@ -130,7 +130,7 @@ FsrSrBackend::~FsrSrBackend() { release(); }
 bool FsrSrBackend::initialize(ID3D12Device* device, uint32_t maxRenderWidth, uint32_t maxRenderHeight,
                               uint32_t maxUpscaleWidth, uint32_t maxUpscaleHeight, bool hdr,
                               FsrSrVersionMode versionMode) {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     auto& p = *p_;
     if (p.available) {
         if (p.versionMode != versionMode)
@@ -144,7 +144,7 @@ bool FsrSrBackend::initialize(ID3D12Device* device, uint32_t maxRenderWidth, uin
     const auto loaderPath = root / "amd_fidelityfx_loader_dx12.dll";
     const auto providerPath = root / "amd_fidelityfx_upscaler_dx12.dll";
     if (!std::filesystem::exists(loaderPath)) {
-        log::warn("fsr-sr", std::format("loader missing at {}", veyra::runtime::pathUtf8(loaderPath)));
+        log::warn("fsr-sr", std::format("loader missing at {}", lumivo::runtime::pathUtf8(loaderPath)));
         return false;
     }
     DirectoryGuard guard(root);
@@ -341,7 +341,7 @@ bool FsrSrBackend::evaluate(ID3D12GraphicsCommandList* list, ID3D12Resource* col
                             ID3D12Resource* depth, ID3D12Resource* output, uint32_t renderWidth, uint32_t renderHeight,
                             uint32_t upscaleWidth, uint32_t upscaleHeight, bool reset, float frameTimeMs,
                             float sharpness) {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     auto& p = *p_;
     if (!p.available || !list) return false;
     if (renderWidth > p.maxRenderWidth || renderHeight > p.maxRenderHeight ||
@@ -416,7 +416,7 @@ bool FsrSrBackend::evaluate(ID3D12GraphicsCommandList* list, ID3D12Resource* col
 }
 
 void FsrSrBackend::release() {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     auto& p = *p_;
     if (p.context != nullptr) {
         const auto result = p.functions.DestroyContext(&p.context, nullptr);
@@ -434,4 +434,4 @@ uint64_t FsrSrBackend::evaluateCount() const { return p_->evaluateCount; }
 uint64_t FsrSrBackend::failureCount() const { return p_->failureCount; }
 const char* FsrSrBackend::providerVersion() const { return p_->providerVersion.c_str(); }
 
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

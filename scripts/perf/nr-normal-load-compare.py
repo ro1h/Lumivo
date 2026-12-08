@@ -14,7 +14,7 @@ import statistics
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 TASK = 'perf-nr-20261004'
 spec = importlib.util.spec_from_file_location('matrix', ROOT/'scripts/perf/nr-matrix.py')
 matrix = importlib.util.module_from_spec(spec)
@@ -46,9 +46,9 @@ def sealed_stage(variant, stageLabel=None):
     assert stageLabel is None
     a = artifacts[variant]
     p = a['stage']
-    assert matrix.digest(p/'veyra_qml_ui.exe') == a['exeSha256']
+    assert matrix.digest(p/'lumivo_qml_ui.exe') == a['exeSha256']
     assert matrix.digest(p/'runtime/experimental/nvngx_dlssnr.dll') == runtime
-    assert (p/'qml/Veyra/NrPerfProbe.qml').is_file()
+    assert (p/'qml/Lumivo/NrPerfProbe.qml').is_file()
     return p
 
 matrix.stage = sealed_stage
@@ -72,7 +72,7 @@ for repeat, order in enumerate(orders, 4 if confirm else 1):
         with (out/(name+'-driver.log')).open('x', encoding='utf-8') as driver:
             with contextlib.redirect_stdout(driver):
                 matrix.run(variant, 'M1', 'S4-2', name, 50,
-                           testEnv={'VEYRA_TEST_PRESENT_QUEUE_PRIORITY': 'normal'})
+                           testEnv={'LUMIVO_TEST_PRESENT_QUEUE_PRIORITY': 'normal'})
         folder = BASE/'logs'/TASK/name
         receipt = json.loads((folder/'result.json').read_text(encoding='utf-8'))
         assert receipt['passed'] and receipt['exeSha256'] == artifacts[variant]['exeSha256']

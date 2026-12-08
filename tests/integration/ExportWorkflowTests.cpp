@@ -1,5 +1,5 @@
-#include "veyra/engine/ExportJobManager.h"
-#include "veyra/engine/ExportQueue.h"
+#include "lumivo/engine/ExportJobManager.h"
+#include "lumivo/engine/ExportQueue.h"
 #include <chrono>
 #include <filesystem>
 #include <format>
@@ -7,7 +7,7 @@
 #include <iostream>
 #include <thread>
 
-using namespace veyra::engine;
+using namespace lumivo::engine;
 namespace {
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 ExportJobSnapshot finish(ExportJobManager& manager){
@@ -28,8 +28,8 @@ void testNrLabExport(ExportJobManager& manager, std::wstring_view mode,
     const bool editWeights = mode != L"nr-lab-stock";
     const bool gradeBefore = mode == L"nr-lab-grade-before";
     const bool tuneImage = mode == L"nr-lab-graded" || gradeBefore;
-    using veyra::ngx::NrWeightModel;
-    using veyra::pipeline::NrSizePolicy;
+    using lumivo::ngx::NrWeightModel;
+    using lumivo::pipeline::NrSizePolicy;
     EnhancementSettings settings;
     settings.nr = true;
     settings.sr = false;
@@ -71,7 +71,7 @@ void testNrLabExport(ExportJobManager& manager, std::wstring_view mode,
     media.audio.policy = media.subtitles.policy = ExportTrackPolicy::None;
     const auto requested = settings;
     require(manager.start(input, output, settings, false, frameCount, -1, 0, 0,
-        veyra::sink::ExportRateControl::Cq, media), "Model Lab export start refused");
+        lumivo::sink::ExportRateControl::Cq, media), "Model Lab export start refused");
     settings = {};
     const auto result = finish(manager);
     collected(result);
@@ -128,23 +128,23 @@ int wmain(int argc,wchar_t** argv){
         const bool dualSr=mode==L"dual-sr";
         if(dualSr){
             settings.sr=true;settings.videoSrQuality=1;settings.srMotion=MotionSource::Zero;
-            settings.srTarget=veyra::pipeline::SrTarget::Uhd4K;
-            settings.dualSrEnabled=true;settings.srPrescale=veyra::pipeline::SrPrescale::P1080;
-            settings.dualSrTarget=veyra::pipeline::SrTarget::Qhd;settings.dualSrQuality=2;
+            settings.srTarget=lumivo::pipeline::SrTarget::Uhd4K;
+            settings.dualSrEnabled=true;settings.srPrescale=lumivo::pipeline::SrPrescale::P1080;
+            settings.dualSrTarget=lumivo::pipeline::SrTarget::Qhd;settings.dualSrQuality=2;
             media.audio.policy=media.subtitles.policy=ExportTrackPolicy::None;
         }
         if(srStage){
             settings.sr=true;settings.videoSrQuality=1;settings.srMotion=MotionSource::Zero;
-            settings.srPrescale=veyra::pipeline::SrPrescale::P1080; // kept for double SR, unused here
-            settings.srTarget=mode==L"sr-supersample"?veyra::pipeline::SrTarget::Uhd8K:veyra::pipeline::SrTarget::Uhd4K;
-            settings.srOutput=mode==L"sr-supersample"?veyra::pipeline::SrOutput::Uhd4K:veyra::pipeline::SrOutput::Qhd;
+            settings.srPrescale=lumivo::pipeline::SrPrescale::P1080; // kept for double SR, unused here
+            settings.srTarget=mode==L"sr-supersample"?lumivo::pipeline::SrTarget::Uhd8K:lumivo::pipeline::SrTarget::Uhd4K;
+            settings.srOutput=mode==L"sr-supersample"?lumivo::pipeline::SrOutput::Uhd4K:lumivo::pipeline::SrOutput::Qhd;
             media.audio.policy=media.subtitles.policy=ExportTrackPolicy::None;
         }
         if(fsr||rejectXess){
             settings.frameGenerationBackend=rejectXess?FrameGenerationBackend::XeSS:FrameGenerationBackend::Fsr;
             settings.multiplier=2;
             settings.fgMotion=MotionSource::Zero;
-            if(mode.find(L"-sr")!=std::wstring::npos){settings.sr=true;settings.videoSrQuality=kVideoSrFsr;settings.srTarget=veyra::pipeline::SrTarget::Qhd;}
+            if(mode.find(L"-sr")!=std::wstring::npos){settings.sr=true;settings.videoSrQuality=kVideoSrFsr;settings.srTarget=lumivo::pipeline::SrTarget::Qhd;}
             if(mode.find(L"nr")!=std::wstring::npos){settings.nr=true;settings.nrRuntime=NrRuntime::NvidiaOriginal;settings.nrMotion=MotionSource::Zero;}
         }
         // The real QML list stores explicit layers with preview resolution and
@@ -157,10 +157,10 @@ int wmain(int argc,wchar_t** argv){
                 auto& n=settings.nrLayers[i];n.enabled=true;n.runtime=NrRuntime::NvidiaOriginal;
                 n.model.style=int(i);n.model.intensity=.8f;
                 n.temporal=true;n.antiFlicker=i?NrAntiFlicker::Static:NrAntiFlicker::FlowPlus;
-                n.sizePolicy=i?veyra::pipeline::NrSizePolicy::P720:veyra::pipeline::NrSizePolicy::Realtime;
+                n.sizePolicy=i?lumivo::pipeline::NrSizePolicy::P720:lumivo::pipeline::NrSizePolicy::Realtime;
                 n.residual.total=i?2.f:1.f;
             }
-            settings.model.style=2;settings.nrPolicy=veyra::pipeline::NrSizePolicy::P480;
+            settings.model.style=2;settings.nrPolicy=lumivo::pipeline::NrSizePolicy::P480;
             settings.flow=FlowQuality::Performance;settings.content=ContentRate::Transport;
         }
         // Anti-aliasing (#53): the frozen settings cross the worker protocol and the
@@ -183,7 +183,7 @@ int wmain(int argc,wchar_t** argv){
             const auto a=queue.add(input),b=queue.add(input),c=queue.add(input);
             require(queue.move(c,0),"queue reorder refused");
             require(!queue.busy()&&manager.poll().workerPid==0,"adding implicitly exported");
-            std::wstring error;require(queue.start(output,settings,false,veyra::sink::ExportRateControl::Cq,error),"batch refused");
+            std::wstring error;require(queue.start(output,settings,false,lumivo::sink::ExportRateControl::Cq,error),"batch refused");
             const auto late=queue.add(input);
             std::vector<uint64_t> order;
             uint64_t job=0;
@@ -199,7 +199,7 @@ int wmain(int argc,wchar_t** argv){
             require(queue.successes()==3&&queue.failures()==0&&queue.successEvent()==1,"whole-batch success event wrong");
             for(int i=0;i<10;++i)queue.tick();require(queue.successEvent()==1,"duplicate completion event");
             const auto missing=queue.add(input+L".missing");
-            require(queue.start(output,settings,false,veyra::sink::ExportRateControl::Cq,error),"mixed batch refused");
+            require(queue.start(output,settings,false,lumivo::sink::ExportRateControl::Cq,error),"mixed batch refused");
             while(queue.needsTick()&&GetTickCount64()<deadline){queue.tick();Sleep(10);}
             require(queue.find(missing)->state==ExportItemState::Failed,"missing file not reported");
             require(queue.successes()==1&&queue.failures()==1&&queue.successEvent()==1,"mixed batch emitted successful batch event");
@@ -207,7 +207,7 @@ int wmain(int argc,wchar_t** argv){
         }else if(mode==L"lifecycle"){
             // A pre-existing user/legacy partial must survive every cancellation.
             {std::ofstream legacy(std::filesystem::path(output+L".partial"));legacy<<"protected legacy partial";}
-            SetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_EXIT_DELAY_MS",L"1200");
+            SetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_EXIT_DELAY_MS",L"1200");
             uint64_t lastJob=0;
             for(int round=0;round<3;++round){
                 require(manager.start(input,output,settings,false,0),"start after cancel refused");
@@ -234,8 +234,8 @@ int wmain(int argc,wchar_t** argv){
             require(!manager.start(input,output,settings,false),"existing output overwritten");
             require(manager.poll().message.find(L"已存在")!=std::wstring::npos,"startup reason was hidden");
         }else if(mode==L"split-rename-conflict"){
-            SetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_REMOVE_DEVICE_AT",L"24");
-            SetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_SAVE_DELAY_MS",L"1500");
+            SetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_REMOVE_DEVICE_AT",L"24");
+            SetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_SAVE_DELAY_MS",L"1500");
             require(manager.start(input,output,settings,false,48),"split export start refused");
             const auto first=manager.poll().temporaryPath;
             const auto deadline=GetTickCount64()+20000;
@@ -255,29 +255,29 @@ int wmain(int argc,wchar_t** argv){
             require(s.state==ExportState::Failed&&s.message.find(joined)!=std::wstring::npos&&
                 s.message.find(first)!=std::wstring::npos,"rename failure hid recoverable outputs");
             require(std::filesystem::exists(first)&&std::filesystem::exists(joined),"rename failure removed recoverable output");
-            SetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_REMOVE_DEVICE_AT",nullptr);
-            SetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_SAVE_DELAY_MS",nullptr);
+            SetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_REMOVE_DEVICE_AT",nullptr);
+            SetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_SAVE_DELAY_MS",nullptr);
             require(manager.start(input,output+L".retry.mp4",settings,false,8),"next export refused");
             s=finish(manager);collected(s);
             require(s.state==ExportState::Succeeded&&std::filesystem::exists(first)&&
                 std::filesystem::exists(joined),"next export deleted previous recoverable output");
             std::wcout<<L"PASS split save collision preserves the full file and previous segments after retry\n";
         }else if(mode==L"lifecycle-boundary"){
-            SetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_SAVE_DELAY_MS",L"1500");
+            SetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_SAVE_DELAY_MS",L"1500");
             require(manager.start(input,output,settings,false,2),"save-boundary start refused");
             const auto deadline=GetTickCount64()+15000;
             ExportJobSnapshot s;
             do{s=manager.poll();require(s.active(),"missed final-save boundary");if(s.progress>=.999)break;Sleep(5);}while(GetTickCount64()<deadline);
             require(s.progress>=.999,"final-save boundary never reached");manager.cancel();s=finish(manager);collected(s);
             require(s.state==ExportState::Cancelled&&!std::filesystem::exists(output)&&!std::filesystem::exists(s.temporaryPath),"final-save cancel left final/temporary output");
-            SetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_SAVE_DELAY_MS",nullptr);
+            SetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_SAVE_DELAY_MS",nullptr);
             require(manager.start(input,output,settings,false,2),"cleanup-failure start refused");
             const auto owned=manager.poll().temporaryPath;
             HANDLE lock=CreateFileW(owned.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,0,nullptr);
             require(lock!=INVALID_HANDLE_VALUE,"could not hold deletion-denying handle");
             manager.cancel();s=finish(manager);collected(s);CloseHandle(lock);
             require(s.state==ExportState::Cancelled&&std::filesystem::exists(owned)&&s.message.find(owned)!=std::wstring::npos,"cleanup failure hid owned file location");
-            SetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_EXIT_DELAY_MS",L"1200");
+            SetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_EXIT_DELAY_MS",L"1200");
             require(manager.start(input,output,settings,false,2),"old undeletable partial blocked retry");
             const auto successDeadline=GetTickCount64()+15000;
             do{s=manager.poll();if(s.active()&&std::filesystem::exists(output))break;Sleep(5);}while(GetTickCount64()<successDeadline);
@@ -300,7 +300,7 @@ int wmain(int argc,wchar_t** argv){
                 for(const auto& t:info.tracks)if(t.subtitle&&media.subtitles.count<media.subtitles.indices.size())media.subtitles.indices[media.subtitles.count++]=t.index;
                 require(media.subtitles.count>0,"reject source has no subtitle track");
             }
-            require(manager.start(input,output,settings,hevc,(srStage||dualSr)?4:0,-1,from,to,veyra::sink::ExportRateControl::Cq,media),"start refused");
+            require(manager.start(input,output,settings,hevc,(srStage||dualSr)?4:0,-1,from,to,lumivo::sink::ExportRateControl::Cq,media),"start refused");
             auto s=finish(manager);collected(s);
             std::wcout<<L"state="<<int(s.state)<<L" encoded="<<s.encoded<<L" message="<<s.message<<L"\n";
             if(mode.find(L"reject")!=std::wstring::npos){require(s.state==ExportState::Failed,"incompatible source was not rejected");require(!std::filesystem::exists(output),"rejection produced final file");require(!s.message.empty(),"failure reason missing");}

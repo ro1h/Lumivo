@@ -4,7 +4,7 @@
 #include <QDir>
 #include <algorithm>
 
-namespace veyra::ui::asr {
+namespace lumivo::ui::asr {
 namespace {
 constexpr ModelFile legacyRuntimeFiles[]{
     {"sherpa-onnx-c-api.dll", "6ec3f171edabd8778c698befc11e44b21e7c93651ad4e83733f742044564da88", 3257344},

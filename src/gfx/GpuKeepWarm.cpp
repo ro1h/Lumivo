@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/gfx/GpuKeepWarm.h"
-#include "veyra/Log.h"
+#include "lumivo/gfx/GpuKeepWarm.h"
+#include "lumivo/Log.h"
 #include <chrono>
 #include <format>
 #include <string_view>
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 namespace {
 constexpr UINT64 kBytes = 128ull << 20; // ~0.3 ms per copy at RX 9070 XT bandwidth
 double nowMs() {
@@ -16,9 +16,9 @@ double nowMs() {
 
 GpuKeepWarm::GpuKeepWarm(ID3D12Device* device, uint32_t vendorId) {
     // AMD only: the clock drop was measured on an RX 9070 XT; other vendors keep their
-    // VRAM headroom and behaviour. VEYRA_REBUILD_KEEPWARM=0 turns it off, =1 forces it.
+    // VRAM headroom and behaviour. LUMIVO_REBUILD_KEEPWARM=0 turns it off, =1 forces it.
     char env[4]{};
-    const bool set = GetEnvironmentVariableA("VEYRA_REBUILD_KEEPWARM", env, sizeof(env)) != 0;
+    const bool set = GetEnvironmentVariableA("LUMIVO_REBUILD_KEEPWARM", env, sizeof(env)) != 0;
     if (!device || (set && std::string_view(env) == "0") || (!set && vendorId != 0x1002)) return;
     D3D12_COMMAND_QUEUE_DESC qd{}; qd.Type = D3D12_COMMAND_LIST_TYPE_COMPUTE;
     D3D12_HEAP_PROPERTIES heap{}; heap.Type = D3D12_HEAP_TYPE_DEFAULT;
@@ -41,7 +41,7 @@ GpuKeepWarm::GpuKeepWarm(ID3D12Device* device, uint32_t vendorId) {
         }
     }
     if (!ok) { log::warn("keep-warm", "setup failed; rebuild runs without GPU keep-warm"); queue_.Reset(); return; }
-    queue_->SetName(L"Veyra keep-warm");
+    queue_->SetName(L"Lumivo keep-warm");
     startedMs_ = nowMs();
     worker_ = std::thread([this] { run(); });
 }

@@ -51,7 +51,7 @@ def verify(stage, clean):
             raise RuntimeError("Unexpected untracked dependency source files")
     if git(clean, "status", "--porcelain", "--untracked-files=no"):
         raise RuntimeError("Verification checkout must be clean")
-    with tempfile.TemporaryDirectory(prefix="veyra-chiaki-index-") as folder:
+    with tempfile.TemporaryDirectory(prefix="lumivo-chiaki-index-") as folder:
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(folder) / "index"))
         git(stage, "read-tree", PIN, env=env)
         for patch in PATCHES:

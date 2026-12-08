@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/xbox/StreamProfile.h"
+#include "lumivo/xbox/StreamProfile.h"
 
 #include <charconv>
 #include <string>
 
-namespace veyra::xbox {
+namespace lumivo::xbox {
 
 std::string deviceInfoForTier(QualityTier tier) {
     // The reference clients identify as the xbox.com browser player, not the native
@@ -65,4 +65,4 @@ bool parseIceServerUrl(const std::string& url, std::string* host, uint16_t* port
     return true;
 }
 
-} // namespace veyra::xbox
+} // namespace lumivo::xbox

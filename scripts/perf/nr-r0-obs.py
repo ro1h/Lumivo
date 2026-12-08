@@ -1,6 +1,6 @@
 """Actual OBS game-capture regression in a fresh portable instance.
 
-Only the unique, owned Veyra title is selected. No display/mic/system audio,
+Only the unique, owned Lumivo title is selected. No display/mic/system audio,
 network stream, user OBS configuration, or parallel timing test is involved.
 API definitions: obsproject/obs-websocket docs/generated/protocol.md (RPC 1).
 Portable/first-run keys: obsproject/obs-studio 32.1.2 frontend/OBSApp.cpp and
@@ -12,7 +12,7 @@ import psutil
 from PIL import Image, ImageChops, ImageStat
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 TASK = 'perf-nr-20261004'
 spec = importlib.util.spec_from_file_location('matrix', ROOT/'scripts/perf/nr-matrix.py')
 matrix = importlib.util.module_from_spec(spec)
@@ -138,10 +138,10 @@ def run():
     config = portable/'config/obs-studio'
     config.mkdir(parents=True)
     (config/'global.ini').write_text('[General]\nEnableAutoUpdates=false\nInfoIncrement=999999\n[Video]\nRenderer=Direct3D 11\n', encoding='utf-8')
-    (config/'user.ini').write_text('[General]\nFirstRun=true\n[Basic]\nProfile=VeyraR0\nProfileDir=VeyraR0\n[BasicWindow]\nPreviewEnabled=false\nSysTrayEnabled=true\n', encoding='utf-8')
-    profile = config/'basic/profiles/VeyraR0'
+    (config/'user.ini').write_text('[General]\nFirstRun=true\n[Basic]\nProfile=LumivoR0\nProfileDir=LumivoR0\n[BasicWindow]\nPreviewEnabled=false\nSysTrayEnabled=true\n', encoding='utf-8')
+    profile = config/'basic/profiles/LumivoR0'
     profile.mkdir(parents=True)
-    (profile/'basic.ini').write_text('[General]\nName=VeyraR0\n[Video]\nBaseCX=1280\nBaseCY=800\nOutputCX=1280\nOutputCY=800\nFPSType=0\nFPSCommon=30\n[Audio]\nSampleRate=48000\nChannelSetup=Stereo\n[Output]\nMode=Simple\n[SimpleOutput]\nStreamEncoder=x264\nPreset=ultrafast\nVBitrate=2500\nRecQuality=Stream\nRecFormat2=mkv\nFilePath='+str(test/'recordings').replace('\\','/')+'\n', encoding='utf-8')
+    (profile/'basic.ini').write_text('[General]\nName=LumivoR0\n[Video]\nBaseCX=1280\nBaseCY=800\nOutputCX=1280\nOutputCY=800\nFPSType=0\nFPSCommon=30\n[Audio]\nSampleRate=48000\nChannelSetup=Stereo\n[Output]\nMode=Simple\n[SimpleOutput]\nStreamEncoder=x264\nPreset=ultrafast\nVBitrate=2500\nRecQuality=Stream\nRecFormat2=mkv\nFilePath='+str(test/'recordings').replace('\\','/')+'\n', encoding='utf-8')
     ws_config = config/'plugin_config/obs-websocket/config.json'
     ws_config.parent.mkdir(parents=True)
     with socket.socket() as reservation:
@@ -149,22 +149,22 @@ def run():
     password = secrets.token_urlsafe(32)
     settings = {'first_load':False,'server_enabled':True,'server_port':port,'alerts_enabled':False,'auth_required':True,'server_password':password}
     ws_config.write_text(json.dumps(settings), encoding='utf-8')
-    app = test/'veyra-app'
-    shutil.copytree(BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable', app, copy_function=matrix.copy_dependency)
-    executable = BASE/'build'/TASK/variant/'veyra_qml_ui.exe'
+    app = test/'lumivo-app'
+    shutil.copytree(BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable', app, copy_function=matrix.copy_dependency)
+    executable = BASE/'build'/TASK/variant/'lumivo_qml_ui.exe'
     if '--pre-exit-exe' in switches:
-        executable = BASE/'tests'/TASK/'app-B2d-R0-normal-v1/veyra_qml_ui.exe'
+        executable = BASE/'tests'/TASK/'app-B2d-R0-normal-v1/lumivo_qml_ui.exe'
         assert matrix.digest(executable) == '8c2276d68d15c2e4466befcf367439b7efc42c68defd5ef93182398c9e8d8a03'
     if overrides:
         assert '--pre-exit-exe' not in switches
         executable = Path(overrides[0]).resolve()
-        assert executable.is_relative_to((BASE/'tests'/TASK).resolve()) and executable.name == 'veyra_qml_ui.exe' and executable.is_file()
-    shutil.copy2(executable, app/'veyra_qml_ui.exe')
+        assert executable.is_relative_to((BASE/'tests'/TASK).resolve()) and executable.name == 'lumivo_qml_ui.exe' and executable.is_file()
+    shutil.copy2(executable, app/'lumivo_qml_ui.exe')
     baseline_qml = variant == 'A' or '--baseline-qml' in switches
     if not baseline_qml: shutil.copytree(ROOT/'qml', app/'qml', dirs_exist_ok=True)
-    shutil.copy2(ROOT/'scripts/perf/nr-r0-obs.qml', app/'qml/Veyra/ObsProbe.qml')
+    shutil.copy2(ROOT/'scripts/perf/nr-r0-obs.qml', app/'qml/Lumivo/ObsProbe.qml')
     actions = test/'actions.json'
-    main = app/'qml/Veyra/Main.qml'
+    main = app/'qml/Lumivo/Main.qml'
     source = main.read_text(encoding='utf-8'); pos = source.rfind('}')
     main.write_text(source[:pos]+'\n Loader { source: "ObsProbe.qml"; onLoaded: item.commandFile="'+actions.as_uri()+'" }\n'+source[pos:], encoding='utf-8')
     payload = {p.relative_to(app).as_posix():matrix.digest(p) for p in app.rglob('*') if p.is_file() and p.suffix.lower() in ('.exe','.dll','.qml')}
@@ -176,10 +176,10 @@ def run():
                 'executableSource':str(executable),
                 'recordingPurpose':'Game capture compatibility, not timing or pressure'}
     (logs/'artifacts.json').write_text(json.dumps(identity,ensure_ascii=False,indent=2),encoding='utf-8')
-    env = {k:v for k,v in os.environ.items() if not k.upper().startswith(('VEYRA_','QT_','QSG_','OBS_'))}
+    env = {k:v for k,v in os.environ.items() if not k.upper().startswith(('LUMIVO_','QT_','QSG_','OBS_'))}
     env.update(TEMP=str(tmp),TMP=str(tmp))
-    if '--paused-present-off' in switches: env['VEYRA_TEST_DISABLE_PAUSED_PRESENT_REUSE']='1'
-    if '--nr-residual-off' in switches: env['VEYRA_TEST_DISABLE_PAUSED_NR_RESIDUAL_REUSE']='1'
+    if '--paused-present-off' in switches: env['LUMIVO_TEST_DISABLE_PAUSED_PRESENT_REUSE']='1'
+    if '--nr-residual-off' in switches: env['LUMIVO_TEST_DISABLE_PAUSED_NR_RESIDUAL_REUSE']='1'
     obs, player, rpc = None,None,None
     rows = []
     try:
@@ -201,10 +201,10 @@ def run():
         rpc.call('SetVideoSettings',{'baseWidth':1280,'baseHeight':800,'outputWidth':1280,'outputHeight':800,'fpsNumerator':30,'fpsDenominator':1})
         (test/'recordings').mkdir()
         rpc.call('SetRecordDirectory', {'recordDirectory':str(test/'recordings')})
-        rpc.call('CreateScene',{'sceneName':'VeyraR0'})
-        rpc.call('SetCurrentProgramScene',{'sceneName':'VeyraR0'})
+        rpc.call('CreateScene',{'sceneName':'LumivoR0'})
+        rpc.call('SetCurrentProgramScene',{'sceneName':'LumivoR0'})
         for mode in modes:
-            title = f'Veyra R0 OBS {label} {mode}'
+            title = f'Lumivo R0 OBS {label} {mode}'
             command = {'sequence':0,'action':'start','title':title,'media':str(matrix.SOURCES['M1']).replace('\\','/')}
             def action(value):
                 command.update(sequence=command['sequence']+1,action=value)
@@ -212,8 +212,8 @@ def run():
             action('start')
             data = test/(mode+'-profile'); data.mkdir()
             (data/'qml-preferences.v1.json').write_text(json.dumps({'overlayCompat':'off','prewarmEnhancement':False,'gpuPriority':'normal'}),encoding='utf-8')
-            player_env = {**env,'VEYRA_LOG_FILE':str(logs/(mode+'-player.log')),'QML_DISABLE_DISK_CACHE':'1','QML_XHR_ALLOW_FILE_READ':'1','QT_FORCE_STDERR_LOGGING':'1'}
-            args = [str(app/'veyra_qml_ui.exe'),'--data-dir',str(data),'--page','pro','--size','1280x800','--exit-after','170000']
+            player_env = {**env,'LUMIVO_LOG_FILE':str(logs/(mode+'-player.log')),'QML_DISABLE_DISK_CACHE':'1','QML_XHR_ALLOW_FILE_READ':'1','QT_FORCE_STDERR_LOGGING':'1'}
+            args = [str(app/'lumivo_qml_ui.exe'),'--data-dir',str(data),'--page','pro','--size','1280x800','--exit-after','170000']
             if mode == 'compat': args.append('--obs-game-capture')
             with (logs/(mode+'-console.log')).open('xb') as console:
                 player = subprocess.Popen(args,cwd=app,env=player_env,stdout=console,stderr=subprocess.STDOUT)
@@ -228,9 +228,9 @@ def run():
                     if latest['nr'] and latest['position'] > 1 and not latest['paused'] and not latest['failed']: break
                 assert time.monotonic() < deadline, 'Actual enhanced playback did not become ready'
                 time.sleep(.25)
-            input_name = 'VeyraOwned-'+mode
-            created = rpc.call('CreateInput',{'sceneName':'VeyraR0','inputName':input_name,'inputKind':'game_capture','inputSettings':{'capture_mode':'window','capture_cursor':False,'capture_overlays':True,'allow_transparency':False},'sceneItemEnabled':True})
-            rpc.call('SetSceneItemTransform',{'sceneName':'VeyraR0','sceneItemId':created['sceneItemId'],
+            input_name = 'LumivoOwned-'+mode
+            created = rpc.call('CreateInput',{'sceneName':'LumivoR0','inputName':input_name,'inputKind':'game_capture','inputSettings':{'capture_mode':'window','capture_cursor':False,'capture_overlays':True,'allow_transparency':False},'sceneItemEnabled':True})
+            rpc.call('SetSceneItemTransform',{'sceneName':'LumivoR0','sceneItemId':created['sceneItemId'],
                 'sceneItemTransform':{'positionX':0.0,'positionY':0.0,'alignment':5,
                     'boundsType':'OBS_BOUNDS_SCALE_INNER','boundsWidth':1280.0,'boundsHeight':800.0,'boundsAlignment':0}})
             items = rpc.call('GetInputPropertiesListPropertyItems',{'inputName':input_name,'propertyName':'window'})['propertyItems']
@@ -284,7 +284,7 @@ def run():
                 if rpc.call('GetRecordStatus')['outputActive']: rpc.call('StopRecord')
             except (OSError,EOFError,AssertionError): pass
             rpc.socket.close()
-        close_owned(player,app/'veyra_qml_ui.exe')
+        close_owned(player,app/'lumivo_qml_ui.exe')
         close_owned(obs,portable/'bin/64bit/obs64.exe')
         settings.update(server_enabled=False,server_password='')
         ws_config.write_text(json.dumps(settings),encoding='utf-8')

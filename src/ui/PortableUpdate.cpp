@@ -1,5 +1,5 @@
-#include "veyra/ui/PortableUpdate.h"
-#include "veyra/base/PortableFiles.h"
+#include "lumivo/ui/PortableUpdate.h"
+#include "lumivo/base/PortableFiles.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -16,8 +16,8 @@
 #include <memory>
 #include <openssl/evp.h>
 
-namespace veyra::ui {
-using namespace veyra::portable;
+namespace lumivo::ui {
+using namespace lumivo::portable;
 namespace {
 constexpr int maxAssetRedirects = 3;
 
@@ -26,7 +26,7 @@ QString pathString(const std::filesystem::path& path) { return QString::fromStdW
 QNetworkReply* requestAsset(QNetworkAccessManager& network, const QUrl& url, int buffer, int idleMs,
                             QNetworkRequest::RedirectPolicy redirectPolicy = QNetworkRequest::UserVerifiedRedirectPolicy) {
     QNetworkRequest request(url);
-    request.setRawHeader("User-Agent", "Veyra-Portable-Update");
+    request.setRawHeader("User-Agent", "Lumivo-Portable-Update");
     request.setRawHeader("Accept-Encoding", "identity");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, redirectPolicy);
     request.setMaximumRedirectsAllowed(maxAssetRedirects);
@@ -167,7 +167,7 @@ PortableUpdate::PortableUpdate(const QString& version, QObject* parent)
         DeleteFileW(status.c_str());
         if (!result.empty()) QTimer::singleShot(0, this, [this, result] {
             qInfo().noquote() << "[portable-update-result]" << QString::fromStdString(result).trimmed();
-            if (result == "installed\n") emit notice(tr("Veyra 已更新"), false);
+            if (result == "installed\n") emit notice(tr("Lumivo 已更新"), false);
             else if (result == "windows-blocked\n") emit notice(tr("Windows 已阻止本次更新，请查看保护历史"), true);
             else emit notice(tr("更新未完成，已打开可用版本"), true);
         });
@@ -427,7 +427,7 @@ bool PortableUpdate::beginRestart(const QStringList& launcherArguments) {
         arguments->flags = (arguments->flags & ~CREATE_NEW_CONSOLE) | CREATE_NO_WINDOW;
     });
     if (!reopen.startDetached()) {
-        reportError(tr("无法重启 Veyra，请重试"));
+        reportError(tr("无法重启 Lumivo，请重试"));
         return false;
     }
     restarting_ = true;
@@ -442,4 +442,4 @@ void PortableUpdate::reportError(const QString& message) {
     emit notice(message, true);
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

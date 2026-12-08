@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/diagnostics/CpuStallTrace.h"
-#include "veyra/diagnostics/DiagnosticTrace.h"
+#include "lumivo/diagnostics/CpuStallTrace.h"
+#include "lumivo/diagnostics/DiagnosticTrace.h"
 #include <windows.h>
 #include <chrono>
 #include <filesystem>
@@ -12,7 +12,7 @@
 #include <thread>
 
 using namespace std::chrono_literals;
-using namespace veyra::diagnostics;
+using namespace lumivo::diagnostics;
 namespace fs=std::filesystem;
 
 namespace {
@@ -91,14 +91,14 @@ bool verifyStream(const fs::path& path,std::wstring_view name){
         if(fs::exists(path))return false;
         std::ifstream in(partial);size_t rows=0;bool complete=false;std::string first;
         auto header=readHeader(in,rows,complete,first);
-        return !complete&&rows==500&&header["schema"]=="veyra-frame-trace/1"&&header["finalized"]=="0";
+        return !complete&&rows==500&&header["schema"]=="lumivo-frame-trace/1"&&header["finalized"]=="0";
     }
     if(fs::exists(partial))return false;
     std::ifstream in(path);size_t rows=0;bool complete=false;std::string first;
     auto header=readHeader(in,rows,complete,first);
     const auto number=[&](const char* key){return std::stoll(header[key]);};
     const size_t expected=name==L"stream"?40001:1;
-    bool ok=complete&&rows==expected&&header["schema"]=="veyra-frame-trace/1"&&header["finalized"]=="1"&&
+    bool ok=complete&&rows==expected&&header["schema"]=="lumivo-frame-trace/1"&&header["finalized"]=="1"&&
         number("recorded")==int64_t(expected)&&number("dropped")==0&&number("started_host")>0&&
         number("ended_host")>=number("started_host")&&number("started_utc_ms")>1700000000000LL&&
         header["termination"]==(name==L"stream-duration"?"duration":"shutdown")&&first.starts_with("Source,");
@@ -143,7 +143,7 @@ int recordCase(std::wstring_view name,const fs::path& path){
         std::this_thread::sleep_for(120ms);
         trace.excludeIdle(std::chrono::steady_clock::now()-start);
         trace.mark("afterIdle");
-        veyra::pipeline::FrameBatch batch;batch.identity={1,2,1};batch.batchId=1;
+        lumivo::pipeline::FrameBatch batch;batch.identity={1,2,1};batch.batchId=1;
         trace.recordPrivate(1,batch);
     }
     return 0;
@@ -151,8 +151,8 @@ int recordCase(std::wstring_view name,const fs::path& path){
 
 bool runChild(const fs::path& exe,const fs::path& path,std::wstring_view name){
     const bool stream=name.starts_with(L"stream");
-    SetEnvironmentVariableW(L"VEYRA_PRIVATE_FRAME_TRACE_FILE",name==L"disabled"||stream?nullptr:path.c_str());
-    SetEnvironmentVariableW(L"VEYRA_PRIVATE_FRAME_TRACE_MS",name==L"invalid"?L"249":name==L"duration"?L"250":nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_PRIVATE_FRAME_TRACE_FILE",name==L"disabled"||stream?nullptr:path.c_str());
+    SetEnvironmentVariableW(L"LUMIVO_PRIVATE_FRAME_TRACE_MS",name==L"invalid"?L"249":name==L"duration"?L"250":nullptr);
     std::wstring command=L"\""+exe.wstring()+L"\" --child "+std::wstring(name)+L" \""+path.wstring()+L"\"";
     STARTUPINFOW startup{sizeof(startup)};PROCESS_INFORMATION process{};
     if(!CreateProcessW(exe.c_str(),command.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&startup,&process))return false;
@@ -181,7 +181,7 @@ bool verify(const fs::path& path,std::wstring_view name){
     bool startedAtZero=false,endedAtZero=false,pauseOk=false;
     const unsigned expected=name==L"empty"?0:name==L"overflow"?capacity:name==L"pause"?3:1;
     for(std::string line;std::getline(in,line);){
-        schema|=line=="# schema=veyra-frame-trace/1";
+        schema|=line=="# schema=lumivo-frame-trace/1";
         complete|=line=="# complete=1";
         count|=line=="# recorded="+std::to_string(expected);
         dropped|=line=="# dropped="+std::to_string(name==L"overflow"?extra:0);

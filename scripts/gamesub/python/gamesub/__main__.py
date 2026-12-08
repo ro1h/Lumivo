@@ -11,7 +11,7 @@ def main(argv=None):
     p.add_argument('--language',default='zh-Hans',choices=('zh-Hans','zh-Hant'))
     sub=p.add_subparsers(dest='cmd',required=True)
     sub.add_parser('devices'); sub.add_parser('list')
-    sub.add_parser('veyra-worker', help='从 Veyra 管道读取 PCM 并输出字幕状态')
+    sub.add_parser('lumivo-worker', help='从 Lumivo 管道读取 PCM 并输出字幕状态')
     listen=sub.add_parser('listen', help='从音频输入实时识别并显示字幕')
     listen.add_argument('--device',type=device_id,required=True,help='devices 列出的录音编号或扬声器回环 ID（loopback:编号）')
     replay=sub.add_parser('replay', help='按实时速度读取录音并显示字幕')
@@ -30,11 +30,11 @@ def main(argv=None):
     s=sub.add_parser('evaluate'); s.add_argument('audio'); s.add_argument('labels'); s.add_argument('--trace')
     s=sub.add_parser('config'); s.add_argument('output')
     a=p.parse_args(argv)
-    if a.cmd=='veyra-worker':
-        from .veyra_worker import run
+    if a.cmd=='lumivo-worker':
+        from .lumivo_worker import run
         return run(a.db,a.config,a.resources,a.language)
     if a.resources:
-        p.error('--resources is currently supported by veyra-worker')
+        p.error('--resources is currently supported by lumivo-worker')
     c=Config.load(a.config)
     if a.cmd in ('listen','replay'):
         if not 0<=a.port<=65535: p.error('--port 应为 0–65535')

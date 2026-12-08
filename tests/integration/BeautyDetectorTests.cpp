@@ -1,7 +1,7 @@
 // GPU YuNet face detector (beauty node) against OpenCV's reference outputs from
 // scripts/beauty/yunet-reference.py, one folder per picture and detector size:
 //
-//   veyra_beauty_detector_tests.exe <model.onnx> <reference-dir> [--timing]
+//   lumivo_beauty_detector_tests.exe <model.onnx> <reference-dir> [--timing]
 //
 // network : the exact OpenCV input blob goes into the detector's input buffer; the
 //           merged head tensors (cls/obj before the sigmoid, box, landmarks) must
@@ -12,12 +12,12 @@
 // resample: the full-size original through the prep's area average down to the
 //           detector size: faces must overlap the reference.
 // timing  : (--timing) GPU milliseconds per layer kind at 320 / 512 / 640 wide.
-// VEYRA_BEAUTY_GPU_DEBUG=1 enables the D3D12 debug layer and fails on its errors.
-#include "veyra/beauty/FaceMeshGpu.h"
-#include "veyra/beauty/YuNetGpu.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/sink/ImageExportSink.h"
+// LUMIVO_BEAUTY_GPU_DEBUG=1 enables the D3D12 debug layer and fails on its errors.
+#include "lumivo/beauty/FaceMeshGpu.h"
+#include "lumivo/beauty/YuNetGpu.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <DirectXPackedVector.h>
 #include <d3d12sdklayers.h>
 #include <objbase.h>
@@ -35,7 +35,7 @@
 #include <vector>
 
 namespace {
-using namespace veyra;
+using namespace lumivo;
 using Microsoft::WRL::ComPtr;
 namespace fs = std::filesystem;
 
@@ -122,7 +122,7 @@ Match match(const std::vector<beauty::FaceBox>& reference, const std::vector<bea
 struct Gpu {
     gfx::D3D12DeviceContext ctx;
     gfx::CommandSlotRing ring;
-    bool debug = std::getenv("VEYRA_BEAUTY_GPU_DEBUG") != nullptr;
+    bool debug = std::getenv("LUMIVO_BEAUTY_GPU_DEBUG") != nullptr;
     bool start() {
         gfx::DeviceContextDesc device; Status st;
         device.enableDebugLayer = debug;
@@ -417,7 +417,7 @@ void meshCases(Gpu& gpu, const fs::path& dir) {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc < 3) { std::printf("usage: veyra_beauty_detector_tests <model.onnx> <reference-dir> [--timing]\n"); return 2; }
+    if (argc < 3) { std::printf("usage: lumivo_beauty_detector_tests <model.onnx> <reference-dir> [--timing]\n"); return 2; }
     const fs::path model = argv[1], refs = argv[2];
     const bool withTiming = argc > 3 && std::wstring(argv[3]) == L"--timing";
     // sink::loadImage decodes through WIC.

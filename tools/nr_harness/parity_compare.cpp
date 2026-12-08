@@ -15,19 +15,19 @@
 #include <vector>
 
 #include "harness_util.h"
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/ngx/DlssNrParameters.h"
-#include "veyra/ngx/DlssNrRuntimeAdapter.h"
-#include "veyra/ngx/NgxCoreHost.h"
-#include "veyra/ngx/NgxParameters.h"
-#include "veyra/parity/RenoDxParityCodec.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/ngx/DlssNrParameters.h"
+#include "lumivo/ngx/DlssNrRuntimeAdapter.h"
+#include "lumivo/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/NgxParameters.h"
+#include "lumivo/parity/RenoDxParityCodec.h"
 
-namespace veyra::harness {
+namespace lumivo::harness {
 
 namespace {
 
@@ -184,7 +184,7 @@ bool createParityTextures(const gfx::D3D12DeviceContext& context, uint32_t width
 
 std::vector<uint8_t> loadShaderBytes(const std::string& name)
 {
-    const std::string path = std::string(VEYRA_SHADER_DIR "/") + name;
+    const std::string path = std::string(LUMIVO_SHADER_DIR "/") + name;
     HANDLE file = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
@@ -208,7 +208,7 @@ int runParityCompare(const FrameLoopArgs& args)
     const uint32_t height = args.height;
     const uint32_t evaluateFrames = std::max<uint32_t>(args.frames, 8);
 
-#if defined(VEYRA_D3D12_DEBUG)
+#if defined(LUMIVO_D3D12_DEBUG)
     constexpr bool kDebugLayerByBuild = true;
 #else
     constexpr bool kDebugLayerByBuild = false;
@@ -232,7 +232,7 @@ int runParityCompare(const FrameLoopArgs& args)
     uint64_t parityInfoQueueStored = 0;
     uint64_t parityInfoQueueErrors = 0;
     bool parityInfoQueueActive = false;
-#if defined(VEYRA_D3D12_DEBUG)
+#if defined(LUMIVO_D3D12_DEBUG)
     if (SUCCEEDED(context.device()->QueryInterface(IID_PPV_ARGS(&parityInfoQueue)))) {
         parityInfoQueue->SetMuteDebugOutput(false);
         parityInfoQueueActive = true;
@@ -287,7 +287,7 @@ int runParityCompare(const FrameLoopArgs& args)
         return 7;
     }
     ngx::NgxCoreHost coreHost;
-    if (!coreHost.initialize(context.device(), runtimeDir, projectId.c_str(), "Veyra-Experimental-0.1.0", status)) {
+    if (!coreHost.initialize(context.device(), runtimeDir, projectId.c_str(), "Lumivo-Experimental-0.1.0", status)) {
         ring.shutdown();
         context.shutdown();
         return 8;
@@ -1092,7 +1092,7 @@ int runParityCompare(const FrameLoopArgs& args)
         }
         std::string json;
         json += "{\n";
-        json += "  \"probe\": \"veyra_nr_harness_parity\",\n";
+        json += "  \"probe\": \"lumivo_nr_harness_parity\",\n";
         json += std::format("  \"runId\": \"{}\",\n", jsonEscape(narrowText(args.runId)));
         json += std::format("  \"exeSha256\": \"{}\",\n", jsonEscape(exeSha));
         json += std::format("  \"osBuild\": \"{}\",\n", jsonEscape(osBuildString()));
@@ -1133,4 +1133,4 @@ parity_teardown:
     return 11;
 }
 
-} // namespace veyra::harness
+} // namespace lumivo::harness

@@ -4,8 +4,8 @@ param(
 )
 $ErrorActionPreference='Stop'
 # This probe tests encoder and muxer timestamps. Generated-frame cadence
-# runs in veyra_vfg_export_probe and the corresponding VFG tests.
-$exe=Join-Path (Resolve-Path $BuildDirectory).Path 'veyra_export_probe.exe'
+# runs in lumivo_vfg_export_probe and the corresponding VFG tests.
+$exe=Join-Path (Resolve-Path $BuildDirectory).Path 'lumivo_export_probe.exe'
 $directory=[IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $directory -ErrorAction Stop | Out-Null
 $fixture=Join-Path $directory 'irregular.mkv'
@@ -39,11 +39,11 @@ foreach($case in @(
     @{name='irregular-nvenc-fallback';multiplier=1;flags=@();failNvenc=$true}
 )){
     try {
-        if($case.forceMf){$env:VEYRA_TEST_FORCE_MF_ENCODER='1'}
-        if($case.failNvenc){$env:VEYRA_TEST_NVENC_FIRST_OPEN_FAILS='1'}
+        if($case.forceMf){$env:LUMIVO_TEST_FORCE_MF_ENCODER='1'}
+        if($case.failNvenc){$env:LUMIVO_TEST_NVENC_FIRST_OPEN_FAILS='1'}
         $output=RunExport $case.name $case.flags
     } finally {
-        Remove-Item Env:VEYRA_TEST_FORCE_MF_ENCODER,Env:VEYRA_TEST_NVENC_FIRST_OPEN_FAILS -ErrorAction SilentlyContinue
+        Remove-Item Env:LUMIVO_TEST_FORCE_MF_ENCODER,Env:LUMIVO_TEST_NVENC_FIRST_OPEN_FAILS -ErrorAction SilentlyContinue
     }
     $packets=(Probe $output 'v:0' 'packet=pts_time,duration_time' '-show_packets').packets
     if($packets.Count -ne $source.Count*$case.multiplier){throw "$($case.name): frame count mismatch"}

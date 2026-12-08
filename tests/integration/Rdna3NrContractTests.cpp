@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Real D3D12 cross-process GPU-contract tests. The test worker copies the proxy:
 // these results are deliberately NOT Radeon NR/model inference evidence.
-#include "veyra/pipeline/Rdna3NrBackend.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/parity/RenoDxParityCodec.h"
+#include "lumivo/pipeline/Rdna3NrBackend.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/parity/RenoDxParityCodec.h"
 #include <tlhelp32.h>
 #include <cstdio>
 #include <vector>
@@ -14,7 +14,7 @@
 #include <chrono>
 #include <cmath>
 #include <thread>
-using namespace veyra;
+using namespace lumivo;
 namespace {
 int checks=0,failures=0;
 void check(bool ok,const char* name){++checks;if(!ok)++failures;printf("%s %s\n",ok?"PASS":"FAIL",name);fflush(stdout);}
@@ -27,7 +27,7 @@ bool workerExited(){
     PROCESSENTRY32W entry{};entry.dwSize=sizeof(entry);
     bool clean=Process32FirstW(snapshot,&entry)!=FALSE;
     if(clean)do{
-        if(entry.th32ParentProcessID==GetCurrentProcessId()&&_wcsicmp(entry.szExeFile,L"veyra_amd_nr_test_worker.exe")==0){
+        if(entry.th32ParentProcessID==GetCurrentProcessId()&&_wcsicmp(entry.szExeFile,L"lumivo_amd_nr_test_worker.exe")==0){
             clean=false;break;
         }
     }while(Process32NextW(snapshot,&entry));
@@ -90,7 +90,7 @@ int wmain(int argc,wchar_t** argv){
         for(uint32_t y=0;y<h;++y)for(uint32_t x=0;x<w;++x)for(unsigned c=0;c<4;++c){uint16_t value=0;memcpy(&value,static_cast<char*>(data)+y*pitch+x*8+c*2,2);maximum=std::max(maximum,std::abs(halfValue(value)-golden[c]));}
         readback->Unmap(0,nullptr);printf("diagnostic maximum error against CPU parity golden=%.9f\n",maximum);return maximum<=(raw?0:0.0005);
     };
-    auto prepareDir=[&](const wchar_t* name){const auto p=root/name;std::filesystem::create_directories(p);std::filesystem::copy_file(worker,p/L"veyra_amd_nr_test_worker.exe");return p;};
+    auto prepareDir=[&](const wchar_t* name){const auto p=root/name;std::filesystem::create_directories(p);std::filesystem::copy_file(worker,p/L"lumivo_amd_nr_test_worker.exe");return p;};
     const auto smallDir=prepareDir(L"small"),originalDir=prepareDir(L"original");
     pipeline::Rdna3NrBackend smallNr,originalNr;
     check(!pipeline::Rdna3NrBackend::runtimeAvailable(root),"missing package is never advertised as NR available");
@@ -236,7 +236,7 @@ int wmain(int argc,wchar_t** argv){
         // (1) ZLUDA-only dir (even with stray .nra + records/ + .bin, but NO m11 binary and NO marker)
         // must never report native D3D12 ready.
         const auto zludaOnly = root / L"native-d3d12-zluda-only";
-        writeFile(zludaOnly / L"veyra_amd_nr_worker.exe", "zluda-worker");
+        writeFile(zludaOnly / L"lumivo_amd_nr_worker.exe", "zluda-worker");
         populateNativeAssets(zludaOnly, true, false, true, true, true);
         check(!pipeline::Rdna3NrBackend::nativeD3d12RuntimeAvailable(zludaOnly) &&
               !pipeline::Rdna3NrBackend::runtimeAvailable(zludaOnly),
@@ -252,21 +252,21 @@ int wmain(int argc,wchar_t** argv){
 
         // (2) Dedicated m11 binary missing any required asset (or 0-byte .nra / 0-byte .bin) is rejected.
         const auto missingNra = root / L"native-d3d12-missing-nra";
-        writeFile(missingNra / L"veyra_amd_nr_m11_worker.exe", "m11-worker");
+        writeFile(missingNra / L"lumivo_amd_nr_m11_worker.exe", "m11-worker");
         populateNativeAssets(missingNra, false, false, true, true, false);
         check(!pipeline::Rdna3NrBackend::nativeD3d12RuntimeAvailable(missingNra) &&
               !pipeline::Rdna3NrBackend::runtimeAvailable(missingNra),
               "dedicated m11 worker missing d3d12_outer.nra is rejected");
 
         const auto zeroNra = root / L"native-d3d12-zero-nra";
-        writeFile(zeroNra / L"veyra_amd_nr_m11_worker.exe", "m11-worker");
+        writeFile(zeroNra / L"lumivo_amd_nr_m11_worker.exe", "m11-worker");
         populateNativeAssets(zeroNra, true, true, true, true, false);
         check(!pipeline::Rdna3NrBackend::nativeD3d12RuntimeAvailable(zeroNra) &&
               !pipeline::Rdna3NrBackend::runtimeAvailable(zeroNra),
               "dedicated m11 worker with 0-byte d3d12_outer.nra is rejected");
 
         const auto missingRecords = root / L"native-d3d12-missing-records";
-        writeFile(missingRecords / L"veyra_amd_nr_m11_worker.exe", "m11-worker");
+        writeFile(missingRecords / L"lumivo_amd_nr_m11_worker.exe", "m11-worker");
         populateNativeAssets(missingRecords, true, false, false, true, false);
         check(!pipeline::Rdna3NrBackend::nativeD3d12RuntimeAvailable(missingRecords) &&
               !pipeline::Rdna3NrBackend::runtimeAvailable(missingRecords),
@@ -276,7 +276,7 @@ int wmain(int argc,wchar_t** argv){
               "dedicated m11 worker with regular file instead of records/ directory is rejected");
 
         const auto missingWeights = root / L"native-d3d12-missing-weights";
-        writeFile(missingWeights / L"veyra_amd_nr_m11_worker.exe", "m11-worker");
+        writeFile(missingWeights / L"lumivo_amd_nr_m11_worker.exe", "m11-worker");
         populateNativeAssets(missingWeights, true, false, true, false, false);
         check(!pipeline::Rdna3NrBackend::nativeD3d12RuntimeAvailable(missingWeights) &&
               !pipeline::Rdna3NrBackend::runtimeAvailable(missingWeights),
@@ -285,30 +285,30 @@ int wmain(int argc,wchar_t** argv){
         check(!pipeline::Rdna3NrBackend::nativeD3d12RuntimeAvailable(missingWeights),
               "dedicated m11 worker with 0-byte CC_SMALL_FP8.bin is rejected");
 
-        // (3) Complete dedicated veyra_amd_nr_m11_worker.exe layout (Small or Silver weights).
+        // (3) Complete dedicated lumivo_amd_nr_m11_worker.exe layout (Small or Silver weights).
         const auto dedicatedSmall = root / L"native-d3d12-dedicated-small";
-        writeFile(dedicatedSmall / L"veyra_amd_nr_m11_worker.exe", "m11-worker");
+        writeFile(dedicatedSmall / L"lumivo_amd_nr_m11_worker.exe", "m11-worker");
         populateNativeAssets(dedicatedSmall, true, false, true, true, false);
         check(pipeline::Rdna3NrBackend::nativeD3d12RuntimeAvailable(dedicatedSmall) &&
               pipeline::Rdna3NrBackend::runtimeAvailable(dedicatedSmall),
               "complete dedicated m11 layout with CC_SMALL_FP8.bin is recognized as native D3D12 ready");
 
         const auto dedicatedSilver = root / L"native-d3d12-dedicated-silver";
-        writeFile(dedicatedSilver / L"veyra_amd_nr_m11_worker.exe", "m11-worker");
+        writeFile(dedicatedSilver / L"lumivo_amd_nr_m11_worker.exe", "m11-worker");
         populateNativeAssets(dedicatedSilver, true, false, true, false, true);
         check(pipeline::Rdna3NrBackend::nativeD3d12RuntimeAvailable(dedicatedSilver) &&
               pipeline::Rdna3NrBackend::runtimeAvailable(dedicatedSilver),
               "complete dedicated m11 layout with CC_SILVER_AARDWOLD.bin is recognized as native D3D12 ready");
 
-        // (4) Complete drop-in veyra_amd_nr_worker.exe + native-d3d12-worker.marker layout.
+        // (4) Complete drop-in lumivo_amd_nr_worker.exe + native-d3d12-worker.marker layout.
         const auto dropIn = root / L"native-d3d12-dropin";
-        writeFile(dropIn / L"veyra_amd_nr_worker.exe", "m11-dropin-worker");
+        writeFile(dropIn / L"lumivo_amd_nr_worker.exe", "m11-dropin-worker");
         populateNativeAssets(dropIn, true, false, true, true, false);
         writeFile(dropIn / L"mochi" / L"dlssnr-amd" / L"native-d3d12-worker.marker", "mode=drop-in\n");
         check(pipeline::Rdna3NrBackend::nativeD3d12RuntimeAvailable(dropIn) &&
               pipeline::Rdna3NrBackend::runtimeAvailable(dropIn),
               "complete drop-in worker + marker layout is recognized as native D3D12 ready");
-        std::filesystem::remove(dropIn / L"veyra_amd_nr_worker.exe");
+        std::filesystem::remove(dropIn / L"lumivo_amd_nr_worker.exe");
         check(!pipeline::Rdna3NrBackend::nativeD3d12RuntimeAvailable(dropIn),
               "native marker without worker executable is rejected");
     }

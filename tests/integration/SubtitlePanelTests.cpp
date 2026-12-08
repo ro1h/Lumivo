@@ -1,7 +1,7 @@
-#include "../../apps/veyra/ui/SubtitleSettingsPanel.h"
+#include "../../apps/lumivo/ui/SubtitleSettingsPanel.h"
 #include <iostream>
 int wmain(){
-    using namespace veyra::ui;
+    using namespace lumivo::ui;
     INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_UPDOWN_CLASS};InitCommonControlsEx(&controls);
     HWND owner=CreateWindowExW(0,L"STATIC",L"Subtitle regression",WS_OVERLAPPEDWINDOW|WS_VISIBLE,100,100,600,500,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     int failures=0,updates=0;SubtitleSettings current;

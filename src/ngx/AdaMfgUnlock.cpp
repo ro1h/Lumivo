@@ -1,7 +1,7 @@
-#include "veyra/ngx/AdaMfgUnlock.h"
+#include "lumivo/ngx/AdaMfgUnlock.h"
 
-#include "veyra/Log.h"
-#include "veyra/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/FileIdentity.h"
 #include "compat/RestoreMemory.h"
 #include "MfgUnlockUtil.h"
 
@@ -13,7 +13,7 @@
 #include <mutex>
 #include <vector>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 namespace {
 
 constexpr uint32_t kFatbinMagic = 0xBA55ED50u;
@@ -608,7 +608,7 @@ AdaMfgUnlock::State AdaMfgUnlock::apply(HMODULE module, bool includeKernelFix) {
                                state.descriptorSlots,
                                state.kernelPatched ? L"temporal-fixed" : L"untouched");
     g.state = state;
-    veyra::log::info("ada-mfg", std::format("Ada multi-frame unlock: {} gate(s), count/index gate={}, {} descriptor slot(s), kernel={}, identityVerified={}",
+    lumivo::log::info("ada-mfg", std::format("Ada multi-frame unlock: {} gate(s), count/index gate={}, {} descriptor slot(s), kernel={}, identityVerified={}",
                                             state.archGateSites, state.mfgGatePatched ? 1 : 0,
                                             state.descriptorSlots,
                                             state.kernelPatched ? 1 : 0, state.identityVerified ? 1 : 0));
@@ -638,7 +638,7 @@ bool AdaMfgUnlock::release() {
     if (g.kernelAllocation != nullptr) { VirtualFree(g.kernelAllocation, 0, MEM_RELEASE); g.kernelAllocation = nullptr; }
     g.installed = false;
     g.state = State{};
-    veyra::log::info("ada-mfg", "Ada multi-frame unlock rolled back (runtime image restored)");
+    lumivo::log::info("ada-mfg", "Ada multi-frame unlock rolled back (runtime image restored)");
     return true;
 }
 
@@ -660,4 +660,4 @@ bool AdaMfgUnlock::moduleIsAudited(const std::wstring& path) {
     return identity.sizeBytes==kKnownModuleSize&&identity.sha256Upper==kKnownModuleSha256;
 }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

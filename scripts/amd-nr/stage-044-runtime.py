@@ -8,7 +8,7 @@ ARCHIVE_SHA='cf812fe7909fbd53b38f54da8abd584698525f81f7ea71cab19ba14bab48e030'
 p=argparse.ArgumentParser()
 for name in ('archive','source','dll','original-dll','out'):p.add_argument('--'+name,type=Path,required=True)
 a=p.parse_args()
-a.out.resolve().relative_to(Path('E:/项目/Veyra').resolve())
+a.out.resolve().relative_to(Path('E:/项目/Lumivo').resolve())
 if a.out.exists():raise SystemExit('Output must be a new directory')
 def sha(file):
     with file.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -65,23 +65,23 @@ hip=a.out/'assets/HIP'
 modules=[]
 for name,mode in (('LmxxfNrRuntime.dll',0),('LmxxfNrRuntime-Original.dll',1)):
     dll=ctypes.WinDLL(str((a.out/name).resolve()),winmode=0x1100);modules.append(dll)
-    dll.VeyraLmxxfModelMode.restype=ctypes.c_uint32
-    dll.VeyraLmxxfControlsCompatible.restype=ctypes.c_uint32
-    dll.VeyraLmxxfModelAssetsReady.argtypes=[ctypes.c_wchar_p]
-    dll.VeyraLmxxfModelAssetsReady.restype=ctypes.c_uint32
-    if dll.VeyraLmxxfModelMode()!=mode or not dll.VeyraLmxxfControlsCompatible() or not dll.VeyraLmxxfModelAssetsReady(str((a.out/'assets').resolve())):
+    dll.LumivoLmxxfModelMode.restype=ctypes.c_uint32
+    dll.LumivoLmxxfControlsCompatible.restype=ctypes.c_uint32
+    dll.LumivoLmxxfModelAssetsReady.argtypes=[ctypes.c_wchar_p]
+    dll.LumivoLmxxfModelAssetsReady.restype=ctypes.c_uint32
+    if dll.LumivoLmxxfModelMode()!=mode or not dll.LumivoLmxxfControlsCompatible() or not dll.LumivoLmxxfModelAssetsReady(str((a.out/'assets').resolve())):
         raise SystemExit('Actual model selector/asset preflight failed')
-    if mode==0 and dll.VeyraLmxxfModelAssetsReady(str(a.out/'missing-assets')):
+    if mode==0 and dll.LumivoLmxxfModelAssetsReady(str(a.out/'missing-assets')):
         raise SystemExit('Missing Small assets wrongly accepted')
-assert [dll.VeyraLmxxfModelMode() for dll in modules]==[0,1]
+assert [dll.LumivoLmxxfModelMode() for dll in modules]==[0,1]
 (a.out/'LOCAL-EXPERIMENT.txt').write_text(
-    'Veyra AMD NR 0.44 local integration\nMIT source '+PIN+'\n'
+    'Lumivo AMD NR 0.44 local integration\nMIT source '+PIN+'\n'
     'Performance enabled: Small 310.9.16. Disabled: Original. Separate modules, shared unchanged assets.\n'
     'NVIDIA-derived weights are not MIT source. No game/proxy/add-on or driver files included.\n'
     'gfx1200/gfx1201 only (RX 9000); requires a compatible AMD driver/HIP runtime.\n'
     'No claim of RX 6000/7000 support or AMD inference, quality, latency or performance acceptance.\n'
-    'Veyra linear FP16, internal <=1920x1080 pixels, height<=1080, width<=2560; HDR rejected.\n'
-    'Veyra owns temporal resets, model selection and strength; external history/AE/hotkeys disabled.\n'
+    'Lumivo linear FP16, internal <=1920x1080 pixels, height<=1080, width<=2560; HDR rejected.\n'
+    'Lumivo owns temporal resets, model selection and strength; external history/AE/hotkeys disabled.\n'
     'Remove runtime/amd-nr to disable this provider, keeping basic playback.\n','utf8')
 files=[dict(path=f.relative_to(a.out).as_posix(),size=f.stat().st_size,sha256=sha(f)) for f in sorted(a.out.rglob('*')) if f.is_file()]
 report=dict(version='0.44',upstream=PIN,archiveSha256=ARCHIVE_SHA,packageChecksums=len(rows),

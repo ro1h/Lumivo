@@ -3,7 +3,7 @@
 // interval. With explicit dimensions the input is replayed without drawing a
 // reticle. Crops and frame IDs permit direct comparison between providers.
 static int hudFilmCases(int argc,wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     using diagnostics::GpuStage;
     if(argc!=7&&argc!=9)return 2;
     const bool recorded=argc==9;

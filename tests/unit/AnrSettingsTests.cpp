@@ -1,11 +1,11 @@
-#include "veyra/engine/PresetStore.h"
-#include "veyra/engine/PresetLibrary.h"
-#include "veyra/engine/FrameGenerationSelection.h"
-#include "veyra/engine/ExportFeaturePolicy.h"
+#include "lumivo/engine/PresetStore.h"
+#include "lumivo/engine/PresetLibrary.h"
+#include "lumivo/engine/FrameGenerationSelection.h"
+#include "lumivo/engine/ExportFeaturePolicy.h"
 #include <filesystem>
 #include <iostream>
 #include <memory>
-using namespace veyra::engine;
+using namespace lumivo::engine;
 int wmain(int argc,wchar_t** argv){
     if(argc!=2||!std::filesystem::path(argv[1]).is_absolute())return 2;
     const std::filesystem::path root=argv[1];std::filesystem::create_directories(root);

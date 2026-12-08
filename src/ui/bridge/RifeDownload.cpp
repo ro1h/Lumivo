@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "../QmlPlayerBridge_p.h"
 #include "../TranslationAssets.h"
-#include "veyra/gfx/RifeDmlBackend.h"
+#include "lumivo/gfx/RifeDmlBackend.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 // Official Microsoft NuGet + AmusementClub vs-mlrt external-models packages.
 // Extracted directly into userDataDirectory()/components/rife/ via bsdtar.
@@ -133,4 +133,4 @@ void QmlPlayerBridge::cancelRifeDownload() {
         installer->cancel();
     }
 }
-} // namespace veyra::ui
+} // namespace lumivo::ui

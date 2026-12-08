@@ -2,9 +2,9 @@
 # labelled, for the frame-by-frame comparison. Missing sides are drawn as a grey box
 # with the reason, not skipped, so a gap is visible in the set.
 param(
-  [string]$Design = 'E:\项目\Veyra\logs\ui-qml-migration-20260925\design-ref',
-  [string]$Qml = 'E:\项目\Veyra\logs\ui-qml-migration-20260925\qml-ref',
-  [string]$Out = 'E:\项目\Veyra\logs\ui-qml-migration-20260925\compare',
+  [string]$Design = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\design-ref',
+  [string]$Qml = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qml-ref',
+  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\compare',
   [string[]]$Frames = @()
 )
 Add-Type -AssemblyName System.Drawing

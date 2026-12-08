@@ -1,7 +1,7 @@
 // Enhancement hotkeys: bridge actions with a real EngineController
 // (no source open), shortcut persistence across a restart, and the production
 // Main.qml shell: key routing, text-field focus, fullscreen lock and rebinding.
-// usage: veyra_enhancement_hotkey_tests <absolute scratch dir that does not exist>
+// usage: lumivo_enhancement_hotkey_tests <absolute scratch dir that does not exist>
 #include "../../src/ui/QmlPlayerBridge_p.h"
 
 #include <QApplication>
@@ -43,7 +43,7 @@ bool writeFile(const QString& path, const QByteArray& bytes) {
 QString lastNotice(QSignalSpy& spy) { return spy.isEmpty() ? QString() : spy.last().at(0).toString(); }
 }
 
-namespace veyra::ui {
+namespace lumivo::ui {
 struct EnhancementHotkeyBridgeTest {
     static auto& state(QmlPlayerBridge& b) { return *b.impl_; }
 
@@ -321,10 +321,10 @@ struct EnhancementHotkeyBridgeTest {
         check(s.chain.fgMultiplier == 3 && bridge.settings().frameGenerationBackend == backend, "the FG key keeps the multiplier and backend");
     }
 };
-}  // namespace veyra::ui
+}  // namespace lumivo::ui
 
 namespace {
-using veyra::ui::QmlPlayerBridge;
+using lumivo::ui::QmlPlayerBridge;
 QQuickItem* find(QQuickItem* item, const QString& name) {
     if (item->objectName() == name) return item;
     for (auto* child : item->childItems()) if (auto* f = find(child, name)) return f;
@@ -333,12 +333,12 @@ QQuickItem* find(QQuickItem* item, const QString& name) {
 
 int shell(QmlPlayerBridge& bridge) {
     QQmlEngine engine;
-    engine.addImportPath(QString::fromUtf8(VEYRA_QML_DIR));
+    engine.addImportPath(QString::fromUtf8(LUMIVO_QML_DIR));
     bridge.setInitialPage("pro");
-    engine.rootContext()->setContextProperty("veyra", &bridge);
+    engine.rootContext()->setContextProperty("lumivo", &bridge);
     engine.rootContext()->setContextProperty("vyMusic", QVariantMap{{"available", false}, {"muted", false}, {"state", "idle"}});
     warnings.clear();
-    QQmlComponent component(&engine, QUrl::fromLocalFile(QString::fromUtf8(VEYRA_QML_DIR) + "/Veyra/Main.qml"));
+    QQmlComponent component(&engine, QUrl::fromLocalFile(QString::fromUtf8(LUMIVO_QML_DIR) + "/Lumivo/Main.qml"));
     std::unique_ptr<QObject> object(component.create());
     if (!object) { std::fprintf(stderr, "%s\n", component.errorString().toUtf8().constData()); return 1; }
     auto* win = qobject_cast<QQuickWindow*>(object.get());
@@ -386,7 +386,7 @@ int shell(QmlPlayerBridge& bridge) {
     check(QTest::qWaitFor([&] { return !bridge.textInputFocused() && compare->property("enabled").toBool(); }, 1000),
           "shortcuts come back when the text field loses focus");
 
-    // A text field in another Veyra window (a dialog or panel window) also keeps its keys.
+    // A text field in another Lumivo window (a dialog or panel window) also keeps its keys.
     QQmlComponent windowComponent(&engine);
     windowComponent.setData("import QtQuick\nWindow { width: 240; height: 60; visible: true\n"
                             "  TextInput { objectName: \"other-window-field\"; anchors.fill: parent; focus: true } }", QUrl());
@@ -427,7 +427,7 @@ int shell(QmlPlayerBridge& bridge) {
     bridge.setCompareMode(0);
 
     // Every id reaches its own bridge action (dispatch through Main.qml's runEnhanceHotkey).
-    using T = veyra::ui::EnhancementHotkeyBridgeTest;
+    using T = lumivo::ui::EnhancementHotkeyBridgeTest;
     QSignalSpy notices(&bridge, &QmlPlayerBridge::notice);
     const auto run = [&](const char* id) {
         return QMetaObject::invokeMethod(object.get(), "runEnhanceHotkey", Q_ARG(QVariant, QVariant(QString::fromLatin1(id))));
@@ -435,12 +435,12 @@ int shell(QmlPlayerBridge& bridge) {
     // One stage on at a time: the test exe cannot run any of them, and the engine
     // refuses an edit while another enabled stage is unavailable.
     T::allOff(bridge);
-    T::arm(bridge, veyra::engine::EffectType::SuperResolution);
+    T::arm(bridge, lumivo::engine::EffectType::SuperResolution);
     check(run("srToggle") && !bridge.srEnabled(), "srToggle dispatches to the SR switch");
-    T::arm(bridge, veyra::engine::EffectType::NrEnhance);
+    T::arm(bridge, lumivo::engine::EffectType::NrEnhance);
     check(run("nrToggle") && !bridge.nrAnyEnabled(), "nrToggle dispatches to the NR master switch");
     T::fgNode(bridge);
-    T::arm(bridge, veyra::engine::EffectType::FrameGeneration);
+    T::arm(bridge, lumivo::engine::EffectType::FrameGeneration);
     check(run("fgToggle") && !bridge.fgEnabled(), "fgToggle dispatches to the FG switch");
     check(run("fgMultiplierCycle") && lastNotice(notices) == QmlPlayerBridge::tr("补帧未开启"), "fgMultiplierCycle dispatches to the multiplier cycle");
     const auto list = T::listPresets(bridge);
@@ -475,8 +475,8 @@ int main(int argc, char** argv) {
     const QString profile = root + "/profile";
     QDir().mkpath(profile);
     const std::filesystem::path dataDir(profile.toStdWString());
-    auto engine = std::make_unique<veyra::engine::EngineController>();
-    using T = veyra::ui::EnhancementHotkeyBridgeTest;
+    auto engine = std::make_unique<lumivo::engine::EngineController>();
+    using T = lumivo::ui::EnhancementHotkeyBridgeTest;
     {
         QmlPlayerBridge bridge(*engine, dataDir);
         T::defaults(bridge);

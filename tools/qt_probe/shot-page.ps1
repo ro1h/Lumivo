@@ -5,9 +5,9 @@
 # app has no command-line page switch: adding one just for tests would be a
 # feature the product does not need.
 param(
-  [string]$App = 'E:\项目\Veyra\tests\ui-qml-migration-20260925\qml-app',
+  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
   [string]$Page = 'pro',
-  [string]$Out = 'E:\项目\Veyra\logs\ui-qml-migration-20260925\qml-shots',
+  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qml-shots',
   [string]$Clip = '',
   [int]$WaitSeconds = 7
 )
@@ -24,7 +24,7 @@ public class W2 {
 "@
 New-Item -ItemType Directory -Force $Out | Out-Null
 
-$exe = Join-Path $App 'veyra_qml_ui.exe'
+$exe = Join-Path $App 'lumivo_qml_ui.exe'
 $argList = @()
 if ($Clip -ne '') { $argList = @($Clip) }
 $p = Start-Process -FilePath $exe -ArgumentList $argList -PassThru

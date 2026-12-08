@@ -1,11 +1,11 @@
-#include "veyra/pipeline/BeautyPass.h"
+#include "lumivo/pipeline/BeautyPass.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <format>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 constexpr UINT kSrvs = 6, kSet = kSrvs + 1;   // t0..t5, u0
 constexpr DXGI_FORMAT kColorFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;

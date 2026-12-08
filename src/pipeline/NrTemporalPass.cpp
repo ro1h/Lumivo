@@ -1,8 +1,8 @@
-#include "veyra/pipeline/NrTemporalPass.h"
+#include "lumivo/pipeline/NrTemporalPass.h"
 #include <bit>
 #include <cmath>
 #include <algorithm>
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 // Route numbers must match shaders/NrTemporal.hlsl.
 unsigned routeOf(engine::NrAntiFlicker tier){
@@ -41,7 +41,7 @@ bool NrTemporalPass::initialize(ID3D12Device* device,ID3D12Resource* base,ID3D12
         std::vector<uint8_t> reduce;
         // 3 SRVs + 2 UAVs = 5 slots per phase, two phases.
         if(!reducePass_.loadShader("NrTemporalReduce.dxil",reduce)||!reducePass_.create(device,reduce,10,3,2,8)){
-            veyra::log::warn("nr-temporal","NrTemporalReduce.dxil unavailable; falling back from LowFrequency to Flow temporal mode (#521)");
+            lumivo::log::warn("nr-temporal","NrTemporalReduce.dxil unavailable; falling back from LowFrequency to Flow temporal mode (#521)");
             reducePass_={};
             lowResidual_.Reset();
             lowGuide_.Reset();

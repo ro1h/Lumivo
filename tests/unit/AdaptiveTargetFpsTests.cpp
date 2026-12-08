@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Unit tests for single-pass adaptive target-FPS (60 Hz) fractional scheduling
 // and multi-frame quantized subframe selection (PR #382).
-#include "veyra/engine/AdaptiveTargetFpsScheduler.h"
+#include "lumivo/engine/AdaptiveTargetFpsScheduler.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <string>
 
-using namespace veyra::engine;
+using namespace lumivo::engine;
 
 static int failures = 0;
 static void check(bool ok, const std::string& label) {

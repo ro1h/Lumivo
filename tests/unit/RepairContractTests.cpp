@@ -1,17 +1,17 @@
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/engine/FrameGenerationSelection.h"
-#include "veyra/engine/BackendRecovery.h"
-#include "veyra/engine/DisplayFgBudget.h"
-#include "veyra/engine/ExportFeaturePolicy.h"
-#include "veyra/diagnostics/DiagnosticEvent.h"
-#include "veyra/diagnostics/FrameMetrics.h"
-#include "veyra/diagnostics/ResetCause.h"
-#include "veyra/engine/PresentationScheduler.h"
-#include "veyra/engine/LiveFgAdmission.h"
-#include "veyra/engine/FrameFlowWindow.h"
-#include "veyra/engine/EnhancementDelayEstimate.h"
-#include "veyra/ThunkHook.h"
-#include "veyra/source/CaptureFormatRank.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/engine/FrameGenerationSelection.h"
+#include "lumivo/engine/BackendRecovery.h"
+#include "lumivo/engine/DisplayFgBudget.h"
+#include "lumivo/engine/ExportFeaturePolicy.h"
+#include "lumivo/diagnostics/DiagnosticEvent.h"
+#include "lumivo/diagnostics/FrameMetrics.h"
+#include "lumivo/diagnostics/ResetCause.h"
+#include "lumivo/engine/PresentationScheduler.h"
+#include "lumivo/engine/LiveFgAdmission.h"
+#include "lumivo/engine/FrameFlowWindow.h"
+#include "lumivo/engine/EnhancementDelayEstimate.h"
+#include "lumivo/ThunkHook.h"
+#include "lumivo/source/CaptureFormatRank.h"
 #include <iostream>
 #include <filesystem>
 #include <fstream>
@@ -25,30 +25,30 @@ int thunkTargetFunction(int value) { return value + 1; }
 int thunkReplacementFunction(int value) { ++thunkHookCalls; return thunkOriginal ? thunkOriginal(value) + 100 : -1; }
 }
 #include <windows.h>
-#include "veyra/engine/ContentCadence.h"
-#include "veyra/diagnostics/Redaction.h"
+#include "lumivo/engine/ContentCadence.h"
+#include "lumivo/diagnostics/Redaction.h"
 #include <limits>
 #include <vector>
-#include "veyra/engine/CfrTimeline.h"
-#include "veyra/Log.h"
-#include "veyra/sink/AudioFrameTimeline.h"
-#include "veyra/sink/ArrivalClockMapping.h"
-#include "veyra/sink/CaptureSyncTarget.h"
-#include "veyra/source/DolbyVision.h"
-#include "veyra/source/DolbyVisionRpu.h"
-#include "veyra/source/AudioInputRecovery.h"
-#include "veyra/engine/PreviewGpuCompletion.h"
-#include "veyra/engine/Subtitles.h"
-#include "veyra/engine/PresentationSettings.h"
-#include "veyra/engine/PresentationGeometry.h"
-#include "veyra/gfx/NvidiaVrr.h"
+#include "lumivo/engine/CfrTimeline.h"
+#include "lumivo/Log.h"
+#include "lumivo/sink/AudioFrameTimeline.h"
+#include "lumivo/sink/ArrivalClockMapping.h"
+#include "lumivo/sink/CaptureSyncTarget.h"
+#include "lumivo/source/DolbyVision.h"
+#include "lumivo/source/DolbyVisionRpu.h"
+#include "lumivo/source/AudioInputRecovery.h"
+#include "lumivo/engine/PreviewGpuCompletion.h"
+#include "lumivo/engine/Subtitles.h"
+#include "lumivo/engine/PresentationSettings.h"
+#include "lumivo/engine/PresentationGeometry.h"
+#include "lumivo/gfx/NvidiaVrr.h"
 #include "NvidiaLowLatencyTests.h"
-#include "veyra/engine/DoviCurveAdapter.h"
-#include "veyra/engine/DoviBlElCompose.h"
-#include "veyra/pipeline/DolbyVisionP7.h"
+#include "lumivo/engine/DoviCurveAdapter.h"
+#include "lumivo/engine/DoviBlElCompose.h"
+#include "lumivo/pipeline/DolbyVisionP7.h"
 
 int main(){
-    using namespace veyra;int failures=0,checks=0;
+    using namespace lumivo;int failures=0,checks=0;
     auto check=[&](bool ok,const char* name){++checks;if(!ok)++failures;std::cout<<(ok?"PASS ":"FAIL ")<<name<<'\n';};
     nvidia_latency_test::run(check);
     {
@@ -505,7 +505,7 @@ int main(){
             "6X subframe timestamps cannot overwrite batch or presentation timestamps");
         last.frequency=1000;check(!diagnostics::graphExecutionSpanMs(gpu),"unrelated GPU clocks cannot form a processing envelope");
     }
-    const auto logPath=std::filesystem::temp_directory_path()/(L"veyra-log-reopen-"+std::to_wstring(GetCurrentProcessId())+L".log");
+    const auto logPath=std::filesystem::temp_directory_path()/(L"lumivo-log-reopen-"+std::to_wstring(GetCurrentProcessId())+L".log");
     {
         auto logger=std::make_unique<Logger>();logger->setConsoleEnabled(false);
         check(logger->openFile(logPath.wstring()),"open isolated diagnostic log");
@@ -663,36 +663,36 @@ int main(){
     }
     {
         engine::EnhancementSettings settings;
-        check(settings.captureBuffer==veyra::source::CaptureBufferMode::Auto,"capture buffer mode defaults to auto");
-        for(auto mode:{veyra::source::CaptureBufferMode::Auto,veyra::source::CaptureBufferMode::Minimum,veyra::source::CaptureBufferMode::DriverDefault}){
+        check(settings.captureBuffer==lumivo::source::CaptureBufferMode::Auto,"capture buffer mode defaults to auto");
+        for(auto mode:{lumivo::source::CaptureBufferMode::Auto,lumivo::source::CaptureBufferMode::Minimum,lumivo::source::CaptureBufferMode::DriverDefault}){
             settings.captureBuffer=mode;
             check(settings.validate().empty(),"capture buffer modes validate");
         }
-        settings.captureBuffer=static_cast<veyra::source::CaptureBufferMode>(3);
+        settings.captureBuffer=static_cast<lumivo::source::CaptureBufferMode>(3);
         check(!settings.validate().empty(),"capture buffer mode outside the enum is rejected");
-        check(veyra::source::captureDesiredVideoBuffers(veyra::source::CaptureBufferMode::Auto,1920,1080)==2&&
-            veyra::source::captureDesiredVideoBuffers(veyra::source::CaptureBufferMode::Auto,3840,2160)==3&&
-            veyra::source::captureDesiredVideoBuffers(veyra::source::CaptureBufferMode::Minimum,3840,2160)==1&&
-            veyra::source::captureDesiredVideoBuffers(veyra::source::CaptureBufferMode::DriverDefault,1920,1080)==0,
+        check(lumivo::source::captureDesiredVideoBuffers(lumivo::source::CaptureBufferMode::Auto,1920,1080)==2&&
+            lumivo::source::captureDesiredVideoBuffers(lumivo::source::CaptureBufferMode::Auto,3840,2160)==3&&
+            lumivo::source::captureDesiredVideoBuffers(lumivo::source::CaptureBufferMode::Minimum,3840,2160)==1&&
+            lumivo::source::captureDesiredVideoBuffers(lumivo::source::CaptureBufferMode::DriverDefault,1920,1080)==0,
             "capture buffer policy: auto 2/3 by size, minimum 1, driver default none");
     }
     {
-        using veyra::source::CaptureFormatTier;
-        using veyra::source::CapturePacking;
-        check(veyra::source::captureFormatRank(CapturePacking::Nv12)<veyra::source::captureFormatRank(CapturePacking::Yuy2)&&
-            veyra::source::captureFormatRank(CapturePacking::Yuy2)<veyra::source::captureFormatRank(CapturePacking::Bgr24)&&
-            veyra::source::captureFormatRank(CapturePacking::Bgr24)<veyra::source::captureFormatRank(CapturePacking::Rgb565)&&
-            veyra::source::captureFormatRank(CapturePacking::Rgb565)<veyra::source::captureFormatRank(CapturePacking::Unknown),
+        using lumivo::source::CaptureFormatTier;
+        using lumivo::source::CapturePacking;
+        check(lumivo::source::captureFormatRank(CapturePacking::Nv12)<lumivo::source::captureFormatRank(CapturePacking::Yuy2)&&
+            lumivo::source::captureFormatRank(CapturePacking::Yuy2)<lumivo::source::captureFormatRank(CapturePacking::Bgr24)&&
+            lumivo::source::captureFormatRank(CapturePacking::Bgr24)<lumivo::source::captureFormatRank(CapturePacking::Rgb565)&&
+            lumivo::source::captureFormatRank(CapturePacking::Rgb565)<lumivo::source::captureFormatRank(CapturePacking::Unknown),
             "format rank: NV12 < YUY2 < RGB24 < RGB565 < decoded");
-        check(veyra::source::captureFormatTier(CapturePacking::Nv12)==CaptureFormatTier::Low&&
-            veyra::source::captureFormatTier(CapturePacking::Bgr24)==CaptureFormatTier::Medium&&
-            veyra::source::captureFormatTier(CapturePacking::Rgb565)==CaptureFormatTier::High&&
-            veyra::source::captureFormatTier(CapturePacking::Unknown)==CaptureFormatTier::Decoded,
+        check(lumivo::source::captureFormatTier(CapturePacking::Nv12)==CaptureFormatTier::Low&&
+            lumivo::source::captureFormatTier(CapturePacking::Bgr24)==CaptureFormatTier::Medium&&
+            lumivo::source::captureFormatTier(CapturePacking::Rgb565)==CaptureFormatTier::High&&
+            lumivo::source::captureFormatTier(CapturePacking::Unknown)==CaptureFormatTier::Decoded,
             "format tiers: low/medium/high/decoded");
-        check(veyra::source::captureFormatNeedsCostHint(CaptureFormatTier::High)&&veyra::source::captureFormatNeedsCostHint(CaptureFormatTier::Decoded)&&
-            !veyra::source::captureFormatNeedsCostHint(CaptureFormatTier::Medium),"cost hint only for high/decoded formats");
+        check(lumivo::source::captureFormatNeedsCostHint(CaptureFormatTier::High)&&lumivo::source::captureFormatNeedsCostHint(CaptureFormatTier::Decoded)&&
+            !lumivo::source::captureFormatNeedsCostHint(CaptureFormatTier::Medium),"cost hint only for high/decoded formats");
         std::vector<CapturePacking> order{CapturePacking::Rgb565,CapturePacking::Unknown,CapturePacking::Yuy2,CapturePacking::Nv12};
-        std::stable_sort(order.begin(),order.end(),[](CapturePacking a,CapturePacking b){return veyra::source::captureFormatRank(a)<veyra::source::captureFormatRank(b);});
+        std::stable_sort(order.begin(),order.end(),[](CapturePacking a,CapturePacking b){return lumivo::source::captureFormatRank(a)<lumivo::source::captureFormatRank(b);});
         check(order[0]==CapturePacking::Nv12&&order[1]==CapturePacking::Yuy2&&order[2]==CapturePacking::Rgb565&&order[3]==CapturePacking::Unknown,
             "recommended order: a device offering YUY2 and RGB565 lists YUY2 first");
     }
@@ -902,7 +902,7 @@ int main(){
         // Subtitle engine: external SRT/ASS/WebVTT parsing, style mapping and
         // indexed lookup (the renderer and the embedded-track extraction share
         // this code).
-        const auto folder=std::filesystem::temp_directory_path()/std::format("veyra-subtitle-{}",GetCurrentProcessId());
+        const auto folder=std::filesystem::temp_directory_path()/std::format("lumivo-subtitle-{}",GetCurrentProcessId());
         std::filesystem::create_directories(folder);
         const auto assPath=(folder/L"styled.ass").wstring();
         {std::ofstream out(assPath);out<<
@@ -981,14 +981,14 @@ int main(){
             auto callThunk=reinterpret_cast<int(*)(int)>(thunk);
             thunkHookCalls=0;
             check(callThunk(5)==6,"thunk reaches the original function");
-            veyra::ThunkHook hook;
+            lumivo::ThunkHook hook;
             const auto status=hook.install(thunk,reinterpret_cast<void*>(&thunkReplacementFunction));
             check(status.installed,"thunk hook installs on a canonical thunk");
             thunkOriginal=reinterpret_cast<int(*)(int)>(status.trampoline);
             check(callThunk(5)==106&&thunkHookCalls==1,"replacement runs and forwards through the trampoline");
             check(hook.remove(),"thunk hook restores the original bytes");
             check(callThunk(5)==6&&thunkHookCalls==1,"original thunk works after removal");
-            veyra::ThunkHook reject;
+            lumivo::ThunkHook reject;
             const auto rejected=reject.install(page+512,reinterpret_cast<void*>(&thunkReplacementFunction));
             check(!rejected.installed&&!rejected.error.empty(),"non-thunk target is rejected instead of guessed");
             VirtualFree(page,0,MEM_RELEASE);

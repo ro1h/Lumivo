@@ -1,4 +1,4 @@
-#include "veyra/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
 #include "FenceEventWait.h"
 #include <cwchar>
 
@@ -12,13 +12,13 @@
 #include <string>
 #include <vector>
 
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/PresentationHooks.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/PresentationHooks.h"
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 
 namespace {
 
@@ -165,14 +165,14 @@ D3D12DeviceContext::~D3D12DeviceContext()
 
 void setPreferredAdapterLuid(uint64_t luid)
 {
-    if (!luid) { SetEnvironmentVariableW(L"VEYRA_COMPUTE_ADAPTER_LUID", nullptr); return; }
-    SetEnvironmentVariableW(L"VEYRA_COMPUTE_ADAPTER_LUID", std::format(L"{:016X}", luid).c_str());
+    if (!luid) { SetEnvironmentVariableW(L"LUMIVO_COMPUTE_ADAPTER_LUID", nullptr); return; }
+    SetEnvironmentVariableW(L"LUMIVO_COMPUTE_ADAPTER_LUID", std::format(L"{:016X}", luid).c_str());
 }
 
 uint64_t preferredAdapterLuid()
 {
     wchar_t text[32]{};
-    const DWORD length = GetEnvironmentVariableW(L"VEYRA_COMPUTE_ADAPTER_LUID", text, 32);
+    const DWORD length = GetEnvironmentVariableW(L"LUMIVO_COMPUTE_ADAPTER_LUID", text, 32);
     return length && length < 32 ? std::wcstoull(text, nullptr, 16) : 0;
 }
 
@@ -187,7 +187,7 @@ bool win10Fsr4UnlockOptIn()
         return true;
     }
     wchar_t value[4]{};
-    return GetEnvironmentVariableW(L"VEYRA_WIN10_FSR4_UNLOCK", value, 4) == 1 && value[0] == L'1';
+    return GetEnvironmentVariableW(L"LUMIVO_WIN10_FSR4_UNLOCK", value, 4) == 1 && value[0] == L'1';
 }
 
 bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& status)
@@ -205,10 +205,10 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
         if (SUCCEEDED(result)) {
             debug->EnableDebugLayer();
             debugLayerEnabled_ = true;
-            veyra::log::info("gfx", "d3d12 debug layer enabled");
+            lumivo::log::info("gfx", "d3d12 debug layer enabled");
         }
         else {
-            veyra::log::warn("gfx", std::format("d3d12 debug layer unavailable hr={}; continuing without it", veyra::hresultString(result)));
+            lumivo::log::warn("gfx", std::format("d3d12 debug layer unavailable hr={}; continuing without it", lumivo::hresultString(result)));
         }
     }
 
@@ -217,7 +217,7 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
     HRESULT result = CreateDXGIFactory2(factoryFlags, IID_PPV_ARGS(&factory_));
     if (FAILED(result)) {
         status = Status::DeviceFailure;
-        veyra::log::error("gfx", std::format("CreateDXGIFactory2 failed hr={}", veyra::hresultString(result)));
+        lumivo::log::error("gfx", std::format("CreateDXGIFactory2 failed hr={}", lumivo::hresultString(result)));
         return false;
     }
 
@@ -237,7 +237,7 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
         }
         if (FAILED(enumResult)) {
             status = Status::DeviceFailure;
-            veyra::log::error("gfx", std::format("EnumAdapterByGpuPreference index={} failed hr={}", index, veyra::hresultString(enumResult)));
+            lumivo::log::error("gfx", std::format("EnumAdapterByGpuPreference index={} failed hr={}", index, lumivo::hresultString(enumResult)));
             return false;
         }
 
@@ -245,12 +245,12 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
         result = candidate->GetDesc1(&candidateDesc);
         if (FAILED(result)) {
             status = Status::DeviceFailure;
-            veyra::log::error("gfx", std::format("adapter GetDesc1 index={} failed hr={}", index, veyra::hresultString(result)));
+            lumivo::log::error("gfx", std::format("adapter GetDesc1 index={} failed hr={}", index, lumivo::hresultString(result)));
             return false;
         }
 
         const bool isSoftware = (candidateDesc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0;
-        veyra::log::info("gfx", std::format("adapter[{}] vendorId=0x{:04X} software={} dedicatedVideoMiB={} desc={}",
+        lumivo::log::info("gfx", std::format("adapter[{}] vendorId=0x{:04X} software={} dedicatedVideoMiB={} desc={}",
             index, candidateDesc.VendorId, isSoftware,
             candidateDesc.DedicatedVideoMemory / (1024 * 1024),
             narrow(candidateDesc.Description)));
@@ -269,12 +269,12 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
 
     if (!chosen) {
         status = Status::DeviceFailure;
-        veyra::log::error("gfx", "no compatible requested D3D12 hardware adapter found");
+        lumivo::log::error("gfx", "no compatible requested D3D12 hardware adapter found");
         return false;
     }
     if (preferred) {
         const auto luid = (uint64_t(uint32_t(chosenDesc.AdapterLuid.HighPart)) << 32) | chosenDesc.AdapterLuid.LowPart;
-        (luid == preferred ? veyra::log::info : veyra::log::warn)("gfx", std::format("compute adapter preference={:016X} used={} desc={}",
+        (luid == preferred ? lumivo::log::info : lumivo::log::warn)("gfx", std::format("compute adapter preference={:016X} used={} desc={}",
             preferred, luid == preferred ? "yes" : "no (unavailable; default order)", narrow(chosenDesc.Description)));
     }
     fillAdapterInfo(adapter_.Get(), chosenDesc, adapterInfo_);
@@ -284,9 +284,9 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
     // 2.2.2 (U5). On AMD (0x1002), PageFault FORCED_ON triggers a driver stack
     // overflow (0xC00000FD) inside amdxc64.dll when DirectML compiles compute graphs
     // (AMD VFG DirectML / RIFE), so keep PageFault off on AMD adapters while
-    // retaining AutoBreadcrumbs diagnostics unless VEYRA_DISABLE_DRED=1.
+    // retaining AutoBreadcrumbs diagnostics unless LUMIVO_DISABLE_DRED=1.
     wchar_t disableDred[2]{};
-    const bool dredOff = GetEnvironmentVariableW(L"VEYRA_DISABLE_DRED", disableDred, 2) == 1 && disableDred[0] == L'1';
+    const bool dredOff = GetEnvironmentVariableW(L"LUMIVO_DISABLE_DRED", disableDred, 2) == 1 && disableDred[0] == L'1';
     const bool amdDmlDredWorkaround = (chosenDesc.VendorId == 0x1002u);
     const auto breadcrumbsEnablement = dredOff
         ? D3D12_DRED_ENABLEMENT_FORCED_OFF : D3D12_DRED_ENABLEMENT_FORCED_ON;
@@ -303,9 +303,9 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
         const auto agilityCore = exeDir.empty() ? std::filesystem::path{} : (exeDir / L"agility" / L"D3D12Core.dll");
         const auto sdkVersion = readD3D12SdkVersionFromPe(agilityCore);
         if (!sdkVersion) {
-            veyra::log::warn("gfx", std::format(
+            lumivo::log::warn("gfx", std::format(
                 "win10 agility opt-in active but {} is missing or invalid; falling back to standard D3D12CreateDevice",
-                veyra::runtime::pathUtf8(agilityCore)));
+                lumivo::runtime::pathUtf8(agilityCore)));
         } else {
             HMODULE d3d12Module = GetModuleHandleW(L"d3d12.dll");
             if (!d3d12Module) {
@@ -316,23 +316,23 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
                 ? reinterpret_cast<D3D12GetInterfaceFn>(GetProcAddress(d3d12Module, "D3D12GetInterface"))
                 : nullptr;
             if (!getInterface) {
-                veyra::log::warn("gfx", std::format(
+                lumivo::log::warn("gfx", std::format(
                     "win10 agility opt-in: D3D12GetInterface unavailable win32={}; falling back to standard D3D12CreateDevice",
                     GetLastError()));
             } else {
                 ComPtr<ID3D12SDKConfiguration1> sdkConfig;
                 HRESULT agilityHr = getInterface(CLSID_D3D12SDKConfiguration, IID_PPV_ARGS(&sdkConfig));
                 if (FAILED(agilityHr) || !sdkConfig) {
-                    veyra::log::warn("gfx", std::format(
+                    lumivo::log::warn("gfx", std::format(
                         "win10 agility opt-in: ID3D12SDKConfiguration1 unavailable hr={} (requires Win10 KB5029331+); falling back to standard D3D12CreateDevice",
-                        veyra::hresultString(agilityHr)));
+                        lumivo::hresultString(agilityHr)));
                 } else {
                     ComPtr<ID3D12DeviceFactory> factory;
                     agilityHr = sdkConfig->CreateDeviceFactory(*sdkVersion, ".\\agility\\", IID_PPV_ARGS(&factory));
                     if (FAILED(agilityHr) || !factory) {
-                        veyra::log::warn("gfx", std::format(
+                        lumivo::log::warn("gfx", std::format(
                             "win10 agility opt-in: CreateDeviceFactory(sdkVersion={}, path=.\\agility\\) failed hr={}; falling back to standard D3D12CreateDevice",
-                            *sdkVersion, veyra::hresultString(agilityHr)));
+                            *sdkVersion, lumivo::hresultString(agilityHr)));
                     } else {
                         if (desc.enableDebugLayer) {
                             ComPtr<ID3D12Debug> factoryDebug;
@@ -340,11 +340,11 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
                             if (SUCCEEDED(dbgHr) && factoryDebug) {
                                 factoryDebug->EnableDebugLayer();
                                 debugLayerEnabled_ = true;
-                                veyra::log::info("gfx", "d3d12 agility factory debug layer enabled");
+                                lumivo::log::info("gfx", "d3d12 agility factory debug layer enabled");
                             } else {
-                                veyra::log::warn("gfx", std::format(
+                                lumivo::log::warn("gfx", std::format(
                                     "d3d12 agility factory debug layer unavailable hr={}; continuing without it",
-                                    veyra::hresultString(dbgHr)));
+                                    lumivo::hresultString(dbgHr)));
                             }
                         }
                         // Preserve AMD (0x1002) PageFault FORCED_OFF workaround on the Agility factory path too.
@@ -357,7 +357,7 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
                         }
                         const bool factoryBreadcrumbs = SUCCEEDED(factoryDredHr) && !dredOff;
                         const bool factoryPageFault = SUCCEEDED(factoryDredHr) && !dredOff && !amdDmlDredWorkaround;
-                        veyra::log::info("dred", std::format(
+                        lumivo::log::info("dred", std::format(
                             "configured on agility factory hr=0x{:X} breadcrumbs={} pageFault={} requestedOff={} amdWorkaround={}",
                             unsigned(factoryDredHr), factoryBreadcrumbs, factoryPageFault, dredOff, amdDmlDredWorkaround));
 
@@ -365,13 +365,13 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
                         if (SUCCEEDED(agilityHr) && device_) {
                             deviceFactory_ = std::move(factory);
                             agilityUsed = true;
-                            veyra::log::info("gfx", std::format(
+                            lumivo::log::info("gfx", std::format(
                                 "win10 agility device created sdkVersion={} path=.\\agility\\",
                                 *sdkVersion));
                         } else {
-                            veyra::log::warn("gfx", std::format(
+                            lumivo::log::warn("gfx", std::format(
                                 "win10 agility opt-in: ID3D12DeviceFactory::CreateDevice failed sdkVersion={} hr={}; falling back to standard D3D12CreateDevice",
-                                *sdkVersion, veyra::hresultString(agilityHr)));
+                                *sdkVersion, lumivo::hresultString(agilityHr)));
                             device_.Reset();
                             factory.Reset();
                             deviceFactory_.Reset();
@@ -400,12 +400,12 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
         }
         const bool breadcrumbsEnabled = SUCCEEDED(dredHr) && !dredOff;
         const bool pageFaultEnabled = SUCCEEDED(dredHr) && !dredOff && !amdDmlDredWorkaround;
-        veyra::log::info("dred", std::format("configured before device creation hr=0x{:X} breadcrumbs={} pageFault={} requestedOff={} amdWorkaround={}",
+        lumivo::log::info("dred", std::format("configured before device creation hr=0x{:X} breadcrumbs={} pageFault={} requestedOff={} amdWorkaround={}",
             unsigned(dredHr), breadcrumbsEnabled, pageFaultEnabled, dredOff, amdDmlDredWorkaround));
 
         if (FAILED(result)) {
             status = Status::DeviceFailure;
-            veyra::log::error("gfx", std::format("D3D12CreateDevice failed hr={}", veyra::hresultString(result)));
+            lumivo::log::error("gfx", std::format("D3D12CreateDevice failed hr={}", lumivo::hresultString(result)));
             return false;
         }
     }
@@ -440,8 +440,8 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
             break;
         }
     }
-    veyra::log::info("gfx", std::format("device created featureLevelMax={} checkHr={} maxShaderModel={} smCheckHr={} agility={}",
-        featureLevel_, veyra::hresultString(flResult), maxShaderModel, veyra::hresultString(smResult), agilityUsed));
+    lumivo::log::info("gfx", std::format("device created featureLevelMax={} checkHr={} maxShaderModel={} smCheckHr={} agility={}",
+        featureLevel_, lumivo::hresultString(flResult), maxShaderModel, lumivo::hresultString(smResult), agilityUsed));
 
     // 5. Direct command queue.
     D3D12_COMMAND_QUEUE_DESC queueDesc{};
@@ -452,28 +452,28 @@ bool D3D12DeviceContext::initialize(const DeviceContextDesc& desc, Status& statu
     result = device_->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&queue_));
     if (FAILED(result)) {
         status = Status::DeviceFailure;
-        veyra::log::error("gfx", std::format("CreateCommandQueue failed hr={}", veyra::hresultString(result)));
+        lumivo::log::error("gfx", std::format("CreateCommandQueue failed hr={}", lumivo::hresultString(result)));
         return false;
     }
-    queue_->SetName(L"Veyra direct queue");   // DRED names the queue a hang happened on
+    queue_->SetName(L"Lumivo direct queue");   // DRED names the queue a hang happened on
 
     // 6. Fence + event.
     result = device_->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence_));
     if (FAILED(result)) {
         status = Status::DeviceFailure;
-        veyra::log::error("gfx", std::format("CreateFence failed hr={}", veyra::hresultString(result)));
+        lumivo::log::error("gfx", std::format("CreateFence failed hr={}", lumivo::hresultString(result)));
         return false;
     }
     fenceEvent_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (fenceEvent_ == nullptr) {
         status = Status::DeviceFailure;
-        veyra::log::error("gfx", std::format("CreateEventW failed lastError={}", GetLastError()));
+        lumivo::log::error("gfx", std::format("CreateEventW failed lastError={}", GetLastError()));
         return false;
     }
 
     commandSlotCount_ = desc.commandSlotCount;
     initialized_ = true;
-    veyra::log::info("gfx", std::format("device context initialized adapter={} vendor={} luid={} driver={} ({}) featureLevel={} slots={}",
+    lumivo::log::info("gfx", std::format("device context initialized adapter={} vendor={} luid={} driver={} ({}) featureLevel={} slots={}",
         narrow(adapterInfo_.description), adapterInfo_.vendorIdHex, adapterInfo_.luidString,
         narrow(adapterInfo_.driverVersion.empty() ? std::wstring(L"<none>") : adapterInfo_.driverVersion),
         narrow(adapterInfo_.driverVersionSource),
@@ -505,7 +505,7 @@ void D3D12DeviceContext::shutdown()
     adapter_.Reset();
     factory_.Reset();
     initialized_ = false;
-    veyra::log::info("gfx", "device context shutdown complete");
+    lumivo::log::info("gfx", "device context shutdown complete");
 }
 
 bool D3D12DeviceContext::waitForFenceValue(uint64_t value, uint32_t timeoutMs)
@@ -518,7 +518,7 @@ bool D3D12DeviceContext::waitForFenceValue(uint64_t value, uint32_t timeoutMs)
     }
     const HRESULT result = fence_->SetEventOnCompletion(value, fenceEvent_);
     if (FAILED(result)) {
-        veyra::log::error("gfx", std::format("SetEventOnCompletion failed hr={} value={}", veyra::hresultString(result), value));
+        lumivo::log::error("gfx", std::format("SetEventOnCompletion failed hr={} value={}", lumivo::hresultString(result), value));
         return false;
     }
     const auto wait=detail::waitForFenceEvent(device_.Get(),fence_.Get(),fenceEvent_,value,timeoutMs);
@@ -536,13 +536,13 @@ bool D3D12DeviceContext::checkDeviceAlive(uint32_t& removedReason) const
 bool D3D12DeviceContext::reportDeviceFailure(std::string_view operation,uint64_t requestedFence) const {
     uint32_t reason=0;const bool alive=checkDeviceAlive(reason);
     const auto completed=fence_?fence_->GetCompletedValue():0;
-    veyra::log::error("gpu-failure",std::format("operation={} alive={} removedReason=0x{:X} requestedFence={} completedFence={} sentinel={} adapter={} device=0x{:X} luid={} driver={}",operation,alive,reason,requestedFence,completed,completed==UINT64_MAX,narrow(adapterInfo_.description),adapterInfo_.deviceId,adapterInfo_.luidString,narrow(adapterInfo_.driverVersion)));
+    lumivo::log::error("gpu-failure",std::format("operation={} alive={} removedReason=0x{:X} requestedFence={} completedFence={} sentinel={} adapter={} device=0x{:X} luid={} driver={}",operation,alive,reason,requestedFence,completed,completed==UINT64_MAX,narrow(adapterInfo_.description),adapterInfo_.deviceId,adapterInfo_.luidString,narrow(adapterInfo_.driverVersion)));
     // Which capture and overlay tools shared the GPU (once per run): the 2026-10-15 hangs
     // came with 抖音直播伴侣 running, and the log could not show it.
     static bool reportedCompany=false;
     if(!reportedCompany){
         reportedCompany=true;
-        veyra::log::warn("gpu-failure",std::format("concurrent douyinCompanion={} nvidiaOverlay={} gamePP={} rivaTuner={} modules={}",
+        lumivo::log::warn("gpu-failure",std::format("concurrent douyinCompanion={} nvidiaOverlay={} gamePP={} rivaTuner={} modules={}",
             gfx::douyinLiveCompanionRunning(),gfx::nvidiaOverlayRunning(),gfx::gamePPRunning(),gfx::rivaTunerRunning(),gfx::thirdPartyModules()));
     }
     // Read at most 16 recent display/driver events; no application logs,
@@ -556,20 +556,20 @@ bool D3D12DeviceContext::reportDeviceFailure(std::string_view operation,uint64_t
             if(bytes>0&&bytes<=65536) {
                 std::vector<wchar_t> xml(bytes/sizeof(wchar_t)+1);
                 if(EvtRender(nullptr,items[i],EvtRenderEventXml,DWORD(xml.size()*sizeof(wchar_t)),xml.data(),&bytes,&properties))
-                    veyra::log::error("gpu-system-event",std::format("recent60s={} xml={}",i,narrow(xml.data())));
+                    lumivo::log::error("gpu-system-event",std::format("recent60s={} xml={}",i,narrow(xml.data())));
             }
             EvtClose(items[i]);
         }
-        else veyra::log::info("gpu-system-event",std::format("no readable recent display events win32={}",GetLastError()));
+        else lumivo::log::info("gpu-system-event",std::format("no readable recent display events win32={}",GetLastError()));
         EvtClose(events);
-    } else veyra::log::warn("gpu-system-event",std::format("query unavailable win32={}",GetLastError()));
+    } else lumivo::log::warn("gpu-system-event",std::format("query unavailable win32={}",GetLastError()));
     if(alive||!device_)return alive;
     ComPtr<ID3D12DeviceRemovedExtendedData1> dred;
     const auto query=device_.As(&dred);
-    if(FAILED(query)){veyra::log::error("dred",std::format("QueryInterface hr=0x{:X}",unsigned(query)));return false;}
+    if(FAILED(query)){lumivo::log::error("dred",std::format("QueryInterface hr=0x{:X}",unsigned(query)));return false;}
     D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT1 crumbs{};
     const auto crumbsHr=dred->GetAutoBreadcrumbsOutput1(&crumbs);
-    veyra::log::error("dred",std::format("breadcrumb query hr=0x{:X}",unsigned(crumbsHr)));
+    lumivo::log::error("dred",std::format("breadcrumb query hr=0x{:X}",unsigned(crumbsHr)));
     if(SUCCEEDED(crumbsHr)) {
         uint32_t count=0;
         for(auto* n=crumbs.pHeadAutoBreadcrumbNode;n&&count<16;n=n->pNext,++count) {
@@ -580,14 +580,14 @@ bool D3D12DeviceContext::reportDeviceFailure(std::string_view operation,uint64_t
             // in a copy or a resolve.
             std::string around;
             if(n->pCommandHistory)for(uint32_t k=last>6?last-6:0;k<std::min(n->BreadcrumbCount,last+6);++k)around+=std::format("{}{}",around.empty()?"":",",unsigned(n->pCommandHistory[k]));
-            veyra::log::error("dred",std::format("breadcrumb={} completed={} total={} nextOp={} list={} queue={} ops[{}..]={}",count,last,n->BreadcrumbCount,nextOp,n->pCommandListDebugNameA?n->pCommandListDebugNameA:"unnamed",n->pCommandQueueDebugNameA?n->pCommandQueueDebugNameA:"unnamed",last>6?last-6:0,around));
+            lumivo::log::error("dred",std::format("breadcrumb={} completed={} total={} nextOp={} list={} queue={} ops[{}..]={}",count,last,n->BreadcrumbCount,nextOp,n->pCommandListDebugNameA?n->pCommandListDebugNameA:"unnamed",n->pCommandQueueDebugNameA?n->pCommandQueueDebugNameA:"unnamed",last>6?last-6:0,around));
         }
     }
     D3D12_DRED_PAGE_FAULT_OUTPUT1 fault{};const auto faultHr=dred->GetPageFaultAllocationOutput1(&fault);
-    veyra::log::error("dred",std::format("pageFault query hr=0x{:X} address=0x{:X}",unsigned(faultHr),fault.PageFaultVA));
+    lumivo::log::error("dred",std::format("pageFault query hr=0x{:X} address=0x{:X}",unsigned(faultHr),fault.PageFaultVA));
     if(SUCCEEDED(faultHr))for(const auto& group:{fault.pHeadExistingAllocationNode,fault.pHeadRecentFreedAllocationNode}) {
         uint32_t count=0;for(auto* n=group;n&&count<16;n=n->pNext,++count)
-            veyra::log::error("dred",std::format("allocation={} type={} name={}",count,unsigned(n->AllocationType),n->ObjectNameA?n->ObjectNameA:"unnamed"));
+            lumivo::log::error("dred",std::format("allocation={} type={} name={}",count,unsigned(n->AllocationType),n->ObjectNameA?n->ObjectNameA:"unnamed"));
     }
     return false;
 }
@@ -603,7 +603,7 @@ bool D3D12DeviceContext::exerciseSlotRing()
     CommandSlotRing ring;
     Status status = Status::Ok;
     if (!ring.initialize(device_.Get(), queue_.Get(), fence_.Get(), fenceEvent_, commandSlotCount_, status)) {
-        veyra::log::error("gfx", std::format("exerciseSlotRing: ring init failed status={}", veyra::statusString(status)));
+        lumivo::log::error("gfx", std::format("exerciseSlotRing: ring init failed status={}", lumivo::statusString(status)));
         return false;
     }
     if (!ring.exerciseAll()) {
@@ -613,4 +613,4 @@ bool D3D12DeviceContext::exerciseSlotRing()
     return true;
 }
 
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

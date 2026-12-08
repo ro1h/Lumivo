@@ -1,10 +1,10 @@
 // Production shader on the real D3D12 device, with an archived pre-change
 // shader as the off-path oracle. Readback is confined to this diagnostic.
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/engine/NrFineTuneSettings.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/engine/NrFineTuneSettings.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include <d3d12sdklayers.h>
 #include <DirectXPackedVector.h>
 #include <algorithm>
@@ -16,8 +16,8 @@
 #include <limits>
 #include <random>
 
-using namespace veyra;
-using namespace veyra::pipeline;
+using namespace lumivo;
+using namespace lumivo::pipeline;
 struct Pixel{float r,g,b,a;};
 constexpr unsigned Width=128,Height=16,Pitch=Width*sizeof(Pixel),Count=Width*Height;
 using ResidualConstants = std::array<float, engine::kNrResidualConstantCount>;

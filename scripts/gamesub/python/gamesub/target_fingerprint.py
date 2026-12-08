@@ -118,7 +118,7 @@ class AssetReferences:
 
     ``db`` is the full library connection. The optional WAV cache is populated
     after a candidate is retrieved and can be shipped separately in future.
-    Current Veyra distributions do not contain these source assets.
+    Current Lumivo distributions do not contain these source assets.
     """
     def __init__(self, db, asset_root, rate, cache=None):
         from .police_fingerprint import OpusDecoder, load_asset_reader

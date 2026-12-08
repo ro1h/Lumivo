@@ -4,7 +4,7 @@
 #include <QByteArray>
 #include <cstdint>
 
-namespace veyra::ui::asr {
+namespace lumivo::ui::asr {
 inline constexpr int protocolVersion = 1;
 inline constexpr int nativePcmProtocolVersion = 2;
 inline constexpr uint32_t nativePcmMaxPayload = 16384;

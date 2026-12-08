@@ -1,8 +1,8 @@
 // GPU checks for the beauty node (face restore + skin smoothing), one case per process
-// (like veyra_anti_alias_gpu_tests):
+// (like lumivo_anti_alias_gpu_tests):
 //
-//   veyra_beauty_gpu_tests.exe --list
-//   veyra_beauty_gpu_tests.exe --case <name> <reference-dir> <output-dir>
+//   lumivo_beauty_gpu_tests.exe --list
+//   lumivo_beauty_gpu_tests.exe --case <name> <reference-dir> <output-dir>
 //
 // <reference-dir> is the YuNet reference folder (scripts/beauty/yunet-reference.py):
 // public test pictures in originals/ and OpenCV's faces per detector size, used here
@@ -20,13 +20,13 @@
 //   tracking          a moving face (video timing): faces follow it, detections at the rate
 //   no-model          a missing model: preview runs (notice, no faces), export refuses
 //   timing-*          GPU milliseconds of the node and of the shared detection
-// VEYRA_BEAUTY_GPU_DEBUG=1 enables the D3D12 debug layer and fails on its errors.
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/sink/ImageExportSink.h"
+// LUMIVO_BEAUTY_GPU_DEBUG=1 enables the D3D12 debug layer and fails on its errors.
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <d3d12sdklayers.h>
 #include <DirectXPackedVector.h>
 #include <objbase.h>
@@ -51,7 +51,7 @@ extern "C" {
 }
 
 namespace {
-using namespace veyra;
+using namespace lumivo;
 using engine::BeautySettings;
 using engine::EffectType;
 namespace fs = std::filesystem;
@@ -225,7 +225,7 @@ struct Gpu {
     gfx::D3D12DeviceContext ctx; gfx::CommandSlotRing ring;
     std::unique_ptr<pipeline::EnhanceGraph> graph = std::make_unique<pipeline::EnhanceGraph>(ctx, ring);
     pipeline::EnhanceGraphDesc desc;
-    bool up = false, debug = std::getenv("VEYRA_BEAUTY_GPU_DEBUG") != nullptr;
+    bool up = false, debug = std::getenv("LUMIVO_BEAUTY_GPU_DEBUG") != nullptr;
     uint64_t frameId = 0;
     std::string error;
     bool start(const engine::EnhancementSettings& settings, unsigned w, unsigned h, bool hdr, bool still = true,
@@ -922,15 +922,15 @@ int timingCase(const std::string& name, unsigned width, unsigned height) {
     return failures ? 1 : 0;
 }
 
-// Tuning aid, not a check: VEYRA_BEAUTY_TUNE="tag;stems;amount;radius;detail;texture;rows" runs
+// Tuning aid, not a check: LUMIVO_BEAUTY_TUNE="tag;stems;amount;radius;detail;texture;rows" runs
 // the smoothing on each picture (rows 0 = native size) and writes the largest face
 // before | after as <tag>-<stem>.png, with the skin / eye texture change.
 int tuneCase() {
-    const char* spec = std::getenv("VEYRA_BEAUTY_TUNE");
-    if (!spec) { std::printf("VEYRA_BEAUTY_TUNE not set\n"); return 2; }
+    const char* spec = std::getenv("LUMIVO_BEAUTY_TUNE");
+    if (!spec) { std::printf("LUMIVO_BEAUTY_TUNE not set\n"); return 2; }
     std::vector<std::string> f;
     { std::stringstream s(spec); std::string item; while (std::getline(s, item, ';')) f.push_back(item); }
-    if (f.size() != 7) { std::printf("bad VEYRA_BEAUTY_TUNE\n"); return 2; }
+    if (f.size() != 7) { std::printf("bad LUMIVO_BEAUTY_TUNE\n"); return 2; }
     BeautySettings b = smoothNode(std::stof(f[2]), std::stof(f[3]));
     b.detail = std::stof(f[4]); b.texture = std::stof(f[5]);
     const unsigned rows = unsigned(std::stoul(f[6]));
@@ -1019,6 +1019,6 @@ int wmain(int argc, wchar_t** argv) {
         std::cout << "unknown case" << std::endl;
         return 2;
     }
-    std::cout << "usage: veyra_beauty_gpu_tests --list | --case <name> <reference-dir> <output-dir>" << std::endl;
+    std::cout << "usage: lumivo_beauty_gpu_tests --list | --case <name> <reference-dir> <output-dir>" << std::endl;
     return 2;
 }

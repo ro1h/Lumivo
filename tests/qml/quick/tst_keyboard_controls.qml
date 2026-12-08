@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Veyra
+import Lumivo
 
 // Field audit 2026-11-26: the shared controls could not be reached or used
 // with the keyboard, a held click was dropped, and window shortcuts fired

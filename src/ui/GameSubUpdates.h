@@ -18,7 +18,7 @@
 #include <utility>
 #include <windows.h>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 class GameSubUpdates final : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool available READ available CONSTANT)
@@ -158,4 +158,4 @@ private:
     bool checked_ = false;
     bool manual_ = false;
 };
-} // namespace veyra::ui
+} // namespace lumivo::ui

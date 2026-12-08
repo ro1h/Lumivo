@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace veyra::pipeline::amd_vfg_detail {
+namespace lumivo::pipeline::amd_vfg_detail {
 
 struct FgxTensor {
     std::vector<int64_t> dims;
@@ -61,4 +61,4 @@ bool buildFgxEma32HybridBackbone(const std::unordered_map<std::string, FgxTensor
                                  FgxHybridBackbonePlan& outPlan,
                                  std::string& error);
 
-} // namespace veyra::pipeline::amd_vfg_detail
+} // namespace lumivo::pipeline::amd_vfg_detail

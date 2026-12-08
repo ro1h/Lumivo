@@ -1,11 +1,11 @@
-#include "veyra/remoteplay/ControllerInput.h"
+#include "lumivo/remoteplay/ControllerInput.h"
 #include <SDL3/SDL_gamepad.h>
-static_assert(int(veyra::remoteplay::GamepadButtonMap::South) == SDL_GAMEPAD_BUTTON_SOUTH);
-static_assert(int(veyra::remoteplay::GamepadButtonMap::East) == SDL_GAMEPAD_BUTTON_EAST);
-static_assert(int(veyra::remoteplay::GamepadButtonMap::Touchpad) == SDL_GAMEPAD_BUTTON_TOUCHPAD);
-static_assert(int(veyra::remoteplay::GamepadButtonMap::Misc1) == SDL_GAMEPAD_BUTTON_MISC1);
-static_assert(int(veyra::remoteplay::GamepadButtonMap::Misc6) == SDL_GAMEPAD_BUTTON_MISC6);
-static_assert(veyra::remoteplay::GamepadButtonMap::Count == SDL_GAMEPAD_BUTTON_COUNT);
+static_assert(int(lumivo::remoteplay::GamepadButtonMap::South) == SDL_GAMEPAD_BUTTON_SOUTH);
+static_assert(int(lumivo::remoteplay::GamepadButtonMap::East) == SDL_GAMEPAD_BUTTON_EAST);
+static_assert(int(lumivo::remoteplay::GamepadButtonMap::Touchpad) == SDL_GAMEPAD_BUTTON_TOUCHPAD);
+static_assert(int(lumivo::remoteplay::GamepadButtonMap::Misc1) == SDL_GAMEPAD_BUTTON_MISC1);
+static_assert(int(lumivo::remoteplay::GamepadButtonMap::Misc6) == SDL_GAMEPAD_BUTTON_MISC6);
+static_assert(lumivo::remoteplay::GamepadButtonMap::Count == SDL_GAMEPAD_BUTTON_COUNT);
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_hints.h>
@@ -16,8 +16,8 @@ static_assert(veyra::remoteplay::GamepadButtonMap::Count == SDL_GAMEPAD_BUTTON_C
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_audio.h>
 #include <cstring>
-#include "veyra/Log.h"
-namespace veyra::remoteplay {
+#include "lumivo/Log.h"
+namespace lumivo::remoteplay {
 bool ControllerInput::start(uint32_t preferredDevice){
     preferredDevice_=preferredDevice;
     if(initialized_)return true;
@@ -54,7 +54,7 @@ void ControllerInput::activate(SDL_Gamepad* pad){
     accel_=SDL_GamepadHasSensor(gamepad_,SDL_SENSOR_ACCEL)&&SDL_SetGamepadSensorEnabled(gamepad_,SDL_SENSOR_ACCEL,true);
     std::string line=std::string("device opened gyro=")+(gyro_?"1":"0")+" accel="+(accel_?"1":"0")+" touchpads="+std::to_string(SDL_GetNumGamepadTouchpads(gamepad_));
     if(follow_){const char* name=SDL_GetGamepadName(gamepad_);line+=std::string(" active (follow last pressed, ")+std::to_string(others_.size()+1)+" open) name="+(name?name:"?");}
-    veyra::log::info("remoteplay-input",line);
+    lumivo::log::info("remoteplay-input",line);
 }
 // The pad stops being read: its rumble/trigger effects and haptic stream end.
 void ControllerInput::deactivate(){
@@ -91,7 +91,7 @@ ControllerState ControllerInput::poll(bool focused){
     }
     if(calibrating_&&focused&&gamepad_){
         if(!calibrationStart_)calibrationStart_=now;
-        else if(now-calibrationStart_>100000000){calibrating_=false;veyra::log::warn("remoteplay-input","Calibration timed out; prior bias retained");}
+        else if(now-calibrationStart_>100000000){calibrating_=false;lumivo::log::warn("remoteplay-input","Calibration timed out; prior bias retained");}
     }
     SDL_Event event;
     while(SDL_PollEvent(&event)){
@@ -117,7 +117,7 @@ ControllerState ControllerInput::poll(bool focused){
             else{if(value.id<0)value.id=int8_t(nextTouchId_++&0x7f);value.x=uint16_t(std::clamp(touch.x,0.f,1.f)*1919);value.y=uint16_t(std::clamp(touch.y,0.f,1.f)*1079);}
             if(!touchQueue_.empty()&&touchQueue_.back()[0].id==touchState_[0].id&&touchQueue_.back()[1].id==touchState_[1].id)touchQueue_.back()=touchState_;
             else if(touchQueue_.size()<16)touchQueue_.push_back(touchState_);
-            else{touchQueue_.clear();touchState_={};touchQueue_.push_back(touchState_);veyra::log::warn("remoteplay-input","Touch edge queue overflow; releasing touches");}
+            else{touchQueue_.clear();touchState_={};touchQueue_.push_back(touchState_);lumivo::log::warn("remoteplay-input","Touch edge queue overflow; releasing touches");}
         }
         if(event.type==SDL_EVENT_GAMEPAD_SENSOR_UPDATE&&event.gsensor.which==SDL_GetGamepadID(gamepad_)){
             const auto& sample=event.gsensor;if(!std::all_of(std::begin(sample.data),std::end(sample.data),[](float v){return std::isfinite(v);}))continue;
@@ -130,7 +130,7 @@ ControllerState ControllerInput::poll(bool focused){
                     float g2=0,a2=0;for(int i=0;i<3;++i){g2+=sensorGyro_[i]*sensorGyro_[i];a2+=sensorAccel_[i]*sensorAccel_[i];}
                     if(g2<.01f&&std::abs(a2-1)<.1f){for(int i=0;i<3;++i)biasSum_[i]+=sensorGyro_[i];++calibrationSamples_;}
                     else{calibrationSamples_=0;biasSum_={};}
-                    if(calibrationSamples_>=120){for(int i=0;i<3;++i)gyroBias_[i]=biasSum_[i]/float(calibrationSamples_);calibrating_=false;veyra::log::info("remoteplay-input","Stationary gyro calibration completed");}
+                    if(calibrationSamples_>=120){for(int i=0;i<3;++i)gyroBias_[i]=biasSum_[i]/float(calibrationSamples_);calibrating_=false;lumivo::log::info("remoteplay-input","Stationary gyro calibration completed");}
                 }
                 ControllerState::MotionSample reading;reading.accel=sensorAccel_;reading.timestampUs=sensorStamp_;
                 for(int i=0;i<3;++i)reading.gyro[i]=sensorGyro_[i]-gyroBias_[i];
@@ -166,10 +166,10 @@ ControllerState ControllerInput::poll(bool focused){
 void ControllerInput::releaseEffects(){
     if(!effectsActive_)return;
     if(gamepad_){
-        if(!SDL_RumbleGamepad(gamepad_,0,0,0))veyra::log::warn("remoteplay-feedback",SDL_GetError());
+        if(!SDL_RumbleGamepad(gamepad_,0,0,0))lumivo::log::warn("remoteplay-feedback",SDL_GetError());
         if(SDL_GetGamepadType(gamepad_)==SDL_GAMEPAD_TYPE_PS5){
             std::array<uint8_t,47> effect{};effect[0]=0x0c;effect[10]=5;effect[21]=5;
-            if(!SDL_SendGamepadEffect(gamepad_,effect.data(),int(effect.size())))veyra::log::warn("remoteplay-feedback",SDL_GetError());
+            if(!SDL_SendGamepadEffect(gamepad_,effect.data(),int(effect.size())))lumivo::log::warn("remoteplay-feedback",SDL_GetError());
         }
     }
     if(hapticStream_)SDL_ClearAudioStream(hapticStream_);
@@ -181,10 +181,10 @@ void ControllerInput::applyLights(){
     if(!gamepad_)return;
     const auto props=SDL_GetGamepadProperties(gamepad_);
     if(haveLed_&&SDL_GetBooleanProperty(props,SDL_PROP_GAMEPAD_CAP_RGB_LED_BOOLEAN,false)&&!SDL_SetGamepadLED(gamepad_,ledColor_[0],ledColor_[1],ledColor_[2]))
-        veyra::log::warn("remoteplay-feedback",SDL_GetError());
+        lumivo::log::warn("remoteplay-feedback",SDL_GetError());
     // SDL maps the index to the DualSense player LEDs, as chiaki-ng relies on.
     if(havePlayer_&&!SDL_SetGamepadPlayerIndex(gamepad_,int(player_)))
-        veyra::log::warn("remoteplay-feedback",SDL_GetError());
+        lumivo::log::warn("remoteplay-feedback",SDL_GetError());
 }
 void ControllerInput::tryNativeHaptics(HostTime now){
     if (hapticStream_ || hapticAttempted_ || now < hapticRetryAt_ ||
@@ -192,7 +192,7 @@ void ControllerInput::tryNativeHaptics(HostTime now){
     hapticRetryAt_=now+20000000;
     hapticAttempted_=true;
     if(!audioInitialized_)audioInitialized_=SDL_InitSubSystem(SDL_INIT_AUDIO);
-    if(!audioInitialized_){if(!hapticWarned_){hapticWarned_=true;veyra::log::error("remoteplay-haptics",SDL_GetError());}return;}
+    if(!audioInitialized_){if(!hapticWarned_){hapticWarned_=true;lumivo::log::error("remoteplay-haptics",SDL_GetError());}return;}
     // Only the existing unique four-channel DualSense pairing can receive PCM.
     int count=0;auto* devices=SDL_GetAudioPlaybackDevices(&count);SDL_AudioDeviceID selected=0;int matches=0;
     for(int i=0;i<count;++i){const auto* name=SDL_GetAudioDeviceName(devices[i]);SDL_AudioSpec spec{};
@@ -203,13 +203,13 @@ void ControllerInput::tryNativeHaptics(HostTime now){
     for(int i=0;i<gamepadCount;++i)if(SDL_GetGamepadTypeForID(gamepads[i])==SDL_GAMEPAD_TYPE_PS5)++dualSenses;
     SDL_free(gamepads);
     if(matches!=1||dualSenses!=1){
-        if(!hapticWarned_){hapticWarned_=true;veyra::log::warn("remoteplay-haptics","No unique four-channel DualSense endpoint/controller pair");}
+        if(!hapticWarned_){hapticWarned_=true;lumivo::log::warn("remoteplay-haptics","No unique four-channel DualSense endpoint/controller pair");}
         return;
     }
     SDL_AudioSpec input{SDL_AUDIO_S16,4,3000};
     hapticStream_=SDL_OpenAudioDeviceStream(selected,&input,nullptr,nullptr);
     if(!hapticStream_||!SDL_ResumeAudioStreamDevice(hapticStream_)){
-        if(!hapticWarned_){hapticWarned_=true;veyra::log::error("remoteplay-haptics",SDL_GetError());}
+        if(!hapticWarned_){hapticWarned_=true;lumivo::log::error("remoteplay-haptics",SDL_GetError());}
         if(hapticStream_)SDL_DestroyAudioStream(hapticStream_);
         hapticStream_=nullptr;
         return;
@@ -220,7 +220,7 @@ void ControllerInput::tryNativeHaptics(HostTime now){
     }
     hapticEndpoint_=selected;
     hapticWarned_=false;
-    veyra::log::info("remoteplay-haptics","Dedicated four-channel endpoint opened; speaker channels silent");
+    lumivo::log::info("remoteplay-haptics","Dedicated four-channel endpoint opened; speaker channels silent");
 }
 
 void ControllerInput::feedback(ControllerFeedback f,bool focused){
@@ -235,7 +235,7 @@ void ControllerInput::feedback(ControllerFeedback f,bool focused){
         hapticsFallback_.noteLegacyRumble(f.left != 0 || f.right != 0, now);
         effectsActive_ = true;
         if (!SDL_RumbleGamepad(gamepad_, uint16_t(f.left)*257, uint16_t(f.right)*257, HapticsRumbleFallback::legacyDurationMs))
-            veyra::log::warn("remoteplay-feedback", SDL_GetError());
+            lumivo::log::warn("remoteplay-feedback", SDL_GetError());
     }
     if(f.triggers&&SDL_GetGamepadType(gamepad_)==SDL_GAMEPAD_TYPE_PS5){
         // SDL DualSense effects report payload (47 bytes): right at10, left at21.
@@ -243,7 +243,7 @@ void ControllerInput::feedback(ControllerFeedback f,bool focused){
         std::copy(f.rightTrigger.begin(),f.rightTrigger.end(),effect.begin()+10);
         std::copy(f.leftTrigger.begin(),f.leftTrigger.end(),effect.begin()+21);
         effectsActive_=true;
-        if(!SDL_SendGamepadEffect(gamepad_,effect.data(),int(effect.size())))veyra::log::warn("remoteplay-feedback",SDL_GetError());
+        if(!SDL_SendGamepadEffect(gamepad_,effect.data(),int(effect.size())))lumivo::log::warn("remoteplay-feedback",SDL_GetError());
     }
     if (f.haptics.empty()) return;
     if (SDL_GetGamepadType(gamepad_) == SDL_GAMEPAD_TYPE_PS5) tryNativeHaptics(now);
@@ -255,7 +255,7 @@ void ControllerInput::feedback(ControllerFeedback f,bool focused){
         const auto duration = motors->low || motors->high ? HapticsRumbleFallback::pulseDurationMs : 0u;
         if (!SDL_RumbleGamepad(gamepad_, motors->low, motors->high, duration) && !fallbackRumbleWarned_) {
             fallbackRumbleWarned_ = true;
-            veyra::log::warn("remoteplay-haptics", SDL_GetError());
+            lumivo::log::warn("remoteplay-haptics", SDL_GetError());
         }
         return;
     }
@@ -267,7 +267,7 @@ void ControllerInput::feedback(ControllerFeedback f,bool focused){
     }
     if(SDL_GetAudioStreamQueued(hapticStream_)>2400)SDL_ClearAudioStream(hapticStream_);
     effectsActive_=true;
-    if(!SDL_PutAudioStreamData(hapticStream_,hapticPcm_.data(),int(hapticPcm_.size()*sizeof(int16_t))))veyra::log::warn("remoteplay-haptics",SDL_GetError());
+    if(!SDL_PutAudioStreamData(hapticStream_,hapticPcm_.data(),int(hapticPcm_.size()*sizeof(int16_t))))lumivo::log::warn("remoteplay-haptics",SDL_GetError());
 }
 
 bool ControllerInput::calibrate(){

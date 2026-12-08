@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// From elefterian's Veyra AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
-// Veyra-AMD flow pyramid, ADVICE-4 1.1/1.3: block field -> per-pixel motion for XeSS without
+// From elefterian's Lumivo AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
+// Lumivo-AMD flow pyramid, ADVICE-4 1.1/1.3: block field -> per-pixel motion for XeSS without
 // 8x8 steps. Bilinear between block centres, but only over neighbours whose vector is within
 // 1.5 px of the pixel's own block (same surface); across a motion edge the nearest block wins,
 // so an object keeps a sharp boundary instead of a halo.
@@ -13,8 +13,8 @@ cbuffer Constants : register(b0)
     uint gridW, gridH;
     uint flowW, flowH;
     uint workW, workH;
-    uint testInf, pad1;   // testInf (object-3 test only, VEYRA_AMD_TEST_MOTION_INF): inf on every 16th column before the check
-    float rx, ry, feather, centerOn;   // VEYRA_AMD_CENTER_ZERO: zero motion in the centre ellipse (fractions of the frame)
+    uint testInf, pad1;   // testInf (object-3 test only, LUMIVO_AMD_TEST_MOTION_INF): inf on every 16th column before the check
+    float rx, ry, feather, centerOn;   // LUMIVO_AMD_CENTER_ZERO: zero motion in the centre ellipse (fractions of the frame)
 };
 
 // 0 inside the centre ellipse, smooth rise to 1 over `feather` (frame widths) outside it

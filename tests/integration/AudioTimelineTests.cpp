@@ -1,5 +1,5 @@
-#include "veyra/sink/WasapiAudioSink.h"
-#include "veyra/sink/AudioGain.h"
+#include "lumivo/sink/WasapiAudioSink.h"
+#include "lumivo/sink/AudioGain.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -7,7 +7,7 @@
 #include <functional>
 #include <array>
 
-using namespace veyra::sink;
+using namespace lumivo::sink;
 using namespace std::chrono_literals;
 namespace {
 int failures = 0;
@@ -136,15 +136,15 @@ int readStall(const std::filesystem::path& dir,bool direct) {
     // 700 ms takes 300 ms. Direct reads (the old path) must reproduce the
     // freeze; read-ahead must keep the clock running.
     const auto file=dir/"read-stall.wav";fixture(file,48000,9000);
-    SetEnvironmentVariableW(L"VEYRA_TEST_AUDIO_READ_STALL_MS",L"300");
-    SetEnvironmentVariableW(L"VEYRA_TEST_AUDIO_READ_STALL_EVERY_MS",L"700");
-    SetEnvironmentVariableW(L"VEYRA_TEST_AUDIO_DIRECT_READ",direct?L"1":nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_TEST_AUDIO_READ_STALL_MS",L"300");
+    SetEnvironmentVariableW(L"LUMIVO_TEST_AUDIO_READ_STALL_EVERY_MS",L"700");
+    SetEnvironmentVariableW(L"LUMIVO_TEST_AUDIO_DIRECT_READ",direct?L"1":nullptr);
     AudioPipeline pipe;AudioRenderer renderer;renderer.setGain(0);
     check(pipe.open(file.wstring()),"open read-stall fixture");
     pipe.holdForVideo();pipe.startThread(&renderer,true);
-    SetEnvironmentVariableW(L"VEYRA_TEST_AUDIO_READ_STALL_MS",nullptr);
-    SetEnvironmentVariableW(L"VEYRA_TEST_AUDIO_READ_STALL_EVERY_MS",nullptr);
-    SetEnvironmentVariableW(L"VEYRA_TEST_AUDIO_DIRECT_READ",nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_TEST_AUDIO_READ_STALL_MS",nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_TEST_AUDIO_READ_STALL_EVERY_MS",nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_TEST_AUDIO_DIRECT_READ",nullptr);
     check(until([&]{return renderer.started()&&!pipe.endpointRecovering()&&pipe.waitingForVideo();}),"prefill held before read-stall replay");
     pipe.videoPresented(1e9);
     check(until([&]{return std::isfinite(renderer.mediaTimeMs())&&renderer.mediaTimeMs()>20;}),"read-stall playback starts");

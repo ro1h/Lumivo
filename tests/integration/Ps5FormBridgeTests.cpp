@@ -7,7 +7,7 @@
 #include <iostream>
 #include <system_error>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 struct Ps5FormBridgeTest {
     static int run(QmlPlayerBridge& bridge) {
         auto& state = *bridge.impl_;
@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
     const std::filesystem::path profile(app.arguments().at(1).toStdWString());
     std::error_code error;
     if (!profile.is_absolute() || !std::filesystem::create_directory(profile, error)) return 2;
-    auto engine = std::make_unique<veyra::engine::EngineController>();
-    veyra::ui::QmlPlayerBridge bridge(*engine, profile);
-    return veyra::ui::Ps5FormBridgeTest::run(bridge);
+    auto engine = std::make_unique<lumivo::engine::EngineController>();
+    lumivo::ui::QmlPlayerBridge bridge(*engine, profile);
+    return lumivo::ui::Ps5FormBridgeTest::run(bridge);
 }

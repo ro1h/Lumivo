@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Veyra
-import VeyraTest 1.0
+import Lumivo
+import LumivoTest 1.0
 
 Item {
     id: fixture
@@ -45,7 +45,7 @@ Item {
         function open(key) { dialog=key }
         function startPs5() {}
     }
-    Ps5SourceDialog { id: panel; property var veyra: backend; dialogHost: host }
+    Ps5SourceDialog { id: panel; property var lumivo: backend; dialogHost: host }
     TestCase {
         name: "Ps5AccountLookup"
         when: windowShown

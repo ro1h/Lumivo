@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/engine/ConsoleAimReadback.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/remoteplay/AimTest.h"
+#include "lumivo/engine/ConsoleAimReadback.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/remoteplay/AimTest.h"
 #include <atomic>
 #include <cstring>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 using Microsoft::WRL::ComPtr;
 using remoteplay::AimImage;
@@ -22,7 +22,7 @@ public:
 
     LumaTraceRing() {
         wchar_t path[1024]{};
-        const auto length=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_LUMA",path,DWORD(std::size(path)));
+        const auto length=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_LUMA",path,DWORD(std::size(path)));
         if(!length||length>=std::size(path))return;
         const HANDLE file=CreateFileW(path,GENERIC_READ|GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,
                                       nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -234,4 +234,4 @@ void ConsoleAimReadback::discarded() {
     p_->slots[p_->recording].presentHost = 0;
     p_->recording = -1;
 }
-} // namespace veyra::engine
+} // namespace lumivo::engine

@@ -3,11 +3,11 @@ from pathlib import Path
 import csv,importlib.util,json,os,shutil,subprocess,sys,time,math
 import numpy as np
 from PIL import Image,ImageDraw
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];matrix.assert_gpu_tests_idle()
 folder=BASE/'logs'/TASK/(label+'-summary');folder.mkdir(parents=True,exist_ok=False)
-app=matrix.stage(variant,label);exe=app/'veyra_nr_mixed_resolution_experiment.exe'
+app=matrix.stage(variant,label);exe=app/'lumivo_nr_mixed_resolution_experiment.exe'
 shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe)
 identity={p.relative_to(app).as_posix():matrix.digest(p) for p in app.rglob('*') if p.is_file() and p.suffix.lower() in ('.exe','.dll','.qml')}
 (folder/'artifacts.json').write_text(json.dumps(identity,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -16,8 +16,8 @@ for group in ('none','2-native','2-mixed','3-native','3-mixed'):
  for repeat in range(1,(2 if group=='none' else 3)):
   name=f'{label}-{group}-r{repeat}';out=BASE/'tests'/TASK/name;out.mkdir(parents=True,exist_ok=False)
   tmp=BASE/'tmp'/TASK/name;tmp.mkdir(parents=True,exist_ok=False)
-  env={k:v for k,v in os.environ.items() if not k.upper().startswith(('VEYRA_','QT_QUICK_BACKEND','QSG_RHI_BACKEND'))}
-  env.update(TEMP=str(tmp),TMP=str(tmp),VEYRA_VERBOSE_FRAME_LOGS='1');matrix.assert_gpu_tests_idle()
+  env={k:v for k,v in os.environ.items() if not k.upper().startswith(('LUMIVO_','QT_QUICK_BACKEND','QSG_RHI_BACKEND'))}
+  env.update(TEMP=str(tmp),TMP=str(tmp),LUMIVO_VERBOSE_FRAME_LOGS='1');matrix.assert_gpu_tests_idle()
   print('START',name,flush=True);start=time.monotonic()
   with (out/'console.log').open('x',encoding='utf-8') as stream:
    proc=subprocess.run([str(exe),str(matrix.SOURCES['M1']),str(out),group],cwd=app,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=250)

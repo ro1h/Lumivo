@@ -10,9 +10,9 @@
 // It does not measure the GPU cost: that needs a real frame budget, and is
 // measured in the product smoke run instead (reported in the WORKLOG).
 
-#include "veyra/pipeline/NrHoldPass.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/NrHoldPass.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include <DirectXPackedVector.h>
 #include <cmath>
 #include <d3d12sdklayers.h>
@@ -21,7 +21,7 @@
 #include <vector>
 
 int main() {
-    using namespace veyra;
+    using namespace lumivo;
     using namespace pipeline;
     gfx::D3D12DeviceContext ctx;
     gfx::CommandSlotRing ring;

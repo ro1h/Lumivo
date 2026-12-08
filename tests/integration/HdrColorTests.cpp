@@ -1,12 +1,12 @@
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <DirectXPackedVector.h>
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/RuntimePaths.h"
 #include "CaptureFormatGpuCases.h"
 #include "DeckLinkGpuCases.h"
 #include "SdrColorGpuCases.h"
@@ -18,7 +18,7 @@
 extern "C" {
 #include <libavutil/frame.h>
 }
-using namespace veyra;
+using namespace lumivo;
 
 static int av1DecodePaths(gfx::D3D12DeviceContext& ctx,const wchar_t* path,bool tenBit){
  std::vector<pipeline::Rational> reference;

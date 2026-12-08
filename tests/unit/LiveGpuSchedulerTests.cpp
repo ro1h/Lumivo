@@ -1,21 +1,21 @@
-#include "veyra/engine/LiveGpuScheduler.h"
-#include "veyra/engine/TimingWindow.h"
-#include "veyra/engine/FgRecoveryBudget.h"
-#include "veyra/engine/GpuOverloadGuard.h"
-#include "veyra/engine/LivePairLatency.h"
-#include "veyra/engine/LivePresentationTiming.h"
-#include "veyra/engine/PresentationScheduler.h"
-#include "veyra/engine/PreviewFrameReadiness.h"
-#include "veyra/engine/PresentationGeometry.h"
+#include "lumivo/engine/LiveGpuScheduler.h"
+#include "lumivo/engine/TimingWindow.h"
+#include "lumivo/engine/FgRecoveryBudget.h"
+#include "lumivo/engine/GpuOverloadGuard.h"
+#include "lumivo/engine/LivePairLatency.h"
+#include "lumivo/engine/LivePresentationTiming.h"
+#include "lumivo/engine/PresentationScheduler.h"
+#include "lumivo/engine/PreviewFrameReadiness.h"
+#include "lumivo/engine/PresentationGeometry.h"
 #include <cmath>
 #include <iostream>
 #include <memory>
 #include <atomic>
 int main(){
-    using Scheduler=veyra::engine::LiveGpuScheduler;using State=Scheduler::State;
+    using Scheduler=lumivo::engine::LiveGpuScheduler;using State=Scheduler::State;
     int failures=0;auto check=[&](bool pass,const char* text){std::cout<<(pass?"PASS ":"FAIL ")<<text<<'\n';failures+=!pass;};
     {
-        using namespace veyra;
+        using namespace lumivo;
         using R=engine::PreviewFrameReadiness;
         pipeline::BatchFrame generated;generated.kind=pipeline::FrameKind::Generated;generated.validity=pipeline::GenerationValidity::Pending;
         unsigned polls=0;auto pending=[&]{++polls;return false;};
@@ -85,10 +85,10 @@ int main(){
         check(pending.failed()&&pending.occupancy()==0&&ran==0&&finished==1,
               "GPU completion failure cancels presentation leases even when the presentation step did not fail");
     }
-    veyra::engine::TimingWindow timing;for(unsigned i=0;i<100;++i)timing.add(i);check(timing.p95()==94,"percentile order statistic");timing.clear();timing.add(6);check(timing.p95()==6,"reset removes old timing window");
-    veyra::engine::FgRecoveryBudget budget;
+    lumivo::engine::TimingWindow timing;for(unsigned i=0;i<100;++i)timing.add(i);check(timing.p95()==94,"percentile order statistic");timing.clear();timing.add(6);check(timing.p95()==6,"reset removes old timing window");
+    lumivo::engine::FgRecoveryBudget budget;
     {
-        veyra::engine::FgRecoveryBudget prefix;
+        lumivo::engine::FgRecoveryBudget prefix;
         prefix.complete(18,true,false,10000000,10);
         check(!prefix.admitFile(10000000,10070000,10250000,27778,0,0,3,false,0),"late first subframe rejects even when the last output fits");
         check(prefix.admitFile(10000000,10100000,10250000,27778,0,0,3,false,0),"first deadline uses prefix cost rather than full MFG group");
@@ -106,7 +106,7 @@ int main(){
     {
         // Reduced (2X) group: base 8 ms + one measured first interpolation
         // 3 ms must reach the pair midpoint; the full group (base + 10) need not.
-        veyra::engine::FgRecoveryBudget reduced;
+        lumivo::engine::FgRecoveryBudget reduced;
         reduced.complete(18,true,false,10000000,10);
         check(!reduced.admitFile(10000000,10100000,10150000,27778,0,0,3,false,0),"full group over budget for the last output");
         check(reduced.canAdmitReduced(10000000,10150000,83333,0,0,3,0),"midpoint reachable with base plus one interpolation");
@@ -116,7 +116,7 @@ int main(){
         check(!reduced.recovering(),"reduced affordability query does not touch recovery state");
     }
     {
-        veyra::engine::FgRecoveryBudget rife;
+        lumivo::engine::FgRecoveryBudget rife;
         constexpr int64_t now=10000000,outputInterval=111111;
         rife.complete(32,true,false,now,24);
         const auto fitsMidpoint=[&](int64_t lead){
@@ -136,7 +136,7 @@ int main(){
         check(!rife.singleInterpolationCost(now)&&!rife.predicted(now),"RIFE reset clears both timing scopes");
     }
     {
-        veyra::engine::FgRecoveryBudget queued;
+        lumivo::engine::FgRecoveryBudget queued;
         queued.complete(10,true,false,10000000,4);
         check(queued.admit(10000000,10020000,0,0),"idle GPU can fit the measured batch");
         check(!queued.admit(10000000,10020000,0,0,false,5),"uncompleted earlier work consumes the new pair deadline");
@@ -145,7 +145,7 @@ int main(){
         check(queued.admit(10000000,10020000,0,0,false,-5),"negative queue prediction cannot invent extra GPU work");
     }
     {
-        using Window=veyra::engine::TimingWindow;
+        using Window=lumivo::engine::TimingWindow;
         const Window::Clock::time_point start{};
         Window present{std::chrono::seconds(1)};
         present.add(80,start);
@@ -202,7 +202,7 @@ int main(){
     check(!budget.admit(50000002,49800002,1.217,.047,true),"cheap recovery cannot bypass an expired deadline");
     check(budget.predicted(60000002,true)==budget.predicted(60000002),"expired recovery measurement falls back to steady estimate");
     {
-        using veyra::engine::FgCostSettling;
+        using lumivo::engine::FgCostSettling;
         FgCostSettling settling;const int64_t pair=333667;int64_t t=100000000;
         check(!settling.observe(false,false,t-pair),"the history seed is not an interpolation sample");
         check(settling.observe(false,true,t),"the first interpolation is a warmup sample");
@@ -245,7 +245,7 @@ int main(){
         // hiccup did. afterSkip is the cost after one skipped pair; the log has no such
         // sample, so it is varied. Returns evaluated pairs of the last 20 s of 60 s.
         const auto replay=[](double continuous,double isolated,double afterSkip,bool settle,unsigned& maxPer2s){
-            veyra::engine::FgRecoveryBudget replayBudget;FgCostSettling cost;
+            lumivo::engine::FgRecoveryBudget replayBudget;FgCostSettling cost;
             const int64_t interval=333667;
             bool previous=true;int64_t lastEvaluated=100000000;unsigned evaluated=0,window=0;maxPer2s=0;
             for(unsigned n=0;n<1800;++n){
@@ -280,7 +280,7 @@ int main(){
         check(replay(29,46,46,true,per2s)<=9,"replay: so does 29 ms with a slower first evaluation");
         check(replay(25.5,25.5,25.5,true,per2s)==600,"replay: 25.5 ms fits the 10 ms bound and runs on");
     }
-    veyra::engine::LivePairLatency phase;
+    lumivo::engine::LivePairLatency phase;
     check(phase.select(10000000,420000,333333,4)==420000,"unknown live readiness keeps legacy phase");
     for(int i=0;i<8;++i)phase.observe(10000000+i,370000);
     check(phase.select(10000008,420000,333333,4)==415000,"phase advance is gradual rather than a burst");
@@ -290,7 +290,7 @@ int main(){
     check(phase.select(10000202,420000,333333,4)==420000,"slow batch immediately restores conservative phase");
     check(phase.select(21000000,420000,333333,4)==420000,"stale readiness retains the previous phase");
     {
-        veyra::engine::LivePairLatency steady;
+        lumivo::engine::LivePairLatency steady;
         constexpr int64_t time=22500000,period=333334,slot=period/2;
         const auto normal=steady.select(time,350000,period,2);
         const auto shortPhase=steady.select(time+slot,173000,slot,2,0,false,false);
@@ -299,7 +299,7 @@ int main(){
         check(steady.select(time+3*slot,350000,period,2)==normal,"the next regular pair retains its phase after an isolated correction");
     }
     {
-        using namespace veyra::engine;
+        using namespace lumivo::engine;
         LivePairLatency adaptive;
         FgRecoveryBudget budget;
         constexpr int64_t interval=333667,legacy=360000;
@@ -340,7 +340,7 @@ int main(){
         phase.reset();check(phase.select(30001000,interval+90000,interval,multiplier)==interval+90000,"reset discards earlier readiness");
     }
     {// LiveDeadlineMargin: automatic extra (0-1 ms) so 99 of 100 generated frames are on time.
-        using veyra::engine::LiveDeadlineMargin;
+        using lumivo::engine::LiveDeadlineMargin;
         // Base slack samples (deadline without extra minus readiness); one generated frame per 1/60 s.
         const auto feed=[](LiveDeadlineMargin& m,int64_t& now,int count,auto slackOf){
             for(int i=0;i<count;++i){now+=166667;const int64_t extra=m.extra(),deadline=now+extra;m.observe(now,deadline,deadline-extra-slackOf(i),extra);}
@@ -372,23 +372,23 @@ int main(){
     phase.observe(40000000,-1);phase.observe(40000000,30000000);
     check(phase.select(40000001,420000,333333,4)==420000,"invalid observations cannot train phase");
     {// FgRecoveryBudget::phaseAllowance: room for the generated frames' own interpolation (2026-11-13).
-        veyra::engine::FgRecoveryBudget fit;
+        lumivo::engine::FgRecoveryBudget fit;
         check(fit.phaseAllowance(50000000,333333)==0,"no measured cost, no phase allowance");
         fit.fgCost(16,50000000);fit.complete(21.5,true,false,50000000,16);
         check(fit.phaseAllowance(50000000,333333)==160000,"base + FG within one interval: the phase may cover the FG cost");
         check(fit.phaseAllowance(50000000,166667)==0,"the same cost at 60 fps does not fit and keeps the legacy bound");
-        veyra::engine::FgRecoveryBudget over;
+        lumivo::engine::FgRecoveryBudget over;
         over.fgCost(32,50000000);over.complete(37,true,false,50000000,32);
         check(over.phaseAllowance(50000000,333333)==0,"a group the GPU cannot sustain earns no later deadlines");
-        veyra::engine::LivePairLatency heavy;
+        lumivo::engine::LivePairLatency heavy;
         const int64_t legacy=388000,interval=333333,needed=406000;
         for(int i=0;i<16;++i)heavy.observe(60000000+i,needed);
         check(heavy.select(60000020,legacy,interval,2)==legacy,"without the allowance the phase stops at the legacy bound");
-        check(heavy.select(60000021,legacy,interval,2,fit.phaseAllowance(50000000,333333))==needed+veyra::engine::LivePairLatency::kMargin100ns,
+        check(heavy.select(60000021,legacy,interval,2,fit.phaseAllowance(50000000,333333))==needed+lumivo::engine::LivePairLatency::kMargin100ns,
               "with the FG allowance the phase covers the generated frames' readiness");
     }
     {// LiveFgRejectionHold: real frames without the FG phase after a second of rejections (2026-11-13).
-        using veyra::engine::LiveFgRejectionHold;
+        using lumivo::engine::LiveFgRejectionHold;
         LiveFgRejectionHold hold;int64_t now=70000000;const int64_t pair=333333;
         bool any=false;
         for(int i=0;i<29;++i){any|=hold.observe(now,false);now+=pair;}
@@ -412,7 +412,7 @@ int main(){
         check(!shortHold.observe(now,true)&&!shortHold.held(),"a short-pair hold resumes at the first feasible full pair");
         // B3 (revised): a held pair is a dry run only while the FG estimate has samples;
         // once they aged out (nothing runs while held) the pair is run to measure again.
-        veyra::engine::FgRecoveryBudget dry;int64_t d=95000000;
+        lumivo::engine::FgRecoveryBudget dry;int64_t d=95000000;
         for(int i=0;i<8;++i){dry.complete(36.0,true,false,d,30.0);d+=333333;}
         check(dry.fgEstimateFresh(d),"a recent FG measurement is fresh");
         d+=210000000;
@@ -421,7 +421,7 @@ int main(){
               "2 s without FG leave the estimate stale and admission sees the base alone (measure, do not trust)");
     }
     {// B5 (2.2.3 plan): the FG phase allowance switches off above 1.00x and back on after 2 s below 0.95x.
-        veyra::engine::PhaseAllowanceHysteresis gate;int64_t now=200000000;const int64_t fg=160000;
+        lumivo::engine::PhaseAllowanceHysteresis gate;int64_t now=200000000;const int64_t fg=160000;
         check(gate.apply(now,0.98,fg)==fg,"a group within its interval keeps the FG phase allowance");
         check(gate.apply(now+=333333,1.01,fg)==0,"over one interval the allowance is off");
         check(gate.apply(now+=333333,0.98,fg)==0,"just back under 1.00x it stays off");
@@ -432,11 +432,11 @@ int main(){
         check(gate.apply(now+=333333,std::nullopt,fg)==0,"no cost measured, no allowance");
         // After >=2 s without FG cost samples (e.g. hold/skip aged out), off_ clears so a fresh
         // in-budget probe recovers its phase allowance instead of deadlocking at 1X.
-        check(gate.apply(now+=veyra::engine::PhaseAllowanceHysteresis::kOnHold100ns,std::nullopt,fg)==0&&!gate.off(),
+        check(gate.apply(now+=lumivo::engine::PhaseAllowanceHysteresis::kOnHold100ns,std::nullopt,fg)==0&&!gate.off(),
               "2 s without FG samples clears stale PhaseAllowanceHysteresis off_ latch");
         check(gate.apply(now+=333333,0.92,fg)==fg,"fresh in-budget pair after aged-out hold gets phase allowance");
         // B4: the fastest beat of the last minute.
-        veyra::engine::RecentShortestInterval recent;int64_t r=300000000;
+        lumivo::engine::RecentShortestInterval recent;int64_t r=300000000;
         for(int i=0;i<900;++i){recent.observe(r,333333);r+=333333;}
         for(int i=0;i<600;++i){recent.observe(r,384615);r+=384615;}
         check(recent.shortest()==333333,"a game slowed to 26 fps is still judged on its 30 fps beat");
@@ -449,7 +449,7 @@ int main(){
         check(recent.shortest()==333333,"a third of a second at 60 fps each second keeps the 30 fps beat");
     }
     {// Wave 9A+9B: tapered phaseAllowance, Live Base-Cost Thermometer, sustainableForInterval, and 80-90% LiveDeadlineMargin.
-        veyra::engine::FgRecoveryBudget taper;
+        lumivo::engine::FgRecoveryBudget taper;
         taper.fgCost(16,80000000);taper.complete(35.0,true,false,80000000,16); // 35.0 / 33.33 = 1.05x
         // P0-5 (2.2.3 stabilisation, user-approved handoff): the 1.00-1.10x taper is gone;
         // a pair 5% over budget gets no phase allowance, so capture cannot keep admitting it.
@@ -460,18 +460,18 @@ int main(){
         // Normal 2-batch pipelining (queuedMs=8.7 ms) at 31.34+0.34=31.68 ms on a 33.33 ms budget,
         // and triple-P95 sum at 32.56+0.34=32.90 ms with 0 queued, MUST stay sustainable;
         // deep queue buildup (>60% of budget = >20 ms) still tightens to 0.98x.
-        veyra::engine::FgRecoveryBudget pipelined;
+        lumivo::engine::FgRecoveryBudget pipelined;
         pipelined.fgCost(30.9,80000000);pipelined.complete(31.34,true,false,80000000,30.9);
         check(pipelined.sustainableForInterval(80000000,333333,0.34,8.73),
               "in-budget pipelined pair (31.68 ms / 33.33 ms, queued 8.73 ms) stays sustainable");
-        veyra::engine::FgRecoveryBudget tightP95;
+        lumivo::engine::FgRecoveryBudget tightP95;
         tightP95.fgCost(32.16,80000000);tightP95.complete(32.56,true,false,80000000,32.16);
         check(tightP95.sustainableForInterval(80000000,333333,0.34,0.0),
               "triple-P95 pair under budget (32.90 ms / 33.33 ms) stays sustainable");
         check(!tightP95.sustainableForInterval(80000000,333333,0.34,22.0),
               "deep queue buildup (>60% frame budget) tightens sustainability check");
         // Live Base-Cost Thermometer: base drop >= 1.5 ms sets baseCooled() and clears FgCostSettling hold.
-        veyra::engine::FgRecoveryBudget thermo;
+        lumivo::engine::FgRecoveryBudget thermo;
         int64_t t=90000000;
         for(int i=0;i<12;++i){thermo.complete(22.0,false,false,t);t+=333333;}
         thermo.noteStepDown(t);
@@ -484,7 +484,7 @@ int main(){
         check(!thermo.baseCooled(),"noteFullEval clears cooled snapshot");
         // B2 (2.2.3 plan): relative threshold. With no NR the base is 1-2 ms and never
         // fell by a fixed 1.5 ms; 15% (at least 0.3 ms) of the snapshot now counts.
-        veyra::engine::FgRecoveryBudget light;
+        lumivo::engine::FgRecoveryBudget light;
         for(int i=0;i<12;++i){light.complete(2.0,false,false,t);t+=333333;}
         light.noteStepDown(t);
         for(int i=0;i<8;++i){light.complete(2.0,false,false,t);t+=333333;}
@@ -494,19 +494,19 @@ int main(){
         check(light.baseCooled(),"a light base that fell by 0.6 ms reports cooled");
         // Review P1: stopping FG lowers the measured base by itself (field log: 3.4 ms with
         // FG, 1.45 ms without). That drop right after the step-down is no cool-down.
-        veyra::engine::FgRecoveryBudget fgOff;
+        lumivo::engine::FgRecoveryBudget fgOff;
         for(int i=0;i<12;++i){fgOff.complete(3.4,false,false,t);t+=333333;}
         fgOff.noteStepDown(t);
         bool woke=false;for(int i=0;i<60;++i){fgOff.complete(1.45,false,false,t);t+=333333;woke|=fgOff.baseCooled();}
         check(!woke,"the base drop of FG stopping does not read as a cool-down");
-        veyra::engine::FgCostSettling settling;
+        lumivo::engine::FgCostSettling settling;
         settling.observe(false,true,t);settling.observe(false,true,t+20000000);
         settling.observe(true,false,t+21000000);
         check(settling.holding(t+21000001),"settling holds after failed probe");
         settling.clearHoldOnCooling();
         check(!settling.holding(t+21000001),"clearHoldOnCooling wakes FG immediately");
         // Load-aware LiveDeadlineMargin: expands past 1.0 ms at 88% load, stays capped at 1.2 ms in UltraLow.
-        veyra::engine::LiveDeadlineMargin heavy,heavyUltra;
+        lumivo::engine::LiveDeadlineMargin heavy,heavyUltra;
         int64_t hn=100000000,un=100000000;
         for(int i=0;i<400;++i){
             hn+=166667;const auto ex=heavy.extra(),dl=hn+ex;
@@ -514,12 +514,12 @@ int main(){
             un+=166667;const auto uex=heavyUltra.extra(),udl=un+uex;
             heavyUltra.observe(un,udl,udl-uex+22000,uex,0.88,true);
         }
-        check(heavy.extra()>18000&&heavy.extra()<=veyra::engine::LiveDeadlineMargin::kHeavyMax100ns,
+        check(heavy.extra()>18000&&heavy.extra()<=lumivo::engine::LiveDeadlineMargin::kHeavyMax100ns,
               "88% GPU load expands LiveDeadlineMargin past 1.0 ms up to 3.0 ms");
         check(heavyUltra.extra()<=12000,"UltraLow keeps heavy-load margin capped at 1.2 ms");
     }
     {// FgRecoveryBudget keeps the last measured full group after a step-down (P0-2).
-        veyra::engine::FgRecoveryBudget kept;int64_t t=120000000;
+        lumivo::engine::FgRecoveryBudget kept;int64_t t=120000000;
         kept.fgCost(32.85,t);kept.complete(33.06,true,false,t,32.85);
         check(kept.predictedFull(t)&&std::abs(*kept.predictedFull(t)-33.06)<0.01,"a full 4K VFG 3X group reports its whole cost");
         for(int i=0;i<90;++i){t+=333333;kept.complete(16.4,true,false,t,16.2,false);}  // 3 s of reduced 2X groups
@@ -529,7 +529,7 @@ int main(){
         kept.reset();check(!kept.predictedFull(t),"a new settings revision forgets it");
     }
     {// GpuOverloadGuard & AutoRealtimeGate (2.2.4 redesign):
-        using G=veyra::engine::GpuOverloadGuard;
+        using G=lumivo::engine::GpuOverloadGuard;
         const int64_t S=G::kSecond100ns,frame=333333;const double interval=33.333;
         auto feed=[&](G& g,int64_t from,int64_t to,double readyMs,bool stepped,double util,bool steady,int& events,int compMode=-1){
             for(int64_t t=from;t<to;t+=frame){g.observeReady(t,readyMs);G::Input in;in.now=t;in.intervalMs=interval;in.fgSteppedDown=stepped;in.gpuUtil=util;in.steady=steady;in.compositionMode=compMode;events+=g.update(in)!=0;}
@@ -613,7 +613,7 @@ int main(){
         check(!backoff.engaged()&&!backoff.latchedHigh()&&backoff.tripCount()==0,"reset clears overload backoff and latch on fullscreen exit");
         check(stepGuard(backoff,bt,5*S,97.0)==1&&backoff.tripCount()==1&&backoff.releaseDuration100ns()==25*S,"after reset trip count restarts at 1 (25 s)");
         // AutoRealtimeGate: -1 promotes in fullscreen, 3 s occlusion grace ignores toasts, reset clears latch cleanly.
-        using Gate=veyra::engine::AutoRealtimeGate;
+        using Gate=lumivo::engine::AutoRealtimeGate;
         Gate gate;
         bool changed=false;for(int64_t t=0;t<3*S;t+=S/10)changed|=gate.update(t,0);
         check(!changed&&!gate.confirmed()&&gate.holdReason()==Gate::HoldReason::DwmComposition,"reported DWM composition keeps Auto at High");
@@ -645,7 +645,7 @@ int main(){
         check(gate.update(25*S,-1)&&gate.confirmed()&&!gate.latchedHigh(),"re-entering fullscreen after reset can confirm Realtime again");
     }
     {// Issue #481: Auto-Dedup FSR FG 2X clock alignment, warmingHistory B-deadline, and hold reset.
-        using namespace veyra::engine;
+        using namespace lumivo::engine;
         const int64_t transport=333333;  // 30 fps Elgato 4K X capture
         const int64_t interval=333333;
         const int64_t half=interval/2;

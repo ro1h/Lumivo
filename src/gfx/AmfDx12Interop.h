@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
 
 #include <windows.h>
 #include <d3d12.h>
@@ -13,7 +13,7 @@
 #include "core/Factory.h"
 #include "core/D3D12AMF.h"
 
-namespace veyra::gfx::amfDx12 {
+namespace lumivo::gfx::amfDx12 {
 using Microsoft::WRL::ComPtr;
 
 // AMFInit hands out one factory per process; the runtime stays loaded with it.
@@ -41,7 +41,7 @@ inline const Runtime& runtime() {
         r.systemCompiler = compiler && std::filesystem::equivalent(std::filesystem::path(compilerPath).parent_path(), systemPath, ec);
         if (!r.systemCompiler)
             log::warn("amf", "d3dcompiler_47.dll is not the system copy; AMF kernels may fail to load: " +
-                      veyra::runtime::pathUtf8(std::filesystem::path(compilerPath)));
+                      lumivo::runtime::pathUtf8(std::filesystem::path(compilerPath)));
         // Only the driver's copy in System32, never one next to the program.
         HMODULE module = LoadLibraryExW(AMF_DLL_NAME, nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!module) { log::warn("amf", std::format("AMF runtime not loaded err={}", GetLastError())); return; }
@@ -59,15 +59,15 @@ inline const Runtime& runtime() {
             log::error("amf", std::format("AMFInit failed result={} runtime={}", int(result), r.version));
             return;
         }
-        // Diagnostics only: VEYRA_AMF_TRACE=<file> writes AMF's own debug trace there.
+        // Diagnostics only: LUMIVO_AMF_TRACE=<file> writes AMF's own debug trace there.
         wchar_t tracePath[MAX_PATH]{};
         amf::AMFTrace* trace = nullptr;
-        if (GetEnvironmentVariableW(L"VEYRA_AMF_TRACE", tracePath, MAX_PATH) && r.factory->GetTrace(&trace) == AMF_OK && trace) {
+        if (GetEnvironmentVariableW(L"LUMIVO_AMF_TRACE", tracePath, MAX_PATH) && r.factory->GetTrace(&trace) == AMF_OK && trace) {
             trace->SetPath(tracePath);
             trace->EnableWriter(AMF_TRACE_WRITER_FILE, true);
             trace->SetGlobalLevel(AMF_TRACE_DEBUG);
             trace->SetWriterLevel(AMF_TRACE_WRITER_FILE, AMF_TRACE_DEBUG);
-            log::info("amf", "AMF trace enabled (VEYRA_AMF_TRACE)");
+            log::info("amf", "AMF trace enabled (LUMIVO_AMF_TRACE)");
         }
     });
     return r;

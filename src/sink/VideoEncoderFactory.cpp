@@ -1,12 +1,12 @@
-#include "veyra/sink/VideoEncoder.h"
-#include "veyra/sink/NvencD3D12Encoder.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/Log.h"
+#include "lumivo/sink/VideoEncoder.h"
+#include "lumivo/sink/NvencD3D12Encoder.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/Log.h"
 
 #include <format>
 
-namespace veyra::sink {
+namespace lumivo::sink {
 // Defined in MfVideoEncoder.cpp (kept out of the header: the MFT details are an
 // implementation concern of this sink library).
 std::unique_ptr<VideoEncoder> createMediaFoundationEncoder();
@@ -27,7 +27,7 @@ std::unique_ptr<VideoEncoder> openVideoEncoder(gfx::D3D12DeviceContext& ctx,gfx:
     // Test-only: force the Media Foundation path on an NVIDIA host so the
     // fallback encoder can be exercised without non-NVIDIA hardware. Never set
     // by the product UI.
-    const bool forceMediaFoundation=GetEnvironmentVariableW(L"VEYRA_TEST_FORCE_MF_ENCODER",nullptr,0)>0;
+    const bool forceMediaFoundation=GetEnvironmentVariableW(L"LUMIVO_TEST_FORCE_MF_ENCODER",nullptr,0)>0;
     std::wstring nvencError;
     if(nvidia&&!forceMediaFoundation){
         auto nvenc=std::make_unique<NvencD3D12Encoder>();
@@ -50,4 +50,4 @@ std::unique_ptr<VideoEncoder> openVideoEncoder(gfx::D3D12DeviceContext& ctx,gfx:
         :std::format(L"编码器初始化失败；NVENC：{}；系统编码器：{}",nvencError,mf->lastError());
     return nullptr;
 }
-} // namespace veyra::sink
+} // namespace lumivo::sink

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/moonlight/Http.h"
+#include "lumivo/moonlight/Http.h"
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -20,7 +20,7 @@
 #include <string_view>
 #include <new>
 
-namespace veyra::moonlight {
+namespace lumivo::moonlight {
 
 namespace {
 
@@ -341,11 +341,11 @@ HttpResponse HttpClient::get(const HttpTarget& target, const std::string& pathAn
     std::string hostHeader = ipv6 ? "[" + target.host + "]" : target.host;
     if (!defaultPort) hostHeader += ":" + std::to_string(target.port);
     const std::string request = "GET " + pathAndQuery + " HTTP/1.1\r\nHost: " + hostHeader +
-        "\r\nConnection: close\r\nAccept: */*\r\nUser-Agent: Veyra\r\n\r\n";
+        "\r\nConnection: close\r\nAccept: */*\r\nUser-Agent: Lumivo\r\n\r\n";
 
     Connection connection(socket.handle, ssl.get(), wait);
     connection.writeAll(request);
     return readResponse(connection, options.maxBodyBytes);
 }
 
-} // namespace veyra::moonlight
+} // namespace lumivo::moonlight

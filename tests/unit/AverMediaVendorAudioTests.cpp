@@ -1,4 +1,4 @@
-#include "veyra/source/AverMediaVendorAudio.h"
+#include "lumivo/source/AverMediaVendorAudio.h"
 #include <windows.h>
 #include <atomic>
 #include <chrono>
@@ -7,7 +7,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <thread>
-using namespace veyra::source;
+using namespace lumivo::source;
 namespace {
 unsigned checks=0;
 void require(bool value,const char* text){++checks;if(!value)throw std::runtime_error(text);}
@@ -22,7 +22,7 @@ int wmain(int argc,wchar_t** argv){try{
     // Component discovery checks these paths; these inert test placeholders
     // are never loaded. Product staging never contains this fake component.
     for(const auto& name:{L"obs-plugins/64bit/avt_device_opener.dll",L"data/obs-plugins/AVerMediaMultichannelAudio/RTICE_SDK_x64.dll",L"data/obs-plugins/AVerMediaMultichannelAudio/RTK_IO_x64.dll"})std::ofstream(root/name).put('\0');
-    SetEnvironmentVariableW(L"VEYRA_AVERMEDIA_COMPONENT",root.c_str());
+    SetEnvironmentVariableW(L"LUMIVO_AVERMEDIA_COMPONENT",root.c_str());
     const auto module=LoadLibraryExW(dll.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     require(module!=nullptr,"load own ABI fixture");
     auto mode=reinterpret_cast<void(*)(const wchar_t*)>(GetProcAddress(module,"FakeMode"));
@@ -80,6 +80,6 @@ int wmain(int argc,wchar_t** argv){try{
         require(received==stopped,"failed vendor Stop cannot call released PCM session");
         require(count(3)==1&&!audio.start(callback,name,path),"one failed external graph is quarantined without reuse/unload");
     }
-    FreeLibrary(module);SetEnvironmentVariableW(L"VEYRA_AVERMEDIA_COMPONENT",nullptr);
+    FreeLibrary(module);SetEnvironmentVariableW(L"LUMIVO_AVERMEDIA_COMPONENT",nullptr);
     std::cout<<"PASS "<<checks<<" checks: public ABI, STA, delayed startup, device identity, callback shutdown, SEH/C++ faults, bounded watchdog\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<" after "<<checks<<" checks\n";return 1;}}

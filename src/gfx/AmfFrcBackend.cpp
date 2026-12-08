@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/gfx/AmfFrcBackend.h"
+#include "lumivo/gfx/AmfFrcBackend.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #include <windows.h>
 #include <wrl/client.h>
@@ -10,15 +10,15 @@
 #include <filesystem>
 #include <format>
 
-#ifdef VEYRA_HAS_AMF
+#ifdef LUMIVO_HAS_AMF
 #include "AmfDx12Interop.h"
 #include "components/FRC.h"
 #endif
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 using Microsoft::WRL::ComPtr;
 
-#ifdef VEYRA_HAS_AMF
+#ifdef LUMIVO_HAS_AMF
 namespace {
 using namespace amfDx12;
 amf::AMF_SURFACE_FORMAT surfaceFormat(DXGI_FORMAT format) {
@@ -34,7 +34,7 @@ amf::AMF_SURFACE_FORMAT surfaceFormat(DXGI_FORMAT format) {
 #endif
 
 struct AmfFrcBackend::Impl {
-#ifdef VEYRA_HAS_AMF
+#ifdef LUMIVO_HAS_AMF
     static constexpr int kInputs = 4;
     amf::AMFContextPtr context;
     amf::AMFContext2Ptr context2;
@@ -67,7 +67,7 @@ bool AmfFrcBackend::runtimeInstalled() {
 
 bool AmfFrcBackend::ready() const { return p_->ready; }
 bool AmfFrcBackend::warmingUp() const {
-#ifdef VEYRA_HAS_AMF
+#ifdef LUMIVO_HAS_AMF
     return p_->inputs <= 2; // the first input has no pair; the second is the warm-up repeat
 #else
     return true;
@@ -76,7 +76,7 @@ bool AmfFrcBackend::warmingUp() const {
 const std::string& AmfFrcBackend::runtimeVersion() const { return p_->version; }
 
 bool AmfFrcBackend::initialize(ID3D12Device* device, ID3D12CommandQueue* queue, uint32_t width, uint32_t height, DXGI_FORMAT format, bool lowPower) {
-#ifdef VEYRA_HAS_AMF
+#ifdef LUMIVO_HAS_AMF
     shutdown();
     auto& p = *p_;
     const auto& rt = runtime();
@@ -123,7 +123,7 @@ bool AmfFrcBackend::initialize(ID3D12Device* device, ID3D12CommandQueue* queue, 
             FAILED(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&p.inputFence[i])))) {
             log::error("amf-frc", "input texture/fence allocation failed"); shutdown(); return false;
         }
-        p.input[i]->SetName(std::format(L"Veyra AMF FRC input {}", i).c_str());
+        p.input[i]->SetName(std::format(L"Lumivo AMF FRC input {}", i).c_str());
         const UINT state = D3D12_RESOURCE_STATE_COMMON;
         p.input[i]->SetPrivateData(AMFResourceStateGUID, sizeof(state), &state);
         setFenceValue(p.inputFence[i].Get(), 0);
@@ -142,7 +142,7 @@ bool AmfFrcBackend::initialize(ID3D12Device* device, ID3D12CommandQueue* queue, 
 }
 
 bool AmfFrcBackend::capture(ID3D12GraphicsCommandList* list, ID3D12Resource* color) {
-#ifdef VEYRA_HAS_AMF
+#ifdef LUMIVO_HAS_AMF
     auto& p = *p_;
     if (!p.ready || !list || !color) return false;
     const int slot = p.next;
@@ -165,7 +165,7 @@ bool AmfFrcBackend::capture(ID3D12GraphicsCommandList* list, ID3D12Resource* col
 }
 
 bool AmfFrcBackend::generate(int64_t pts100ns, bool reset) {
-#ifdef VEYRA_HAS_AMF
+#ifdef LUMIVO_HAS_AMF
     auto& p = *p_;
     if (!p.ready || p.captured < 0) return false;
     const int slot = p.captured;
@@ -211,7 +211,7 @@ bool AmfFrcBackend::generate(int64_t pts100ns, bool reset) {
 }
 
 bool AmfFrcBackend::copyOutput(ID3D12GraphicsCommandList* list, ID3D12Resource* output) {
-#ifdef VEYRA_HAS_AMF
+#ifdef LUMIVO_HAS_AMF
     auto& p = *p_;
     if (!p.ready || !p.out || !p.outTexture || !list || !output) return false;
     if (p.outFence) {
@@ -232,7 +232,7 @@ bool AmfFrcBackend::copyOutput(ID3D12GraphicsCommandList* list, ID3D12Resource* 
 }
 
 void AmfFrcBackend::submitted() {
-#ifdef VEYRA_HAS_AMF
+#ifdef LUMIVO_HAS_AMF
     auto& p = *p_;
     if (!p.held) return;
     // AMF may write this frame again once our copy is done.
@@ -246,7 +246,7 @@ void AmfFrcBackend::submitted() {
 }
 
 void AmfFrcBackend::shutdown() {
-#ifdef VEYRA_HAS_AMF
+#ifdef LUMIVO_HAS_AMF
     auto& p = *p_;
     if (p.ready) log::info("amf-frc", std::format("shutdown inputs={} outputs={}", p.inputs, p.outputs));
     if (p.held && p.heldFence) waitFence(p.heldFence.Get(), fenceValue(p.heldFence.Get()));

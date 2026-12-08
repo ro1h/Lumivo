@@ -40,7 +40,7 @@ def make_fixture(work, db, cfg):
         ])
     clip = samples[rate:8 * rate]
     # Render a cropped, quieter excerpt with background noise on a different
-    # sample grid, just as the Veyra audio tap expects from a Windows sink.
+    # sample grid, just as the Lumivo audio tap expects from a Windows sink.
     div = gcd(rate, 48000)
     playback = resample_poly(.72 * clip + rng.normal(0, .002, len(clip)),
                              48000 // div, rate // div)
@@ -66,7 +66,7 @@ def main():
     try:
         cfg = Config.load(stage / 'GameSub/engine.json')
         wav = make_fixture(work, db, cfg)
-        cmd = [stage / 'veyra_qml_ui.exe', '--gamesub-self-test', wav, result]
+        cmd = [stage / 'lumivo_qml_ui.exe', '--gamesub-self-test', wav, result]
         # Drop the runner's SDK/build PATH. A loose DLL found there would mask
         # an incomplete package.
         environ = dict(os.environ, GAMESUB_OBS_PORT='0')
@@ -81,7 +81,7 @@ def main():
                 or report.get('pause_clears_and_detaches') is not True
                 or not report.get('original_chars') or not report.get('translation_chars')):
             raise SystemExit(f'Windows host smoke test failed (exit {process.returncode})')
-        # Only our generated library is removed. A standard Veyra installation
+        # Only our generated library is removed. A standard Lumivo installation
         # without an index must return the caption slot and detach the audio tap.
         db.unlink()
         missing = work / 'gamesub-missing-library.json'

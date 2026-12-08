@@ -1,9 +1,9 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -12,7 +12,7 @@
 extern "C" {
 #include <libavutil/frame.h>
 }
-using namespace veyra;
+using namespace lumivo;
 #include "FileSdrRoundTripCases.h"
 namespace {
 constexpr unsigned width=1920,height=1080;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/pipeline/AmdHipPreflight.h"
+#include "lumivo/pipeline/AmdHipPreflight.h"
 
-#include "veyra/Log.h"
-#include "veyra/pipeline/Rdna3HipDevices.h"
+#include "lumivo/Log.h"
+#include "lumivo/pipeline/Rdna3HipDevices.h"
 
 #include <windows.h>
 #include <d3d12.h>
@@ -18,7 +18,7 @@
 #include <thread>
 #include <vector>
 
-namespace veyra::pipeline::amdhip {
+namespace lumivo::pipeline::amdhip {
 namespace {
 constexpr DWORD kChildTimeoutMs = 30000;
 const char* g_step = "start";
@@ -60,11 +60,11 @@ LONG WINAPI crashFilter(EXCEPTION_POINTERS* info) {
     emit(text);
     return EXCEPTION_EXECUTE_HANDLER;   // the child ends with the exception code
 }
-// Test hook: VEYRA_TEST_AMD_HIP_PREFLIGHT_CRASH=<step>:<class|all> reads address
+// Test hook: LUMIVO_TEST_AMD_HIP_PREFLIGHT_CRASH=<step>:<class|all> reads address
 // 0x390 on another thread at that step, as the field crash did.
 void maybeCrash(const char* name, int priority) {
     char value[64]{};
-    if (!GetEnvironmentVariableA("VEYRA_TEST_AMD_HIP_PREFLIGHT_CRASH", value, sizeof(value))) return;
+    if (!GetEnvironmentVariableA("LUMIVO_TEST_AMD_HIP_PREFLIGHT_CRASH", value, sizeof(value))) return;
     const char* colon = strchr(value, ':');
     if (!colon || size_t(colon - value) != strlen(name) || strncmp(value, name, strlen(name)) != 0) return;
     if (strcmp(colon + 1, "all") != 0 && atoi(colon + 1) != priority) return;
@@ -282,7 +282,7 @@ PreflightOutcome runLadder(uint64_t adapterLuid, int currentPriority) {
     PreflightOutcome outcome;
     const std::wstring executable = preflightExecutable();
     wchar_t dll[MAX_PATH]{};
-    const std::wstring hipDll = GetEnvironmentVariableW(L"VEYRA_TEST_AMD_HIP_DLL", dll, MAX_PATH) ? std::wstring(dll) : std::wstring(L"amdhip64_7.dll");
+    const std::wstring hipDll = GetEnvironmentVariableW(L"LUMIVO_TEST_AMD_HIP_DLL", dll, MAX_PATH) ? std::wstring(dll) : std::wstring(L"amdhip64_7.dll");
     for (const int priority : ladder(currentPriority)) {
         const std::wstring command = std::format(L"\"{}\" --amd-hip-preflight \"{}\" {:016X} {}", executable, hipDll, adapterLuid, priority);
         std::string output;
@@ -296,7 +296,7 @@ PreflightOutcome runLadder(uint64_t adapterLuid, int currentPriority) {
             attempt = parseOutput(output, exitCode, priority);
             if (timedOut) { attempt.ok = false; attempt.detail = std::format("no result within {} ms", kChildTimeoutMs); }
         }
-        veyra::log::info("amd-hip-preflight", std::format("adapter=0x{:016X} class={} result={} step={} exit=0x{:08X} {}{}{}",
+        lumivo::log::info("amd-hip-preflight", std::format("adapter=0x{:016X} class={} result={} step={} exit=0x{:08X} {}{}{}",
             adapterLuid, priority, attempt.ok ? "ok" : "failed", attempt.step.empty() ? "none" : attempt.step, attempt.exitCode, attempt.detail,
             attempt.info.empty() ? "" : " info: ", attempt.info));
         outcome.attempts.push_back(attempt);
@@ -320,4 +320,4 @@ PreflightOutcome preflightOnce(uint64_t adapterLuid, int currentPriority) {
     g_outcomes[adapterLuid] = outcome;
     return outcome;
 }
-} // namespace veyra::pipeline::amdhip
+} // namespace lumivo::pipeline::amdhip

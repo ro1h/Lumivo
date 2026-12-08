@@ -1,4 +1,4 @@
-#include "veyra/ngx/NvapiLifetime.h"
+#include "lumivo/ngx/NvapiLifetime.h"
 #include <array>
 #include <atomic>
 #include <iostream>
@@ -13,7 +13,7 @@ int main()
     // Race the first acquisition as well as subsequent graph-style borrows.
     for (size_t i = 0; i < threads.size(); ++i) threads[i] = std::thread([&, i] {
         for (unsigned cycle = 0; cycle < 64; ++cycle) {
-            const auto module = veyra::ngx::processNvapi();
+            const auto module = lumivo::ngx::processNvapi();
             if (!module || (handles[i] && handles[i] != module)) ok = false;
             handles[i] = module;
         }

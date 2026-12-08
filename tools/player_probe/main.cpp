@@ -1,4 +1,4 @@
-// veyra_player_probe — Phase 6 realtime engine probe (Playbook section 22).
+// lumivo_player_probe — Phase 6 realtime engine probe (Playbook section 22).
 // Full chain on one D3D12 device: FFmpeg demux/decode (software) -> NV12
 // upload -> YuvToLinearRgb -> DLSS SR (bypass at 1:1) -> ParityEncode ->
 // Feature 18 NR -> ParityDecode -> ScaleBlit to the SDR RGBA8 working frame
@@ -63,28 +63,28 @@ extern "C" {
 #pragma warning(pop)
 
 #include "../nr_harness/harness_util.h"
-#include "veyra/Log.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/PresentSink.h"
-#include "veyra/sink/WasapiAudioSink.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/media/FFmpegDemuxer.h"
-#include "veyra/media/FFmpegVideoDecoder.h"
-#include "veyra/ngx/DlssFgBackend.h"
-#include "veyra/ngx/DlssNrParameters.h"
-#include "veyra/ngx/DlssNrRuntimeAdapter.h"
-#include "veyra/ngx/DlssSrBackend.h"
-#include "veyra/ngx/NgxCoreHost.h"
-#include "veyra/ngx/NgxParameters.h"
-#include "veyra/ngx/NvOfSession.h"
+#include "lumivo/Log.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/PresentSink.h"
+#include "lumivo/sink/WasapiAudioSink.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/media/FFmpegDemuxer.h"
+#include "lumivo/media/FFmpegVideoDecoder.h"
+#include "lumivo/ngx/DlssFgBackend.h"
+#include "lumivo/ngx/DlssNrParameters.h"
+#include "lumivo/ngx/DlssNrRuntimeAdapter.h"
+#include "lumivo/ngx/DlssSrBackend.h"
+#include "lumivo/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/NgxParameters.h"
+#include "lumivo/ngx/NvOfSession.h"
 
 namespace {
 
-using veyra::gfx::ComPtr;
-namespace utilns = veyra::harness::util;
+using lumivo::gfx::ComPtr;
+namespace utilns = lumivo::harness::util;
 using utilns::jsonEscape;
 using utilns::writeTextFileUtf8;
 
@@ -100,16 +100,16 @@ struct EngineMetrics {
     int64_t maxInFlight = 0;
 };
 
-// GPU helper facilities now live in the veyra_pipeline product library.
-using veyra::pipeline::makeTexture;
-using veyra::pipeline::makeUploadBuffer;
-using veyra::pipeline::StateTracker;
-using veyra::pipeline::ComputePass;
-using veyra::pipeline::loadShaderBytes;
-using veyra::pipeline::makeSrv;
-using veyra::pipeline::makeUav;
-using veyra::pipeline::DescriptorStager;
-using veyra::pipeline::GraphicsPass;
+// GPU helper facilities now live in the lumivo_pipeline product library.
+using lumivo::pipeline::makeTexture;
+using lumivo::pipeline::makeUploadBuffer;
+using lumivo::pipeline::StateTracker;
+using lumivo::pipeline::ComputePass;
+using lumivo::pipeline::loadShaderBytes;
+using lumivo::pipeline::makeSrv;
+using lumivo::pipeline::makeUav;
+using lumivo::pipeline::DescriptorStager;
+using lumivo::pipeline::GraphicsPass;
 } // namespace
 
 namespace {
@@ -153,7 +153,7 @@ int sehFilter(EXCEPTION_POINTERS* ep)
     }
     return EXCEPTION_EXECUTE_HANDLER;
 }
-bool shutdownSinkSeh(veyra::gfx::PresentSink& sink)
+bool shutdownSinkSeh(lumivo::gfx::PresentSink& sink)
 {
     __try {
         sink.shutdown();
@@ -186,7 +186,7 @@ int main(int argc, char** argv)
         else { std::fprintf(stderr, "unknown arg %s\n", arg.c_str()); return 2; }
     }
     if (input.empty()) { std::fprintf(stderr, "--input required\n"); return 2; }
-    if (!logFile.empty()) (void)veyra::Logger::instance().openFile(logFile);
+    if (!logFile.empty()) (void)lumivo::Logger::instance().openFile(logFile);
 
     bool playPauseWorks = false, seekWorks = false, resizeWorks = false;
     bool fgToggleWorks = false, nrToggleWorks = false, srToggleWorks = false;
@@ -225,13 +225,13 @@ int main(int argc, char** argv)
     PROCESS_MEMORY_COUNTERS memStart{};
     GetProcessMemoryInfo(GetCurrentProcess(), &memStart, sizeof(memStart));
 
-    veyra::media::FFmpegDemuxer demuxer;
-    veyra::media::FFmpegVideoDecoder decoder;
-    veyra::sink::AudioPipeline audioPipe;
-    veyra::sink::AudioRenderer audio;
-    veyra::gfx::D3D12DeviceContext context;
-    veyra::gfx::CommandSlotRing ring;
-    veyra::gfx::PresentSink sink;
+    lumivo::media::FFmpegDemuxer demuxer;
+    lumivo::media::FFmpegVideoDecoder decoder;
+    lumivo::sink::AudioPipeline audioPipe;
+    lumivo::sink::AudioRenderer audio;
+    lumivo::gfx::D3D12DeviceContext context;
+    lumivo::gfx::CommandSlotRing ring;
+    lumivo::gfx::PresentSink sink;
     // The NGX/NVOF backend stack now lives inside the EnhanceGraph product
     // library (R3.2); this probe only assembles, schedules, presents, reports.
     SwsContext* nv12Ctx = nullptr;
@@ -239,14 +239,14 @@ int main(int argc, char** argv)
 
     // s8 item 5 (hoisted to main scope for s10): parsed BEFORE the run
     // scope so device creation and the post-scope teardown scans both see it.
-    // s8 item 5: explicit diagnostic switch. VEYRA_D3D_DIAG=1 enables the
+    // s8 item 5: explicit diagnostic switch. LUMIVO_D3D_DIAG=1 enables the
     // D3D12 debug layer + GPU-Based Validation + synchronized queue
     // validation + DRED BEFORE device creation, and an InfoQueue scan at
     // engine end that fails the run on any ERROR/CORRUPTION.
     int d3dDiagLevel = 0;
     {
         char lv[8]{};
-        GetEnvironmentVariableA("VEYRA_D3D_DIAG", lv, sizeof(lv));
+        GetEnvironmentVariableA("LUMIVO_D3D_DIAG", lv, sizeof(lv));
         if (lv[0]) d3dDiagLevel = std::atoi(lv);
     }
     const bool d3dDiag = d3dDiagLevel >= 1;
@@ -293,28 +293,28 @@ int main(int argc, char** argv)
             }
             hist[std::to_string(static_cast<unsigned>(m->ID))]++;
         }
-        veyra::log::info("player", std::format(
+        lumivo::log::info("player", std::format(
             "diag({}): stored={} retrieved={} failures={} err={} corr={} warn={} info={}",
             phase, outStored, outRetrieved, outFailures, outErr, outCorr, outWarn, outInfo));
         return outFailures == 0 && outRetrieved == outStored;
     };
 
     auto stage = [](const char* phase) {
-        veyra::log::info("teardown", std::string("before ") + phase);
-        veyra::Logger::instance().flush();
+        lumivo::log::info("teardown", std::string("before ") + phase);
+        lumivo::Logger::instance().flush();
     };
     auto stageDone = [](const char* phase) {
-        veyra::log::info("teardown", std::string("after ") + phase);
-        veyra::Logger::instance().flush();
+        lumivo::log::info("teardown", std::string("after ") + phase);
+        lumivo::Logger::instance().flush();
     };
 
     do { // one scope; break = early exit with teardown at the end
-        veyra::Status st = veyra::Status::Ok;
-        if (!demuxer.open(input)) { veyra::log::error("player", "demuxer open failed"); break; }
+        lumivo::Status st = lumivo::Status::Ok;
+        if (!demuxer.open(input)) { lumivo::log::error("player", "demuxer open failed"); break; }
         const int64_t durationUs = demuxer.durationUs();
 
         const bool hasAudio = audioPipe.open(input);
-        if (!hasAudio) veyra::log::info("player", "no audio; explicit fallback clock required");
+        if (!hasAudio) lumivo::log::info("player", "no audio; explicit fallback clock required");
 
         // --- GPU context ----------------------------------------------------
         if (d3dDiag) {
@@ -324,9 +324,9 @@ int main(int argc, char** argv)
                 if (d3dDiagLevel >= 2) {
                     dbg1->SetEnableGPUBasedValidation(TRUE);
                     dbg1->SetEnableSynchronizedCommandQueueValidation(TRUE);
-                    veyra::log::info("player", "diag level 2: layer + GBV + sync queue validation ON");
+                    lumivo::log::info("player", "diag level 2: layer + GBV + sync queue validation ON");
                 } else {
-                    veyra::log::info("player", "diag level 1: layer + DRED ON (GBV off; see iso matrix note)");
+                    lumivo::log::info("player", "diag level 1: layer + DRED ON (GBV off; see iso matrix note)");
                 }
             }
             ComPtr<ID3D12DeviceRemovedExtendedDataSettings1> dredS;
@@ -335,7 +335,7 @@ int main(int argc, char** argv)
                 dredS->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
             }
         }
-        veyra::gfx::DeviceContextDesc ddesc{};
+        lumivo::gfx::DeviceContextDesc ddesc{};
         ddesc.enableDebugLayer = d3dDiag;
         ddesc.commandSlotCount = 4;
         if (!context.initialize(ddesc, st)) break;
@@ -356,7 +356,7 @@ int main(int argc, char** argv)
         // build (proportional to resolution), so the decoder context is
         // recycled periodically to release it; the demuxer stays open.
         bool hwDecode = false;
-        if (GetEnvironmentVariableW(L"VEYRA_HW_DECODE", nullptr, 0) != 0) {
+        if (GetEnvironmentVariableW(L"LUMIVO_HW_DECODE", nullptr, 0) != 0) {
             hwDecode = decoder.openD3D12VA(demuxer.videoCodecParameters(),
                 demuxer.videoTimeBaseNum(), demuxer.videoTimeBaseDen(),
                 context.device(), context.directQueue());
@@ -364,7 +364,7 @@ int main(int argc, char** argv)
         if (!hwDecode) {
             if (!decoder.openSoftware(demuxer.videoCodecParameters(),
                     demuxer.videoTimeBaseNum(), demuxer.videoTimeBaseDen())) {
-                veyra::log::error("player", "decoder open failed");
+                lumivo::log::error("player", "decoder open failed");
                 break;
             }
         }
@@ -373,11 +373,11 @@ int main(int argc, char** argv)
         uint32_t decodeRecycleFrames = 1200;
         {
             char buf[16]{};
-            GetEnvironmentVariableA("VEYRA_DECODE_RECYCLE", buf, sizeof(buf));
+            GetEnvironmentVariableA("LUMIVO_DECODE_RECYCLE", buf, sizeof(buf));
             if (buf[0]) decodeRecycleFrames = static_cast<uint32_t>(std::atoi(buf));
         }
         uint64_t framesSinceRecycle = 0;
-        veyra::log::info("player", std::format("source {}x{} durationMs={} hwDecode={} recycleEvery={}",
+        lumivo::log::info("player", std::format("source {}x{} durationMs={} hwDecode={} recycleEvery={}",
             srcW, srcH, durationUs / 1000, hwDecode ? 1 : 0, decodeRecycleFrames));
 
         if (hwDecode) {
@@ -391,7 +391,7 @@ int main(int argc, char** argv)
             (void)ring.waitIdle();
             demuxer.seekToUs(0);
             decoder.flushBuffers();
-            veyra::log::info("player", std::format("D3D12VA pool warmed ({} frames) and rewound", warmed));
+            lumivo::log::info("player", std::format("D3D12VA pool warmed ({} frames) and rewound", warmed));
         }
 
         const uint32_t workW = 3840, workH = 2160;
@@ -400,16 +400,16 @@ int main(int argc, char** argv)
         // --- EnhanceGraph product library (R3.2): resources, NGX/NVOF backends,
         // compute passes and static views are owned and ordered by the graph
         // itself. The probe keeps scheduling, presenting, and reporting only.
-        const bool noFeatures = GetEnvironmentVariableW(L"VEYRA_NO_FEATURES", nullptr, 0) != 0;
-        const bool noNgx = GetEnvironmentVariableW(L"VEYRA_NO_NGX", nullptr, 0) != 0;
+        const bool noFeatures = GetEnvironmentVariableW(L"LUMIVO_NO_FEATURES", nullptr, 0) != 0;
+        const bool noNgx = GetEnvironmentVariableW(L"LUMIVO_NO_NGX", nullptr, 0) != 0;
         const bool srEnabled = srNeeded; // 1:1 bypass otherwise
-        const bool nrEnabled = GetEnvironmentVariableW(L"VEYRA_NR_OFF", nullptr, 0) == 0 &&
+        const bool nrEnabled = GetEnvironmentVariableW(L"LUMIVO_NR_OFF", nullptr, 0) == 0 &&
                                (noFeatures || noNgx ? false : true);
-        const bool fgEnabled = GetEnvironmentVariableW(L"VEYRA_FG_OFF", nullptr, 0) == 0 &&
+        const bool fgEnabled = GetEnvironmentVariableW(L"LUMIVO_FG_OFF", nullptr, 0) == 0 &&
                                !noNgx;
         wchar_t absRuntime[MAX_PATH * 2]{};
         GetFullPathNameW(runtimeDir.c_str(), MAX_PATH * 2, absRuntime, nullptr);
-        veyra::pipeline::EnhanceGraphDesc graphDesc{};
+        lumivo::pipeline::EnhanceGraphDesc graphDesc{};
         graphDesc.sourceWidth = srcW;
         graphDesc.sourceHeight = srcH;
         graphDesc.workWidth = workW;
@@ -420,32 +420,32 @@ int main(int argc, char** argv)
         graphDesc.noFeatures = noFeatures;
         graphDesc.noNgx = noNgx;
         graphDesc.runtimeAbsPath = absRuntime;
-        veyra::pipeline::EnhanceGraph graph(context, ring);
+        lumivo::pipeline::EnhanceGraph graph(context, ring);
         if (!graph.initialize(graphDesc)) {
-            veyra::log::error("player", "EnhanceGraph initialize failed");
+            lumivo::log::error("player", "EnhanceGraph initialize failed");
             break;
         }
         const auto& gmetrics = graph.metrics();
 
         // --- PresentSink (swapchain allocs also precede views) ---------------
-        veyra::gfx::PresentSink::Desc sinkDesc{};
+        lumivo::gfx::PresentSink::Desc sinkDesc{};
         sinkDesc.width = std::min<uint32_t>(workW, 1920);
         sinkDesc.height = std::min<uint32_t>(workH, 1080);
         {
             char bw[8]{}, bh[8]{};
-            GetEnvironmentVariableA("VEYRA_SINK_W", bw, sizeof(bw));
-            GetEnvironmentVariableA("VEYRA_SINK_H", bh, sizeof(bh));
+            GetEnvironmentVariableA("LUMIVO_SINK_W", bw, sizeof(bw));
+            GetEnvironmentVariableA("LUMIVO_SINK_H", bh, sizeof(bh));
             if (bw[0]) sinkDesc.width = static_cast<uint32_t>(std::atoi(bw));
             if (bh[0]) sinkDesc.height = static_cast<uint32_t>(std::atoi(bh));
         }
         sinkDesc.vsync = false;
-        sinkDesc.title = L"Veyra Player Probe";
+        sinkDesc.title = L"Lumivo Player Probe";
         if (!sink.initialize(context.device(), context.directQueue(), sinkDesc, st)) break;
 
         // --- Present pass (probe-owned: blits graph output to backbuffers) ---
-        const bool skipPasses = GetEnvironmentVariableW(L"VEYRA_SKIP_PASSES", nullptr, 0) != 0;
-        const bool skipViews = GetEnvironmentVariableW(L"VEYRA_SKIP_VIEWS", nullptr, 0) != 0;
-        const bool viewsTex  = GetEnvironmentVariableW(L"VEYRA_VIEWS_TEX", nullptr, 0) != 0;
+        const bool skipPasses = GetEnvironmentVariableW(L"LUMIVO_SKIP_PASSES", nullptr, 0) != 0;
+        const bool skipViews = GetEnvironmentVariableW(L"LUMIVO_SKIP_VIEWS", nullptr, 0) != 0;
+        const bool viewsTex  = GetEnvironmentVariableW(L"LUMIVO_VIEWS_TEX", nullptr, 0) != 0;
         GraphicsPass presentPass;
         ComPtr<ID3D12DescriptorHeap> rtvHeap;
         UINT rtvIncrement = 0;
@@ -455,7 +455,7 @@ int main(int argc, char** argv)
                 if (!loadShaderBytes("PresentBlit_vs.dxil", vs) ||
                     !loadShaderBytes("PresentBlit_ps.dxil", ps) ||
                     !presentPass.create(context.device(), vs, ps, 8)) {
-                    veyra::log::error("player", "present graphics pass creation failed");
+                    lumivo::log::error("player", "present graphics pass creation failed");
                     break;
                 }
             }
@@ -463,7 +463,7 @@ int main(int argc, char** argv)
             rh.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
             rh.NumDescriptors = 3;
             if (FAILED(context.device()->CreateDescriptorHeap(&rh, IID_PPV_ARGS(&rtvHeap)))) {
-                veyra::log::error("player", "RTV heap creation failed");
+                lumivo::log::error("player", "RTV heap creation failed");
                 break;
             }
             rtvIncrement = context.device()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
@@ -483,7 +483,7 @@ int main(int argc, char** argv)
         // --- Audio start (after GPU init) ------------------------------------
         if (hasAudio) {
             if (!audio.start(audioPipe.pcmFormat())) {
-                veyra::log::error("player", "audio renderer open failed");
+                lumivo::log::error("player", "audio renderer open failed");
                 break;
             }
             audioPipe.startThread(&audio);  // prefill + anchored Start on thread
@@ -492,7 +492,7 @@ int main(int argc, char** argv)
         // --- Static descriptor views (graph's own, then present SRVs) ---------
         if (!skipPasses && !skipViews) {
             if (!graph.createViews()) {
-                veyra::log::error("player", "EnhanceGraph static views failed");
+                lumivo::log::error("player", "EnhanceGraph static views failed");
                 break;
             }
             // Present pass SRVs: 0/1=genFrame[0/1], 2/3=videoFrame[0/1].
@@ -512,7 +512,7 @@ int main(int argc, char** argv)
         // k-incremental staged-SRV experiment (present-path isolation).
         {
             char texN[8]{};
-            GetEnvironmentVariableA("VEYRA_TEX_N", texN, sizeof(texN));
+            GetEnvironmentVariableA("LUMIVO_TEX_N", texN, sizeof(texN));
             const int k = texN[0] ? std::atoi(texN) : 0;
             if (k > 0) {
                 D3D12_DESCRIPTOR_HEAP_DESC hk{};
@@ -534,7 +534,7 @@ int main(int argc, char** argv)
                         stagerK.stageSrv(texK.Get(), &sk, heapK.Get(), static_cast<UINT>(i));
                     }
                 }
-                veyra::log::info("player", std::format("k-experiment: staged {} SRVs into a fresh visible heap", k));
+                lumivo::log::info("player", std::format("k-experiment: staged {} SRVs into a fresh visible heap", k));
             }
         }
 
@@ -564,9 +564,9 @@ int main(int argc, char** argv)
                 // clear so the measured-runtime phase starts empty.
                 diagStartupStored = d3dDiagQueue->GetNumStoredMessages();
                 d3dDiagQueue->ClearStoredMessages();
-                veyra::log::info("player", std::format("diag(startup): stored-cleared={}", diagStartupStored));
+                lumivo::log::info("player", std::format("diag(startup): stored-cleared={}", diagStartupStored));
             } else {
-                veyra::log::error("player", "diag: requested but InfoQueue attach FAILED (fail closed)");
+                lumivo::log::error("player", "diag: requested but InfoQueue attach FAILED (fail closed)");
                 diagRetrievalComplete = false;
             }
         }
@@ -608,7 +608,7 @@ int main(int argc, char** argv)
         };
 
         // --- P0.5: per-pass GPU timing (diagnostic, serialized) --------------
-        const bool gpuTs = GetEnvironmentVariableW(L"VEYRA_GPU_TS", nullptr, 0) != 0;
+        const bool gpuTs = GetEnvironmentVariableW(L"LUMIVO_GPU_TS", nullptr, 0) != 0;
         std::vector<std::pair<const char*, double>> passTimings; // name, ms
         auto gpuMark = [&](const char* name) {
             if (!gpuTs) return;
@@ -644,7 +644,7 @@ int main(int argc, char** argv)
                 const double p95 = v[std::min(v.size() - 1, static_cast<size_t>(0.95 * (v.size() - 1)))];
                 line += std::format(" {} n={} p50={:.2f} p95={:.2f};", n, v.size(), p50, p95);
             }
-            veyra::log::info("player-ts", line);
+            lumivo::log::info("player-ts", line);
             passTimings.clear();
         };
 
@@ -655,7 +655,7 @@ int main(int argc, char** argv)
             }
             const double ptsMs = 1000.0 * frame->pts * demuxer.videoTimeBaseNum() /
                 demuxer.videoTimeBaseDen();
-            veyra::pipeline::EnhanceGraph::FrameOutputs out;
+            lumivo::pipeline::EnhanceGraph::FrameOutputs out;
             if (!graph.process(frame, ptsMs, !prevValid, out)) return false;
             if (!out.passthrough && out.realFrameIndex == 0) {
                 return true; // frame skipped inside the graph (no timestamp)
@@ -698,13 +698,13 @@ int main(int argc, char** argv)
                     ? graph.generatedFrameResource(item.textureSlot)
                     : graph.videoFrameResource(item.textureSlot);
                 if (source == nullptr) {
-                    veyra::log::error("player", "P5 null item texture");
+                    lumivo::log::error("player", "P5 null item texture");
                     return false;
                 }
                 ID3D12GraphicsCommandList* list = ring.acquire(3, st);
-                if (list == nullptr) { veyra::log::error("player", "P2 acquire present"); return false; }
+                if (list == nullptr) { lumivo::log::error("player", "P2 acquire present"); return false; }
                 ID3D12Resource* back = sink.currentBackBuffer();
-                if (back == nullptr) { veyra::log::error("player", "P5 null backbuffer"); return false; }
+                if (back == nullptr) { lumivo::log::error("player", "P5 null backbuffer"); return false; }
                 const UINT bbIndex = sink.swapChain()->GetCurrentBackBufferIndex();
                 {
                     // Backbuffer transitions are unconditional: flip buffers
@@ -722,7 +722,7 @@ int main(int argc, char** argv)
                     list->ResourceBarrier(2, b);
                     presentTracker.set(source, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
                 }
-                const bool clearPresent = GetEnvironmentVariableW(L"VEYRA_CLEAR_PRESENT", nullptr, 0) != 0;
+                const bool clearPresent = GetEnvironmentVariableW(L"LUMIVO_CLEAR_PRESENT", nullptr, 0) != 0;
                 if (!clearPresent) {
                     const UINT srvSlot = item.kind == 1 ? 0 : (1 + item.textureSlot);
                     const float constants[16] = {
@@ -764,8 +764,8 @@ int main(int argc, char** argv)
                     list->ResourceBarrier(2, b);
                     presentTracker.set(source, D3D12_RESOURCE_STATE_COMMON);
                 }
-                if (!ring.submitAndSignal(3)) { veyra::log::error("player", "P3 submit"); return false; }
-                if (!sink.present(st)) { veyra::log::error("player", "P4 present"); return false; }
+                if (!ring.submitAndSignal(3)) { lumivo::log::error("player", "P3 submit"); return false; }
+                if (!sink.present(st)) { lumivo::log::error("player", "P4 present"); return false; }
                 ++metrics.presentCount;
                 // Slot is free for reuse once this present is consumed.
                 slotFree[item.textureSlot] = true;
@@ -777,7 +777,7 @@ int main(int argc, char** argv)
         };
 
         auto decodeNextFrame = [&]() -> const AVFrame* {
-            static const bool demuxOnly = GetEnvironmentVariableW(L"VEYRA_DEMUX_ONLY", nullptr, 0) != 0;
+            static const bool demuxOnly = GetEnvironmentVariableW(L"LUMIVO_DEMUX_ONLY", nullptr, 0) != 0;
             if (decodeRecycleFrames > 0 && framesSinceRecycle >= decodeRecycleFrames) {
                 framesSinceRecycle = 0;
                 decoder.close();
@@ -787,7 +787,7 @@ int main(int argc, char** argv)
                           context.device(), context.directQueue())
                     : decoder.openSoftware(demuxer.videoCodecParameters(),
                           demuxer.videoTimeBaseNum(), demuxer.videoTimeBaseDen());
-                veyra::log::info("player", std::format("decoder recycled (reopened={})", reopened ? 1 : 0));
+                lumivo::log::info("player", std::format("decoder recycled (reopened={})", reopened ? 1 : 0));
                 if (!reopened) return nullptr;
             }
             for (;;) {
@@ -824,7 +824,7 @@ int main(int argc, char** argv)
             decoder.flushBuffers();
             resetAfterSeek(target);
             (void)ring.waitIdle();
-            veyra::log::info("player", std::format("resynced video to audio at {:.0f}ms", target));
+            lumivo::log::info("player", std::format("resynced video to audio at {:.0f}ms", target));
         };
 
         LARGE_INTEGER hpf{}, t0{};
@@ -842,7 +842,7 @@ int main(int argc, char** argv)
                 if (elapsed - lastSampleSec >= 10.0) {
                     PROCESS_MEMORY_COUNTERS pmc{};
                     GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc));
-                    veyra::log::info("player", std::format("pace t={:.0f}s ws={}MB presents={}/10s fg={}/10s queue={}",
+                    lumivo::log::info("player", std::format("pace t={:.0f}s ws={}MB presents={}/10s fg={}/10s queue={}",
                         elapsed, pmc.WorkingSetSize / (1024 * 1024),
                         metrics.presentCount - lastSamplePresents,
                         g_graphFgGen - lastSampleFg,
@@ -869,7 +869,7 @@ int main(int argc, char** argv)
                     if (!processOneFrame(f)) return false;
                     if (gpuTs && (g_graphFgGen % 120 == 0)) gpuReport();
                 }
-                static const bool presentOff = GetEnvironmentVariableW(L"VEYRA_PRESENT_OFF", nullptr, 0) != 0;
+                static const bool presentOff = GetEnvironmentVariableW(L"LUMIVO_PRESENT_OFF", nullptr, 0) != 0;
                 if (!presentOff && !pumpPresents()) return false;
                 if (presentOff) {
                     bool closed2 = false;
@@ -884,22 +884,22 @@ int main(int argc, char** argv)
 
         if (endurance) {
             resyncToAudio();
-            veyra::log::info("player", "endurance: 4K30 pass start");
+            lumivo::log::info("player", "endurance: 4K30 pass start");
             const uint64_t p0 = metrics.presentCount, f0 = g_graphFgGen;
             if (!runPlayback(static_cast<double>(durationSeconds), 2)) break;
             end4k30Duration = durationSeconds;
             end4k30Fg = g_graphFgGen - f0;
             end4k30Hz = static_cast<double>(metrics.presentCount - p0) / end4k30Duration;
-            veyra::log::info("player", std::format("4K30: presents={} fg={} hz={:.1f}",
+            lumivo::log::info("player", std::format("4K30: presents={} fg={} hz={:.1f}",
                 metrics.presentCount - p0, end4k30Fg, end4k30Hz));
             resyncToAudio();
-            veyra::log::info("player", "endurance: 4K60 pass start");
+            lumivo::log::info("player", "endurance: 4K60 pass start");
             const uint64_t p1 = metrics.presentCount, f1 = g_graphFgGen;
             if (!runPlayback(static_cast<double>(durationSeconds), 1)) break;
             end4k60Duration = durationSeconds;
             end4k60Fg = g_graphFgGen - f1;
             end4k60Hz = static_cast<double>(metrics.presentCount - p1) / end4k60Duration;
-            veyra::log::info("player", std::format("4K60: presents={} fg={} hz={:.1f}",
+            lumivo::log::info("player", std::format("4K60: presents={} fg={} hz={:.1f}",
                 metrics.presentCount - p1, end4k60Fg, end4k60Hz));
             overall = (end4k30Hz >= 55.0) && (end4k60Hz >= 110.0) && end4k60Fg >= 8000 &&
                       metrics.normalPathReadbackCount == 0;
@@ -1003,7 +1003,7 @@ int main(int argc, char** argv)
                     // Requested diagnostics but the InfoQueue is absent:
                     // fail closed.
                     diagRetrievalComplete = false;
-                    veyra::log::error("player", "diag: requested but InfoQueue unavailable (fail closed)");
+                    lumivo::log::error("player", "diag: requested but InfoQueue unavailable (fail closed)");
                 } else {
                     const UINT64 stored = d3dDiagQueue->GetNumStoredMessages();
                     UINT64 retrieved = 0, failures = 0;
@@ -1048,7 +1048,7 @@ int main(int argc, char** argv)
                             diagQueueSaturated = (static_cast<UINT64>(stored) >= cap);
                         }
                     }
-                    veyra::log::info("player", std::format(
+                    lumivo::log::info("player", std::format(
                         "diag(runtime): stored={} retrieved={} failures={} err={} corr={} warn={} info={} cap={} saturated={}",
                         stored, retrieved, failures, d3dDiagErrors, d3dDiagCorruption,
                         d3dDiagWarnings, d3dDiagInfo, diagQueueCapacity, diagQueueSaturated ? 1 : 0));
@@ -1093,12 +1093,12 @@ int main(int argc, char** argv)
         // (inputA/B/flow/cost ComPtrs) stay alive until nvof.shutdown()
         // has unregistered them.
         lastNvofSignal = graph.lastNvofSignal();
-        veyra::log::info("teardown", std::format("saved lastNvofSignal={}", lastNvofSignal));
+        lumivo::log::info("teardown", std::format("saved lastNvofSignal={}", lastNvofSignal));
 
         // s10-III: crash-honest evidence stub BEFORE teardown; only success
         // overwrites it after context.shutdown completes.
         {
-            std::string stub = std::string("{\n  \"probe\": \"veyra_player_probe\",\n") +
+            std::string stub = std::string("{\n  \"probe\": \"lumivo_player_probe\",\n") +
                 std::format("  \"runId\": \"{}\",\n", jsonEscape(runId)) +
                 "  \"processCompleted\": false,\n  \"teardownCompleted\": false,\n  \"verdict\": \"INCOMPLETE\"\n}\n";
             if (!jsonFile.empty()) (void)utilns::writeTextFileUtf8(jsonFile, stub);
@@ -1128,21 +1128,21 @@ int main(int argc, char** argv)
             if (completedBefore < lastNvofSignal) {
                 const HRESULT hrSet = graph.nvofOutFenceResource()->SetEventOnCompletion(lastNvofSignal, graph.nvofOutEventHandle());
                 if (FAILED(hrSet)) {
-                    veyra::log::error("teardown", std::format(
+                    lumivo::log::error("teardown", std::format(
                         "SetEventOnCompletion FAILED hr=0x{:X} expected={} completed={}",
                         static_cast<unsigned>(hrSet), lastNvofSignal, completedBefore));
                     overall = false;
                 } else {
                     waitResult = WaitForSingleObject(graph.nvofOutEventHandle(), 5000);
                     if (waitResult != WAIT_OBJECT_0) {
-                        veyra::log::error("teardown", std::format(
+                        lumivo::log::error("teardown", std::format(
                             "NVOF fence drain FAILED waitResult={} expected={} completed={}",
                             waitResult, lastNvofSignal, graph.nvofOutFenceResource()->GetCompletedValue()));
                         overall = false;
                     }
                 }
             }
-            veyra::log::info("teardown", std::format(
+            lumivo::log::info("teardown", std::format(
                 "nvof-out-fence-drain expected={} completedBefore={} completedAfter={} waitResult={}",
                 lastNvofSignal, completedBefore, graph.nvofOutFenceResource()->GetCompletedValue(), waitResult));
             if (graph.nvofOutFenceResource()->GetCompletedValue() < lastNvofSignal) overall = false;
@@ -1183,8 +1183,8 @@ int main(int argc, char** argv)
         // -> device.
 
 
-        veyra::log::info("player", "in-scope teardown complete; resources destruct next");
-        veyra::Logger::instance().flush();
+        lumivo::log::info("player", "in-scope teardown complete; resources destruct next");
+        lumivo::Logger::instance().flush();
 
         // Scope ends here: GPU resources destruct in reverse declaration
         // order AFTER all sessions/features have been released; ring,
@@ -1198,7 +1198,7 @@ int main(int argc, char** argv)
         const char* mod = g_sehMod[0] ? g_sehMod : "?";
         const char* base = std::strrchr(mod, '\\');
         const char* fname = base ? base + 1 : mod;
-        veyra::log::error("teardown", std::format(
+        lumivo::log::error("teardown", std::format(
             "sink-shutdown RAISED EXCEPTION code=0x{:X} addr={} module={} (evidence capture; run FAILS)",
             g_sehCode, g_sehAddr ? "present" : "null", fname));
         overall = false;
@@ -1212,7 +1212,7 @@ int main(int argc, char** argv)
         (void)scanInfoQueue("sink-exception", xErr, xCorr, xWarn, xInfo,
             xStored, xRetr, xFail, xHist, xErrSamples, xCorrSamples);
         for (const auto& m : xErrSamples) {
-            veyra::log::error("teardown", std::format("debug-layer ERROR: {}", m));
+            lumivo::log::error("teardown", std::format("debug-layer ERROR: {}", m));
         }
     }
     stageDone("sink-shutdown");
@@ -1244,7 +1244,7 @@ int main(int argc, char** argv)
         ComPtr<ID3D12DebugDevice> dbgDev;
         if (SUCCEEDED(context.device()->QueryInterface(IID_PPV_ARGS(&dbgDev)))) {
             dbgDev->ReportLiveDeviceObjects(D3D12_RLDO_SUMMARY | D3D12_RLDO_IGNORE_INTERNAL);
-            veyra::log::info("teardown", "ReportLiveDeviceObjects emitted");
+            lumivo::log::info("teardown", "ReportLiveDeviceObjects emitted");
         }
     }
     stageDone("report-live-objects");
@@ -1285,7 +1285,7 @@ int main(int argc, char** argv)
     {
         std::string j;
         j += "{\n";
-        j += std::format("  \"probe\": \"veyra_player_probe\",\n");
+        j += std::format("  \"probe\": \"lumivo_player_probe\",\n");
         j += std::format("  \"runId\": \"{}\",\n", jsonEscape(runId));
         j += std::format("  \"mode\": \"{}\",\n", endurance ? "endurance" : "scenario");
         j += std::format("  \"processCompleted\": true,\n");
@@ -1381,12 +1381,12 @@ int main(int argc, char** argv)
         j += "}\n";
         if (!jsonFile.empty()) (void)utilns::writeTextFileUtf8(jsonFile, j);
     }
-    veyra::log::info("player", std::format("player-probe: {} presents={} fg={} nr={} sr={} driftP95={:.1f}ms",
+    lumivo::log::info("player", std::format("player-probe: {} presents={} fg={} nr={} sr={} driftP95={:.1f}ms",
         overall ? "PASS" : "FAIL", metrics.presentCount, g_graphFgGen,
         g_graphNrEval, g_graphSrEval, driftP95Ms));
-    veyra::Logger::instance().flush();
+    lumivo::Logger::instance().flush();
 
-    veyra::log::info("player", "teardown-complete; process will return naturally");
-    veyra::Logger::instance().flush();
+    lumivo::log::info("player", "teardown-complete; process will return naturally");
+    lumivo::Logger::instance().flush();
     return overall ? 0 : 12;
 }

@@ -1,10 +1,10 @@
-#include "veyra/engine/PresentTearingDetector.h"
+#include "lumivo/engine/PresentTearingDetector.h"
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
 
-using namespace veyra::engine;
+using namespace lumivo::engine;
 
 namespace {
 using Change = void (*)(ScanoutWindow&);

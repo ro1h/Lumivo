@@ -2,11 +2,11 @@
 
 本包由 Qt Quick/QML 绘制电台、播客、NPC、警频字幕和被动 HUD，安装位置为 `GameSub/ui/`。播放器只保留透明窗口、画面几何和 `VideoHudHost.qml` 加载入口，显示包使用播放器已有的 Qt 运行库。打包时可选附带 `GameSub/app/gamesub/` 后端源码，供已有兼容运行时的用户一起更新。
 
-需要包含 HUD 加载入口的 Veyra。逐句歌曲歌词还需要宿主提供 `gameSubMusic` 快照桥；此前只有普通字幕桥的 EXE 需要随宿主更新。此包不包含识别运行时、指纹或字幕数据库。
+需要包含 HUD 加载入口的 Lumivo。逐句歌曲歌词还需要宿主提供 `gameSubMusic` 快照桥；此前只有普通字幕桥的 EXE 需要随宿主更新。此包不包含识别运行时、指纹或字幕数据库。
 
 ## 安装与更新
 
-完全退出播放器，将 ZIP 中的 `GameSub/ui/` 放到 Veyra 根目录。分版本便携版使用 `Veyra.exe` 所在根目录，位于 `versions/` 外部。首次安装直接复制；更新时先将原 `ui` 文件夹重命名保留，再放入新文件夹。重开播放器并启用 GameSub。关闭 GameSub 即卸载显示实例；移走 `ui` 可以关闭附加显示，播放不受影响。
+完全退出播放器，将 ZIP 中的 `GameSub/ui/` 放到 Lumivo 根目录。分版本便携版使用 `Lumivo.exe` 所在根目录，位于 `versions/` 外部。首次安装直接复制；更新时先将原 `ui` 文件夹重命名保留，再放入新文件夹。重开播放器并启用 GameSub。关闭 GameSub 即卸载显示实例；移走 `ui` 可以关闭附加显示，播放不受影响。
 
 后端更新位于 `GameSub/app/` 和所需的独立运行库中；资源更新使用既有 `resources.json` 或数据库。显示更新只需替换 `ui`，不修改播放器的 EXE、主界面 QML、着色器和资源库。QML 及 Python 代码更新均需重开播放器，资源清单热重载不等于代码热重载。
 
@@ -16,7 +16,7 @@
 
 警频 HUD 随包加载思源黑体 SC Medium 和 Roboto Condensed Medium（均为 500 字重）。中文情报及中文播报使用思源黑体，双语原文行和纯英文播报使用 Roboto Condensed。字体及 OFL 许可在 `ui/fonts/`，无需安装到系统。文字沿用 Qt Quick 的可缩放渲染并提高字形采样精度；圆角、描边与图标仍保留抗锯齿。
 
-`hudState` 是值快照，不传入 Veyra QObject、Theme、视频纹理或渲染器。字段如下：
+`hudState` 是值快照，不传入 Lumivo QObject、Theme、视频纹理或渲染器。字段如下：
 
 | 字段 | 含义 |
 |---|---|
@@ -69,14 +69,14 @@
 
 ## 打包
 
-在 Veyra 源码目录运行：
+在 Lumivo 源码目录运行：
 
 ```sh
 python3 scripts/gamesub/package_hud.py --output /absolute/path/GameSub-HUD.zip
 python3 scripts/gamesub/package_hud.py --with-backend --output /absolute/path/GameSub-Modules.zip
 ```
 
-显示源码继续在 `qml/Veyra/overlay/` 编辑，显示 ZIP 只含 `GameSub/ui/`；带后端的代码更新 ZIP 另含 `GameSub/app/gamesub/`，不覆盖运行库、用户配置或数据库。保留当前编辑与预览路径，播放器运行时不再从 `qml/Veyra/overlay/` 加载具体字幕/HUD。完整运行时 staging 也会自动放入同一份显示包。
+显示源码继续在 `qml/Lumivo/overlay/` 编辑，显示 ZIP 只含 `GameSub/ui/`；带后端的代码更新 ZIP 另含 `GameSub/app/gamesub/`，不覆盖运行库、用户配置或数据库。保留当前编辑与预览路径，播放器运行时不再从 `qml/Lumivo/overlay/` 加载具体字幕/HUD。完整运行时 staging 也会自动放入同一份显示包。
 
 ## 警用音频 metadata 到 UI（2026-12-04）
 

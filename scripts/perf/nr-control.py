@@ -7,19 +7,19 @@ import sys
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 TASK = 'perf-nr-20261004'
 START = '8cdc612120cbf23ba116a33c3cb0a53e2043f718'
 BRANCH = 'codex/perf-nr-20261004'
 ARCHIVE = BASE / 'archives' / TASK
-DESKTOP = Path('C:/Users/123/Desktop/Veyra DLSS Video Player')
+DESKTOP = Path('C:/Users/123/Desktop/Lumivo DLSS Video Player')
 ALLOWED = ('docs/', 'scripts/perf/', 'tests/perf/', 'tests/integration/', 'tests/unit/',
-           'tests/qml/', 'src/engine/', 'include/veyra/engine/', 'src/pipeline/',
-           'include/veyra/pipeline/', 'src/ngx/', 'include/veyra/ngx/', 'src/gfx/',
-           'include/veyra/gfx/', 'src/diagnostics/', 'include/veyra/diagnostics/',
-           'src/ui/', 'include/veyra/ui/', 'qml/Veyra/', 'shaders/', 'i18n/')
-SINGLES = {'AGENTS.md', 'README.md', 'README_CN.md', 'VEYRA_PRODUCT_SPEC_V1.md',
-           'THIRD_PARTY_NOTICES.md', 'CMakeLists.txt', 'apps/veyra-qml/main.cpp'}
+           'tests/qml/', 'src/engine/', 'include/lumivo/engine/', 'src/pipeline/',
+           'include/lumivo/pipeline/', 'src/ngx/', 'include/lumivo/ngx/', 'src/gfx/',
+           'include/lumivo/gfx/', 'src/diagnostics/', 'include/lumivo/diagnostics/',
+           'src/ui/', 'include/lumivo/ui/', 'qml/Lumivo/', 'shaders/', 'i18n/')
+SINGLES = {'AGENTS.md', 'README.md', 'README_CN.md', 'LUMIVO_PRODUCT_SPEC_V1.md',
+           'THIRD_PARTY_NOTICES.md', 'CMakeLists.txt', 'apps/lumivo-qml/main.cpp'}
 FORBIDDEN = {'.dll', '.exe', '.lib', '.pdb', '.zip', '.7z', '.onnx', '.hsaco',
              '.ptx', '.cubin', '.f16', '.mp4', '.mkv', '.avi', '.dmp'}
 

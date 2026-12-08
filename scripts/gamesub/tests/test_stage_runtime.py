@@ -51,10 +51,10 @@ class RuntimeStageTests(unittest.TestCase):
     def test_stable_app_layout_keeps_resources_at_portable_root(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root/'Veyra.exe').write_bytes(b'test fixture')
-            (root/'portable-package.txt').write_bytes(b'VEYRA_PORTABLE_V1\nNVIDIA\n')
+            (root/'Lumivo.exe').write_bytes(b'test fixture')
+            (root/'portable-package.txt').write_bytes(b'LUMIVO_PORTABLE_V1\nNVIDIA\n')
             app = root/'app'; app.mkdir()
-            (app/'veyra_qml_ui.exe').write_bytes(b'test fixture')
+            (app/'lumivo_qml_ui.exe').write_bytes(b'test fixture')
             dest = stage.stage(app, root/'python.zip', root/'libs')
             self.assertEqual(dest, (root/'GameSub').resolve())
             self.assertFalse((app/'GameSub').exists())

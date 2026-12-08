@@ -1,7 +1,7 @@
 """Launcher layout end-to-end checks (2.2.3 stabilisation P2) with a fake player.
 
 usage: py -3.11 -X utf8 -I run_layout_e2e.py <launcher.exe> <fake_player.exe> <work-dir> <label>
-Builds private portable roots for each scenario, runs the launcher (copied in as Veyra.exe),
+Builds private portable roots for each scenario, runs the launcher (copied in as Lumivo.exe),
 and reports which directory ran, the version record afterwards and the layout. Exit 1 when
 any scenario's outcome differs from the expectation for the fixed launcher.
 """
@@ -13,13 +13,13 @@ import time
 from pathlib import Path
 
 LAUNCHER, PLAYER, WORK, LABEL = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
-MARKER = 'VEYRA_PORTABLE_V1\nNVIDIA\n'
+MARKER = 'LUMIVO_PORTABLE_V1\nNVIDIA\n'
 
 
 def make_dir(root, rel, tag, code=0):
     d = root / rel
     d.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(PLAYER, d / 'veyra_qml_ui.exe')
+    shutil.copy2(PLAYER, d / 'lumivo_qml_ui.exe')
     (d / 'version-tag.txt').write_text(tag, encoding='utf-8')
     if code:
         (d / 'exit-code.txt').write_text(str(code), encoding='utf-8')
@@ -32,18 +32,18 @@ def make_root(name, state, dirs, updates=False):
     root.mkdir(parents=True)
     (root / 'portable-package.txt').write_bytes(MARKER.encode())
     (root / 'current-version.txt').write_bytes(state.encode())
-    shutil.copy2(LAUNCHER, root / 'Veyra.exe')
+    shutil.copy2(LAUNCHER, root / 'Lumivo.exe')
     for rel, tag, code in dirs:
         make_dir(root, rel, tag, code)
     if updates:
-        (root / '.veyra-update').mkdir()
+        (root / '.lumivo-update').mkdir()
     return root
 
 
 def run(root, args=()):
     start = time.time()
     try:
-        p = subprocess.run([str(root / 'Veyra.exe'), *args], cwd=str(root), timeout=60)
+        p = subprocess.run([str(root / 'Lumivo.exe'), *args], cwd=str(root), timeout=60)
         code = p.returncode
     except subprocess.TimeoutExpired:
         code = 'TIMEOUT (a message box is probably open)'
@@ -51,7 +51,7 @@ def run(root, args=()):
     state = (root / 'current-version.txt').read_bytes().decode()
     layout = sorted(str(p.relative_to(root)).replace('\\', '/') for p in root.rglob('version-tag.txt'))
     tags = {str(p.parent.relative_to(root)).replace('\\', '/'): p.read_text(encoding='utf-8') for p in root.rglob('version-tag.txt')}
-    result = (root / '.veyra-update' / 'result.txt').read_text(encoding='utf-8').strip() if (root / '.veyra-update' / 'result.txt').exists() else ''
+    result = (root / '.lumivo-update' / 'result.txt').read_text(encoding='utf-8').strip() if (root / '.lumivo-update' / 'result.txt').exists() else ''
     return {'exit': code, 'seconds': round(time.time() - start, 2), 'ran': [r.split('|')[0] for r in runs],
             'state': state, 'dirs': tags, 'result': result}
 

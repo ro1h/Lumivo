@@ -1,7 +1,7 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <filesystem>
 #include <iostream>
 #include <cmath>
@@ -9,7 +9,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-int main(){using namespace veyra;CoInitializeEx(nullptr,COINIT_MULTITHREADED);gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;pipeline::EnhanceGraph graph(ctx,ring);Status st;gfx::DeviceContextDesc dd;dd.commandSlotCount=6;bool ok=ctx.initialize(dd,st)&&ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),6,st);pipeline::EnhanceGraphDesc gd;gd.sourceWidth=gd.workWidth=1920;gd.sourceHeight=gd.workHeight=1080;gd.enableNr=true;gd.enableFg=false;gd.enableSr=false;gd.enableNvofStandalone=true;gd.runtimeAbsPath=(std::filesystem::path(VEYRA_PROJECT_ROOT)/"runtime_local/nvidia").wstring();ok=ok&&graph.initialize(gd)&&graph.createViews();
+int main(){using namespace lumivo;CoInitializeEx(nullptr,COINIT_MULTITHREADED);gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;pipeline::EnhanceGraph graph(ctx,ring);Status st;gfx::DeviceContextDesc dd;dd.commandSlotCount=6;bool ok=ctx.initialize(dd,st)&&ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),6,st);pipeline::EnhanceGraphDesc gd;gd.sourceWidth=gd.workWidth=1920;gd.sourceHeight=gd.workHeight=1080;gd.enableNr=true;gd.enableFg=false;gd.enableSr=false;gd.enableNvofStandalone=true;gd.runtimeAbsPath=(std::filesystem::path(LUMIVO_PROJECT_ROOT)/"runtime_local/nvidia").wstring();ok=ok&&graph.initialize(gd)&&graph.createViews();
 AVFrame* f=av_frame_alloc();f->format=AV_PIX_FMT_RGBA;f->width=1920;f->height=1080;f->color_range=AVCOL_RANGE_JPEG;ok=ok&&av_frame_get_buffer(f,32)>=0;
 for(int y=0;y<1080;++y)for(int x=0;x<1920;++x){auto* p=f->data[0]+y*f->linesize[0]+x*4;float noise=float((x*73+y*91)%31)-15;bool face=(x-960)*(x-960)/2+(y-540)*(y-540)<200*200;float base=95+45*std::sin(x*.02f)*std::cos(y*.026f)+noise;p[0]=uint8_t(std::clamp(base+(face?55:0),0.f,255.f));p[1]=uint8_t(std::clamp(base+(face?15:0),0.f,255.f));p[2]=uint8_t(std::clamp(base-(face?10:0),0.f,255.f));p[3]=255;}
 sink::RgbaImage baseline;unsigned ordinal=0;const char* names[]={"baseline","intensity","localTone","localStructure","skin-experimental","style-experimental","autoMask-experimental","UI-experimental","residual-total-zero","total-two","darken-zero","darken-two","brighten-zero","brighten-two","color-zero","color-two","luminance-zero","luminance-two"};

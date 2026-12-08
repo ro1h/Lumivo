@@ -1,9 +1,9 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/gfx/GpuSchedulingPriority.h"
-#include "veyra/gfx/NvidiaVrr.h"
-#include "veyra/Log.h"
-#include "veyra/source/CaptureCardSource.h"
-#include "veyra/source/ScreenCaptureSource.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/gfx/GpuSchedulingPriority.h"
+#include "lumivo/gfx/NvidiaVrr.h"
+#include "lumivo/Log.h"
+#include "lumivo/source/CaptureCardSource.h"
+#include "lumivo/source/ScreenCaptureSource.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -11,7 +11,7 @@
 #include <thread>
 #include "DeadlineWaitChecks.h"
 static HWND movingInput(){
-    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"VeyraPacingInput";
+    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"LumivoPacingInput";
     wc.lpfnWndProc=[](HWND w,UINT m,WPARAM a,LPARAM b)->LRESULT{
         if(m==WM_TIMER){InvalidateRect(w,nullptr,FALSE);return 0;}
         if(m==WM_PAINT){PAINTSTRUCT ps;auto dc=BeginPaint(w,&ps);RECT r;GetClientRect(w,&r);FillRect(dc,&r,(HBRUSH)GetStockObject(BLACK_BRUSH));const LONG x=LONG(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()/1000%2400/4);RECT bar{x,0,x+40,r.bottom};FillRect(dc,&bar,(HBRUSH)GetStockObject(WHITE_BRUSH));EndPaint(w,&ps);return 0;}
@@ -23,13 +23,13 @@ static HWND movingInput(){
     return w;
 }
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra::engine;using Clock=std::chrono::steady_clock;
+    using namespace lumivo::engine;using Clock=std::chrono::steady_clock;
     if(argc==2&&std::wstring(argv[1])==L"--deadline-wait")return deadlineWaitChecks();
     if(argc==2&&std::wstring(argv[1])==L"--capture-input"){
         auto w=movingInput();const auto end=Clock::now()+std::chrono::seconds(240);
         // A chosen capture rate needs a window that changes faster than the
         // limit: the 16 ms message timer alone delivers about 30 fps under it.
-        const bool repaint=GetEnvironmentVariableW(L"VEYRA_TEST_SCREEN_FPS",nullptr,0)>0;
+        const bool repaint=GetEnvironmentVariableW(L"LUMIVO_TEST_SCREEN_FPS",nullptr,0)>0;
         HANDLE timer=CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,TIMER_ALL_ACCESS);
         while(IsWindow(w)&&Clock::now()<end){
             MSG m;while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}
@@ -47,48 +47,48 @@ int wmain(int argc,wchar_t** argv){
     if(mode< -1||mode>2||display<0||display>2)return 2;
     const std::wstring scenario=argc>7?argv[7]:L"";
     // latency-screen[-sr|-vfg]: a live window capture, 60 fps unless
-    // VEYRA_TEST_SCREEN_FPS says otherwise (near-refresh A/B: 53 fps x 6 = 318
+    // LUMIVO_TEST_SCREEN_FPS says otherwise (near-refresh A/B: 53 fps x 6 = 318
     // on 320 Hz), for capture-to-present A/B runs. mode -1 off, 0 low queue
     // only, 1 NVIDIA 开.
     const bool latency=scenario.starts_with(L"latency-");
     if((latency||scenario.starts_with(L"native-"))&&mode>1)return 2;
     const bool screen=scenario==L"screen-xess"||scenario==L"screen-dlss"||scenario==L"screen-vfg"||latency;
     const bool xess=scenario==L"xess"||scenario==L"screen-xess"||scenario==L"native-xess";
-    if(scenario==L"legacy"){if(mode!=-1)return 2;SetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_SWAPCHAIN",L"1");}
+    if(scenario==L"legacy"){if(mode!=-1)return 2;SetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_SWAPCHAIN",L"1");}
     std::filesystem::path dir=argv[2];std::filesystem::create_directories(dir);
-    if(!GetEnvironmentVariableW(L"VEYRA_VERBOSE_FRAME_LOGS",nullptr,0))
-        SetEnvironmentVariableW(L"VEYRA_VERBOSE_FRAME_LOGS",screen&&!latency?L"0":L"1");
-    veyra::Logger::instance().openFile((dir/L"engine.log").wstring());veyra::Logger::instance().setConsoleEnabled(false);
+    if(!GetEnvironmentVariableW(L"LUMIVO_VERBOSE_FRAME_LOGS",nullptr,0))
+        SetEnvironmentVariableW(L"LUMIVO_VERBOSE_FRAME_LOGS",screen&&!latency?L"0":L"1");
+    lumivo::Logger::instance().openFile((dir/L"engine.log").wstring());lumivo::Logger::instance().setConsoleEnabled(false);
     if(FAILED(CoInitializeEx(nullptr,COINIT_MULTITHREADED)))return 2;
     const bool physical=scenario==L"capture-nr"||scenario==L"capture-nr-recovery";
     if(physical&&(multiplier<2||multiplier>6))return 2;
     std::wstring sourcePath=argv[1];
     if(physical){
-        const auto devices=veyra::source::CaptureCardSource::deviceDetails();
+        const auto devices=lumivo::source::CaptureCardSource::deviceDetails();
         const auto device=std::find_if(devices.begin(),devices.end(),[](const auto& d){return d.name==L"VC-007PRO";});
         if(device==devices.end()){std::cout<<"FAIL VC-007PRO missing"<<std::endl;return 3;}
-        const auto formats=veyra::source::CaptureCardSource::formatsByPath(device->path);
+        const auto formats=lumivo::source::CaptureCardSource::formatsByPath(device->path);
         const auto format=std::find_if(formats.begin(),formats.end(),[&](const auto& f){return f.width==3840&&f.height==2160&&std::abs(f.fps-30)<.01&&f.label.find(L"NV12")!=std::wstring::npos;});
         if(format==formats.end()){std::cout<<"FAIL exact 3840x2160 30fps NV12 format missing"<<std::endl;return 3;}
-        const auto audios=veyra::source::CaptureCardSource::deviceDetails(true);
+        const auto audios=lumivo::source::CaptureCardSource::deviceDetails(true);
         const auto audio=std::find_if(audios.begin(),audios.end(),[](const auto& a){return a.wasapi&&a.name.find(L"HDMI (VC-007PRO)")!=std::wstring::npos;});
-        const int audioMode=audio!=audios.end()?veyra::source::kCaptureAudioWasapi:veyra::source::kCaptureAudioDisabled;
-        sourcePath=veyra::source::CaptureCardSource::makeCapturePath(unsigned(device-devices.begin()),*device,format->index,audioMode,audio!=audios.end()?&*audio:nullptr);
+        const int audioMode=audio!=audios.end()?lumivo::source::kCaptureAudioWasapi:lumivo::source::kCaptureAudioDisabled;
+        sourcePath=lumivo::source::CaptureCardSource::makeCapturePath(unsigned(device-devices.begin()),*device,format->index,audioMode,audio!=audios.end()?&*audio:nullptr);
         std::cout<<"capture=VC-007PRO input=3840x2160 fps="<<format->fps<<" inputFormat=NV12 formatIndex="<<format->index<<" audioMode="<<audioMode<<" NR=realtime1080 FG=DLSS"<<multiplier<<"X SR=off"<<std::endl;
     }
     const auto envText=[](const wchar_t* name){wchar_t value[64]{};return GetEnvironmentVariableW(name,value,64)?std::wstring(value):std::wstring();};
-    const bool pacingFullscreen=envText(L"VEYRA_TEST_PACING_FULLSCREEN")==L"1";
+    const bool pacingFullscreen=envText(L"LUMIVO_TEST_PACING_FULLSCREEN")==L"1";
     HWND window=nullptr;
     if(pacingFullscreen){
         const POINT origin{0,0};MONITORINFO primary{sizeof(primary)};GetMonitorInfoW(MonitorFromPoint(origin,MONITOR_DEFAULTTOPRIMARY),&primary);
         const auto& r=primary.rcMonitor;
-        window=CreateWindowExW(WS_EX_TOPMOST,L"STATIC",L"Veyra pacing acceptance",WS_POPUP|WS_VISIBLE,r.left,r.top,r.right-r.left,r.bottom-r.top,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
-    }else window=CreateWindowExW(envText(L"VEYRA_TEST_PACING_TOPMOST")==L"1"?WS_EX_TOPMOST:0,L"STATIC",L"Veyra pacing acceptance",WS_OVERLAPPEDWINDOW|WS_VISIBLE,40,40,1280,760,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+        window=CreateWindowExW(WS_EX_TOPMOST,L"STATIC",L"Lumivo pacing acceptance",WS_POPUP|WS_VISIBLE,r.left,r.top,r.right-r.left,r.bottom-r.top,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+    }else window=CreateWindowExW(envText(L"LUMIVO_TEST_PACING_TOPMOST")==L"1"?WS_EX_TOPMOST:0,L"STATIC",L"Lumivo pacing acceptance",WS_OVERLAPPEDWINDOW|WS_VISIBLE,40,40,1280,760,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(!window)return 2;
-    if(const auto priority=envText(L"VEYRA_TEST_PACING_GPU_PRIORITY");!priority.empty()){
-        const auto value=priority==L"normal"?veyra::gfx::GpuPriority::Normal:priority==L"realtime"?veyra::gfx::GpuPriority::Realtime:veyra::gfx::GpuPriority::High;
-        veyra::gfx::requestGpuPriority(value);veyra::gfx::applyRequestedGpuPriority();
-        const auto status=veyra::gfx::gpuPriorityStatus();
+    if(const auto priority=envText(L"LUMIVO_TEST_PACING_GPU_PRIORITY");!priority.empty()){
+        const auto value=priority==L"normal"?lumivo::gfx::GpuPriority::Normal:priority==L"realtime"?lumivo::gfx::GpuPriority::Realtime:lumivo::gfx::GpuPriority::High;
+        lumivo::gfx::requestGpuPriority(value);lumivo::gfx::applyRequestedGpuPriority();
+        const auto status=lumivo::gfx::gpuPriorityStatus();
         std::cout<<"gpuPriorityRequested="<<int(status.requested)<<" actual="<<status.actual<<" state="<<int(status.state)<<std::endl;
     }
     HWND inputWindow=nullptr;
@@ -99,12 +99,12 @@ int wmain(int argc,wchar_t** argv){
         if(!CreateProcessW(nullptr,command.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&startup,&inputProcess))return 2;
         CloseHandle(inputProcess.hThread);
         for(unsigned attempt=0;attempt<500&&!inputWindow;++attempt){
-            for(const auto& target:veyra::source::ScreenCaptureSource::targets(veyra::source::ScreenTargetKind::Window))
+            for(const auto& target:lumivo::source::ScreenCaptureSource::targets(lumivo::source::ScreenTargetKind::Window))
                 if(target.processId==inputProcess.dwProcessId)inputWindow=reinterpret_cast<HWND>(target.handle);
             if(!inputWindow)std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
         if(!inputWindow){TerminateProcess(inputProcess.hProcess,2);WaitForSingleObject(inputProcess.hProcess,1000);CloseHandle(inputProcess.hProcess);return 2;}
-        veyra::source::ScreenCaptureOptions input;input.target=reinterpret_cast<uint64_t>(inputWindow);input.fps=30;if(latency){wchar_t fps[16]{};input.fps=GetEnvironmentVariableW(L"VEYRA_TEST_SCREEN_FPS",fps,16)?std::clamp(_wtoi(fps),10,240):60;}input.cursor=false;
+        lumivo::source::ScreenCaptureOptions input;input.target=reinterpret_cast<uint64_t>(inputWindow);input.fps=30;if(latency){wchar_t fps[16]{};input.fps=GetEnvironmentVariableW(L"LUMIVO_TEST_SCREEN_FPS",fps,16)?std::clamp(_wtoi(fps),10,240):60;}input.cursor=false;
         sourcePath=input.uri();
     }
     MONITORINFOEXW monitor{};monitor.cbSize=sizeof(monitor);GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&monitor);
@@ -115,9 +115,9 @@ int wmain(int argc,wchar_t** argv){
         EngineController engine;engine.setVolume(0,true);
         PresentationSettings p{mode>=0,PacingMode(std::max(0,mode)),DisplaySync(display)};
         p.fullscreen=pacingFullscreen;
-        p.variableRefresh=envText(L"VEYRA_TEST_PACING_VRR")==L"1";
+        p.variableRefresh=envText(L"LUMIVO_TEST_PACING_VRR")==L"1";
         engine.requestPresentation(p);
-        if(const auto corner=envText(L"VEYRA_TEST_PACING_FPS_CORNER");!corner.empty())engine.setFullscreenFrameStats(_wtoi(corner.c_str()));
+        if(const auto corner=envText(L"LUMIVO_TEST_PACING_FPS_CORNER");!corner.empty())engine.setFullscreenFrameStats(_wtoi(corner.c_str()));
         const bool native=scenario.starts_with(L"native-");
         if(native){p.nvidiaLowLatency=mode<0?NvidiaLowLatency::Off:NvidiaLowLatency::On;engine.requestPresentation(p);}
         if(latency){p.nvidiaLowLatency=mode==1?NvidiaLowLatency::On:NvidiaLowLatency::Off;engine.requestPresentation(p);}
@@ -126,33 +126,33 @@ int wmain(int argc,wchar_t** argv){
         const bool overBudgetVfg=scenario==L"latency-screen-sr-vfg";
         if(scenario==L"native-vfg"||scenario==L"latency-screen-vfg"||scenario==L"screen-vfg"||overBudgetVfg)effects.frameGenerationBackend=FrameGenerationBackend::Vfg;
         if(scenario==L"native-fsr")effects.frameGenerationBackend=FrameGenerationBackend::Fsr;
-        if(scenario==L"effects"||scenario==L"native-effects"){effects.nr=true;effects.sr=true;effects.srTarget=veyra::pipeline::SrTarget::Qhd;}
-        if(scenario==L"latency-screen-sr"||overBudgetVfg){effects.sr=true;effects.srTarget=veyra::pipeline::SrTarget::Uhd4K;}
+        if(scenario==L"effects"||scenario==L"native-effects"){effects.nr=true;effects.sr=true;effects.srTarget=lumivo::pipeline::SrTarget::Qhd;}
+        if(scenario==L"latency-screen-sr"||overBudgetVfg){effects.sr=true;effects.srTarget=lumivo::pipeline::SrTarget::Uhd4K;}
         if(overBudgetVfg)effects.vfgQuality=2;
-        // replay-vfg-low|medium|high: a clip through the live scheduler (with VEYRA_TEST_REPLAY_AS_CARD, paced like a capture card).
+        // replay-vfg-low|medium|high: a clip through the live scheduler (with LUMIVO_TEST_REPLAY_AS_CARD, paced like a capture card).
         const bool replayVfg=scenario.starts_with(L"replay-vfg-");
         const bool replayRife=scenario==L"replay-rife";
         if(replayVfg){effects.frameGenerationBackend=FrameGenerationBackend::Vfg;effects.vfgQuality=scenario==L"replay-vfg-high"||scenario==L"replay-vfg-toggle"?2:scenario==L"replay-vfg-medium"?1:0;}
         if(replayRife)effects.frameGenerationBackend=FrameGenerationBackend::Rife;
-        if(GetEnvironmentVariableW(L"VEYRA_TEST_VFG_NO_AUTO_REGULATE",nullptr,0)>0)effects.vfgAutoRegulate=false;
-        const bool replayNr1440=replayVfg&&envText(L"VEYRA_TEST_PACING_NR1440")==L"1";
-        if(replayNr1440){effects.nr=true;effects.nrPolicy=veyra::pipeline::NrSizePolicy::P1440;}
+        if(GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_NO_AUTO_REGULATE",nullptr,0)>0)effects.vfgAutoRegulate=false;
+        const bool replayNr1440=replayVfg&&envText(L"LUMIVO_TEST_PACING_NR1440")==L"1";
+        if(replayNr1440){effects.nr=true;effects.nrPolicy=lumivo::pipeline::NrSizePolicy::P1440;}
         if(physical){effects.nr=true;effects.sr=false;}
-        if(const auto content=envText(L"VEYRA_TEST_PACING_CONTENT");!content.empty())
+        if(const auto content=envText(L"LUMIVO_TEST_PACING_CONTENT");!content.empty())
             effects.content=content==L"auto"?ContentRate::Auto:content==L"60to30"?ContentRate::Capture60To30:content==L"60to30orig"?ContentRate::Capture60To30Original:ContentRate::Transport;
-        if(envText(L"VEYRA_TEST_PACING_FG_SMOOTH")==L"1"){
+        if(envText(L"LUMIVO_TEST_PACING_FG_SMOOTH")==L"1"){
             effects.fgSmooth=true;
             effects.content=ContentRate::Capture60To30;
         }
-        effects.pacingRepair=envText(L"VEYRA_TEST_PACING_REPAIR")==L"1";
-        if(const auto tier=envText(L"VEYRA_TEST_PACING_VFG_QUALITY");!tier.empty())effects.vfgQuality=unsigned(std::clamp(_wtoi(tier.c_str()),0,2));
-        if(const auto perfOpt=envText(L"VEYRA_TEST_PACING_VFG_PERF_OPT");!perfOpt.empty())effects.vfgPerfOptimized=(perfOpt!=L"0");
+        effects.pacingRepair=envText(L"LUMIVO_TEST_PACING_REPAIR")==L"1";
+        if(const auto tier=envText(L"LUMIVO_TEST_PACING_VFG_QUALITY");!tier.empty())effects.vfgQuality=unsigned(std::clamp(_wtoi(tier.c_str()),0,2));
+        if(const auto perfOpt=envText(L"LUMIVO_TEST_PACING_VFG_PERF_OPT");!perfOpt.empty())effects.vfgPerfOptimized=(perfOpt!=L"0");
         auto options=PlayerOptions::from(effects);options.captureReplayForTest=scenario==L"replay"||replayVfg||replayRife;
-        options.softwareDecode=envText(L"VEYRA_TEST_PACING_SOFTWARE_DECODE")==L"1";
+        options.softwareDecode=envText(L"LUMIVO_TEST_PACING_SOFTWARE_DECODE")==L"1";
         std::cout<<"content="<<unsigned(effects.content)<<" softwareDecode="<<options.softwareDecode<<" fullscreen="<<pacingFullscreen<<" vfgQuality="<<effects.vfgQuality<<" vfgPerfOpt="<<effects.vfgPerfOptimized<<" autoRegulate="<<effects.vfgAutoRegulate<<" fgSmooth="<<effects.fgSmooth<<" pacingRepair="<<effects.pacingRepair<<std::endl;
-        // EngineController reads once per process whether VEYRA_TEST_VIDEO_WORK_MS exists
+        // EngineController reads once per process whether LUMIVO_TEST_VIDEO_WORK_MS exists
         // (2.2.3 deep-perf batch 7); arm it before the first open so later values apply.
-        SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",L"0");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",L"0");
         engine.open(window,sourcePath,options);
         auto pump=[] {MSG msg;while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}};
         auto wait=[&](auto predicate,int ms=15000){auto end=Clock::now()+std::chrono::milliseconds(ms);while(Clock::now()<end){pump();auto s=engine.snapshot();if(s.failed)return false;if(predicate(s))return true;std::this_thread::sleep_for(std::chrono::milliseconds(2));}return false;};
@@ -162,7 +162,7 @@ int wmain(int argc,wchar_t** argv){
         std::ofstream samples(dir/L"snapshots.csv");samples<<"wall,position,frames,generated,lateMs,queueReadyMs,presentMs,skipped,effective,mode,sync,revision\n";
         const auto reportVrr=[&](const char* phase){
             if(!replayVfg||!p.variableRefresh)return;
-            const auto state=veyra::gfx::queryVrr(window);
+            const auto state=lumivo::gfx::queryVrr(window);
             std::cout<<"driverVrr phase="<<phase<<" known="<<state.known<<" requested="<<state.requested
                      <<" active="<<state.enabled<<" inMode="<<state.inVrrMode
                      <<" simulated="<<state.simulated<<" amd="<<state.amd<<std::endl;
@@ -193,8 +193,8 @@ int wmain(int argc,wchar_t** argv){
                 <<" skipped="<<after.fgSkippedBeforeEval-before.fgSkippedBeforeEval<<" expired="<<after.generatedExpiredAfterEval-before.generatedExpiredAfterEval
                 <<" overwritten="<<after.mailboxOverwritten-before.mailboxOverwritten<<" submit="<<flow.presentSubmitFps
                 <<" submitLow1="<<flow.presentLow1Fps.value_or(-1)<<" captureAgeP95Ms="<<last.captureAgeP95Ms
-                <<" firstGpuP95Ms="<<flow.gpuTiming[size_t(veyra::diagnostics::GpuStage::Fg1)].p95.value_or(-1)
-                <<" groupGpuP95Ms="<<flow.gpuTiming[size_t(veyra::diagnostics::GpuStage::FgBatch)].p95.value_or(-1)
+                <<" firstGpuP95Ms="<<flow.gpuTiming[size_t(lumivo::diagnostics::GpuStage::Fg1)].p95.value_or(-1)
+                <<" groupGpuP95Ms="<<flow.gpuTiming[size_t(lumivo::diagnostics::GpuStage::FgBatch)].p95.value_or(-1)
                 <<" engineSpeed="<<speed<<std::endl;
         }
         std::cout<<"mediaSpeed="<<speed<<" processedDelta="<<last.frames-first.frames<<std::endl;
@@ -215,10 +215,10 @@ int wmain(int argc,wchar_t** argv){
         if(mode>=0&&xess)check(!last.presentationEffective.enabled&&last.fgActive,"provider remains pacing owner");
         if(screen&&!latency){
             for(unsigned cycle=0;cycle<3;++cycle){
-                SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",L"80");
+                SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",L"80");
                 auto before=engine.snapshot();
                 check(wait([&](auto& s){return s.frames>before.frames+15;}),"live input progresses during 80ms stall");
-                SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",nullptr);
+                SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",nullptr);
                 before=engine.snapshot();const auto recovered=Clock::now();
                 check(wait([&](auto& s){return Clock::now()-recovered>std::chrono::seconds(3)&&s.generated>before.generated+30&&!s.fgBudgetLimited;}),"valid generation recovers after repeated stalls");
             }
@@ -251,7 +251,7 @@ int wmain(int argc,wchar_t** argv){
             check(wait([&](auto& s){return s.sessionId!=session&&s.frames>12&&s.presentationEffective.nvidiaLowLatency==NvidiaLowLatency::On;}),"source replacement restores requested On on the new device");
         }
         if(scenario==L"overload"){
-            SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",L"80");
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",L"80");
             auto before=engine.snapshot();const auto begin=Clock::now();
             check(wait([&](auto& s){return s.position>before.position+2.5;}),"overload progresses");
             const auto after=engine.snapshot();const auto rate=(after.position-before.position)/std::chrono::duration<double>(Clock::now()-begin).count();
@@ -259,16 +259,16 @@ int wmain(int argc,wchar_t** argv){
             check(rate>.8&&rate<1.2&&after.previewSkipped>before.previewSkipped,"overload stays real time with reported skips");
             p.enabled=false;engine.requestPresentation(p);
             check(wait([](auto& s){return !s.presentationEffective.enabled;},1000),"disable during overload within one second");
-            SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",nullptr);
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",nullptr);
             before=engine.snapshot();check(wait([&](auto& s){return s.frames>before.frames+20;}),"recover after overload");
         }
         if(scenario==L"capture-nr-recovery"){
             auto before=engine.snapshot();
-            SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",L"80");
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",L"80");
             const auto overloadStart=Clock::now();
             check(wait([&](auto& s){return Clock::now()-overloadStart>std::chrono::seconds(3)&&s.frames>before.frames+5;}),"capture progresses during injected 80ms work");
             check(engine.snapshot().captureDropped>before.captureDropped,"capture overload reports mailbox drops");
-            SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",nullptr);
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",nullptr);
             const auto recoveryStart=Clock::now();
             check(wait([&](auto& s){return Clock::now()-recoveryStart>std::chrono::seconds(12)&&s.fgActive&&s.nrActive&&!s.fgBudgetLimited&&s.captureAgeP95Ms<80;},20000),"capture recovers full FG without accumulating latency");
             engine.pause(true);check(wait([](auto& s){return s.transport==TransportState::Paused;}),"capture pause");

@@ -30,7 +30,7 @@ diff --git a/lib/src/remote/holepunch.c b/lib/src/remote/holepunch.c
          }
  
          session->state |= SESSION_STATE_CONSOLE_JOINED;
-+        CHIAKI_LOGI(session->log, "VEYRA_PSN_DIAG event=%u state=%u http=%u", 3u, (unsigned)session->state, 0u);
++        CHIAKI_LOGI(session->log, "LUMIVO_PSN_DIAG event=%u state=%u http=%u", 3u, (unsigned)session->state, 0u);
      } else if (notif->type == NOTIFICATION_TYPE_CUSTOM_DATA1_UPDATED)
      {
          json_object *custom_data1_json = NULL;
@@ -38,7 +38,7 @@ diff --git a/lib/src/remote/holepunch.c b/lib/src/remote/holepunch.c
              goto unlock;
          }
          session->state |= SESSION_STATE_CUSTOMDATA1_RECEIVED;
-+        CHIAKI_LOGI(session->log, "VEYRA_PSN_DIAG event=%u state=%u http=%u", 4u, (unsigned)session->state, 0u);
++        CHIAKI_LOGI(session->log, "LUMIVO_PSN_DIAG event=%u state=%u http=%u", 4u, (unsigned)session->state, 0u);
      }
      else
      {
@@ -76,7 +76,7 @@ diff --git a/lib/src/remote/holepunch.c b/lib/src/remote/holepunch.c
 +    chiaki_mutex_lock(&session->state_mutex);
 +    const unsigned state = (unsigned)session->state;
 +    chiaki_mutex_unlock(&session->state_mutex);
-+    CHIAKI_LOGI(session->log, "VEYRA_PSN_DIAG event=%u state=%u http=%u",
++    CHIAKI_LOGI(session->log, "LUMIVO_PSN_DIAG event=%u state=%u http=%u",
 +        event, state, http_status >= 100 && http_status <= 599 ? http_status : 0u);
 +}
 +
@@ -117,7 +117,7 @@ diff --git a/lib/src/remote/holepunch.c b/lib/src/remote/holepunch.c
 +    chiaki_mutex_lock(&session->state_mutex);
 +    session->ws_open = false;
 +    session->ws_thread_finished = true;
-+    CHIAKI_LOGI(session->log, "VEYRA_PSN_DIAG event=%u state=%u http=%u", 10u, (unsigned)session->state, 0u);
++    CHIAKI_LOGI(session->log, "LUMIVO_PSN_DIAG event=%u state=%u http=%u", 10u, (unsigned)session->state, 0u);
 +    chiaki_cond_signal(&session->state_cond);
 +    chiaki_mutex_unlock(&session->state_mutex);
 +    // Never nest state_mutex and notif_mutex. The waiter only needs its own

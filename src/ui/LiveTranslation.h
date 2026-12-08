@@ -14,7 +14,7 @@
 #include <deque>
 #include <optional>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 class LiveTranslation final : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool supported READ sourceSupported NOTIFY changed)
@@ -56,7 +56,7 @@ class LiveTranslation final : public QObject {
     Q_PROPERTY(qint64 downloadBytes READ downloadBytes CONSTANT)
 public:
     enum Provider { Local, OpenAi, MyMemory };
-    enum Source { VeyraAudio, WindowsCaptions, ScreenText };
+    enum Source { LumivoAudio, WindowsCaptions, ScreenText };
     enum ScreenRegion { BottomSubtitles, BottomWide, TopSubtitles, WholePicture, CustomRegion };
     explicit LiveTranslation(const QString& directory, QObject* parent = nullptr);
     ~LiveTranslation() override;
@@ -208,7 +208,7 @@ private:
     qint64 screenStart_ = 0, screenRetryAt_ = 0;
     CaptionPresenter<DisplayCaption> screenPresenter_;
     int provider_ = Local;
-    int recognitionSource_ = VeyraAudio, recognitionModel_ = asr::Parakeet, recognitionThreads_ = 0;
+    int recognitionSource_ = LumivoAudio, recognitionModel_ = asr::Parakeet, recognitionThreads_ = 0;
     quint16 serverPort_ = 0;
     quint64 session_ = 0, nextSentence_ = 0, requestSentence_ = 0;
     qint64 requestedAt_ = 0, serverStartedAt_ = 0, lastCaptionReadAt_ = 0, lastSummaryAt_ = 0;

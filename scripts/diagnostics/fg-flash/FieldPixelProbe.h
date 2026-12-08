@@ -2,8 +2,8 @@
 // Samples 9 pixels from each input/output on the GPU, then reads them once at close.
 #pragma once
 #include "FlashPixelProbe.h"
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
 #include <format>
 #include <stdexcept>
 
@@ -38,14 +38,14 @@ inline void finish(){
         const HRESULT hr=event?lastFence->SetEventOnCompletion(lastValue,event):E_FAIL;
         const DWORD waited=SUCCEEDED(hr)?WaitForSingleObject(event,10000):WAIT_FAILED;
         if(event)CloseHandle(event);
-        if(waited!=WAIT_OBJECT_0){veyra::log::error("flash-probe",std::format("teardown sample fence not complete hr=0x{:X} wait={}; not mapping",unsigned(hr),waited));return;}
+        if(waited!=WAIT_OBJECT_0){lumivo::log::error("flash-probe",std::format("teardown sample fence not complete hr=0x{:X} wait={}; not mapping",unsigned(hr),waited));return;}
     }
     // If recording was followed by a failed submit, exclude the unsubmitted tail.
     flashProbe::entries.resize(submittedEntries);
     try{
         wchar_t overridePath[32768]{};
-        const DWORD length=GetEnvironmentVariableW(L"VEYRA_FLASH_PROBE_DIR",overridePath,32768);
-        const auto dir=length&&length<32768?std::filesystem::path(overridePath):veyra::runtime::logsDirectory();
+        const DWORD length=GetEnvironmentVariableW(L"LUMIVO_FLASH_PROBE_DIR",overridePath,32768);
+        const auto dir=length&&length<32768?std::filesystem::path(overridePath):lumivo::runtime::logsDirectory();
         std::filesystem::create_directories(dir);
         const auto stem=std::format(L"flash-pixels-{}-{}",GetCurrentProcessId(),wall100ns());
         const auto csv=dir/(stem+L".csv");
@@ -56,9 +56,9 @@ inline void finish(){
         for(const auto& e:events)if(e.bufferOrdinal<count)out<<e.sourceOrdinal<<','<<e.bufferOrdinal<<','<<e.frame<<','<<e.epoch<<','<<e.revision<<','<<e.pts<<','<<e.recorded<<','<<e.presentEnd<<','<<e.backBuffer<<','<<e.fence<<','<<e.result<<'\n';
         const bool saved=std::filesystem::exists(csv)&&std::filesystem::file_size(csv)>0;
         const auto utf8=csv.u8string();const std::string displayPath(utf8.begin(),utf8.end());
-        if(saved)veyra::log::info("flash-probe",std::format("saved={} samples={} capped={} nonblack={} (diagnostic samples; normal black scenes are valid; XeSS-internal frames are not sampled)",displayPath,count,capped,nonblack));
-        else veyra::log::error("flash-probe",std::format("no pixel CSV written; samples={} samplerFailed={} (supported RGBA8/RGB10 only)",count,flashProbe::failed));
-    }catch(const std::exception& e){veyra::log::error("flash-probe",e.what());}
+        if(saved)lumivo::log::info("flash-probe",std::format("saved={} samples={} capped={} nonblack={} (diagnostic samples; normal black scenes are valid; XeSS-internal frames are not sampled)",displayPath,count,capped,nonblack));
+        else lumivo::log::error("flash-probe",std::format("no pixel CSV written; samples={} samplerFailed={} (supported RGBA8/RGB10 only)",count,flashProbe::failed));
+    }catch(const std::exception& e){lumivo::log::error("flash-probe",e.what());}
     events.clear();lastFence.Reset();lastValue=0;submittedEntries=0;
     flashProbe::readback.Reset();flashProbe::entries.clear();flashProbe::failed=false;flashProbe::overflow=false;
 }

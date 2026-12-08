@@ -1,8 +1,8 @@
 // Issue 88: the AMD HIP self-test runs in a child, so a HIP fault ends the child
 // and not the player, and a class that HIP survives is found before HIP is loaded.
-// The child part needs an AMD adapter and VEYRA_TEST_AMD_HIP_DLL (e.g. amdhip64_6.dll).
-#include "veyra/gfx/GpuSchedulingPriority.h"
-#include "veyra/pipeline/AmdHipPreflight.h"
+// The child part needs an AMD adapter and LUMIVO_TEST_AMD_HIP_DLL (e.g. amdhip64_6.dll).
+#include "lumivo/gfx/GpuSchedulingPriority.h"
+#include "lumivo/pipeline/AmdHipPreflight.h"
 
 #include <windows.h>
 #include <d3d12.h>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace veyra::pipeline::amdhip;
+using namespace lumivo::pipeline::amdhip;
 
 namespace {
 bool check(bool condition, const char* message) {
@@ -34,7 +34,7 @@ uint64_t firstAmdAdapter() {
     factory->Release();
     return luid;
 }
-void crashAt(const wchar_t* value) { SetEnvironmentVariableW(L"VEYRA_TEST_AMD_HIP_PREFLIGHT_CRASH", value); }
+void crashAt(const wchar_t* value) { SetEnvironmentVariableW(L"LUMIVO_TEST_AMD_HIP_PREFLIGHT_CRASH", value); }
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
@@ -67,16 +67,16 @@ int wmain(int argc, wchar_t** argv) {
     // The class the self-test chose is what this process really runs at.
     ID3D12Device* device = nullptr;   // WDDM schedules a process only once it has a GPU context
     if (SUCCEEDED(D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&device)))) {
-        using veyra::gfx::GpuPriority;
-        veyra::gfx::requestGpuPriority(GpuPriority::Realtime);
-        const int realtime = veyra::gfx::gpuPriorityStatus().actual;
-        veyra::gfx::setGpuPriorityComputeCap(GpuPriority::High);
-        const auto computeCapped = veyra::gfx::gpuPriorityStatus();
-        veyra::gfx::setGpuPriorityCap(GpuPriority::Normal);
-        const int bothCaps = veyra::gfx::gpuPriorityStatus().actual;
-        veyra::gfx::setGpuPriorityCap(GpuPriority::Realtime);
-        veyra::gfx::setGpuPriorityComputeCap(GpuPriority::Realtime);
-        const auto lifted = veyra::gfx::gpuPriorityStatus();
+        using lumivo::gfx::GpuPriority;
+        lumivo::gfx::requestGpuPriority(GpuPriority::Realtime);
+        const int realtime = lumivo::gfx::gpuPriorityStatus().actual;
+        lumivo::gfx::setGpuPriorityComputeCap(GpuPriority::High);
+        const auto computeCapped = lumivo::gfx::gpuPriorityStatus();
+        lumivo::gfx::setGpuPriorityCap(GpuPriority::Normal);
+        const int bothCaps = lumivo::gfx::gpuPriorityStatus().actual;
+        lumivo::gfx::setGpuPriorityCap(GpuPriority::Realtime);
+        lumivo::gfx::setGpuPriorityComputeCap(GpuPriority::Realtime);
+        const auto lifted = lumivo::gfx::gpuPriorityStatus();
         std::cout << "gpu class realtime=" << realtime << " compute-capped=" << computeCapped.actual
                   << " both-caps=" << bothCaps << " lifted=" << lifted.actual << '\n';
         ok &= check(realtime == 5 && computeCapped.actual == 4 && computeCapped.capped && computeCapped.requested == GpuPriority::Realtime,
@@ -90,8 +90,8 @@ int wmain(int argc, wchar_t** argv) {
 
     const uint64_t luid = firstAmdAdapter();
     wchar_t dll[MAX_PATH]{};
-    if (!luid || !GetEnvironmentVariableW(L"VEYRA_TEST_AMD_HIP_DLL", dll, MAX_PATH)) {
-        std::cout << "SKIP children: no AMD adapter or VEYRA_TEST_AMD_HIP_DLL\n";
+    if (!luid || !GetEnvironmentVariableW(L"LUMIVO_TEST_AMD_HIP_DLL", dll, MAX_PATH)) {
+        std::cout << "SKIP children: no AMD adapter or LUMIVO_TEST_AMD_HIP_DLL\n";
     } else {
         wchar_t self[MAX_PATH]{};
         GetModuleFileNameW(nullptr, self, MAX_PATH);
@@ -122,12 +122,12 @@ int wmain(int argc, wchar_t** argv) {
         ok &= check(first.ok && second.ok && second.summary == first.summary, "one self-test per adapter per process");
         crashAt(nullptr);
 
-        SetEnvironmentVariableW(L"VEYRA_TEST_AMD_HIP_DLL", L"veyra-no-such-hip.dll");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_AMD_HIP_DLL", L"lumivo-no-such-hip.dll");
         outcome = runLadder(luid, 5);
         std::cout << "missing library: " << outcome.summary << '\n';
         ok &= check(!outcome.ok && outcome.attempts.size() == 1 && outcome.attempts[0].step == "load",
                     "a missing HIP library is not retried at lower classes");
-        SetEnvironmentVariableW(L"VEYRA_TEST_AMD_HIP_DLL", dll);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_AMD_HIP_DLL", dll);
     }
     std::cout << (ok ? "PASS" : "FAIL") << " amd hip preflight\n";
     return ok ? 0 : 1;

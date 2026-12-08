@@ -4,7 +4,7 @@
 #include "AsrProtocol.h"
 #include "../../third_party/sherpa-onnx/c-api.h"
 #include <objbase.h>
-#include "veyra/sink/RecordingAudioTap.h"
+#include "lumivo/sink/RecordingAudioTap.h"
 
 #include <QDir>
 #include <QElapsedTimer>
@@ -30,7 +30,7 @@
 #include <thread>
 #include <vector>
 
-namespace veyra::ui::asr {
+namespace lumivo::ui::asr {
 namespace {
 constexpr int window = 512;
 constexpr int previewIntervalMs = 900;
@@ -51,7 +51,7 @@ qint64 processCpuMs() {
     return qint64((ticks(kernel) + ticks(user)) / 10000);
 }
 
-#define VEYRA_ASR_SYMBOLS(F) \
+#define LUMIVO_ASR_SYMBOLS(F) \
     F(SherpaOnnxGetVersionStr) \
     F(SherpaOnnxCreateOfflineRecognizer) \
     F(SherpaOnnxDestroyOfflineRecognizer) \
@@ -78,7 +78,7 @@ qint64 processCpuMs() {
 struct Runtime {
     HMODULE module = nullptr;
 #define DECLARE(name) decltype(&::name) name = nullptr;
-    VEYRA_ASR_SYMBOLS(DECLARE)
+    LUMIVO_ASR_SYMBOLS(DECLARE)
 #undef DECLARE
     ~Runtime() { if (module) FreeLibrary(module); }
 
@@ -87,12 +87,12 @@ struct Runtime {
             LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!module) return false;
 #define BIND(name) name = reinterpret_cast<decltype(name)>(GetProcAddress(module, #name)); if (!name) return false;
-        VEYRA_ASR_SYMBOLS(BIND)
+        LUMIVO_ASR_SYMBOLS(BIND)
 #undef BIND
         return QByteArrayView(SherpaOnnxGetVersionStr()) == expectedVersion;
     }
 };
-#undef VEYRA_ASR_SYMBOLS
+#undef LUMIVO_ASR_SYMBOLS
 
 bool readBytes(HANDLE input, void* data, DWORD size) {
     auto* next = static_cast<char*>(data);

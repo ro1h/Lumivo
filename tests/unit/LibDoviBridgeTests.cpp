@@ -1,4 +1,4 @@
-#include "veyra/source/LibDoviBridge.h"
+#include "lumivo/source/LibDoviBridge.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -20,10 +20,10 @@ int wmain(int argc,wchar_t**argv){
         auto* parsed=dovi_parse_unspec62_nalu(data.data()+first,end-first);
         auto* head=parsed?dovi_rpu_get_header(parsed):nullptr;
         auto* map=parsed?dovi_rpu_get_data_mapping(parsed):nullptr;
-        auto* metadata=veyra::source::allocDoviMetadata();
+        auto* metadata=lumivo::source::allocDoviMetadata();
         check(head&&map&&metadata,"upstream fixture and allocation");
         if(!head||!map||!metadata)return 2;
-        check(veyra::source::decodeRpuWithLibDovi(data.data()+first,end-first,metadata),"bridge accepts valid RPU");
+        check(lumivo::source::decodeRpuWithLibDovi(data.data()+first,end-first,metadata),"bridge accepts valid RPU");
         check(av_dovi_get_header(metadata)->coef_log2_denom==head->coefficient_log2_denom,"denominator ABI");
         check((reinterpret_cast<uintptr_t>(av_dovi_get_mapping(metadata))%alignof(AVDOVIDataMapping))==0,"FFmpeg mapping alignment");
         const int64_t scale=int64_t(1)<<head->coefficient_log2_denom;
@@ -48,8 +48,8 @@ int wmain(int argc,wchar_t**argv){
                     check(curve.poly_coef[i][k]==p.poly_coef_int.list[i]->data[k]*scale+int64_t(p.poly_coef.list[i]->data[k]),"polynomial integer and fraction");
             }
         }
-        check(!veyra::source::decodeRpuWithLibDovi(data.data(),3,metadata),"truncated RPU rejected");
-        check(!veyra::source::decodeRpuWithLibDovi(nullptr,9,metadata),"null RPU rejected");
+        check(!lumivo::source::decodeRpuWithLibDovi(data.data(),3,metadata),"truncated RPU rejected");
+        check(!lumivo::source::decodeRpuWithLibDovi(nullptr,9,metadata),"null RPU rejected");
         av_free(metadata);dovi_rpu_free_header(head);dovi_rpu_free_data_mapping(map);dovi_rpu_free(parsed);
         std::cout<<path.filename().string()<<" checked\n";
     }

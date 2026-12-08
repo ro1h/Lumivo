@@ -1,4 +1,4 @@
-#include "veyra/ngx/DlssNrRuntimeAdapter.h"
+#include "lumivo/ngx/DlssNrRuntimeAdapter.h"
 
 #include <windows.h>
 
@@ -7,13 +7,13 @@
 #include <cstring>
 #include <mutex>
 
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/ngx/NrArchitecturePolicy.h"
-#include "veyra/ngx/NvapiLifetime.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/ngx/NrArchitecturePolicy.h"
+#include "lumivo/ngx/NvapiLifetime.h"
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 
 namespace {
 
@@ -28,7 +28,7 @@ constexpr const char* kExportNames[] = {
 // ---------------------------------------------------------------------------
 // Caller-name compatibility shim (Playbook 8.3). The signed snippet queries
 // the calling module's file name via GetModuleFileNameW; when asked about the
-// Veyra caller module it must observe the literal L"nvngx.dll". The shim is
+// Lumivo caller module it must observe the literal L"nvngx.dll". The shim is
 // installed on the snippet's own IAT slot only - never a global Kernel32
 // hook - and only one adapter session may own the slot.
 // ---------------------------------------------------------------------------
@@ -45,7 +45,7 @@ constexpr DWORD kShimModuleNameChars = 9;
 __declspec(noinline) DWORD WINAPI SnippetGetModuleFileNameW(HMODULE module, LPWSTR filename, DWORD size)
 {
     if (g_callerModule == nullptr) {
-        // Resolve the Veyra caller module from this shim function's own
+        // Resolve the Lumivo caller module from this shim function's own
         // address; never guess by executable file name.
         HMODULE caller = nullptr;
         if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -399,8 +399,8 @@ bool DlssNrRuntimeAdapter::snippetInitExt(ID3D12Device* device, const std::wstri
     initAttempted_ = true;
     result = static_cast<uint64_t>(CallSnippetInitExt(exports_.initExt, kSignedSnippetAppId,
         runtimeDir.c_str(), device, NVSDK_NGX_Version_API, nullptr, sehCode));
-    veyra::log::info("ngx", std::format("snippet Init_Ext appId=0x{:X} result={} seh={}",
-        kSignedSnippetAppId, veyra::ngxResultString(result), sehCode));
+    lumivo::log::info("ngx", std::format("snippet Init_Ext appId=0x{:X} result={} seh={}",
+        kSignedSnippetAppId, lumivo::ngxResultString(result), sehCode));
     return sehCode == 0;
 }
 
@@ -415,8 +415,8 @@ bool DlssNrRuntimeAdapter::snippetCreateFeature(ID3D12GraphicsCommandList* cmdLi
     }
     result = static_cast<uint64_t>(CallSnippetCreateFeature(exports_.createFeature, cmdList,
         kFeatureId, parameters, handle, sehCode));
-    veyra::log::info("ngx", std::format("snippet CreateFeature id={} result={} handle={} seh={}",
-        static_cast<uint32_t>(kFeatureId), veyra::ngxResultString(result),
+    lumivo::log::info("ngx", std::format("snippet CreateFeature id={} result={} handle={} seh={}",
+        static_cast<uint32_t>(kFeatureId), lumivo::ngxResultString(result),
         *handle != nullptr ? "non-null" : "null", sehCode));
     return sehCode == 0;
 }
@@ -443,8 +443,8 @@ bool DlssNrRuntimeAdapter::snippetReleaseFeature(NVSDK_NGX_Handle* handle, uint6
         return false;
     }
     result = static_cast<uint64_t>(CallSnippetReleaseFeature(exports_.releaseFeature, handle, sehCode));
-    veyra::log::info("ngx", std::format("snippet ReleaseFeature result={} seh={}",
-        veyra::ngxResultString(result), sehCode));
+    lumivo::log::info("ngx", std::format("snippet ReleaseFeature result={} seh={}",
+        lumivo::ngxResultString(result), sehCode));
     return sehCode == 0;
 }
 
@@ -456,8 +456,8 @@ bool DlssNrRuntimeAdapter::snippetShutdown1(ID3D12Device* device, uint64_t& resu
         return false;
     }
     result = static_cast<uint64_t>(CallSnippetShutdown1(exports_.shutdown1, device, sehCode));
-    veyra::log::info("ngx", std::format("snippet Shutdown1 result={} seh={}",
-        veyra::ngxResultString(result), sehCode));
+    lumivo::log::info("ngx", std::format("snippet Shutdown1 result={} seh={}",
+        lumivo::ngxResultString(result), sehCode));
     return sehCode == 0;
 }
 
@@ -478,14 +478,14 @@ bool DlssNrRuntimeAdapter::load(const std::wstring& runtimeDir, Status& status)
 {
     if (module_ != nullptr) {
         status = Status::InvalidArgument;
-        veyra::log::error("ngx", "nr-adapter: load called twice");
+        lumivo::log::error("ngx", "nr-adapter: load called twice");
         return false;
     }
 
     wchar_t resolved[MAX_PATH * 2]{};
     if (GetFullPathNameW(runtimeDir.c_str(), static_cast<DWORD>(std::size(resolved)), resolved, nullptr) == 0) {
         status = Status::InvalidArgument;
-        veyra::log::error("ngx", "nr-adapter: GetFullPathNameW failed");
+        lumivo::log::error("ngx", "nr-adapter: GetFullPathNameW failed");
         return false;
     }
     dllPath_ = std::wstring(resolved) + L"\\nvngx_dlssnr.dll";
@@ -495,14 +495,14 @@ bool DlssNrRuntimeAdapter::load(const std::wstring& runtimeDir, Status& status)
     if (!allowed(L"\\runtime_local\\nvidia\\nvngx_dlssnr.dll")&&!allowed(L"\\runtime\\experimental\\nvngx_dlssnr.dll")&&!allowed(L"\\runtime_local\\nvidia\\nr-community\\nvngx_dlssnr.dll")&&!allowed(L"\\runtime\\experimental\\nr-community\\nvngx_dlssnr.dll")&&!allowed(L"\\runtime_local\\nvidia\\nr-ampere\\nvngx_dlssnr.dll")&&!allowed(L"\\runtime\\experimental\\nr-ampere\\nvngx_dlssnr.dll")
         &&!allowed(L"\\runtime_local\\nvidia\\nr-original\\nvngx_dlssnr.dll")&&!allowed(L"\\runtime\\experimental\\nr-original\\nvngx_dlssnr.dll")) {
         status = Status::InvalidArgument;
-        veyra::log::error("ngx", "nr-adapter: resolved runtime path is outside approved staging/experimental directory; refusing to load");
+        lumivo::log::error("ngx", "nr-adapter: resolved runtime path is outside approved staging/experimental directory; refusing to load");
         return false;
     }
 
     const DWORD attributes = GetFileAttributesW(dllPath_.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES) {
         status = Status::FileNotFound;
-        veyra::log::error("ngx", "nr-adapter: staged DLL missing");
+        lumivo::log::error("ngx", "nr-adapter: staged DLL missing");
         return false;
     }
 
@@ -518,7 +518,7 @@ bool DlssNrRuntimeAdapter::load(const std::wstring& runtimeDir, Status& status)
         std::lock_guard lock(g_weightOverrides.mutex);
         if (g_weightOverrides.quarantined && g_weightOverrides.module == previousMapping) {
             status = Status::DeviceFailure;
-            veyra::log::error("nr-lab-weights", "previous edited module is still mapped; restart required for this runtime");
+            lumivo::log::error("nr-lab-weights", "previous edited module is still mapped; restart required for this runtime");
             return false;
         }
     }
@@ -527,15 +527,15 @@ bool DlssNrRuntimeAdapter::load(const std::wstring& runtimeDir, Status& status)
     if (module_ == nullptr) {
         const DWORD lastError = GetLastError();
         status = Status::LoadLibraryFailure;
-        veyra::log::error("ngx", std::format("nr-adapter: LoadLibraryExW failed lastError={}", lastError));
+        lumivo::log::error("ngx", std::format("nr-adapter: LoadLibraryExW failed lastError={}", lastError));
         return false;
     }
-    veyra::log::info("ngx", "EXPERIMENTAL LOCAL-ONLY DLSSNR ADAPTER ENABLED");
+    lumivo::log::info("ngx", "EXPERIMENTAL LOCAL-ONLY DLSSNR ADAPTER ENABLED");
 
     void* addresses[5] = {};
     for (size_t i = 0; i < 5; ++i) {
         addresses[i] = reinterpret_cast<void*>(GetProcAddress(module_, kExportNames[i]));
-        veyra::log::info("ngx", std::format("nr-adapter: export {} {} address=0x{:016X}",
+        lumivo::log::info("ngx", std::format("nr-adapter: export {} {} address=0x{:016X}",
             kExportNames[i], addresses[i] != nullptr ? "present" : "MISSING",
             reinterpret_cast<uintptr_t>(addresses[i])));
     }
@@ -597,7 +597,7 @@ std::span<const uint8_t> DlssNrRuntimeAdapter::stockWeightBytes(WeightModel mode
     }
     if ((weightRuntimeModels_ & (1u << index)) == 0) {
         status = Status::VersionInfoFailure;
-        veyra::log::warn("nr-lab-weights", std::format("resource {} is outside the loaded runtime's audited Model Lab profile",
+        lumivo::log::warn("nr-lab-weights", std::format("resource {} is outside the loaded runtime's audited Model Lab profile",
             kWeightResources[index].name));
         return {};
     }
@@ -621,7 +621,7 @@ std::span<const uint8_t> DlssNrRuntimeAdapter::stockWeightBytes(WeightModel mode
         if (data == nullptr || bytes != expected.bytes ||
             (!resVerified && sha256Hex(data, bytes) != expected.digest)) {
             status = Status::VersionInfoFailure;
-            veyra::log::warn("nr-lab-weights", std::format("resource {} did not match its audited size and identity", expected.name));
+            lumivo::log::warn("nr-lab-weights", std::format("resource {} did not match its audited size and identity", expected.name));
             return {};
         }
         if (!resVerified && haveStamp) {
@@ -711,7 +711,7 @@ bool DlssNrRuntimeAdapter::updateWeightOverrideInPlace(WeightModel model, bool a
             VirtualAlloc(nullptr, stock.size(), MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE)));
         if (!privateBytes) {
             status = Status::DeviceFailure;
-            veyra::log::error("nr-lab-weights", "could not allocate private weight pages");
+            lumivo::log::error("nr-lab-weights", "could not allocate private weight pages");
             return false;
         }
         slot.bytes = std::move(privateBytes);
@@ -721,7 +721,7 @@ bool DlssNrRuntimeAdapter::updateWeightOverrideInPlace(WeightModel model, bool a
         DWORD oldProtection = 0;
         if (!VirtualProtect(slot.bytes.get(), slot.size, PAGE_READWRITE, &oldProtection)) {
             status = Status::DeviceFailure;
-            veyra::log::error("nr-lab-weights", "could not unlock private weight pages for delta patch");
+            lumivo::log::error("nr-lab-weights", "could not unlock private weight pages for delta patch");
             return false;
         }
     }
@@ -732,7 +732,7 @@ bool DlssNrRuntimeAdapter::updateWeightOverrideInPlace(WeightModel model, bool a
         slot.initialized = false;
         slot.active = false;
         status = Status::DeviceFailure;
-        veyra::log::error("nr-lab-weights", "in-place weight patch or read-only protection failed");
+        lumivo::log::error("nr-lab-weights", "in-place weight patch or read-only protection failed");
         return false;
     }
     slot.stockHandle = stockWeights_[index].handle;
@@ -747,7 +747,7 @@ bool DlssNrRuntimeAdapter::installWeightOverride(WeightModel model,
 {
     if (!shimInstalled_ || initAttempted_ || wasAlreadyMapped_ || !bytes) {
         status = Status::InvalidArgument;
-        veyra::log::warn("nr-lab-weights", "override requires an exclusively loaded adapter before snippet initialization");
+        lumivo::log::warn("nr-lab-weights", "override requires an exclusively loaded adapter before snippet initialization");
         return false;
     }
     const auto stock = stockWeightBytes(model, status);
@@ -756,7 +756,7 @@ bool DlssNrRuntimeAdapter::installWeightOverride(WeightModel model,
     // responsible for validating record metadata and numeric tensor contents.
     if (stock.size() != bytes->size() || std::memcmp(bytes->data(), stock.data(), sizeof(uint64_t)) != 0) {
         status = Status::InvalidArgument;
-        veyra::log::warn("nr-lab-weights", "replacement resource length does not match the selected model");
+        lumivo::log::warn("nr-lab-weights", "replacement resource length does not match the selected model");
         return false;
     }
 
@@ -766,34 +766,34 @@ bool DlssNrRuntimeAdapter::installWeightOverride(WeightModel model,
         || (g_weightOverrides.module != nullptr && g_weightOverrides.module != module_)
         || g_weightOverrides.slots[index].stockHandle != nullptr) {
         status = Status::InvalidArgument;
-        veyra::log::warn("nr-lab-weights", "weight resource is already owned or the previous session has not detached");
+        lumivo::log::warn("nr-lab-weights", "weight resource is already owned or the previous session has not detached");
         return false;
     }
     WeightPages privateBytes(static_cast<uint8_t*>(
         VirtualAlloc(nullptr, stock.size(), MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE)));
     if (!privateBytes) {
         status = Status::DeviceFailure;
-        veyra::log::error("nr-lab-weights", "could not allocate private weight pages");
+        lumivo::log::error("nr-lab-weights", "could not allocate private weight pages");
         return false;
     }
     std::memcpy(privateBytes.get(), bytes->data(), stock.size());
     DWORD oldProtection = 0;
     if (!VirtualProtect(privateBytes.get(), stock.size(), PAGE_READONLY, &oldProtection)) {
         status = Status::DeviceFailure;
-        veyra::log::error("nr-lab-weights", "could not make private weight pages read-only");
+        lumivo::log::error("nr-lab-weights", "could not make private weight pages read-only");
         return false;
     }
     if (weightLockSlot_ == nullptr) {
         auto** const slot = FindImportedFunctionSlot(module_, "LockResource");
         if (slot == nullptr || *slot != reinterpret_cast<void*>(&::LockResource)) {
             status = Status::MissingExport;
-            veyra::log::warn("nr-lab-weights", "runtime LockResource import does not point to the Windows entry");
+            lumivo::log::warn("nr-lab-weights", "runtime LockResource import does not point to the Windows entry");
             return false;
         }
         void* previous = nullptr;
         if (!ExchangeImport(slot, reinterpret_cast<void*>(&SnippetLockWeightResource), previous)) {
             status = Status::DeviceFailure;
-            veyra::log::error("nr-lab-weights", "could not install private resource replacement");
+            lumivo::log::error("nr-lab-weights", "could not install private resource replacement");
             return false;
         }
         g_weightOverrides.module = module_;
@@ -801,7 +801,7 @@ bool DlssNrRuntimeAdapter::installWeightOverride(WeightModel model,
     }
     g_weightOverrides.slots[index] = {stockWeights_[index].handle, std::move(privateBytes), stock.size(), true, true, 0};
     status = Status::Ok;
-    veyra::log::info("nr-lab-weights", std::format("resource={} installed=1 readOnly=1 bytes={}",
+    lumivo::log::info("nr-lab-weights", std::format("resource={} installed=1 readOnly=1 bytes={}",
         kWeightResources[index].name, stock.size()));
     return true;
 }
@@ -818,31 +818,31 @@ bool DlssNrRuntimeAdapter::installCallerCompatibility(Status& status)
 {
     if (module_ == nullptr) {
         status = Status::InvalidArgument;
-        veyra::log::error("ngx", "caller-compat: snippet not loaded");
+        lumivo::log::error("ngx", "caller-compat: snippet not loaded");
         return false;
     }
     if (shimInstalled_) {
         status = Status::InvalidArgument;
-        veyra::log::error("ngx", "caller-compat: shim already installed by this session");
+        lumivo::log::error("ngx", "caller-compat: shim already installed by this session");
         return false;
     }
     if (g_shimOwnerActive) {
         status = Status::InvalidArgument;
-        veyra::log::error("ngx", "caller-compat: another adapter session already owns the IAT slot");
+        lumivo::log::error("ngx", "caller-compat: another adapter session already owns the IAT slot");
         return false;
     }
 
     void** slot = FindImportedFunctionSlot(module_, "GetModuleFileNameW");
     if (slot == nullptr) {
         status = Status::MissingExport;
-        veyra::log::error("ngx", "caller-compat: no GetModuleFileNameW import slot found in snippet IAT; refusing wider hooks");
+        lumivo::log::error("ngx", "caller-compat: no GetModuleFileNameW import slot found in snippet IAT; refusing wider hooks");
         return false;
     }
 
     originalGetModuleFileNameW_ = *slot;
     if (originalGetModuleFileNameW_ == nullptr) {
         status = Status::MissingExport;
-        veyra::log::error("ngx", "caller-compat: IAT slot is null before install");
+        lumivo::log::error("ngx", "caller-compat: IAT slot is null before install");
         return false;
     }
 
@@ -854,7 +854,7 @@ bool DlssNrRuntimeAdapter::installCallerCompatibility(Status& status)
     DWORD oldProtect = 0;
     if (VirtualProtect(slot, sizeof(void*), PAGE_READWRITE, &oldProtect) == FALSE) {
         status = Status::DeviceFailure;
-        veyra::log::error("ngx", std::format("caller-compat: VirtualProtect failed lastError={}", GetLastError()));
+        lumivo::log::error("ngx", std::format("caller-compat: VirtualProtect failed lastError={}", GetLastError()));
         g_shimOwnerActive = false;
         iatSlot_ = nullptr;
         return false;
@@ -865,12 +865,12 @@ bool DlssNrRuntimeAdapter::installCallerCompatibility(Status& status)
     DWORD restoredProtect = 0;
     if (VirtualProtect(slot, sizeof(void*), oldProtect, &restoredProtect) == FALSE) {
         status = Status::DeviceFailure;
-        veyra::log::error("ngx", std::format("caller-compat: VirtualProtect restore failed lastError={}", GetLastError()));
+        lumivo::log::error("ngx", std::format("caller-compat: VirtualProtect restore failed lastError={}", GetLastError()));
     }
     FlushInstructionCache(GetCurrentProcess(), slot, sizeof(void*));
 
     shimInstalled_ = true;
-    veyra::log::info("ngx", std::format("caller-compat: shim installed slot=0x{:016X} original=0x{:016X} (LOCAL EXPERIMENTAL ONLY)",
+    lumivo::log::info("ngx", std::format("caller-compat: shim installed slot=0x{:016X} original=0x{:016X} (LOCAL EXPERIMENTAL ONLY)",
         reinterpret_cast<uintptr_t>(iatSlot_), reinterpret_cast<uintptr_t>(originalGetModuleFileNameW_)));
     return true;
 }
@@ -891,11 +891,11 @@ void DlssNrRuntimeAdapter::restoreCallerCompatibility()
 
     const bool restoredCorrectly = *iatSlot_ == originalGetModuleFileNameW_;
     if (!restoredCorrectly) {
-        veyra::log::error("ngx", std::format("caller-compat: IAT slot not restored to original actual=0x{:016X} expected=0x{:016X}",
+        lumivo::log::error("ngx", std::format("caller-compat: IAT slot not restored to original actual=0x{:016X} expected=0x{:016X}",
             reinterpret_cast<uintptr_t>(*iatSlot_), reinterpret_cast<uintptr_t>(originalGetModuleFileNameW_)));
     }
     else {
-        veyra::log::info("ngx", "caller-compat: IAT slot restored to original function");
+        lumivo::log::info("ngx", "caller-compat: IAT slot restored to original function");
     }
 
     g_shimOwnerActive = false;
@@ -920,12 +920,12 @@ bool DlssNrRuntimeAdapter::installAmpereCompatibility(ID3D12Device* device, Stat
             std::memcpy(&versionMs,bytes+at+8,4);std::memcpy(&versionLs,bytes+at+12,4);break;
         }
     }
-    veyra::log::info("nr-ampere",std::format("runtime version {}.{}.{}.{}",versionMs>>16,versionMs&0xFFFFu,versionLs>>16,versionLs&0xFFFFu));
+    lumivo::log::info("nr-ampere",std::format("runtime version {}.{}.{}.{}",versionMs>>16,versionMs&0xFFFFu,versionLs>>16,versionLs&0xFFFFu));
     if(versionMs&&!nrRuntimeNeedsAmpereRewrite(versionMs,versionLs)){
-        veyra::log::info("nr-ampere","runtime selects its own RTX30 route; architecture rewrite not installed");
+        lumivo::log::info("nr-ampere","runtime selects its own RTX30 route; architecture rewrite not installed");
         return true;
     }
-    auto fail=[&](const char* reason){veyra::log::error("nr-ampere",reason);ClearAmpereContext();status=Status::DeviceFailure;return false;};
+    auto fail=[&](const char* reason){lumivo::log::error("nr-ampere",reason);ClearAmpereContext();status=Status::DeviceFailure;return false;};
     g_ampere.nvapi=processNvapi();
     if(!g_ampere.nvapi)return fail("system NVAPI unavailable");
     g_ampere.query=reinterpret_cast<QueryNvApi>(GetProcAddress(g_ampere.nvapi,"nvapi_QueryInterface"));
@@ -936,15 +936,15 @@ bool DlssNrRuntimeAdapter::installAmpereCompatibility(ID3D12Device* device, Stat
     g_ampere.getArch=reinterpret_cast<GetNvArch>(g_ampere.query(kArchQuery));
     if(!init||!enumerate||!getLogical||!g_ampere.getArch)return fail("required NVAPI adapter/architecture query missing");
     const int initResult=init();
-    if(initResult!=0){veyra::log::error("nr-ampere",std::format("NvAPI_Initialize={}",initResult));return fail("NVAPI initialization failed");}
+    if(initResult!=0){lumivo::log::error("nr-ampere",std::format("NvAPI_Initialize={}",initResult));return fail("NVAPI initialization failed");}
     void* logical[64]{};unsigned count=0;
     const int enumResult=enumerate(logical,&count);
-    if(enumResult!=0||count>64){veyra::log::error("nr-ampere",std::format("EnumLogicalGPUs={} count={}",enumResult,count));return fail("GPU enumeration failed");}
+    if(enumResult!=0||count>64){lumivo::log::error("nr-ampere",std::format("EnumLogicalGPUs={} count={}",enumResult,count));return fail("GPU enumeration failed");}
     const LUID target=device->GetAdapterLuid();
     for(unsigned i=0;i<count;++i){
         LUID luid{};LogicalGpuData data{};data.version=sizeof(data)|(1u<<16);data.osAdapterId=&luid;
         const int result=getLogical(logical[i],&data);
-        if(result!=0){veyra::log::warn("nr-ampere",std::format("GetLogicalGpuInfo={}",result));continue;}
+        if(result!=0){lumivo::log::warn("nr-ampere",std::format("GetLogicalGpuInfo={}",result));continue;}
         if(luid.LowPart!=target.LowPart||luid.HighPart!=target.HighPart)continue;
         if(data.physicalGpuCount==0||data.physicalGpuCount>64)return fail("invalid selected physical GPU count");
         g_ampere.count=data.physicalGpuCount;
@@ -952,7 +952,7 @@ bool DlssNrRuntimeAdapter::installAmpereCompatibility(ID3D12Device* device, Stat
             g_ampere.selected[j]=data.physicalGpuHandles[j];
             NvArchInfo arch{sizeof(NvArchInfo)|(1u<<16),0,0,0};
             const int resultArch=g_ampere.getArch(g_ampere.selected[j],&arch);
-            veyra::log::info("nr-ampere",std::format("selected LUID={:X}:{:X} archResult={} architecture=0x{:X} rewrite={}",target.HighPart,target.LowPart,resultArch,arch.architecture,(arch.architecture&0xFFFFFFF0u)==0x170u));
+            lumivo::log::info("nr-ampere",std::format("selected LUID={:X}:{:X} archResult={} architecture=0x{:X} rewrite={}",target.HighPart,target.LowPart,resultArch,arch.architecture,(arch.architecture&0xFFFFFFF0u)==0x170u));
             if(resultArch!=0)return fail("selected adapter architecture unavailable");
             const unsigned family=arch.architecture&0xFFFFFFF0u;
             if(family!=0x170u&&family!=0x190u&&family<0x1A0u)return fail("this experimental route requires RTX30 or newer; RTX20 is unverified");
@@ -966,7 +966,7 @@ bool DlssNrRuntimeAdapter::installAmpereCompatibility(ID3D12Device* device, Stat
     g_ampere.lookups=0;g_ampere.queries=0;g_ampere.rewrites=0;
     if(!ExchangeImport(slot,reinterpret_cast<void*>(&AmpereGetProc),originalGetProcAddress_))return fail("NR import install failed and rolled back");
     archLookupSlot_=slot;
-    veyra::log::info("nr-ampere","scoped NR NVAPI lookup installed; system entry point unchanged");
+    lumivo::log::info("nr-ampere","scoped NR NVAPI lookup installed; system entry point unchanged");
     return true;
 }
 
@@ -989,12 +989,12 @@ bool DlssNrRuntimeAdapter::verifyAmpereCompatibilityForTest()
 void DlssNrRuntimeAdapter::unload()
 {
     const bool wasLoaded = module_ != nullptr;
-    if (wasLoaded) veyra::log::info("ngx", "nr-adapter: unload begin");
+    if (wasLoaded) lumivo::log::info("ngx", "nr-adapter: unload begin");
     const bool hadWeightOverrides = weightLockSlot_ != nullptr;
     if (hadWeightOverrides) {
         void* previous = nullptr;
         const bool restored = ExchangeImport(weightLockSlot_, reinterpret_cast<void*>(&::LockResource), previous);
-        veyra::log::info("nr-lab-weights", std::format("restore={} readsA={} readsB={}",
+        lumivo::log::info("nr-lab-weights", std::format("restore={} readsA={} readsB={}",
             restored, weightOverrideReads(WeightModel::A), weightOverrideReads(WeightModel::B)));
         weightLockSlot_ = nullptr;
     }
@@ -1002,7 +1002,7 @@ void DlssNrRuntimeAdapter::unload()
     if(hadAmpere){
         void* previous=nullptr;
         const bool restored=ExchangeImport(archLookupSlot_,originalGetProcAddress_,previous);
-        veyra::log::info("nr-ampere",std::format("restore={} lookups={} queries={} rewrites={}",restored,g_ampere.lookups.load(),g_ampere.queries.load(),g_ampere.rewrites.load()));
+        lumivo::log::info("nr-ampere",std::format("restore={} lookups={} queries={} rewrites={}",restored,g_ampere.lookups.load(),g_ampere.queries.load(),g_ampere.rewrites.load()));
         archLookupSlot_=nullptr;originalGetProcAddress_=nullptr;
     }
     if (shimInstalled_) {
@@ -1023,13 +1023,13 @@ void DlssNrRuntimeAdapter::unload()
                 // A remaining reference can keep vendor state or a borrowed
                 // resource pointer alive. Retain the buffers until process exit.
                 g_weightOverrides.quarantined = true;
-                veyra::log::error("nr-lab-weights", "edited module did not detach; private resources retained until restart");
+                lumivo::log::error("nr-lab-weights", "edited module did not detach; private resources retained until restart");
             } else {
                 g_weightOverrides.slots = {};
                 g_weightOverrides.module = nullptr;
             }
         }
-        veyra::log::info("ngx", "nr-adapter: snippet module freed");
+        lumivo::log::info("ngx", "nr-adapter: snippet module freed");
     }
     if(hadAmpere)ClearAmpereContext();
     exports_ = Exports{};
@@ -1037,7 +1037,7 @@ void DlssNrRuntimeAdapter::unload()
     weightRuntimeChecked_ = false;
     weightRuntimeModels_ = 0;
     wasAlreadyMapped_ = initAttempted_ = false;
-    if (wasLoaded) veyra::log::info("ngx", "nr-adapter: unload complete (system NVAPI retained)");
+    if (wasLoaded) lumivo::log::info("ngx", "nr-adapter: unload complete (system NVAPI retained)");
 }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

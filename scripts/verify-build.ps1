@@ -33,7 +33,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$BuildDir,
     [Parameter(Mandatory=$true)][string]$DeployDir,
-    [string]$EvidenceDir = 'E:/项目/Veyra/tests/verify-build',
+    [string]$EvidenceDir = 'E:/项目/Lumivo/tests/verify-build',
     [string]$VcVars = '',
     [switch]$SkipBuild,
     [ValidateRange(1,240)][int]$RunSeconds = 8
@@ -66,7 +66,7 @@ if ($SkipBuild) {
         }
     }
     if (-not (Test-Path $vcvars)) { Fail "找不到 vcvars64.bat: $vcvars" }
-    $targets = 'veyra_qml_ui veyra_preset_library_tests veyra_effect_chain_tests veyra_repair_contract_tests veyra_live_timing_tests'
+    $targets = 'lumivo_qml_ui lumivo_preset_library_tests lumivo_effect_chain_tests lumivo_repair_contract_tests lumivo_live_timing_tests'
     $cmd = "call `"$vcvars`" >nul && cmake --build `"$BuildDir`" --target $targets -j 2"
     cmd /c $cmd
     if ($LASTEXITCODE -ne 0) { Fail "构建失败（exit $LASTEXITCODE）" } else { Ok '构建通过' }
@@ -75,12 +75,12 @@ if ($SkipBuild) {
 Write-Host ''
 Write-Host '=== 2/4 单元测试 ===' -ForegroundColor Cyan
 
-# 部分测试动态链接 FFmpeg（veyra_engine 的 AV 库），DLL 不在 build 目录：
+# 部分测试动态链接 FFmpeg（lumivo_engine 的 AV 库），DLL 不在 build 目录：
 # 从 CMakeCache 找到 FFmpeg 根，把 bin 注入 PATH，否则测试以 0xC0000135 退出。
 $ffmpegBin = $null
 $cache = Join-Path $BuildDir 'CMakeCache.txt'
 if (Test-Path $cache) {
-    $m = Select-String -Path $cache -Pattern '^VEYRA_FFMPEG_ROOT:PATH=(.+)$' | Select-Object -First 1
+    $m = Select-String -Path $cache -Pattern '^LUMIVO_FFMPEG_ROOT:PATH=(.+)$' | Select-Object -First 1
     if ($m) {
         $root = $m.Matches[0].Groups[1].Value.Trim()
         $candidate = Join-Path $root 'bin'
@@ -91,9 +91,9 @@ if ($ffmpegBin) {
     $env:PATH = "$ffmpegBin;$env:PATH"
     Info "FFmpeg DLL: $ffmpegBin"
 } else {
-    Info '未找到 FFmpeg bin，若测试报 0xC0000135 请检查 CMakeCache 的 VEYRA_FFMPEG_ROOT'
+    Info '未找到 FFmpeg bin，若测试报 0xC0000135 请检查 CMakeCache 的 LUMIVO_FFMPEG_ROOT'
 }
-$tests = @('veyra_preset_library_tests', 'veyra_effect_chain_tests', 'veyra_repair_contract_tests', 'veyra_live_timing_tests')
+$tests = @('lumivo_preset_library_tests', 'lumivo_effect_chain_tests', 'lumivo_repair_contract_tests', 'lumivo_live_timing_tests')
 foreach ($t in $tests) {
     $exe = Join-Path $BuildDir "$t.exe"
     if (-not (Test-Path $exe)) { Fail "$t.exe 不存在"; continue }
@@ -115,8 +115,8 @@ foreach ($t in $tests) {
 
 Write-Host ''
 Write-Host '=== 3/4 部署一致性 ===' -ForegroundColor Cyan
-$built = Join-Path $BuildDir 'veyra_qml_ui.exe'
-$deployed = Join-Path $DeployDir 'veyra_qml_ui.exe'
+$built = Join-Path $BuildDir 'lumivo_qml_ui.exe'
+$deployed = Join-Path $DeployDir 'lumivo_qml_ui.exe'
 $runtimeOk = $false
 if (-not (Test-Path $built)) {
     Fail "构建产物不存在: $built"
@@ -140,18 +140,18 @@ if (-not $runtimeOk) {
 } else {
     $logsDir = Join-Path $EvidenceDir ('run-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force -Path $logsDir | Out-Null
-    $log = Join-Path $logsDir 'veyra-qml.log'
+    $log = Join-Path $logsDir 'lumivo-qml.log'
     $before = 0
     if (Test-Path $log) { $before = (Get-Item $log).Length }
     $dataDir = Join-Path $logsDir 'profile'
     New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
     '{"introMusic":false,"introAnimation":false,"prewarmEnhancement":false}' | Set-Content -LiteralPath (Join-Path $dataDir 'qml-preferences.v1.json') -Encoding utf8
-    $previousLog = $env:VEYRA_LOG_FILE
-    $env:VEYRA_LOG_FILE = $log
+    $previousLog = $env:LUMIVO_LOG_FILE
+    $env:LUMIVO_LOG_FILE = $log
     $proc = Start-Process -FilePath $deployed `
         -ArgumentList @('--data-dir', ('"' + $dataDir + '"'), '--exit-after', "$($RunSeconds * 1000)") `
         -WorkingDirectory $DeployDir -WindowStyle Hidden -PassThru -Wait
-    $env:VEYRA_LOG_FILE = $previousLog
+    $env:LUMIVO_LOG_FILE = $previousLog
     if ($proc.ExitCode -ne 0) {
         Fail "运行时启动退出码 $($proc.ExitCode)"
     } else {

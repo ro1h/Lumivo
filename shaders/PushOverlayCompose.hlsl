@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 DosukaSOL and the PushFPS contributors. Part of PushFPS, a modified version of Veyra.
+// Copyright (C) 2026 DosukaSOL and the PushFPS contributors. Part of PushFPS, a modified version of Lumivo.
 // PushFPS Subtitle Hold, generated-frame composition:
 //   - Steady subtitles (same text in A and B): translucent-aware regression
 //         lerp(A, B, t) + m * (G - lerp(fA, fB, t))

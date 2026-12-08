@@ -2,16 +2,16 @@
 // ("4.1.1") are parsed into semver, matched against the user's explicit FSR 3.1
 // / 4.x choice, and ranked so the backend creates the newest matching provider.
 // Pure standard library, so this runs on the host toolchain without FFX.
-#include "veyra/gfx/FfxVersionSelect.h"
+#include "lumivo/gfx/FfxVersionSelect.h"
 
 #include <iostream>
 #include <string>
 #include <vector>
 
-using veyra::gfx::FsrSrVersionMode;
-using veyra::gfx::matchesFsrSrVersion;
-using veyra::gfx::parseFfxSemver;
-using veyra::gfx::rankedFfxProviderIndices;
+using lumivo::gfx::FsrSrVersionMode;
+using lumivo::gfx::matchesFsrSrVersion;
+using lumivo::gfx::parseFfxSemver;
+using lumivo::gfx::rankedFfxProviderIndices;
 
 namespace {
 unsigned checks = 0, failures = 0;

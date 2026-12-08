@@ -1,4 +1,4 @@
-/* Veyra 2026-11-24: sizes and source offsets in 64-bit / size_t arithmetic. */
+/* Lumivo 2026-11-24: sizes and source offsets in 64-bit / size_t arithmetic. */
 #include <stddef.h>
 #include <string.h>
 #include "tiny-nv12-scale.h"

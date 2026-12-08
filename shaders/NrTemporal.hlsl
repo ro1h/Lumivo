@@ -1,7 +1,7 @@
 // Adapted from SAOG0721/Magpie, GPL-3.0, commit
 // 3841698348bfb246623d4acf791984c8b68a577b
 // src/Magpie.Core/DLSSNRTemporalShader.h (motion route 2).
-// Veyra: D3D12 Load-based bilinear sampling, source-flow extent conversion,
+// Lumivo: D3D12 Load-based bilinear sampling, source-flow extent conversion,
 // bounded signed perceptual guide, reset via zero weight, post-protection residual.
 //
 // Anti-flicker tiers (Route, stage 6 of

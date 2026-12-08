@@ -8,7 +8,7 @@
 //      larger output, read back and validated (non-black, real contrast, and
 //      the pattern still lands where it should after upscaling).
 //
-// Usage: veyra_fsr_upscale_probe [path-to-amd_fidelityfx_loader_dx12.dll]
+// Usage: lumivo_fsr_upscale_probe [path-to-amd_fidelityfx_loader_dx12.dll]
 #include <windows.h>
 
 #include <d3d12.h>
@@ -151,7 +151,7 @@ void reportVersions(const ffxFunctions& functions, uint64_t createDescType, cons
 
 int wmain(int argc, wchar_t** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    const auto loaderPath = std::filesystem::absolute(argc > 1 ? argv[1] : VEYRA_FFX_LOADER);
+    const auto loaderPath = std::filesystem::absolute(argc > 1 ? argv[1] : LUMIVO_FFX_LOADER);
     SetCurrentDirectoryW(loaderPath.parent_path().wstring().c_str());
     HMODULE loader = LoadLibraryW(loaderPath.filename().wstring().c_str());
     if (loader == nullptr) {

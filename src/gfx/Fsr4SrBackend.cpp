@@ -1,7 +1,7 @@
-#include "veyra/gfx/Fsr4SrBackend.h"
+#include "lumivo/gfx/Fsr4SrBackend.h"
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
 
 #include <dxgi1_6.h>
 #include <wrl/client.h>
@@ -20,14 +20,14 @@
 
 using Microsoft::WRL::ComPtr;
 
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
 #include <ffx_upscale.h>
 #include <dx12/ffx_api_dx12.h>
 #endif
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
 namespace {
 
 // ---- driver provider ABI (mirrors OptiScaler fsr4/FSR4DriverProvider.h) ----
@@ -268,7 +268,7 @@ struct Fsr4SrBackend::Impl {
     bool available = false;
     uint64_t evaluateCount = 0;
     uint64_t failureCount = 0;
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     // Per-instance state only; DLLs/hooks/provider live in g_shared.
     ffxContext context = nullptr;
     uint32_t maxRenderWidth = 0, maxRenderHeight = 0;
@@ -280,7 +280,7 @@ Fsr4SrBackend::Fsr4SrBackend() : p_(std::make_unique<Impl>()) {}
 Fsr4SrBackend::~Fsr4SrBackend() { release(); }
 
 bool Fsr4SrBackend::runtimeAvailable() {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     std::error_code ec;
     const auto root = runtimeRoot();
     return std::filesystem::is_regular_file(root / "amdxcffx64.dll", ec) &&
@@ -293,7 +293,7 @@ bool Fsr4SrBackend::runtimeAvailable() {
 
 bool Fsr4SrBackend::initialize(ID3D12Device* device, uint32_t maxRenderWidth, uint32_t maxRenderHeight,
                                uint32_t maxUpscaleWidth, uint32_t maxUpscaleHeight, bool hdr) {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     auto& p = *p_;
     if (p.available) return true;
     if (!device) return false;
@@ -336,7 +336,7 @@ bool Fsr4SrBackend::initialize(ID3D12Device* device, uint32_t maxRenderWidth, ui
             const auto driverPath = std::filesystem::absolute(root / "amdxcffx64.dll");
             std::error_code ec;
             if (!std::filesystem::is_regular_file(driverPath, ec)) {
-                log::warn("fsr4-sr", std::format("driver DLL missing at {}", veyra::runtime::pathUtf8(driverPath)));
+                log::warn("fsr4-sr", std::format("driver DLL missing at {}", lumivo::runtime::pathUtf8(driverPath)));
                 return false;
             }
             // The driver validates the FFX SDK it finds in the process; preload the
@@ -474,7 +474,7 @@ bool Fsr4SrBackend::evaluate(ID3D12GraphicsCommandList* list, ID3D12Resource* co
                              ID3D12Resource* depth, ID3D12Resource* output, uint32_t renderWidth,
                              uint32_t renderHeight, uint32_t upscaleWidth, uint32_t upscaleHeight,
                              bool reset, float frameTimeMs) {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     auto& p = *p_;
     if (!p.available || !list) return false;
     if (renderWidth > p.maxRenderWidth || renderHeight > p.maxRenderHeight ||
@@ -532,7 +532,7 @@ bool Fsr4SrBackend::evaluate(ID3D12GraphicsCommandList* list, ID3D12Resource* co
 }
 
 void Fsr4SrBackend::release() {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     auto& p = *p_;
     if (!p.available && p.context == nullptr) return;
     std::scoped_lock lock(g_shared.mutex);
@@ -552,11 +552,11 @@ bool Fsr4SrBackend::created() const { return p_->available; }
 uint64_t Fsr4SrBackend::evaluateCount() const { return p_->evaluateCount; }
 uint64_t Fsr4SrBackend::failureCount() const { return p_->failureCount; }
 const char* Fsr4SrBackend::providerVersion() const {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     return g_shared.providerVersion.c_str();
 #else
     return "";
 #endif
 }
 
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

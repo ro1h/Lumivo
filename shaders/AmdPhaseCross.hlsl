@@ -1,4 +1,4 @@
-// Veyra-AMD flow pyramid, level 0: normalised cross-power spectrum of the window pair.
+// Lumivo-AMD flow pyramid, level 0: normalised cross-power spectrum of the window pair.
 // The window mean is removed in the spectrum (periodic Hann has only the bins 0 and +-1:
 // F -= F(0,0)/64^2 * H(v) H(u), H(0) = 64, H(+-1) = -32). cross = Fprev * conj(Fcur) / |.|,
 // so the inverse transform peaks at s with current(x) ~ previous(x + s).

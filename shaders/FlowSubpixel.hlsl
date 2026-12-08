@@ -8,7 +8,7 @@
 //   linearise with the *current* frame's gradient g (fixed across iterations), so
 //   A = sum g g^T is computed once and each iteration only resamples the previous frame:
 //   d = -A^-1 * sum g * (previous(q + v) - current(q)).
-// Vectors are current -> previous in flow pixels (the shared Veyra convention).
+// Vectors are current -> previous in flow pixels (the shared Lumivo convention).
 //
 // Safety: textureless windows (small minimum eigenvalue of A) keep the input vector,
 // the correction is clamped to +-MaxDelta around the input, and the refined vector is

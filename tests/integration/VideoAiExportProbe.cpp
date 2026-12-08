@@ -4,7 +4,7 @@
 // Usage: input output [--sr QUALITY] [--target 1440|4k] [--sr-output source|1440|4k]
 //        [--dual-quality Q --dual-target 1440|4k --dual-prescale 720|900|1080|1440]
 //        [--vfg M [--vfg-quality Q] | --amdvfg M [--amdvfg-flow P]] [--frames N]
-#include "veyra/engine/VideoExportJob.h"
+#include "lumivo/engine/VideoExportJob.h"
 #include <windows.h>
 #include <timeapi.h>
 #include <atomic>
@@ -12,8 +12,8 @@
 #include <string>
 #pragma comment(lib,"winmm.lib")
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra::engine;
-    using veyra::pipeline::SrTarget;using veyra::pipeline::SrPrescale;using veyra::pipeline::SrOutput;
+    using namespace lumivo::engine;
+    using lumivo::pipeline::SrTarget;using lumivo::pipeline::SrPrescale;using lumivo::pipeline::SrOutput;
     if(argc<3)return 2;
     EnhancementSettings s;unsigned frames=0;
     const auto target=[](const std::wstring& v){return v==L"1440"?SrTarget::Qhd:SrTarget::Uhd4K;};
@@ -39,13 +39,13 @@ int wmain(int argc,wchar_t** argv){
         }
     }catch(...){return 2;}
     if(s.dualSrEnabled&&s.srPrescale==SrPrescale::Off)s.srPrescale=SrPrescale::P1080;
-    s.nrPolicy=veyra::pipeline::NrSizePolicy::Native;s.exportBitrateMbps=18;
+    s.nrPolicy=lumivo::pipeline::NrSizePolicy::Native;s.exportBitrateMbps=18;
     if(const auto error=s.validate();!error.empty()){std::cout<<"VIDEO_AI_PRODUCT invalid="<<error<<'\n';return 2;}
     // Serial FG exports poll the GPU fence with 1 ms sleeps; at the default timer
     // resolution each one is a 15.6 ms tick, which hides the backend's cost.
     timeBeginPeriod(1);
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
-    auto options=PlayerOptions::from(s);options.exportRateControl=veyra::sink::ExportRateControl::Vbr;
+    auto options=PlayerOptions::from(s);options.exportRateControl=lumivo::sink::ExportRateControl::Vbr;
     std::atomic<bool> cancel{false};ExportCounts last;
     const bool ok=exportVideo(argv[1],argv[2],options,true,cancel,
         [](double p,const std::wstring& msg){std::wcout<<int(p*100)<<L"% "<<msg<<L'\n';},frames,{},

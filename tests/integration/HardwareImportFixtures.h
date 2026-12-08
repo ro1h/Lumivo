@@ -6,9 +6,9 @@
 
 // Diagnostic-only readback and queue gate: keep two different input images
 // pending at once so descriptor overwrites cannot hide behind a CPU wait.
-inline bool hardwareImportFixtures(veyra::gfx::D3D12DeviceContext& ctx,
-                                  veyra::gfx::CommandSlotRing& ring) {
- using namespace veyra;
+inline bool hardwareImportFixtures(lumivo::gfx::D3D12DeviceContext& ctx,
+                                  lumivo::gfx::CommandSlotRing& ring) {
+ using namespace lumivo;
  bool passed=true;
  for(unsigned slices:{1u,3u}) {
   pipeline::EnhanceGraph graph(ctx,ring);pipeline::EnhanceGraphDesc gd;

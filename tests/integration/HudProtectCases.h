@@ -4,7 +4,7 @@
 // Body indices come first, followed by any transient hit-marker pixels.
 // Offsets are integer current-to-previous work pixels at 1280x720.
 static int hudProtectCases(int argc,wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     using diagnostics::GpuStage;
     if(argc<6)return 2;
     const std::wstring mode=argv[1],provider=argv[4];

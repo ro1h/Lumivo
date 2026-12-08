@@ -3,13 +3,13 @@
 // recording; this file only hands it what the bridge knows.
 #include "../QmlPlayerBridge_p.h"
 #include "../PerfDiagnosticsSystem.h"
-#include "veyra/Log.h"
-#include "veyra/diagnostics/DiagnosticTrace.h"
-#include "veyra/ui/PerfDiagnostics.h"
+#include "lumivo/Log.h"
+#include "lumivo/diagnostics/DiagnosticTrace.h"
+#include "lumivo/ui/PerfDiagnostics.h"
 #include <QJsonDocument>
 #include <QJsonObject>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 void QmlPlayerBridge::createPerfDiagnostics() {
     PerfDiagnostics::Hooks hooks;
@@ -67,7 +67,7 @@ void QmlPlayerBridge::createPerfDiagnostics() {
     };
     hooks.logFile = [this] { return logFile(); };
     hooks.outputRoot = [this] { return recordingDirectory(); };
-    hooks.flushLog = [] { veyra::Logger::instance().flush(); };
+    hooks.flushLog = [] { lumivo::Logger::instance().flush(); };
     auto* session = new PerfDiagnostics(std::move(hooks), this);
     perfDiagnostics_ = session;
     connect(session, &PerfDiagnostics::notice, this, &QmlPlayerBridge::notice);
@@ -75,4 +75,4 @@ void QmlPlayerBridge::createPerfDiagnostics() {
 
 QObject* QmlPlayerBridge::perfDiagnostics() const { return perfDiagnostics_; }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

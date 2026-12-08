@@ -1,7 +1,7 @@
 // Standalone checks for the Remote Play L2/R2 filter and PS5 adaptive trigger
 // auto vehicle-mode state machine. No SDL, console or Chiaki.
-#include "veyra/remoteplay/MappedController.h"
-#include "veyra/remoteplay/TriggerFilter.h"
+#include "lumivo/remoteplay/MappedController.h"
+#include "lumivo/remoteplay/TriggerFilter.h"
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -9,12 +9,12 @@
 #include <deque>
 #include <utility>
 
-using veyra::remoteplay::ControllerFeedback;
-using veyra::remoteplay::ControllerState;
-using veyra::remoteplay::HostTime;
-using veyra::remoteplay::KeyboardMousePad;
-using veyra::remoteplay::MappedController;
-using veyra::remoteplay::TriggerFilter;
+using lumivo::remoteplay::ControllerFeedback;
+using lumivo::remoteplay::ControllerState;
+using lumivo::remoteplay::HostTime;
+using lumivo::remoteplay::KeyboardMousePad;
+using lumivo::remoteplay::MappedController;
+using lumivo::remoteplay::TriggerFilter;
 
 namespace {
 int failures = 0;

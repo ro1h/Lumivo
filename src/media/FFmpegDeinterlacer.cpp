@@ -1,6 +1,6 @@
-#include "veyra/media/FFmpegDeinterlacer.h"
-#include "veyra/media/FFmpegVideoDecoder.h"
-#include "veyra/Log.h"
+#include "lumivo/media/FFmpegDeinterlacer.h"
+#include "lumivo/media/FFmpegVideoDecoder.h"
+#include "lumivo/Log.h"
 #include <windows.h>
 #include <filesystem>
 #include <format>
@@ -10,8 +10,8 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/error.h>
 }
-#if defined(VEYRA_ENABLE_DEINTERLACE)
-#define VEYRA_HAS_AVFILTER_HEADERS 1
+#if defined(LUMIVO_ENABLE_DEINTERLACE)
+#define LUMIVO_HAS_AVFILTER_HEADERS 1
 #include <d3d12video.h>
 #include <wrl/client.h>
 extern "C" {
@@ -23,8 +23,8 @@ extern "C" {
 }
 #endif
 
-namespace veyra::media {
-#ifdef VEYRA_HAS_AVFILTER_HEADERS
+namespace lumivo::media {
+#ifdef LUMIVO_HAS_AVFILTER_HEADERS
 namespace {
 struct FilterApi {
 #define FILTER_API(name) decltype(&::name) name=nullptr
@@ -140,7 +140,7 @@ bool supportsEdgeExtension(const AVFrame& frame, const HardwareSurfaceView& surf
 struct FFmpegDeinterlacer::Impl {
     std::string path;
     int num=0,den=0;
-#ifdef VEYRA_HAS_AVFILTER_HEADERS
+#ifdef LUMIVO_HAS_AVFILTER_HEADERS
     AVFilterGraph* graph=nullptr;AVFilterContext* source=nullptr;AVFilterContext* sink=nullptr;
     AVFrame* output=nullptr;AVBufferRef* bridgeFrames=nullptr;
     struct Clock {int64_t pts,duration;unsigned field=0,fields=1;};
@@ -192,7 +192,7 @@ struct FFmpegDeinterlacer::Impl {
 #endif
 };
 bool FFmpegDeinterlacer::available(){
-#ifdef VEYRA_HAS_AVFILTER_HEADERS
+#ifdef LUMIVO_HAS_AVFILTER_HEADERS
     auto& filters=api();return filters.ready&&filters.avfilter_get_by_name("deinterlace_d3d12")&&filters.avfilter_get_by_name("bwdif");
 #else
     return false;
@@ -202,7 +202,7 @@ FFmpegDeinterlacer::FFmpegDeinterlacer():impl_(std::make_unique<Impl>()){}
 FFmpegDeinterlacer::~FFmpegDeinterlacer(){close();}
 bool FFmpegDeinterlacer::open(const AVFrame* frame,const HardwareSurfaceView* surface,int num,int den,int fpsNum,int fpsDen){
     close();
-#ifdef VEYRA_HAS_AVFILTER_HEADERS
+#ifdef LUMIVO_HAS_AVFILTER_HEADERS
     auto& a=api();auto& i=*impl_;
     if(!a.ready||!frame||num<=0||den<=0)return false;
     if (frame->format==AV_PIX_FMT_D3D11 && surface && supportsEdgeExtension(*frame,*surface,fpsNum,fpsDen)) {
@@ -252,7 +252,7 @@ bool FFmpegDeinterlacer::open(const AVFrame* frame,const HardwareSurfaceView* su
 #endif
 }
 int FFmpegDeinterlacer::push(const AVFrame* frame,const HardwareSurfaceView* surface){
-#ifdef VEYRA_HAS_AVFILTER_HEADERS
+#ifdef LUMIVO_HAS_AVFILTER_HEADERS
     auto& i=*impl_;if(!i.source)return AVERROR(EINVAL);
     if (frame && i.extendedHeight && (!surface || surface->edgeExtendedHeight!=uint32_t(i.extendedHeight))) {
         return AVERROR_INVALIDDATA;
@@ -274,7 +274,7 @@ int FFmpegDeinterlacer::push(const AVFrame* frame,const HardwareSurfaceView* sur
 }
 int FFmpegDeinterlacer::receive(const AVFrame** frame){
     *frame=nullptr;
-#ifdef VEYRA_HAS_AVFILTER_HEADERS
+#ifdef LUMIVO_HAS_AVFILTER_HEADERS
     auto& i=*impl_;if(!i.output)return AVERROR(EINVAL);
     av_frame_unref(i.output);const int result=api().av_buffersink_get_frame(i.sink,i.output);
     if(result>=0){
@@ -318,21 +318,21 @@ int FFmpegDeinterlacer::receive(const AVFrame** frame){
 int FFmpegDeinterlacer::timeBaseNum()const{return impl_->num;}
 int FFmpegDeinterlacer::timeBaseDen()const{return impl_->den;}
 double FFmpegDeinterlacer::observedPictureRate()const{
-#ifdef VEYRA_HAS_AVFILTER_HEADERS
+#ifdef LUMIVO_HAS_AVFILTER_HEADERS
     const auto& i=*impl_;
     if(i.observedPictureTicks>0)return 1.0/(double(i.observedPictureTicks)*av_q2d(i.inputTimeBase));
 #endif
     return 0;
 }
 bool FFmpegDeinterlacer::active()const{
-#ifdef VEYRA_HAS_AVFILTER_HEADERS
+#ifdef LUMIVO_HAS_AVFILTER_HEADERS
     return impl_->output!=nullptr;
 #else
     return false;
 #endif
 }
 bool FFmpegDeinterlacer::usesExtendedEdge() const {
-#ifdef VEYRA_HAS_AVFILTER_HEADERS
+#ifdef LUMIVO_HAS_AVFILTER_HEADERS
     return impl_->extendedHeight != 0;
 #else
     return false;
@@ -340,7 +340,7 @@ bool FFmpegDeinterlacer::usesExtendedEdge() const {
 }
 const std::string& FFmpegDeinterlacer::path()const{return impl_->path;}
 void FFmpegDeinterlacer::close(){
-#ifdef VEYRA_HAS_AVFILTER_HEADERS
+#ifdef LUMIVO_HAS_AVFILTER_HEADERS
     auto& i=*impl_;av_frame_free(&i.output);
     if(i.graph)api().avfilter_graph_free(&i.graph);
     av_buffer_unref(&i.bridgeFrames);i.source=i.sink=nullptr;

@@ -11,9 +11,9 @@
 #include <vector>
 
 #include "../nr_harness/harness_util.h"
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
-namespace veyra::harness {
+namespace lumivo::harness {
 
 namespace {
 
@@ -274,7 +274,7 @@ int runAudioTest(const AudioTestArgs& args)
 
     std::string json;
     json += "{\n";
-    json += std::format("  \"probe\": \"veyra_audio_test\",\n");
+    json += std::format("  \"probe\": \"lumivo_audio_test\",\n");
     json += std::format("  \"runId\": \"{}\",\n", jsonEscape(args.runId));
     json += std::format("  \"eventMode\": {},\n", eventMode ? "true" : "false");
     json += std::format("  \"sampleRate\": {},\n", sampleRate);
@@ -293,4 +293,4 @@ int runAudioTest(const AudioTestArgs& args)
     return pass ? 0 : 12;
 }
 
-} // namespace veyra::harness
+} // namespace lumivo::harness

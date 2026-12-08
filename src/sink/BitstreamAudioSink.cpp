@@ -1,6 +1,6 @@
-#include "veyra/sink/BitstreamAudioSink.h"
+#include "lumivo/sink/BitstreamAudioSink.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #include <initguid.h>
 #include <ks.h>
@@ -14,7 +14,7 @@
 #include <format>
 #include <thread>
 
-namespace veyra::sink {
+namespace lumivo::sink {
 namespace {
 
 std::wstring friendlyName(IMMDevice* device) {
@@ -295,4 +295,4 @@ bool BitstreamAudioSink::opened() const { return p_->state.open; }
 
 const BitstreamAudioSinkState& BitstreamAudioSink::state() const { return p_->state; }
 
-} // namespace veyra::sink
+} // namespace lumivo::sink

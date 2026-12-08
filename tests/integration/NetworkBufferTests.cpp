@@ -1,20 +1,20 @@
 // #48 network playback / server buffering checks.
 //
-//   veyra_network_buffer_tests selftest
-//   veyra_network_buffer_tests source <path-or-url> <outdir> [key=value ...]
-//   veyra_network_buffer_tests engine <path-or-url> <outdir> [key=value ...]
-//   veyra_network_buffer_tests scan <file> <outdir> [key=value ...]   (subtitle scan of a server file)
+//   lumivo_network_buffer_tests selftest
+//   lumivo_network_buffer_tests source <path-or-url> <outdir> [key=value ...]
+//   lumivo_network_buffer_tests engine <path-or-url> <outdir> [key=value ...]
+//   lumivo_network_buffer_tests scan <file> <outdir> [key=value ...]   (subtitle scan of a server file)
 //
 // `source` drives MediaFileSource directly (blocking reads unless nonblocking=1) and writes a per-frame
 // CSV (pts, luma hash) for A/B comparisons; `engine` plays through EngineController on a hidden window
 // and samples the snapshot, including the network statistics, every 50 ms. Both finish with one
 // "RESULT {json}" line the orchestrator (tests/network/run_network_tests.py) parses.
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/engine/EngineController.h"
-#include "veyra/engine/Subtitles.h"
-#include "veyra/media/NetworkInput.h"
-#include "veyra/media/NetworkSettings.h"
-#include "veyra/Log.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/engine/Subtitles.h"
+#include "lumivo/media/NetworkInput.h"
+#include "lumivo/media/NetworkSettings.h"
+#include "lumivo/Log.h"
 
 #include <algorithm>
 #include <chrono>
@@ -36,7 +36,7 @@ extern "C" {
 #include <libavutil/pixfmt.h>
 }
 
-using namespace veyra;
+using namespace lumivo;
 using Clock = std::chrono::steady_clock;
 
 namespace {
@@ -369,8 +369,8 @@ int engineTest(const std::wstring& path, const std::filesystem::path& out, const
 }
 
 // ---------------------------------------------------------------------------------------------
-// scan: the embedded-subtitle scan of a file on a server (C5). Run with VEYRA_TEST_FORCE_REMOTE_PATH=1
-// (a local file stands in for the NAS) and, to pace it, VEYRA_TEST_SLOW_IO=<MB/s>.
+// scan: the embedded-subtitle scan of a file on a server (C5). Run with LUMIVO_TEST_FORCE_REMOTE_PATH=1
+// (a local file stands in for the NAS) and, to pace it, LUMIVO_TEST_SLOW_IO=<MB/s>.
 //   - gate closed: nothing may be read or published (closedSeconds, default 3)
 //   - gate open: the scan completes; bytes / seconds is the pace
 //   - toggle=1: the gate closes closeAfter seconds into the scan; reading must stop and then resume

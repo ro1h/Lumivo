@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from gamesub import veyra_worker as worker
+from gamesub import lumivo_worker as worker
 from gamesub.config import Config
 from gamesub.conversation import ConversationEngine as PrecisionEngine
 from gamesub.conversation_completion import ConversationEngine as CompletionEngine

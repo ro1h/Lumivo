@@ -1,15 +1,15 @@
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/engine/DoviCurveAdapter.h" // custom: Dolby Vision level 1 -> curve
-#include "veyra/diagnostics/PresentCallTrace.h"
-#include "veyra/engine/PresentationGeometry.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/engine/DoviCurveAdapter.h" // custom: Dolby Vision level 1 -> curve
+#include "lumivo/diagnostics/PresentCallTrace.h"
+#include "lumivo/engine/PresentationGeometry.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <cstdlib> // std::getenv (custom: Dolby Vision follow switch)
 #include <array>
 #include <memory>
-namespace veyra::engine {
+namespace lumivo::engine {
 bool VideoPresenter::beginSourceInput(uint64_t stallUs){
     if(!reflexInputFrame_&&reflex_.active())reflexInputFrame_=reflex_.begin(stallUs);
     auto* xess=sink_.xess();if(!xess)return true;
@@ -36,8 +36,8 @@ bool VideoPresenter::ensureDoviTable(ID3D12Device* device){
     desc.SampleDesc.Count=1;desc.Layout=D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     const HRESULT hr=device->CreateCommittedResource(&heap,D3D12_HEAP_FLAG_NONE,&desc,
         D3D12_RESOURCE_STATE_GENERIC_READ,nullptr,IID_PPV_ARGS(&doviTable_));
-    if(FAILED(hr)){veyra::log::error("dovi-expand",std::format("expansion table buffer hr=0x{:X}",unsigned(hr)));return false;}
-    doviTable_->SetName(L"Veyra DV expansion table");
+    if(FAILED(hr)){lumivo::log::error("dovi-expand",std::format("expansion table buffer hr=0x{:X}",unsigned(hr)));return false;}
+    doviTable_->SetName(L"Lumivo DV expansion table");
     void* mapped=nullptr;
     if(FAILED(doviTable_->Map(0,nullptr,&mapped))||!mapped){doviTable_.Reset();return false;}
     doviTableMapped_=static_cast<float*>(mapped);
@@ -49,7 +49,7 @@ bool VideoPresenter::ensureDoviTable(ID3D12Device* device){
 namespace {
 bool xessLowLatencySleep(){
     wchar_t lowLatency[4]{};
-    return !(GetEnvironmentVariableW(L"VEYRA_TEST_XESS_LOW_LATENCY",lowLatency,4)&&lowLatency[0]==L'0');
+    return !(GetEnvironmentVariableW(L"LUMIVO_TEST_XESS_LOW_LATENCY",lowLatency,4)&&lowLatency[0]==L'0');
 }
 
 // Issue #391 plane/object flow uses the same normalized view mapping as ordinary XeSS.
@@ -57,7 +57,7 @@ bool xessLowLatencySleep(){
 constexpr uint32_t kAmdPlaneXeSSMotionDivisor=4;
 bool amdXessDepthObjDisabled(){
     wchar_t v[8]{};
-    return GetEnvironmentVariableW(L"VEYRA_AMD_XESS_DEPTH_OBJ",v,8)>0&&v[0]==L'0';
+    return GetEnvironmentVariableW(L"LUMIVO_AMD_XESS_DEPTH_OBJ",v,8)>0&&v[0]==L'0';
 }
 bool createXeSSGuideTextures(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGraph& graph,
                              VideoPresenter::PreparedOpening& opening,bool quarterResGuide){
@@ -84,7 +84,7 @@ bool createXeSSGuideTextures(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGraph
         auto& motion=opening.motionTextures[i];
         motion=pipeline::makeTexture(ctx.device(),width,height,DXGI_FORMAT_R16G16_FLOAT,true);
         if(!motion)return false;
-        motion->SetName(L"Veyra XeSS display motion");
+        motion->SetName(L"Lumivo XeSS display motion");
         if(quarterResGuide)objectViews.stageSrv(graph.presentMotion(i),nullptr,opening.motion.heap.Get(),i*2);
         else pipeline::makeSrv(ctx.device(),graph.presentMotion(i),DXGI_FORMAT_R16G16_FLOAT,pipeline::cpuHandleOf(opening.motion,i*2));
         pipeline::makeUav(ctx.device(),motion.Get(),DXGI_FORMAT_R16G16_FLOAT,pipeline::cpuHandleOf(opening.motion,i*2+1));
@@ -92,7 +92,7 @@ bool createXeSSGuideTextures(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGraph
             auto& depth=opening.amdObjectDepthTextures[i];
             depth=pipeline::makeTexture(ctx.device(),width,height,DXGI_FORMAT_R32_FLOAT,true);
             if(!depth)return false;
-            depth->SetName(L"Veyra XeSS AMD plane depth");
+            depth->SetName(L"Lumivo XeSS AMD plane depth");
             // Explicit SRV descriptions keep null descriptors valid in plain-blur (DEPTH_OBJ=0) mode.
             objectViews.stageSrv(graph.amdObjectMask(i),&maskSrv,opening.amdObjectDepth.heap.Get(),i*3);
             objectViews.stageSrv(graph.amdObjectConfidence(i),&confSrv,opening.amdObjectDepth.heap.Get(),i*3+1);
@@ -118,11 +118,11 @@ bool createPresentationPasses(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGrap
         if(createXeSSGuideTextures(ctx,graph,opening,true)){
             const auto low=opening.motionTextures[0]->GetDesc();
             const bool objDepth=graph.amdObjectMask(0)!=nullptr&&!amdXessDepthObjDisabled();
-            veyra::log::info("amd-object-flow",std::format("XeSS motion={}x{} with {}",
+            lumivo::log::info("amd-object-flow",std::format("XeSS motion={}x{} with {}",
                 low.Width,low.Height,objDepth?"object depth (0.1/0.9)":"flat depth (0.9)"));
             return true;
         }
-        veyra::log::warn("amd-object-flow","XeSS quarter-res guide unavailable; using full-res XeSS motion mapping and flat depth");
+        lumivo::log::warn("amd-object-flow","XeSS quarter-res guide unavailable; using full-res XeSS motion mapping and flat depth");
     }
     return createXeSSGuideTextures(ctx,graph,opening,false);
 }
@@ -162,8 +162,8 @@ bool VideoPresenter::prepareOpening(gfx::D3D12DeviceContext& ctx,pipeline::Enhan
 
 bool VideoPresenter::open(gfx::D3D12DeviceContext& ctx,HWND window,pipeline::EnhanceGraph& graph,bool captureCompatible,
                           bool mediaClockPaced,std::unique_ptr<PreparedOpening> prepared,HWND temporarySurface) {
-    if(captureCompatible&&!GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_CAPTURE_SWAPCHAIN",nullptr,0)){
-        veyra::log::info("present","legacy capture-compatible swapchain requested by saved settings; using flip-discard");
+    if(captureCompatible&&!GetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_CAPTURE_SWAPCHAIN",nullptr,0)){
+        lumivo::log::info("present","legacy capture-compatible swapchain requested by saved settings; using flip-discard");
         captureCompatible=false;
     }
     const bool reuse=sink_.swapChain()&&!sink_.xess()&&!graph.xessEnabled()&&window_==window&&
@@ -173,7 +173,7 @@ bool VideoPresenter::open(gfx::D3D12DeviceContext& ctx,HWND window,pipeline::Enh
     else close();
     RECT rc{};
     if(!IsWindow(window)||!GetClientRect(window,&rc)){
-        veyra::log::warn("present","presentation creation cancelled: target window is no longer available");
+        lumivo::log::warn("present","presentation creation cancelled: target window is no longer available");
         return false;
     }
     // A graph change on the same chain (reuse) keeps the display state and the
@@ -193,34 +193,34 @@ bool VideoPresenter::open(gfx::D3D12DeviceContext& ctx,HWND window,pipeline::Enh
         wchar_t requestedPriority[16]{};
         // Normal priority unless a test asks for high (as in 2.2.2; the 2.2.3 overhaul
         // had made high the default without a measurement - reverted, U6).
-        if(GetEnvironmentVariableW(L"VEYRA_TEST_PRESENT_QUEUE_PRIORITY",requestedPriority,16)&&std::wstring_view(requestedPriority)==L"high"){
+        if(GetEnvironmentVariableW(L"LUMIVO_TEST_PRESENT_QUEUE_PRIORITY",requestedPriority,16)&&std::wstring_view(requestedPriority)==L"high"){
             D3D12_FEATURE_DATA_COMMAND_QUEUE_PRIORITY support{desc.Type,D3D12_COMMAND_QUEUE_PRIORITY_HIGH,FALSE};
             const HRESULT queried=ctx.device()->CheckFeatureSupport(D3D12_FEATURE_COMMAND_QUEUE_PRIORITY,&support,sizeof(support));
             if(SUCCEEDED(queried)&&support.PriorityForTypeIsSupported)desc.Priority=D3D12_COMMAND_QUEUE_PRIORITY_HIGH;
-            veyra::log::info("present-priority",std::format("requested=HIGH supported={} queryHr=0x{:X} selected={}",
+            lumivo::log::info("present-priority",std::format("requested=HIGH supported={} queryHr=0x{:X} selected={}",
                 support.PriorityForTypeIsSupported,unsigned(queried),desc.Priority));
         }
         HRESULT hr=ctx.device()->CreateCommandQueue(&desc,IID_PPV_ARGS(&presentationQueue_));
-        if(SUCCEEDED(hr))veyra::log::info("present-priority",std::format("actualType={} actualPriority={}",
+        if(SUCCEEDED(hr))lumivo::log::info("present-priority",std::format("actualType={} actualPriority={}",
             unsigned(presentationQueue_->GetDesc().Type),presentationQueue_->GetDesc().Priority));
         if(SUCCEEDED(hr))hr=ctx.device()->CreateFence(0,D3D12_FENCE_FLAG_NONE,IID_PPV_ARGS(&presentationFence_));
-        if(FAILED(hr)){veyra::log::error("present",std::format("application frame-generation presentation queue/fence hr=0x{:X}",unsigned(hr)));close();return false;}
+        if(FAILED(hr)){lumivo::log::error("present",std::format("application frame-generation presentation queue/fence hr=0x{:X}",unsigned(hr)));close();return false;}
         presentationEvent_=CreateEventW(nullptr,FALSE,FALSE,nullptr);
         if(!presentationEvent_||!presentationRing_.initialize(ctx.device(),presentationQueue_.Get(),presentationFence_.Get(),presentationEvent_,3,st)){close();return false;}
-        veyra::log::info("present","native presentation uses persistent independent queue/fence, 3 command slots; shared textures use producer/consumer GPU fences");
+        lumivo::log::info("present","native presentation uses persistent independent queue/fence, 3 command slots; shared textures use producer/consumer GPU fences");
     }
     auto* queue=presentationQueue_?presentationQueue_.Get():ctx.directQueue();
     gpuTimer_.initialize(ctx.device(),queue);window_=window;temporarySurface_=temporarySurface;
     presentationDevice_=ctx.device();presentationFormat_=graph.outputFormat();captureCompatible_=captureCompatible;
     gfx::PresentSink::Desc d;d.targetWindow=temporarySurface?temporarySurface:window;
     d.width=std::max(1L,rc.right);d.height=std::max(1L,rc.bottom);d.vsync=false;d.tearing=false;
-    d.waitable=!GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_SWAPCHAIN",nullptr,0);
+    d.waitable=!GetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_SWAPCHAIN",nullptr,0);
     d.hdr=graph.hdrOutput();d.hdr10=graph.hdr10Output();d.xess=graph.xessEnabled();d.captureCompatible=captureCompatible;d.fgMultiplier=graph.fgMultiplier();
     // Candidate X2 (2026-09-22) tried XeLL pass-through for media-clock-paced
     // sources; the audited provider then rejects generation with -15
     // (LATENCY_REDUCTION_UNSUPPORTED) and Intel's guide states frame
     // generation is disabled unless XeLL is enabled. Keep low latency on.
-    // VEYRA_TEST_XESS_LOW_LATENCY=0 remains a diagnostic-only toggle.
+    // LUMIVO_TEST_XESS_LOW_LATENCY=0 remains a diagnostic-only toggle.
     (void)mediaClockPaced;
     d.adapterVendorId=ctx.adapter().vendorId;
     d.xessLowLatencySleep=xessLowLatencySleep();lastXessFrame_={};lastXessIdentity_={};xessWasEnabled_=false;
@@ -231,10 +231,10 @@ bool VideoPresenter::open(gfx::D3D12DeviceContext& ctx,HWND window,pipeline::Enh
             monitorWidth_=monitor.rcMonitor.right-monitor.rcMonitor.left;monitorHeight_=monitor.rcMonitor.bottom-monitor.rcMonitor.top;
             d.width=std::max(d.width,monitorWidth_);d.height=std::max(d.height,monitorHeight_);
         }
-        veyra::log::info("present",std::format("XeSS retained buffers {}x{} client={}x{}; window scaling avoids provider rebuild",d.width,d.height,rc.right,rc.bottom));
+        lumivo::log::info("present",std::format("XeSS retained buffers {}x{} client={}x{}; window scaling avoids provider rebuild",d.width,d.height,rc.right,rc.bottom));
     }
     if(!reuse&&!sink_.initialize(ctx.device(),queue,d,st,prepared?std::move(prepared->xess):nullptr))return false;
-    if(reuse)veyra::log::info("present-reuse",std::format("retained native swapchain generation={} format={} fg={} output={}x{}; rebinding drained graph descriptors",generation_,unsigned(graph.outputFormat()),graph.fgEnabled(),graph.workWidth(),graph.workHeight()));
+    if(reuse)lumivo::log::info("present-reuse",std::format("retained native swapchain generation={} format={} fg={} output={}x{}; rebinding drained graph descriptors",generation_,unsigned(graph.outputFormat()),graph.fgEnabled(),graph.workWidth(),graph.workHeight()));
     pass_={};frameStats_.resetPass();overlayCompositor_.reset();rtvs_.Reset();compositeTarget_.Reset();exclusionUiTarget_.Reset();exclusionHudlessTarget_.Reset();
     exclusionUiEnabled_=graph.xessEnabled()&&graph.exclusionUi(0)!=nullptr;
     PreparedOpening direct;
@@ -268,7 +268,7 @@ bool VideoPresenter::open(gfx::D3D12DeviceContext& ctx,HWND window,pipeline::Enh
     D3D12_DESCRIPTOR_HEAP_DESC hd{};hd.Type=D3D12_DESCRIPTOR_HEAP_TYPE_RTV;hd.NumDescriptors=7;
     if(FAILED(ctx.device()->CreateDescriptorHeap(&hd,IID_PPV_ARGS(&rtvs_))))return false;
     inc_=ctx.device()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);if(!refresh(ctx.device()))return false;
-    veyra::log::info("present-copy",std::format("enabled={} format={} extent={}x{} (GPU-only final composition; no pixel readback)",copyBeforePresent_,unsigned(graph.outputFormat()),sink_.bufferWidth(),sink_.bufferHeight()));
+    lumivo::log::info("present-copy",std::format("enabled={} format={} extent={}x{} (GPU-only final composition; no pixel readback)",copyBeforePresent_,unsigned(graph.outputFormat()),sink_.bufferWidth(),sink_.bufferHeight()));
     for(unsigned i=0;i<pipeline::kOutputPoolSlots;++i)pipeline::makeSrv(ctx.device(),i<2?graph.videoFrameResource(i):graph.generatedFrameResource(i-2),graph.outputFormat(),{pass_.heap->GetCPUDescriptorHandleForHeapStart().ptr+size_t(i)*pass_.increment});
     for(unsigned i=0;i<4;++i){
         auto* ref=i<2?graph.sourceReference(i):graph.baseReference(i-2);
@@ -304,7 +304,7 @@ bool VideoPresenter::refresh(ID3D12Device* device){
     const unsigned buffers=SUCCEEDED(sink_.swapChain()->GetDesc1(&chainDesc))?std::min(4u,unsigned(chainDesc.BufferCount)):3u;
     for(unsigned i=0;i<buffers;++i){
         bb.Reset();const HRESULT hr=sink_.swapChain()->GetBuffer(i,IID_PPV_ARGS(&bb));
-        if(FAILED(hr)){veyra::log::error("present-copy",std::format("GetBuffer index={} hr=0x{:X}",i,unsigned(hr)));return false;}
+        if(FAILED(hr)){lumivo::log::error("present-copy",std::format("GetBuffer index={} hr=0x{:X}",i,unsigned(hr)));return false;}
         device->CreateRenderTargetView(bb.Get(),nullptr,{rtvs_->GetCPUDescriptorHandleForHeapStart().ptr+size_t(i)*inc_});
     }
     if(copyBeforePresent_){
@@ -316,12 +316,12 @@ bool VideoPresenter::refresh(ID3D12Device* device){
             Microsoft::WRL::ComPtr<ID3D12Resource> target;
             const HRESULT hr=device->CreateCommittedResource(&heap,D3D12_HEAP_FLAG_NONE,&desc,D3D12_RESOURCE_STATE_COMMON,&clear,IID_PPV_ARGS(&target));
             if(FAILED(hr)){
-                veyra::log::warn("present-copy",std::format("composition allocation {}x{} format={} hr=0x{:X}; using direct presentation",desc.Width,desc.Height,unsigned(desc.Format),unsigned(hr)));
+                lumivo::log::warn("present-copy",std::format("composition allocation {}x{} format={} hr=0x{:X}; using direct presentation",desc.Width,desc.Height,unsigned(desc.Format),unsigned(hr)));
                 compositeTarget_.Reset();copyBeforePresent_=false;
             }else{
-                target->SetName(L"Veyra HDR final composition");compositeTarget_=std::move(target);
+                target->SetName(L"Lumivo HDR final composition");compositeTarget_=std::move(target);
                 const auto allocation=device->GetResourceAllocationInfo(0,1,&desc);
-                veyra::log::info("present-copy",std::format("composition allocation {}x{} format={} bytes={} surfaces=1",desc.Width,desc.Height,unsigned(desc.Format),allocation.SizeInBytes));
+                lumivo::log::info("present-copy",std::format("composition allocation {}x{} format={} bytes={} surfaces=1",desc.Width,desc.Height,unsigned(desc.Format),allocation.SizeInBytes));
             }
         }
         if(compositeTarget_)device->CreateRenderTargetView(compositeTarget_.Get(),nullptr,{rtvs_->GetCPUDescriptorHandleForHeapStart().ptr+size_t(4)*inc_});
@@ -342,7 +342,7 @@ bool VideoPresenter::ensureXessUiSurfaces(ID3D12Device* device,D3D12_RESOURCE_DE
             const auto hr=device->CreateCommittedResource(&heap,D3D12_HEAP_FLAG_NONE,&desc,
                 D3D12_RESOURCE_STATE_COMMON,&clear,IID_PPV_ARGS(surface->ReleaseAndGetAddressOf()));
             if(FAILED(hr)){
-                veyra::log::error("present-ui",std::format("XeSS composition allocation hr=0x{:X}",unsigned(hr)));
+                lumivo::log::error("present-ui",std::format("XeSS composition allocation hr=0x{:X}",unsigned(hr)));
                 return false;
             }
             device->CreateRenderTargetView(surface->Get(),nullptr,
@@ -374,14 +374,14 @@ bool VideoPresenter::windowInMotion()const{
     const HWND root=GetAncestor(window_,GA_ROOT);
     diagnostics::PresentCallTrace::mark("Win32.GetAncestor");
     const HWND marked=root&&root!=window_?root:nullptr;
-    const auto moving=GetPropW(window_,L"Veyra.InteractiveMove");
+    const auto moving=GetPropW(window_,L"Lumivo.InteractiveMove");
     diagnostics::PresentCallTrace::mark("Win32.GetPropW InteractiveMove");
     if(moving)return true;
-    const auto dpi=GetPropW(window_,L"Veyra.DpiTransition");
+    const auto dpi=GetPropW(window_,L"Lumivo.DpiTransition");
     diagnostics::PresentCallTrace::mark("Win32.GetPropW DpiTransition");
     if(dpi)return true;
     if(!marked)return false;
-    const auto parentMoving=GetPropW(marked,L"Veyra.InteractiveMove");
+    const auto parentMoving=GetPropW(marked,L"Lumivo.InteractiveMove");
     diagnostics::PresentCallTrace::mark("Win32.GetPropW root InteractiveMove");
     return parentMoving!=nullptr;
 }
@@ -402,7 +402,7 @@ bool VideoPresenter::orderGraphAfterPreblit(ID3D12CommandQueue* nextGraphQueue){
     }
     orderedPreblitQueue_=nextGraphQueue;
     orderedPreblitFence_=lastPreblitFence_;
-    static const bool traceOrder=GetEnvironmentVariableW(L"VEYRA_TEST_DISPLAY_LOCK_TRACE",nullptr,0)!=0;
+    static const bool traceOrder=GetEnvironmentVariableW(L"LUMIVO_TEST_DISPLAY_LOCK_TRACE",nullptr,0)!=0;
     if(traceOrder)log::info("present-blit-order",std::format("fence={}",lastPreblitFence_));
     return true;
 }
@@ -453,7 +453,7 @@ bool VideoPresenter::present(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& 
     return presentImpl(ctx,sharedRing,graph,slot,generated,referencesValid,comparison,baseReference,split,identity,view,sourcePts100ns,retainUnchanged,false,displaySlotOffset100ns);
 }
 bool VideoPresenter::prepareAhead(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& sharedRing,pipeline::EnhanceGraph& graph,unsigned slot,bool generated,bool referencesValid,int comparison,bool baseReference,float split,pipeline::FrameIdentity identity,PreviewView view,int64_t sourcePts100ns){
-    static const bool disabled=GetEnvironmentVariableW(L"VEYRA_TEST_NO_PREBLIT",nullptr,0)!=0;
+    static const bool disabled=GetEnvironmentVariableW(L"LUMIVO_TEST_NO_PREBLIT",nullptr,0)!=0;
     if(disabled)return false;
     if(prepared_.valid){
         const uint64_t curSubSerial=overlays_?overlays_->subtitles.serial():0;
@@ -490,8 +490,8 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // video surface is its child, so the root's props count as well.
     const HWND root=GetAncestor(window_,GA_ROOT);
     const HWND marked=root&&root!=window_?root:nullptr;
-    const auto deferUntil=std::max(uint64_t(uintptr_t(GetPropW(window_,L"Veyra.ResizeDeferUntil"))),
-        marked?uint64_t(uintptr_t(GetPropW(marked,L"Veyra.ResizeDeferUntil"))):0ull);
+    const auto deferUntil=std::max(uint64_t(uintptr_t(GetPropW(window_,L"Lumivo.ResizeDeferUntil"))),
+        marked?uint64_t(uintptr_t(GetPropW(marked,L"Lumivo.ResizeDeferUntil"))):0ull);
     if(viewWidth_!=unsigned(rc.right)||viewHeight_!=unsigned(rc.bottom)){
         if(temporarySurface_)SetWindowPos(temporarySurface_,nullptr,0,0,rc.right,rc.bottom,
                                          SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
@@ -521,8 +521,8 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // The UI keeps pumping messages during the native move loop. Retain and
     // stretch current buffers there instead of repeatedly draining the GPU
     // and rebuilding provider resources at monitor/DPI boundaries.
-    const bool windowChanging=GetPropW(window_,L"Veyra.InteractiveMove")||GetPropW(window_,L"Veyra.DpiTransition")||
-        (marked&&GetPropW(marked,L"Veyra.InteractiveMove"));
+    const bool windowChanging=GetPropW(window_,L"Lumivo.InteractiveMove")||GetPropW(window_,L"Lumivo.DpiTransition")||
+        (marked&&GetPropW(marked,L"Lumivo.InteractiveMove"));
     if(prepareOnly&&(windowChanging||targetWidth!=sink_.width()||targetHeight!=sink_.height()))return false;
     view=filmPixelAlignedView(window_,rc.right,rc.bottom,graph.workWidth(),graph.workHeight(),view);
     float widthRatio=view.adaptiveWidthRatio(float(rc.right),float(rc.bottom),float(graph.workWidth()),float(graph.workHeight()));
@@ -549,7 +549,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
         static unsigned peakLogged = 0;
         if (peakLogged < 2 && graph.hdrOutput()) {
             ++peakLogged;
-            veyra::log::info("hdr-peak", std::format(
+            lumivo::log::info("hdr-peak", std::format(
                 "report valid={} plausible={} peak={} black={:.3f} needsPeak={} curveDisplayPeakNits={}",
                 hdrPeakInfo_.valid ? 1 : 0, hdrPeakInfo_.plausible ? 1 : 0,
                 hdrPeakInfo_.peakNits, hdrPeakInfo_.minNits,
@@ -564,8 +564,8 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // silently re-shaded. hdrCurve itself stays the static curve for the
     // display metadata and the coverage probe, and nothing is applied at all
     // unless the switch is on: the delivered image is unchanged otherwise.
-    // VEYRA_DOVI_FOLLOW stays as a test override while the switch is checked.
-    static const bool envFollowDovi=std::getenv("VEYRA_DOVI_FOLLOW")!=nullptr;
+    // LUMIVO_DOVI_FOLLOW stays as a test override while the switch is checked.
+    static const bool envFollowDovi=std::getenv("LUMIVO_DOVI_FOLLOW")!=nullptr;
     const bool followDovi=latestDovi_.valid&&(graph.doviFollow()||envFollowDovi);
     // Average brightness, smoothed over ~0.5 s so the knee does not breathe with
     // every frame. A large jump (scene change) resets the window instead of
@@ -641,13 +641,13 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
         // the same way the display peak does, just per scene instead of per session.
         if(effective.highlightStartNits==0||double(effective.highlightStartNits)>reference)
             effective.highlightStartNits=unsigned(std::lround(std::max(100.0,reference*0.9)));
-    } else if(veyra::log::verboseFrameLogs()&&contentPeakKnown_&&hasDynamicMetadata){
+    } else if(lumivo::log::verboseFrameLogs()&&contentPeakKnown_&&hasDynamicMetadata){
         // mpv's auto verdict: dynamic metadata wins, the measurement is ignored.
         // Logged once per source so "why is content peak not doing anything" is
         // answerable without reading the code.
         if(!contentPeakSkippedLogged_){
             contentPeakSkippedLogged_=true;
-            veyra::log::info("content-peak",std::format(
+            lumivo::log::info("content-peak",std::format(
                 "scene peak={:.1f} nit ignored: stream carries {} metadata, which states the scene brightness itself (mpv's hdr-compute-peak=auto skips measurement in this case)",
                 contentPeakNits_,latestDovi_.profile==pipeline::kHdr10PlusProfile?"HDR10+":"Dolby Vision"));
         }
@@ -671,7 +671,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     bool doviExpansionActive=false;
     double doviMasterNits=0.0,doviCeilingNits=0.0;
     float doviLiftNits=0.0f;
-    const bool expansionWanted=std::getenv("VEYRA_DOVI_ENHANCED")!=nullptr;
+    const bool expansionWanted=std::getenv("LUMIVO_DOVI_ENHANCED")!=nullptr;
     if(followDovi&&expansionWanted&&graph.hdrOutput()&&hdrCurve.enabled){
         doviMasterNits=engine::pqToNits(smoothedPeakPq>0.0?smoothedPeakPq:latestDovi_.maxPq);
         doviCeilingNits=effective.displayPeakNits?double(effective.displayPeakNits)
@@ -709,13 +709,13 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
         doviPlan_={};doviPreviousPlan_={};doviPlanTemporal_=false;doviPlanStamp_={};
     }
     doviExpansionLive_=doviExpansionActive;
-    static const bool envTraceDovi=std::getenv("VEYRA_DOVI_TRACE")!=nullptr;
+    static const bool envTraceDovi=std::getenv("LUMIVO_DOVI_TRACE")!=nullptr;
     // Gated trace: a switch that never reached the blit, or a ceiling that never
     // allowed expansion, has to be visible. Throttled like the follow trace.
     if(envTraceDovi){
         static int doviExpandCount=0;
         if(doviExpandCount<3||doviExpandCount%200==0)
-            veyra::log::info("dovi-expand",std::format(
+            lumivo::log::info("dovi-expand",std::format(
                 "n={} on={} live={} masterNits={:.1f} ceilingNits={:.1f} amount={:.4f} liftNits={:.1f} color={} chroma={:.3f} sat={:.3f} tableSlot={}",
                 doviExpandCount,expansionWanted?1:0,doviExpansionActive?1:0,
                 doviMasterNits,doviCeilingNits,doviPlan_.amount,doviLiftNits,
@@ -730,7 +730,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // Pausing keeps the last flip-model buffer visible. Re-submit only when
     // its producer fence, view, comparison, visibility, monitor or size changes.
     // Deferred resize must keep polling until the actual buffers match.
-    static const bool disablePausedReuse=GetEnvironmentVariableW(L"VEYRA_TEST_DISABLE_PAUSED_PRESENT_REUSE",nullptr,0)>0;
+    static const bool disablePausedReuse=GetEnvironmentVariableW(L"LUMIVO_TEST_DISABLE_PAUSED_PRESENT_REUSE",nullptr,0)>0;
     if(retainUnchanged&&(!capture_||!capture_->needsFrame())&&retained.producer&&retained.fence&&retainedFrame_&&*retainedFrame_==retained&&
         !windowChanging&&targetWidth==sink_.width()&&targetHeight==sink_.height()&&
         SUCCEEDED(ctx.device()->GetDeviceRemovedReason())&&
@@ -764,10 +764,10 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     const auto beginEnd=std::chrono::steady_clock::now();
     if(presentationQueue_){
         auto* producerFence=graph.presentationReadyFenceObject(slot,generated);
-        if(!producerFence){veyra::log::error("present","missing producer fence");return false;}
+        if(!producerFence){lumivo::log::error("present","missing producer fence");return false;}
         const HRESULT hr=presentationQueue_->Wait(producerFence,graph.presentationReadyFence(slot,generated));
         diagnostics::PresentCallTrace::mark("Inline.queue Wait enqueue");
-        if(FAILED(hr)){veyra::log::error("present",std::format("producer handoff wait hr=0x{:X}",unsigned(hr)));return false;}
+        if(FAILED(hr)){lumivo::log::error("present",std::format("producer handoff wait hr=0x{:X}",unsigned(hr)));return false;}
     }
     Status st=Status::Ok;uint32_t commandSlot=0;auto* list=ring.acquireNext(commandSlot,st);
     diagnostics::PresentCallTrace::mark("Inline.command slot acquire");
@@ -934,7 +934,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
         if(doviFollowCount<3||doviFollowCount%200==0){
             const std::string sourceLabel=latestDovi_.profile==pipeline::kHdr10PlusProfile?"HDR10+":
                 (latestDovi_.profile==0?"none":std::format("DV{}",int(latestDovi_.profile)));
-            veyra::log::info("dovi-follow",std::format("n={} follow={} applied={} source={} maxPq={:.4f} smoothedMaxPq={:.4f} peakNits={:.1f} highlightStartNits={} (user={}) peakCapNits={} (user={})",
+            lumivo::log::info("dovi-follow",std::format("n={} follow={} applied={} source={} maxPq={:.4f} smoothedMaxPq={:.4f} peakNits={:.1f} highlightStartNits={} (user={}) peakCapNits={} (user={})",
                 doviFollowCount,followDovi?1:0,curveFlag!=0.0f?1:0,sourceLabel,latestDovi_.maxPq,
                 // -1 means no value survived the plausibility filter (all frames claimed
                 // over 4000 nits, e.g. Dolby's P10 test signal at ~10000); fall back to
@@ -1023,7 +1023,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
             dims[2]=samplingFlags+curveFlag+(graph.hdr10Output()?4:graph.hdrOutput()?0:1)+(graph.videoHdrActive()?8:0);list->SetGraphicsRoot32BitConstants(0,20,dims,0);list->SetGraphicsRootDescriptorTable(1,{pass_.heap->GetGPUDescriptorHandleForHeapStart().ptr+size_t(pipeline::kOutputPoolSlots+refIndex)*pass_.increment});
             if(comparison==2)rect.right=LONG(std::clamp((rc.right*.5f+(std::clamp(split,0.0f,1.0f)-view.centerX)*renderW)*sink_.bufferWidth()/rc.right,0.0f,float(sink_.bufferWidth())));list->RSSetScissorRects(1,&rect);list->DrawInstanced(3,1,0,0);
             std::swap(b.Transition.StateBefore,b.Transition.StateAfter);list->ResourceBarrier(1,&b);
-            if(veyra::log::verboseFrameLogs())veyra::log::info("comparison",std::format("real-frame source={} epoch={} revision={} reference={} mode={} split={} (same leased frame)",identity.sourceFrameId,identity.epoch,identity.settingsRevision,baseReference?"base":"input",comparison,split));
+            if(lumivo::log::verboseFrameLogs())lumivo::log::info("comparison",std::format("real-frame source={} epoch={} revision={} reference={} mode={} split={} (same leased frame)",identity.sourceFrameId,identity.epoch,identity.settingsRevision,baseReference?"base":"input",comparison,split));
         }
     }
     const bool frameStatsReady=frameStatsCorner_>=0&&frameStats_.prepare(ctx.device(),graph.outputFormat());
@@ -1059,7 +1059,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // COMMON, and the consumer fence signalled after this list covers the read.
     bool captureRecorded=false;
     struct CaptureGuard{PresentCapture* capture;bool& recorded;~CaptureGuard(){if(recorded&&capture)capture->discarded();}} captureGuard{capture_,captureRecorded};
-    static const bool traceLuma=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_LUMA",nullptr,0)!=0;
+    static const bool traceLuma=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_LUMA",nullptr,0)!=0;
     if(traceLuma&&!sink_.xess()&&!contentReadback_)contentReadback_=std::make_unique<ConsoleAimReadback>(true);
     auto* contentTap=sink_.xess()?nullptr:contentReadback_.get();
     bool contentRecorded=false;
@@ -1086,9 +1086,9 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     const RECT fgRect=presentationRegion(graph.workWidth(),graph.workHeight(),rc.right,rc.bottom,sink_.bufferWidth(),sink_.bufferHeight(),view);
     const bool regionVisible=fgRect.right>fgRect.left&&fgRect.bottom>fgRect.top;
     if(auto* xess=sink_.xess()){
-        static const bool testXessFailure=GetEnvironmentVariableW(L"VEYRA_TEST_XESS_PRESENT_FAILURE",nullptr,0)>0;
+        static const bool testXessFailure=GetEnvironmentVariableW(L"LUMIVO_TEST_XESS_PRESENT_FAILURE",nullptr,0)>0;
         if(testXessFailure){
-            veyra::log::warn("backend-test","Injected XeSS tagging failure with recorded commands");xessFailed_=true;return false;
+            lumivo::log::warn("backend-test","Injected XeSS tagging failure with recorded commands");xessFailed_=true;return false;
         }
         // A history break is not a user disable: the graph supplies initialized
         // zero motion in this case. Keep the current color in XeSS history so
@@ -1104,9 +1104,9 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
         // Supply the real consecutive source PTS delta instead: only with valid
         // history, an identity that advanced by exactly one, increasing PTS and
         // a plausible range. Resets, skips and repeats keep zero.
-        // VEYRA_DISABLE_XESS_SOURCE_TIMING restores the old zero for A/B runs.
+        // LUMIVO_DISABLE_XESS_SOURCE_TIMING restores the old zero for A/B runs.
         float elapsed=0.0f;
-        static const bool sourceTiming=GetEnvironmentVariableW(L"VEYRA_DISABLE_XESS_SOURCE_TIMING",nullptr,0)==0;
+        static const bool sourceTiming=GetEnvironmentVariableW(L"LUMIVO_DISABLE_XESS_SOURCE_TIMING",nullptr,0)==0;
         // Identity may advance by more than one across a bounded preview
         // skip (history kept); the interval the provider must bridge is then
         // the real PTS delta of the two presented sources, not zero.
@@ -1153,7 +1153,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
                         std::abs(view.centerX-.5f)<1e-4f&&std::abs(view.centerY-.5f)<1e-4f&&
                         std::abs(renderW-float(rc.right))<.5f&&std::abs(renderH-float(rc.bottom))<.5f;
                     if(int(plainView)!=amdObjectDepthView_){
-                        veyra::log::info("amd-object-flow",plainView?"XeSS depth: plain view":"XeSS depth: flat for transformed view");
+                        lumivo::log::info("amd-object-flow",plainView?"XeSS depth: plain view":"XeSS depth: flat for transformed view");
                         amdObjectDepthView_=int(plainView);
                     }
                     mask=!reset&&plainView?graph.amdObjectMask(slot):nullptr;
@@ -1299,10 +1299,10 @@ bool VideoPresenter::finishPresent(gfx::D3D12DeviceContext& ctx,gfx::CommandSlot
         nextCostLog_=presentEnd+std::chrono::seconds(1);
         // Display-side sample (F4, review 2026-09-22): which submissions the
         // display actually scanned out. This is still not a photon measurement.
-        static const bool displayStats=GetEnvironmentVariableW(L"VEYRA_TEST_NO_DISPLAY_STATS",nullptr,0)==0;
+        static const bool displayStats=GetEnvironmentVariableW(L"LUMIVO_TEST_NO_DISPLAY_STATS",nullptr,0)==0;
         const auto stats=displayStats?sink_.sampleFrameStatistics():gfx::PresentSink::FrameStatisticsDelta{};
-        if(stats.supported)veyra::log::info("display-stats",std::format("refreshHz={:.3f} presentCalls={} dxgiPresentCount={} refreshes={} presentRefreshDelta={} presentsAhead={} backend={} (DXGI GetFrameStatistics delta over ~1s. These counters CANNOT tell how many frames the panel actually showed: with vsync off and tearing allowed, dxgiPresentCount tracks completed Present calls, and both refresh counters just advance with the monitor. presentsAhead = submitted presents after the last shown one at the sample: the display queue under VSync; with Automatic Present(0,0) it includes frames a newer one replaces; -1 unavailable. Measuring scanout needs PresentMon. XeSS generated presents are provider-internal.)",sink_.displayRefreshHz(),stats.presents,stats.displayed,stats.refreshes,stats.displayedRefresh,stats.ahead,sink_.xess()?"XeSS":"DXGI"));
-        else if(FAILED(stats.result))veyra::log::info("display-stats",std::format("unavailable hr=0x{:X} backend={}",unsigned(stats.result),sink_.xess()?"XeSS":"DXGI"));
+        if(stats.supported)lumivo::log::info("display-stats",std::format("refreshHz={:.3f} presentCalls={} dxgiPresentCount={} refreshes={} presentRefreshDelta={} presentsAhead={} backend={} (DXGI GetFrameStatistics delta over ~1s. These counters CANNOT tell how many frames the panel actually showed: with vsync off and tearing allowed, dxgiPresentCount tracks completed Present calls, and both refresh counters just advance with the monitor. presentsAhead = submitted presents after the last shown one at the sample: the display queue under VSync; with Automatic Present(0,0) it includes frames a newer one replaces; -1 unavailable. Measuring scanout needs PresentMon. XeSS generated presents are provider-internal.)",sink_.displayRefreshHz(),stats.presents,stats.displayed,stats.refreshes,stats.displayedRefresh,stats.ahead,sink_.xess()?"XeSS":"DXGI"));
+        else if(FAILED(stats.result))lumivo::log::info("display-stats",std::format("unavailable hr=0x{:X} backend={}",unsigned(stats.result),sink_.xess()?"XeSS":"DXGI"));
         const auto scanout=displayStats?sink_.takeDisplayLatency():gfx::PresentSink::DisplayLatencySummary{};
         displayCompositionMode_=scanout.compositionMode;
         displayScanoutP95Ms_=scanout.samples>=10?scanout.p95Ms:-1;
@@ -1322,7 +1322,7 @@ bool VideoPresenter::finishPresent(gfx::D3D12DeviceContext& ctx,gfx::CommandSlot
         sink_.setVrrActive(vrrActive);
         if(scanout.samples||scanout.compositionMode>=0||scanout.scanoutDisplayed>0||liveTelemetry.supported){
             const auto slotCount=[fixedSlotCounts](uint64_t count){return fixedSlotCounts?int64_t(count):int64_t{-1};};
-            veyra::log::info("display-latency",std::format(
+            lumivo::log::info("display-latency",std::format(
                 "presentToScanoutP50Ms={:.3f} presentToScanoutP95Ms={:.3f} presentToScanoutMaxMs={:.3f} samples={} "
                 "replacedAtLeast={} compositionMode={} refreshHz={:.3f} vrrCapable={} vrrActive={} displayedFps={:.2f} "
                 "scanoutDrops={} scanoutRepeats={} (DXGI frame statistics; VRR FPS counts observed display IDs; "
@@ -1340,14 +1340,14 @@ bool VideoPresenter::finishPresent(gfx::D3D12DeviceContext& ctx,gfx::CommandSlot
                                      scanout.samples, stats.presents, scanoutSync_, countersValid,
                                      vrrCapable, vrrActive})) {
             tearingHint_ = ctx.adapter().isNvidia ? TearingHint::Nvidia : TearingHint::Driver;
-            veyra::log::warn("display-tearing", std::format(
+            lumivo::log::warn("display-tearing", std::format(
                 "possible-immediate-flip sync={} refreshHz={:.3f} observedHz={:.3f} submittedHz={:.3f} vrrCapable={} spanSeconds={:.3f} samples={} p50Ms={:.3f} compositionMode={}",
                 unsigned(scanoutSync_), refreshHz_, double(stats.refreshes) / sampleSeconds,
                 double(stats.presents) / sampleSeconds, vrrCapable, tearingDetector_.seconds(),
                 tearingDetector_.samples(), scanout.p50Ms, scanout.compositionMode));
         }
         const auto& timing=sink_.lastPresentTiming();
-        veyra::log::info("present-cost",std::format("generated={} prepared={} preblit={}/{}/{} totalMs={:.3f} recordSubmitMs={:.3f} slotWaitMs={:.3f} dxgiMs={:.3f} slow={} source={} epoch={} backend={} resized={} resizeMs={:.3f} beginMs={:.3f} commandsMs={:.3f} beforeMs={:.3f} presentCallMs={:.3f} bufferMs={:.3f} afterMs={:.3f} hr=0x{:X} (prepared: blit submitted ahead of the deadline, this call only flipped; preblit = prepared/flipped/re-blitted)",generated,prepared,preblitPrepared_,preblitFlips_,preblitDiscards_,
+        lumivo::log::info("present-cost",std::format("generated={} prepared={} preblit={}/{}/{} totalMs={:.3f} recordSubmitMs={:.3f} slotWaitMs={:.3f} dxgiMs={:.3f} slow={} source={} epoch={} backend={} resized={} resizeMs={:.3f} beginMs={:.3f} commandsMs={:.3f} beforeMs={:.3f} presentCallMs={:.3f} bufferMs={:.3f} afterMs={:.3f} hr=0x{:X} (prepared: blit submitted ahead of the deadline, this call only flipped; preblit = prepared/flipped/re-blitted)",generated,prepared,preblitPrepared_,preblitFlips_,preblitDiscards_,
             std::chrono::duration<double,std::milli>(presentEnd-presentStart).count(),
             std::chrono::duration<double,std::milli>(dxgiStart-presentStart).count(),ring.cpuWaitMilliseconds()-slotWaitStart,
             ms(presentEnd-dxgiStart),slow,identity.sourceFrameId,identity.epoch,sink_.xess()?"XeSS":"DXGI",resized,
@@ -1452,8 +1452,8 @@ void VideoPresenter::publishLiveCoverage(const HdrCurveSettings& curve,pipeline:
                     const bool moved=contentPeakLoggedNits_<=0.0
                         ||result.smoothedPeakNits>contentPeakLoggedNits_*1.2
                         ||result.smoothedPeakNits<contentPeakLoggedNits_/1.2;
-                    if(moved&&veyra::log::verboseFrameLogs()){
-                        veyra::log::info("content-peak",std::format(
+                    if(moved&&lumivo::log::verboseFrameLogs()){
+                        lumivo::log::info("content-peak",std::format(
                             "scene peak={:.1f} nit raw={:.1f} samples={} (percentile={} smoothing={} frames; display peak is unchanged, only the curve's reference moves)",
                             result.smoothedPeakNits,result.framePeakNits,result.samples,
                             contentPeak_.settings().percentile,contentPeak_.settings().smoothingFrames));
@@ -1512,7 +1512,7 @@ void VideoPresenter::startDisplayState(){
     displayStates_->request(window_,"session-start",cached);
     if(!cached)state=displayStates_->wait(monitor,std::chrono::milliseconds(100));
     if(state)applyDisplayState(*state);
-    veyra::log::info("display-query",std::format("presentation chain start monitor=0x{:X} cached={} answered={} (read again only on events, never on a timer)",
+    lumivo::log::info("display-query",std::format("presentation chain start monitor=0x{:X} cached={} answered={} (read again only on events, never on a timer)",
         reinterpret_cast<uintptr_t>(monitor),cached,state.has_value()));
 }
 void VideoPresenter::applyDisplayState(const DisplayState& state){
@@ -1525,9 +1525,9 @@ void VideoPresenter::applyDisplayState(const DisplayState& state){
         displayCompositionMode_=-1;displayScanoutP95Ms_=-1;displayedFps_=-1.0;lastScanoutDrops_=0;lastScanoutRepeats_=0;
     }
     observedDisplayGeneration_ = state.generation;
-    if(refreshQueried_&&std::abs(hz-refreshHz_)>0.5)veyra::log::info("display-refresh",std::format("monitor refresh={:.3f} Hz (was {:.3f}; window moved or display mode changed)",hz,refreshHz_));
+    if(refreshQueried_&&std::abs(hz-refreshHz_)>0.5)lumivo::log::info("display-refresh",std::format("monitor refresh={:.3f} Hz (was {:.3f}; window moved or display mode changed)",hz,refreshHz_));
     refreshHz_=hz;sink_.setDisplayRefreshHz(hz);
-    if(!(vrr==vrr_)||!refreshQueried_)veyra::log::info("display-vrr",std::format("level={} known={} monitorSupportsVrr={} currentlyCapable={} trueGsync={} capsKnown={} possible={} requested={} active={} displayInVrrMode={} indicator={} simulated={} driver={} status={} refreshHz={:.3f} (NVIDIA G-SYNC / G-SYNC Compatible or AMD FreeSync state of the window's monitor; read-only monitor query, per-application setup is a separate explicit action)",gfx::vrrLevel(vrr),vrr.known,vrr.supportsVrr,vrr.currentlyCapable,vrr.trueGsync,vrr.capsKnown,vrr.possible,vrr.requested,vrr.enabled,vrr.inVrrMode,vrr.indicator,vrr.simulated,vrr.amd?"amd":"nvidia",vrr.status,hz));
+    if(!(vrr==vrr_)||!refreshQueried_)lumivo::log::info("display-vrr",std::format("level={} known={} monitorSupportsVrr={} currentlyCapable={} trueGsync={} capsKnown={} possible={} requested={} active={} displayInVrrMode={} indicator={} simulated={} driver={} status={} refreshHz={:.3f} (NVIDIA G-SYNC / G-SYNC Compatible or AMD FreeSync state of the window's monitor; read-only monitor query, per-application setup is a separate explicit action)",gfx::vrrLevel(vrr),vrr.known,vrr.supportsVrr,vrr.currentlyCapable,vrr.trueGsync,vrr.capsKnown,vrr.possible,vrr.requested,vrr.enabled,vrr.inVrrMode,vrr.indicator,vrr.simulated,vrr.amd?"amd":"nvidia",vrr.status,hz));
     vrr_=vrr;refreshQueried_=true;displayStateSerial_=state.serial;
     sink_.setVrrActive(currentVrrActive());
 }
@@ -1572,7 +1572,7 @@ PresentationSettings VideoPresenter::configurePresentation(gfx::D3D12DeviceConte
     else if(requested.nvidiaLowLatency!=NvidiaLowLatency::Off)requested.enabled=true;
     bool wanted=requested.hdrFgCompatibility&&copyEligible_;
     wchar_t copyOverride[4]{};
-    if(GetEnvironmentVariableW(L"VEYRA_TEST_HDR_PRESENT_COPY",copyOverride,4)&&copyOverride[1]==L'\0'){
+    if(GetEnvironmentVariableW(L"LUMIVO_TEST_HDR_PRESENT_COPY",copyOverride,4)&&copyOverride[1]==L'\0'){
         if(copyOverride[0]==L'0')wanted=false;
         // Only bounded regression tests may force the copy path on SDR.
         else if(copyOverride[0]==L'1'&&!sink_.xess())wanted=true;
@@ -1581,15 +1581,15 @@ PresentationSettings VideoPresenter::configurePresentation(gfx::D3D12DeviceConte
         // Switching is infrequent and runs on the presentation owner thread.
         // Drain once before changing the target, never in the per-frame path.
         if(presentationRing_.initialized()&&!presentationRing_.drainQueue()){
-            veyra::log::warn("present-copy","compatibility switch deferred: presentation queue drain failed");
+            lumivo::log::warn("present-copy","compatibility switch deferred: presentation queue drain failed");
         }else{
             copyBeforePresent_=wanted;
             if(wanted&&!refresh(ctx.device())){
                 copyBeforePresent_=false;
-                veyra::log::warn("present-copy","compatibility target setup failed; retaining direct presentation");
+                lumivo::log::warn("present-copy","compatibility target setup failed; retaining direct presentation");
             }
             if(!copyBeforePresent_)compositeTarget_.Reset();
-            veyra::log::info("present-copy",std::format("requested={} eligible={} enabled={} (user preference; switch drains once)",requested.hdrFgCompatibility,copyEligible_,copyBeforePresent_));
+            lumivo::log::info("present-copy",std::format("requested={} eligible={} enabled={} (user preference; switch drains once)",requested.hdrFgCompatibility,copyEligible_,copyBeforePresent_));
         }
     }
     const bool reflexDisabled=reflex_.disable();reflexFrame_=reflexInputFrame_=0;

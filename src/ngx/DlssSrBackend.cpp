@@ -1,4 +1,4 @@
-#include "veyra/ngx/DlssSrBackend.h"
+#include "lumivo/ngx/DlssSrBackend.h"
 
 #include <windows.h>
 
@@ -9,11 +9,11 @@
 
 #include <format>
 
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/ngx/NgxCoreHost.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/ngx/NgxCoreHost.h"
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 
 namespace {
 
@@ -220,4 +220,4 @@ bool DlssSrBackend::isBypass() const
     return shouldBypass(inputWidth_, inputHeight_, outputWidth_, outputHeight_);
 }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

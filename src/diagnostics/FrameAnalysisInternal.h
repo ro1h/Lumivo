@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace veyra::diagnostics::analysis::detail {
+namespace lumivo::diagnostics::analysis::detail {
 
 // Where a hitch spent its extra time (see FrameAnalysis.cpp, attribute()).
 // CauseSource: a file's own timestamps step by ≥ 1.5× the median there (variable

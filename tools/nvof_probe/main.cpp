@@ -1,4 +1,4 @@
-// veyra_nvof_probe - NVOF data-contract proof harness (user directive
+// lumivo_nvof_probe - NVOF data-contract proof harness (user directive
 // 2026-09-04 s6). Runs the FULL displacement matrix on textured 2D patterns:
 //   dx in {+4,-4,+8,-8}, dy in {+4,-4,+8,-8} (8 single-axis cases + 2D cases)
 // and validates:
@@ -39,14 +39,14 @@
 #include <nvOpticalFlowCommon.h>
 #include <nvOpticalFlowD3D12.h>
 
-#include "veyra/Log.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
+#include "lumivo/Log.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
 
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
 
-using veyra::gfx::ComPtr;
+using lumivo::gfx::ComPtr;
 
 namespace {
 
@@ -96,7 +96,7 @@ int main(int argc, char** argv)
         if (std::strcmp(argv[i], "--json-file") == 0 && i + 1 < argc) jsonPath = argv[++i];
         else if (std::strcmp(argv[i], "--log-file") == 0 && i + 1 < argc) logPath = argv[++i];
     }
-    if (!logPath.empty()) (void)veyra::Logger::instance().openFile(std::wstring(logPath.begin(), logPath.end()));
+    if (!logPath.empty()) (void)lumivo::Logger::instance().openFile(std::wstring(logPath.begin(), logPath.end()));
 
     // ---- Diagnostics BEFORE device ----------------------------------------
     ComPtr<ID3D12Debug1> debug1;
@@ -104,7 +104,7 @@ int main(int argc, char** argv)
         debug1->EnableDebugLayer();
         debug1->SetEnableGPUBasedValidation(TRUE);
         debug1->SetEnableSynchronizedCommandQueueValidation(TRUE);
-        veyra::log::info("nvof-proof", "diag: debug layer + GBV + sync queue validation ON");
+        lumivo::log::info("nvof-proof", "diag: debug layer + GBV + sync queue validation ON");
     }
     ComPtr<ID3D12DeviceRemovedExtendedDataSettings1> dred;
     if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&dred)))) {
@@ -112,11 +112,11 @@ int main(int argc, char** argv)
         dred->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
     }
 
-    veyra::gfx::D3D12DeviceContext ctx;
-    veyra::gfx::DeviceContextDesc dcd{};
+    lumivo::gfx::D3D12DeviceContext ctx;
+    lumivo::gfx::DeviceContextDesc dcd{};
     dcd.enableDebugLayer = true;
     dcd.commandSlotCount = 4;
-    veyra::Status st = veyra::Status::Ok;
+    lumivo::Status st = lumivo::Status::Ok;
     if (!ctx.initialize(dcd, st)) return 3;
 
     ComPtr<ID3D12InfoQueue> iq;
@@ -126,7 +126,7 @@ int main(int argc, char** argv)
 
     // ---- NVOF API ---------------------------------------------------------
     HMODULE dll = LoadLibraryExW(L"nvofapi64.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (dll == nullptr) { veyra::log::error("nvof-proof", "nvofapi64 load failed"); return 3; }
+    if (dll == nullptr) { lumivo::log::error("nvof-proof", "nvofapi64 load failed"); return 3; }
     auto getMaxVer = reinterpret_cast<NV_OF_STATUS(NVOFAPI*)(uint32_t*)>(
         GetProcAddress(dll, "NvOFGetMaxSupportedApiVersion"));
     auto createInstance = reinterpret_cast<NV_OF_STATUS(NVOFAPI*)(uint32_t, NV_OF_D3D12_API_FUNCTION_LIST*)>(
@@ -145,24 +145,24 @@ int main(int argc, char** argv)
     {
         uint32_t count = 0;
         NV_OF_STATUS s1 = fn.nvOFGetCaps(hOF, NV_OF_CAPS_SUPPORTED_OUTPUT_GRID_SIZES, nullptr, &count);
-        veyra::log::info("nvof-proof", std::format("caps grids: first call st={} elemCount={}", (int)s1, count));
+        lumivo::log::info("nvof-proof", std::format("caps grids: first call st={} elemCount={}", (int)s1, count));
         if (s1 == NV_OF_SUCCESS && count > 0 && count < 32) {
             grids.resize(count, 0);
             uint32_t filled = count;
             NV_OF_STATUS s2 = fn.nvOFGetCaps(hOF, NV_OF_CAPS_SUPPORTED_OUTPUT_GRID_SIZES, grids.data(), &filled);
-            veyra::log::info("nvof-proof", std::format("caps grids: second call st={} filled={}", (int)s2, filled));
+            lumivo::log::info("nvof-proof", std::format("caps grids: second call st={} filled={}", (int)s2, filled));
             if (s2 != NV_OF_SUCCESS) grids.clear();
             else grids.resize(filled);
         }
         std::string list;
         for (auto g : grids) list += std::to_string(g) + " ";
-        veyra::log::info("nvof-proof", std::format("capability grid list: [{}]", list));
+        lumivo::log::info("nvof-proof", std::format("capability grid list: [{}]", list));
     }
     const uint32_t GRID = 4;
     bool gridSupported = false;
     for (auto g : grids) if (g == GRID) { gridSupported = true; break; }
     if (!gridSupported) {
-        veyra::log::error("nvof-proof", std::format("grid {} not in capability list (fail closed)", GRID));
+        lumivo::log::error("nvof-proof", std::format("grid {} not in capability list (fail closed)", GRID));
         return 4;
     }
     const uint32_t GW = (W + GRID - 1) / GRID;
@@ -180,7 +180,7 @@ int main(int argc, char** argv)
     init.enableGlobalFlow = NV_OF_FALSE;
     init.inputBufferFormat = NV_OF_BUFFER_FORMAT_ABGR8;
     NV_OF_STATUS ist = fn.nvOFInit(hOF, &init);
-    veyra::log::info("nvof-proof", std::format("nvOFInit st={} inputExtent={}x{} grid={} gridExtent={}x{} ABGR8(B8G8R8A8)",
+    lumivo::log::info("nvof-proof", std::format("nvOFInit st={} inputExtent={}x{} grid={} gridExtent={}x{} ABGR8(B8G8R8A8)",
         (int)ist, W, H, GRID, GW, GH));
     if (ist != NV_OF_SUCCESS) return 4;
 
@@ -202,10 +202,10 @@ int main(int argc, char** argv)
     ComPtr<ID3D12Resource> texFlow = makeTex(GW, GH, DXGI_FORMAT_R16G16_SINT, D3D12_RESOURCE_STATE_COMMON);
     ComPtr<ID3D12Resource> texCost = makeTex(GW, GH, DXGI_FORMAT_R8_UINT, D3D12_RESOURCE_STATE_COMMON);
     if (!texA || !texB || !texFlow || !texCost) {
-        veyra::log::error("nvof-proof", "resource allocation failed (fail closed)");
+        lumivo::log::error("nvof-proof", "resource allocation failed (fail closed)");
         return 4;
     }
-    veyra::log::info("nvof-proof", std::format("resources: A/B {}x{} B8G8R8A8 | flow {}x{} R16G16_SINT | cost {}x{} R8_UINT",
+    lumivo::log::info("nvof-proof", std::format("resources: A/B {}x{} B8G8R8A8 | flow {}x{} R16G16_SINT | cost {}x{} R8_UINT",
         W, H, GW, GH, GW, GH));
 
     NvOFGPUBufferHandle hA = nullptr, hB = nullptr, hFlow = nullptr, hCost = nullptr;
@@ -217,10 +217,10 @@ int main(int argc, char** argv)
     };
     if (reg(texA.Get(), hA) != NV_OF_SUCCESS || reg(texB.Get(), hB) != NV_OF_SUCCESS ||
         reg(texFlow.Get(), hFlow) != NV_OF_SUCCESS || reg(texCost.Get(), hCost) != NV_OF_SUCCESS) {
-        veyra::log::error("nvof-proof", "registration failed");
+        lumivo::log::error("nvof-proof", "registration failed");
         return 4;
     }
-    veyra::log::info("nvof-proof", "registered A/B/flow/cost OK");
+    lumivo::log::info("nvof-proof", "registered A/B/flow/cost OK");
 
     ComPtr<ID3D12Fence> fence;
     ctx.device()->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence));
@@ -379,7 +379,7 @@ int main(int argc, char** argv)
         out.fencePoint = &outF;
         const NV_OF_STATUS s = fn.nvOFExecuteD3D12(hOF, &in, &out);
         if (s != NV_OF_SUCCESS) {
-            veyra::log::error("nvof-proof", std::format("execute st={}", (int)s));
+            lumivo::log::error("nvof-proof", std::format("execute st={}", (int)s));
             return false;
         }
         ++fenceVal;
@@ -496,7 +496,7 @@ int main(int argc, char** argv)
         results.push_back(r);
         lastCostTouched = costTouchedLastCase;
 
-        veyra::log::info("nvof-proof", std::format(
+        lumivo::log::info("nvof-proof", std::format(
             "{}: true=({:.1f},{:.1f}) median=({:.2f},{:.2f}) err={:.2f}px nonZero={:.2f} cost p50/p95/max={:.0f}/{:.0f}/{:.0f} gated={:.2f} sign={} errOk={}",
             c.name, r.dxTrue, r.dyTrue, r.dxMedian, r.dyMedian, r.endpointErrMedian,
             r.rawNonZeroFrac, r.costP50, r.costP95, r.costMax, r.gatedFrac,
@@ -534,7 +534,7 @@ int main(int argc, char** argv)
             for (size_t i = q3; i < n; ++i) { hi += costErr[i].second; ++hn; }
             if (ln && hn) { lowCostErr = lo / ln; highCostErr = hi / hn; }
         }
-        veyra::log::info("nvof-proof", std::format(
+        lumivo::log::info("nvof-proof", std::format(
             "cost-confidence: lowCostQuartileErr={:.3f}px highCostQuartileErr={:.3f}px inverse={}",
             lowCostErr, highCostErr, (lowCostErr >= 0 && lowCostErr <= highCostErr) ? "OK" : "BAD"));
         // s8-6: per-region (textured / textureless / noise) cost + error +
@@ -558,7 +558,7 @@ int main(int argc, char** argv)
             std::sort(rc.begin(), rc.end());
             std::sort(re.begin(), re.end());
             auto pk = [](std::vector<double>& v, double q) { return v[std::min(v.size() - 1, static_cast<size_t>(q * (v.size() - 1)))]; };
-            veyra::log::info("nvof-proof", std::format(
+            lumivo::log::info("nvof-proof", std::format(
                 "region {}: cells={} cost p05/p50/p95/max={:.0f}/{:.0f}/{:.0f}/{:.0f} |err| p50/p95={:.2f}/{:.2f}px gated={:.3f}",
                 regionNames[reg], rc.size(), pk(rc, 0.05), pk(rc, 0.5), pk(rc, 0.95), rc.back(),
                 pk(re, 0.5), pk(re, 0.95), static_cast<double>(gatedCount) / rc.size()));
@@ -579,10 +579,10 @@ int main(int argc, char** argv)
             if (iq->GetMessageW(k, m, &len) == S_OK) {
                 if (m->Severity == D3D12_MESSAGE_SEVERITY_ERROR) {
                     ++errCount;
-                    veyra::log::error("nvof-proof", std::string("D3D12-ERROR: ") + (m->pDescription ? m->pDescription : ""));
+                    lumivo::log::error("nvof-proof", std::string("D3D12-ERROR: ") + (m->pDescription ? m->pDescription : ""));
                 } else if (m->Severity == D3D12_MESSAGE_SEVERITY_CORRUPTION) {
                     ++corrCount;
-                    veyra::log::error("nvof-proof", std::string("D3D12-CORRUPTION: ") + (m->pDescription ? m->pDescription : ""));
+                    lumivo::log::error("nvof-proof", std::string("D3D12-CORRUPTION: ") + (m->pDescription ? m->pDescription : ""));
                 }
             }
         }
@@ -594,14 +594,14 @@ int main(int argc, char** argv)
         NV_OF_UNREGISTER_RESOURCE_PARAMS_D3D12 p{};
         p.hOFGpuBuffer = h;
         const NV_OF_STATUS s = fn.nvOFUnregisterResourceD3D12(&p);
-        veyra::log::info("nvof-proof", std::format("unregister {} st={}", name, (int)s));
+        lumivo::log::info("nvof-proof", std::format("unregister {} st={}", name, (int)s));
         if (s == NV_OF_SUCCESS) h = nullptr;
     };
     unregister(hCost, "cost");
     unregister(hFlow, "flow");
     unregister(hB, "inputB");
     unregister(hA, "inputA");
-    veyra::log::info("nvof-proof", std::format("nvOFDestroy st={}", (int)fn.nvOFDestroy(hOF)));
+    lumivo::log::info("nvof-proof", std::format("nvOFDestroy st={}", (int)fn.nvOFDestroy(hOF)));
     hOF = nullptr;
     FreeLibrary(dll);
     dll = nullptr;
@@ -667,7 +667,7 @@ int main(int argc, char** argv)
         FILE* f = std::fopen(jsonPath.c_str(), "wb");
         if (f) { std::fwrite(out.data(), 1, out.size(), f); std::fclose(f); }
     }
-    veyra::log::info("nvof-proof", std::format(
+    lumivo::log::info("nvof-proof", std::format(
         "VERDICT {} allSign={} allErr<=1px={} confInverse={} flowWritten={} costWritten={} dbgErr={} dbgCorr={}",
         pass ? "PASS" : "FAIL", allSign, allErr, confidenceInverse, flowWritten, costWritten, errCount, corrCount));
 
@@ -678,6 +678,6 @@ int main(int argc, char** argv)
     // between VERDICT and this point); since the process exits immediately,
     // let the OS reclaim them.
     std::fflush(stdout);
-    veyra::log::info("nvof-proof", "teardown-complete (process exiting)");
+    lumivo::log::info("nvof-proof", "teardown-complete (process exiting)");
     ExitProcess(pass ? 0 : 1);
 }

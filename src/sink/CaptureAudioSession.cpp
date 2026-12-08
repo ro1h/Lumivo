@@ -1,12 +1,12 @@
-#include "veyra/sink/CaptureAudioSession.h"
-#include "veyra/sink/AudioGain.h"
-#include "veyra/sink/WasapiAudioSink.h"
-#include "veyra/sink/RecordingAudioTap.h"
-#include "veyra/sink/ArrivalClockMapping.h"
-#include "veyra/sink/CaptureAudioDsp.h"
-#include "veyra/sink/CaptureSyncTarget.h"
-#include "veyra/sink/RemotePlayAudioStartup.h"
-#include "veyra/diagnostics/CapturePcmRecording.h"
+#include "lumivo/sink/CaptureAudioSession.h"
+#include "lumivo/sink/AudioGain.h"
+#include "lumivo/sink/WasapiAudioSink.h"
+#include "lumivo/sink/RecordingAudioTap.h"
+#include "lumivo/sink/ArrivalClockMapping.h"
+#include "lumivo/sink/CaptureAudioDsp.h"
+#include "lumivo/sink/CaptureSyncTarget.h"
+#include "lumivo/sink/RemotePlayAudioStartup.h"
+#include "lumivo/diagnostics/CapturePcmRecording.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -14,7 +14,7 @@
 extern "C" {
 #include <libswresample/swresample.h>
 }
-namespace veyra::sink {
+namespace lumivo::sink {
 namespace {
 int64_t hostTime(){return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()/100;}
 }
@@ -91,8 +91,8 @@ struct CaptureAudioSession::Impl : AudioPcmSource {
         AudioRenderer renderer;
         bool endpointReady=false,tapOnly=false;int64_t retryAt=0;
         uint64_t tapGeneration=0;
-        const bool injectEndpointLoss=GetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_AUDIO_ENDPOINT_LOSS",nullptr,0)>0;
-        const bool injectSlowStart=GetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_AUDIO_SLOW_START",nullptr,0)>0;
+        const bool injectEndpointLoss=GetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_AUDIO_ENDPOINT_LOSS",nullptr,0)>0;
+        const bool injectSlowStart=GetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_AUDIO_SLOW_START",nullptr,0)>0;
         bool startupDelayed=false;
         bool injected=false;uint64_t endpointPumps=0;
         SwrContext* swr=nullptr;
@@ -143,7 +143,7 @@ struct CaptureAudioSession::Impl : AudioPcmSource {
             const auto error=renderer.lastError();renderer.shutdown();endpointReady=false;
             const bool handoff=error==AUDCLNT_E_DEVICE_INVALIDATED&&bitstreamRenderEndpointReserved();
             retryAt=hostTime()+(handoff?0:5000000);
-            if(injectEndpointLoss&&GetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_AUDIO_LONG_OUTAGE",nullptr,0)>0)
+            if(injectEndpointLoss&&GetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_AUDIO_LONG_OUTAGE",nullptr,0)>0)
                 retryAt=hostTime()+40000000;
             clearPcm();swr_close(swr);if(swr_init(swr)<0){fail(L"音频重采样重置失败");return false;}
             if(!clearCorrection())return false;

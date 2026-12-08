@@ -1,6 +1,6 @@
 ﻿# Screenshot the running QML app so the interface can be looked at, not assumed.
-param([string]$App = 'E:\项目\Veyra\tests\ui-qml-migration-20260925\qml-app',
-      [string]$Out = 'E:\项目\Veyra\logs\ui-qml-migration-20260925\qml-shots',
+param([string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
+      [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qml-shots',
       [int]$WaitSeconds = 7)
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @"
@@ -13,7 +13,7 @@ public class W {
 }
 "@
 New-Item -ItemType Directory -Force $Out | Out-Null
-$exe = Join-Path $App 'veyra_qml_ui.exe'
+$exe = Join-Path $App 'lumivo_qml_ui.exe'
 $p = Start-Process -FilePath $exe -PassThru
 Start-Sleep -Seconds $WaitSeconds
 $p.Refresh()

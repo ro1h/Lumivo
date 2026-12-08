@@ -1,7 +1,7 @@
 // The QML disk cache folder must change with the QML module's contents, even
 // when a release archive gives the new files the old size and time stamp
 // (2.1.3 over 2.1.2, 2026-11-06), and must leave explicit Qt settings alone.
-#include "veyra/ui/QmlDiskCache.h"
+#include "lumivo/ui/QmlDiskCache.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -25,26 +25,26 @@ bool write(const QString& path, const QByteArray& contents, const QDateTime& sta
     file.flush();
     return written && file.setFileTime(stamp, QFileDevice::FileModificationTime);
 }
-veyra::ui::QmlDiskCacheChoice choose(const QString& module, const QString& cacheRoot,
+lumivo::ui::QmlDiskCacheChoice choose(const QString& module, const QString& cacheRoot,
                                      const QByteArray& explicitPath = {}, const QByteArray& disable = {}) {
-    return veyra::ui::chooseQmlDiskCache(module, cacheRoot, explicitPath, disable);
+    return lumivo::ui::chooseQmlDiskCache(module, cacheRoot, explicitPath, disable);
 }
 } // namespace
 
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
     const QStringList args = QCoreApplication::arguments();
-    if (args.size() != 2) { std::cerr << "usage: veyra_qml_cache_tests <new scratch directory>\n"; return 2; }
+    if (args.size() != 2) { std::cerr << "usage: lumivo_qml_cache_tests <new scratch directory>\n"; return 2; }
     const QString root = QDir::cleanPath(args.at(1));
     if (QFileInfo::exists(root)) { std::cerr << "scratch directory already exists\n"; return 2; }
     const QDateTime stamp(QDate(1980, 1, 1), QTime(0, 0));
-    const QString a = root + "/a/qml/Veyra", b = root + "/b/qml/Veyra", cacheRoot = root + "/cache";
+    const QString a = root + "/a/qml/Lumivo", b = root + "/b/qml/Lumivo", cacheRoot = root + "/cache";
 
     bool ok = check(write(a + "/ProPage.qml", "Item { implicitWidth: 150 }\n", stamp)
                     && write(a + "/sub/Helper.js", "var picked = 1\n", stamp)
-                    && write(a + "/qmldir", "module Veyra\n", stamp), "write module a");
+                    && write(a + "/qmldir", "module Lumivo\n", stamp), "write module a");
     // The same files in another folder, written in another order.
-    ok &= check(write(b + "/qmldir", "module Veyra\n", stamp)
+    ok &= check(write(b + "/qmldir", "module Lumivo\n", stamp)
                 && write(b + "/sub/Helper.js", "var picked = 1\n", stamp)
                 && write(b + "/ProPage.qml", "Item { implicitWidth: 150 }\n", stamp), "write module b");
 
@@ -72,7 +72,7 @@ int main(int argc, char** argv) {
     ok &= check(kept.directory.isEmpty() && kept.note.contains("QML_DISK_CACHE_PATH"), "an explicit QML_DISK_CACHE_PATH is kept");
     ok &= check(choose(a, cacheRoot, {}, "1").directory.isEmpty(), "a disabled disk cache stays disabled");
     ok &= check(!choose(a, cacheRoot, {}, "0").directory.isEmpty(), "QML_DISABLE_DISK_CACHE=0 is not a request to disable");
-    const auto missing = choose(root + "/missing/qml/Veyra", cacheRoot);
+    const auto missing = choose(root + "/missing/qml/Lumivo", cacheRoot);
     ok &= check(missing.directory.isEmpty() && missing.note.contains("no QML module"), "no module keeps Qt's default");
     ok &= check(choose(a, QString()).directory.isEmpty(), "no cache folder keeps Qt's default");
 

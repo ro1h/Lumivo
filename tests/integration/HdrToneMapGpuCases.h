@@ -1,5 +1,5 @@
 #pragma once
-#include "veyra/pipeline/HdrToneMap.h"
+#include "lumivo/pipeline/HdrToneMap.h"
 #include <limits>
 namespace hdrToneTests {
 // Independent BT.2390 reference: cubic Bezier evaluated by de Casteljau,
@@ -18,8 +18,8 @@ inline double luminance(double y,double peak){
     }
     return std::clamp(hdrRoundTrip::nits(x*span+black)/203,0.0,1.0);
 }
-inline int run(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring){
-    using namespace veyra;int failures=0;
+inline int run(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring){
+    using namespace lumivo;int failures=0;
     pipeline::ColorDescription policy;policy.transfer=pipeline::TransferFunction::PQ;
     bool metadata=pipeline::hdrToneMapPeak(policy).nits==1000;
     policy.hdrMasteringPeakNits=4000;metadata&=pipeline::hdrToneMapPeak(policy).nits==4000;

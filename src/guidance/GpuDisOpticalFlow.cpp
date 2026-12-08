@@ -1,9 +1,9 @@
-#include "veyra/guidance/GpuDisOpticalFlow.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/guidance/GpuDisOpticalFlow.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 #include "gpu_frame_contract.h"
 #include "native_strict_dis_provider.h"
 
-namespace veyra::guidance {
+namespace lumivo::guidance {
 using namespace pipeline;
 struct GpuDisOpticalFlow::Impl {
     ID3D12Device* device=nullptr;

@@ -2,7 +2,7 @@
 #include "LiveAsr.h"
 #include "AsrProtocol.h"
 #include "LocalWorkerJob.h"
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #include <QCoreApplication>
 #include <QJsonArray>
@@ -13,7 +13,7 @@
 #include <format>
 #include <utility>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 constexpr uint32_t maxPcmBlockBytes = asr::AudioTap::blockFrames * sizeof(float);
 constexpr qint64 summaryIntervalMs = 10000;
@@ -283,7 +283,7 @@ void LiveAsr::tick() {
         }
     }
     setStatus(now - lastAudioAt_ > 2000 ? tr("当前片源没有可识别的 PCM 音频")
-                                       : tr("正在识别 Veyra 音频…"));
+                                       : tr("正在识别 Lumivo 音频…"));
 }
 
 void LiveAsr::readOutput() {
@@ -356,7 +356,7 @@ void LiveAsr::readOutput() {
                 marks.push_back({offset, wordEnd});
         }
         const auto language = event.value("lang").toString();
-        if (qEnvironmentVariableIntValue("VEYRA_TEST_LIVE_TEXT_LOG") == 1)
+        if (qEnvironmentVariableIntValue("LUMIVO_TEST_LIVE_TEXT_LOG") == 1)
             log::info("live-asr", std::format("test-text={} endUs={} delayMs={} early={} lang={}",
                 update.committed.toStdString(), endUs, ageUs / 1000, !final, language.toStdString()));
         emit finalText(std::move(update.committed), language, endUs, marks, !final);

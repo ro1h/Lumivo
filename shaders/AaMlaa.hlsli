@@ -1,7 +1,7 @@
-// AMD-style Morphological Anti-Aliasing for Veyra's anti-aliasing effect (#53).
+// AMD-style Morphological Anti-Aliasing for Lumivo's anti-aliasing effect (#53).
 // Ported from SAOG0721/Magpie d687997 src/Effects/MLAA/MLAA.hlsl (GPL-3.0),
 // adapted there from https://github.com/GPUOpen-LibrariesAndSDKs/MLAA11.
-// Veyra changes: edges and shape tests read the perceptual luma texture
+// Lumivo changes: edges and shape tests read the perceptual luma texture
 // (AntiAlias.hlsli) instead of a luma derived from gamma-encoded colour; the
 // blend is a plain lerp of the linear working colour (Magpie's
 // sqrt(lerp(c*c, a*a, w)) linearised gamma-encoded input); the three passes are
@@ -26,8 +26,8 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
-#ifndef VEYRA_MLAA_HLSLI
-#define VEYRA_MLAA_HLSLI
+#ifndef LUMIVO_MLAA_HLSLI
+#define LUMIVO_MLAA_HLSLI
 #include "AntiAlias.hlsli"
 
 static const uint MAX_EDGE_LENGTH = 7;

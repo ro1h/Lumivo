@@ -1,10 +1,10 @@
-#include "veyra/source/CaptureCapabilityRange.h"
-#include "veyra/source/CaptureFormatSelection.h"
+#include "lumivo/source/CaptureCapabilityRange.h"
+#include "lumivo/source/CaptureFormatSelection.h"
 #include <chrono>
 #include <iostream>
 #include <set>
 
-using namespace veyra::source;
+using namespace lumivo::source;
 int main(){
     unsigned checks=0,failures=0;
     const auto check=[&](bool ok,const char* text){++checks;if(!ok){++failures;std::cerr<<"FAIL "<<text<<'\n';}};

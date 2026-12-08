@@ -1,7 +1,7 @@
 // Real process-isolated production export; no test NR or encoder implementation.
-#include "veyra/engine/ExportJobManager.h"
-#include "veyra/engine/ExportFeaturePolicy.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/ExportJobManager.h"
+#include "lumivo/engine/ExportFeaturePolicy.h"
+#include "lumivo/Log.h"
 #include <chrono>
 #include <filesystem>
 #include <iostream>
@@ -9,7 +9,7 @@
 #include <thread>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;using namespace veyra::engine;
+    using namespace lumivo;using namespace lumivo::engine;
     const HRESULT com=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if(argc==3&&std::wstring(argv[1])==L"--export-worker"){
         const int result=runExportWorker(reinterpret_cast<HANDLE>(std::stoull(argv[2])));

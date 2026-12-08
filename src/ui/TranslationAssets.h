@@ -13,7 +13,7 @@ class QLockFile;
 class QSaveFile;
 class QTemporaryDir;
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 struct ModelFile {
     const char* name;

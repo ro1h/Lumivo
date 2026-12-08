@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Veyra
-import VeyraTest 1.0
+import Lumivo
+import LumivoTest 1.0
 
 Item {
     id: root
@@ -28,7 +28,7 @@ Item {
         function initTestCase(){Theme.reduced=true;wait(100);verify(waitForPolish(root.Window.window))}
         function control(owner,name){const item=findChild(owner,name);verify(item!==null,name);return item}
         function init(){
-            veyra.setPreference("nrResidualView","list");veyra.setPreference("nrCorrectionView","list")
+            lumivo.setPreference("nrResidualView","list");lumivo.setPreference("nrCorrectionView","list")
             root.params=Object.assign({},root.defaults);root.edits=[]
             for(const owner of [list,nodes])for(const name of ["nr-residual-group","nr-correction-group","nr-model-group","nr-experimental-group"])control(owner,name).expanded=true
             for(const owner of [list,nodes]) {
@@ -37,7 +37,7 @@ Item {
             }
             wait(20)
         }
-        function cleanup(){veyra.setPreference("nrResidualView","list");veyra.setPreference("nrCorrectionView","list")}
+        function cleanup(){lumivo.setPreference("nrResidualView","list");lumivo.setPreference("nrCorrectionView","list")}
         function test_no_global_block_or_duplicate_parameter_editors(){
             compare(findChild(list,"nr-web-toggle"),null);compare(findChild(list,"nr-slider-editor"),null)
             verify(control(list,"nr-runtime").enabled);verify(control(list,"nr-tone").enabled)
@@ -98,13 +98,13 @@ Item {
             compare(control(nodes,"nr-copy").visible,false)
         }
         function test_missing_runtime_keeps_residual_preset_editing(){
-            const saved=veyra.effectCapabilities
+            const saved=lumivo.effectCapabilities
             try{
-                veyra.effectCapabilities={nr2:{available:false,reason:"Missing runtime"}}
+                lumivo.effectCapabilities={nr2:{available:false,reason:"Missing runtime"}}
                 control(list,"nr-residual-view").picked("web");control(list,"nr-correction-view").picked("web");wait(20)
                 verify(control(list,"nr-residual-web").enabled);verify(control(list,"nr-correction-web").enabled)
                 verify(!control(list,"nr-model-group").enabled)
-            }finally{veyra.effectCapabilities=saved}
+            }finally{lumivo.effectCapabilities=saved}
         }
         function test_model_lab_expands_filters_and_keeps_model_identity(){
             root.params=Object.assign({},root.defaults,{labModel:2})
@@ -122,14 +122,14 @@ Item {
             compare(axis.live,true)
             verify(axis.liveInterval>=80)
             axis.moved(1.15)
-            compare(JSON.stringify(veyra.labEdit),JSON.stringify({index:1,model:2,id:440,value:1.15}))
+            compare(JSON.stringify(lumivo.labEdit),JSON.stringify({index:1,model:2,id:440,value:1.15}))
             root.params=Object.assign({},root.defaults,{labModel:1})
             search.text=""
             tryCompare(rows,"count",12)
         }
         // 2026-12-01: each live preview refreshed the rows and released the held slider.
         function test_model_lab_drag_survives_live_refresh(){
-            veyra.labValues=({})
+            lumivo.labValues=({})
             root.params=Object.assign({},root.defaults,{labModel:2})
             // The fixture window is shorter than the editor: fold the groups above
             // so the lab rows are inside the window and receive the mouse.
@@ -146,19 +146,19 @@ Item {
             const row=rows.itemAtIndex(0)
             const slider=control(row,"nr-lab-440")
             verify(slider.mapToItem(null,0,slider.height).y<root.Window.height,"lab slider inside the fixture window")
-            veyra.labBatches=[];veyra.labEdit=({})
+            lumivo.labBatches=[];lumivo.labEdit=({})
             const y=slider.height/2,x0=slider.trackWidth*slider.frac
             mousePress(slider,x0,y)
             verify(slider.pressed)
             for(let i=1;i<=10;++i){mouseMove(slider,x0-i*3,y);wait(40)}
             const x1=x0-30
             mouseRelease(slider,x1,y)
-            verify(veyra.labBatches.length>=2,"live previews while dragging: "+veyra.labBatches.length)
-            verify(veyra.labBatches.every(b=>b.preview===true))
+            verify(lumivo.labBatches.length>=2,"live previews while dragging: "+lumivo.labBatches.length)
+            verify(lumivo.labBatches.every(b=>b.preview===true))
             compare(rows.itemAtIndex(0),row,"a live refresh must not rebuild the row")
             const expected=slider.from+Math.max(0,Math.min(1,x1/slider.trackWidth))*(slider.to-slider.from)
-            compare(veyra.labEdit.id,440)
-            fuzzyCompare(veyra.labEdit.value,expected,0.03)
+            compare(lumivo.labEdit.id,440)
+            fuzzyCompare(lumivo.labEdit.value,expected,0.03)
             search.text=""
         }
         function test_switch_view_during_drag_stops_late_writes(){
@@ -169,13 +169,13 @@ Item {
             mouseRelease(list,10,10);compare(root.edits.length,0)
         }
         function test_old_global_preference_only_migrates_view_choice(){
-            const saved=veyra.preferences
+            const saved=lumivo.preferences
             try{
-                const prefs=Object.assign({},saved,{nrWebEditor:true});delete prefs.nrResidualView;delete prefs.nrCorrectionView;veyra.preferences=prefs;wait(20)
+                const prefs=Object.assign({},saved,{nrWebEditor:true});delete prefs.nrResidualView;delete prefs.nrCorrectionView;lumivo.preferences=prefs;wait(20)
                 verify(list.residualWeb&&list.correctionWeb);verify(control(list,"nr-runtime").enabled)
                 control(list,"nr-residual-view").picked("list");wait(20)
                 verify(!list.residualWeb&&list.correctionWeb)
-            }finally{veyra.preferences=saved}
+            }finally{lumivo.preferences=saved}
         }
     }
 }

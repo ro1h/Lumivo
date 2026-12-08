@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 DosukaSOL and the PushFPS contributors. Part of PushFPS, a modified version of Veyra.
-#include "veyra/pipeline/SubtitleHold.h"
+// Copyright (C) 2026 DosukaSOL and the PushFPS contributors. Part of PushFPS, a modified version of Lumivo.
+#include "lumivo/pipeline/SubtitleHold.h"
 #include <bit>
 #include <cstring>
 #include <format>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 constexpr DXGI_FORMAT kCountFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;   // four counts, or four memories, a pixel
 constexpr DXGI_FORMAT kFlagFormat = DXGI_FORMAT_R16_FLOAT;             // 0 or 1
@@ -36,7 +36,7 @@ bool SubtitleHold::initialize(ID3D12Device* device, uint32_t width, uint32_t hei
     zone_ = overlay::subtitleZoneFor(width, height);
     if (!zone_.w || !zone_.h || zone_.x + zone_.w > width || zone_.y + zone_.h > height ||
         zone_.w % uint32_t(overlay::kBlock) || zone_.h % uint32_t(overlay::kBlock)) {
-        veyra::log::warn(name_, std::format("the picture {}x{} has no zone", width, height)); return false;
+        lumivo::log::warn(name_, std::format("the picture {}x{} has no zone", width, height)); return false;
     }
     rule_ = overlay::ruleFor(height);
     blocks_ = zone_.w / uint32_t(overlay::kBlock); blocksY_ = zone_.h / uint32_t(overlay::kBlock);
@@ -59,7 +59,7 @@ bool SubtitleHold::initialize(ID3D12Device* device, uint32_t width, uint32_t hei
     if (!track_.loadShader("PushOverlay.dxil", cs) || !track_.create(device, cs, 2 * kStages * kTrackStride, kTrackSrv, 2, kConstants)) return false;
     if (!fill_.loadShader("PushOverlayFill.dxil", cs) || !fill_.create(device, cs, 2 * kFillStride, 2, 1, kConstants)) return false;
     if (!compose_.loadShader("PushOverlayCompose.dxil", cs) || !compose_.create(device, cs, kMaxGenerated * 2 * kComposeStride, 7, 1, kConstants)) return false;
-    veyra::log::info(name_, std::format("created {}", describe()));
+    lumivo::log::info(name_, std::format("created {}", describe()));
     return true;
 }
 

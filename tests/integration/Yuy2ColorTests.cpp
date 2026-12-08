@@ -1,14 +1,14 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/pipeline/PqTransfer.h"
-#include "veyra/pipeline/CaptureUploadFrame.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/source/CaptureCompressedDecoder.h"
-#include "veyra/source/CaptureColorOverride.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/pipeline/PqTransfer.h"
+#include "lumivo/pipeline/CaptureUploadFrame.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/source/CaptureCompressedDecoder.h"
+#include "lumivo/source/CaptureColorOverride.h"
 #include "CaptureFormatGpuCases.h"
 #include <cmath>
 #include <fstream>
@@ -16,7 +16,7 @@
 extern "C" {
 #include <libavutil/frame.h>
 }
-using namespace veyra;
+using namespace lumivo;
 namespace {
 bool captureNearBlack(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,bool vfg) {
     using namespace pipeline;
@@ -151,7 +151,7 @@ bool v210ConversionTiming(gfx::D3D12DeviceContext& ctx, gfx::CommandSlotRing& ri
         if (!graph.process(frame, double(i) * 1000 / 60, i == 0, out, i + 1, &color) || !ring.waitIdle())
             return false;
         for (const auto& timing : graph.takeGpuTimings()) {
-            const auto& conversion = timing.gpu[size_t(veyra::diagnostics::GpuStage::Color)];
+            const auto& conversion = timing.gpu[size_t(lumivo::diagnostics::GpuStage::Color)];
             if (i >= warmup && conversion.milliseconds) timings.push_back(*conversion.milliseconds);
         }
     }

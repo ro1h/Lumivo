@@ -32,5 +32,5 @@ void WriteReducedAndProxy(uint2 p, float4 reduced) {
     proxyTex[p] = float4(outCoded, stored.a);
 }
 
-#define VEYRA_WRITE_REDUCED(p, v) WriteReducedAndProxy((p), (v))
+#define LUMIVO_WRITE_REDUCED(p, v) WriteReducedAndProxy((p), (v))
 #include "Lanczos2Reduce.hlsli"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/xbox/StreamApi.h"
-#include "veyra/Log.h"
+#include "lumivo/xbox/StreamApi.h"
+#include "lumivo/Log.h"
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -11,7 +11,7 @@
 #include <sstream>
 #include <thread>
 
-namespace veyra::xbox {
+namespace lumivo::xbox {
 namespace {
 
 using json = nlohmann::json;
@@ -360,4 +360,4 @@ void StreamApi::stop(const std::string& sessionId) {
     call("DELETE", "/v5/sessions/home/" + sessionId, "");
 }
 
-} // namespace veyra::xbox
+} // namespace lumivo::xbox

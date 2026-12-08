@@ -1,10 +1,10 @@
 // FXAA medium / high / ultra (FXAA_PRESET 3 / 4 / 5, set by the build) for
-// Veyra's anti-aliasing effect (#53).
+// Lumivo's anti-aliasing effect (#53).
 //
 // Ported from SAOG0721/Magpie d687997 src/Effects/FXAA (FXAA.hlsli and
 // FXAA_{Medium,High,Ultra}.hlsl, GPL-3.0), itself ported from
 // https://github.com/libretro/slang-shaders/blob/master/anti-aliasing/shaders/fxaa.slang
-// Veyra changes: the luma comes from the perceptual luma texture
+// Lumivo changes: the luma comes from the perceptual luma texture
 // (AntiAlias.hlsli), scaled to FxaaLuma()'s 0..2.963 range for neutral colours
 // so the thresholds keep their meaning; the neighbourhood average and the final
 // blend use the linear working colour; one pixel per thread instead of 2x2

@@ -7,14 +7,14 @@
         property int step: 0
         property int ticks: 0
         property int cycles: 0
-        function log(text) { veyra.logUi("mltest", text) }
+        function log(text) { lumivo.logUi("mltest", text) }
         onTriggered: { try {
             ++ticks
-            if (step === 0 && ticks === 8) { veyra.openPath("__CLIP__"); step = 1; ticks = 0; return }
-            if (step === 1 && ticks === 16) { veyra.nrEnabled = true; step = 2; ticks = 0; return }
+            if (step === 0 && ticks === 8) { lumivo.openPath("__CLIP__"); step = 1; ticks = 0; return }
+            if (step === 1 && ticks === 16) { lumivo.nrEnabled = true; step = 2; ticks = 0; return }
             if (step === 2 && ticks === 16) {
-                veyra.nrMotionSource = veyra.nrMotionSource === 1 ? 0 : 1
-                log("MLTEST_CYCLE " + (++cycles) + " flow=" + veyra.nrMotionSource)
+                lumivo.nrMotionSource = lumivo.nrMotionSource === 1 ? 0 : 1
+                log("MLTEST_CYCLE " + (++cycles) + " flow=" + lumivo.nrMotionSource)
                 ticks = 0
                 if (cycles >= 20) step = 3
                 return

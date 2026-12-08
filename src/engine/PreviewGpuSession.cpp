@@ -1,23 +1,23 @@
-#include "veyra/engine/PreviewGpuSession.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/EngineController.h"
-#include "veyra/gfx/GpuSchedulingPriority.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/pipeline/LmxxfNrBackend.h"
+#include "lumivo/engine/PreviewGpuSession.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/gfx/GpuSchedulingPriority.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/pipeline/LmxxfNrBackend.h"
 #include <algorithm>
 #include <chrono>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 PreviewGpuSession::~PreviewGpuSession(){shutdown();}
 bool PreviewGpuSession::initialize(unsigned slots){
     if(context.initialized()&&ring.initialized())return true;
     Status status;gfx::DeviceContextDesc desc;desc.commandSlotCount=6;
     if(!context.initialize(desc,status))return false;
-    if(GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_COMPUTE",nullptr,0)){
+    if(GetEnvironmentVariableW(L"LUMIVO_TEST_GRAPH_COMPUTE",nullptr,0)){
         D3D12_COMMAND_QUEUE_DESC queueDesc{};queueDesc.Type=D3D12_COMMAND_LIST_TYPE_COMPUTE;
         const auto hr=context.device()->CreateCommandQueue(&queueDesc,IID_PPV_ARGS(&executionQueue));
         log::info("graph-queue",std::format("requested=COMPUTE createHr=0x{:X}",unsigned(hr)));
-        if(FAILED(hr))return false;executionQueue->SetName(L"Veyra experimental compute producer");
+        if(FAILED(hr))return false;executionQueue->SetName(L"Lumivo experimental compute producer");
     }
     if(!ring.initialize(context.device(),executionQueue?executionQueue.Get():context.directQueue(),context.fence(),context.fenceEvent(),slots,status))return false;
     gfx::applyRequestedGpuPriority();return true;
@@ -49,17 +49,17 @@ bool PreviewGpuSession::computeAllowed(const gfx::AdapterInfo& adapter,const pip
 }
 bool PreviewGpuSession::configureQueue(const pipeline::EnhanceGraphDesc& desc,bool allowAutomatic){
     if(!ring.initialized())return false;
-    const bool compute=GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_COMPUTE",nullptr,0)||
-        (allowAutomatic&&!GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_DIRECT",nullptr,0)&&computeAllowed(context.adapter(),desc));
+    const bool compute=GetEnvironmentVariableW(L"LUMIVO_TEST_GRAPH_COMPUTE",nullptr,0)||
+        (allowAutomatic&&!GetEnvironmentVariableW(L"LUMIVO_TEST_GRAPH_DIRECT",nullptr,0)&&computeAllowed(context.adapter(),desc));
     if((ring.queue()->GetDesc().Type==D3D12_COMMAND_LIST_TYPE_COMPUTE)==compute)return true;
     Microsoft::WRL::ComPtr<ID3D12CommandQueue> candidate;
     if(compute){
         D3D12_COMMAND_QUEUE_DESC queueDesc{};queueDesc.Type=D3D12_COMMAND_LIST_TYPE_COMPUTE;
-        const HRESULT hr=GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_CREATE_FAIL",nullptr,0)?E_OUTOFMEMORY:
+        const HRESULT hr=GetEnvironmentVariableW(L"LUMIVO_TEST_GRAPH_CREATE_FAIL",nullptr,0)?E_OUTOFMEMORY:
             context.device()->CreateCommandQueue(&queueDesc,IID_PPV_ARGS(&candidate));
-        log::info("graph-queue",std::format("requested=COMPUTE createHr=0x{:X} automatic={}",unsigned(hr),!GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_COMPUTE",nullptr,0)));
+        log::info("graph-queue",std::format("requested=COMPUTE createHr=0x{:X} automatic={}",unsigned(hr),!GetEnvironmentVariableW(L"LUMIVO_TEST_GRAPH_COMPUTE",nullptr,0)));
         if(FAILED(hr)){log::warn("graph-queue","COMPUTE unavailable; retaining DIRECT");return true;}
-        candidate->SetName(L"Veyra compute producer");
+        candidate->SetName(L"Lumivo compute producer");
     }
     Status status=Status::Ok;
     if(!ring.rebindQueue(compute?candidate.Get():context.directQueue(),status)){

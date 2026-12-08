@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace veyra::pipeline::amd_vfg_detail {
+namespace lumivo::pipeline::amd_vfg_detail {
 namespace {
 
 constexpr uint32_t kMediumBlobOffset = 0x04A608u;
@@ -374,7 +374,7 @@ struct MedOnnxBuilder {
 
     // Exact NVIDIA FGX_Medium SASS polynomial GELU by default (required for 53.9 dB real-gameplay parity):
     //   z = clamp(h, -2, 2); act = h * (0.5 + z * (0.412109375 - 0.0810546875 * |z|))
-    // Set VEYRA_TEST_MED_FAST_GELU=1 only for speed ablation (drops real gameplay to ~32 dB).
+    // Set LUMIVO_TEST_MED_FAST_GELU=1 only for speed ablation (drops real gameplay to ~32 dB).
     std::string medFastGelu(const std::string& h, bool useFusedApprox, const std::string& tag) {
         if (useFusedApprox) {
             return addNode("FastGelu", { h }, "", tag, {}, "com.microsoft");
@@ -440,7 +440,7 @@ struct MedOnnxBuilder {
 
         PbWriter model;
         model.writeInt64(1, 9);
-        model.writeString(2, "Veyra-VFG-Medium");
+        model.writeString(2, "Lumivo-VFG-Medium");
         model.writeMessage(7, graph);
         model.writeMessage(8, opset);
         if (includeMsDomain) {
@@ -838,7 +838,7 @@ bool buildFgxMediumBackboneOnnx(const std::unordered_map<std::string, FgxTensor>
     bool useExactPolyGelu = true;
     {
         wchar_t envBuf[16]{};
-        if (GetEnvironmentVariableW(L"VEYRA_TEST_MED_FAST_GELU", envBuf, 16) > 0 && envBuf[0] == L'1') {
+        if (GetEnvironmentVariableW(L"LUMIVO_TEST_MED_FAST_GELU", envBuf, 16) > 0 && envBuf[0] == L'1') {
             useExactPolyGelu = false;
         }
     }
@@ -1224,4 +1224,4 @@ bool buildFgxMediumStage2Onnx(const std::unordered_map<std::string, FgxTensor>& 
     return true;
 }
 
-} // namespace veyra::pipeline::amd_vfg_detail
+} // namespace lumivo::pipeline::amd_vfg_detail

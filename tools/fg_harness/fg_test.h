@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string>
 
-namespace veyra::harness {
+namespace lumivo::harness {
 
 struct FgTestArgs {
     std::wstring runtimeDir;
@@ -28,4 +28,4 @@ struct FgTestArgs {
 // Returns 0 only when every Playbook 14.3 proof passes.
 int runFgTest(const FgTestArgs& args);
 
-} // namespace veyra::harness
+} // namespace lumivo::harness

@@ -1,6 +1,6 @@
-#include "veyra/sink/CaptureAudioDsp.h"
-#include "veyra/sink/AudioGain.h"
-#include "veyra/sink/WasapiAudioSink.h"
+#include "lumivo/sink/CaptureAudioDsp.h"
+#include "lumivo/sink/AudioGain.h"
+#include "lumivo/sink/WasapiAudioSink.h"
 #include <iostream>
 #include <vector>
 #include <array>
@@ -11,7 +11,7 @@
 extern "C" {
 #include <libswresample/swresample.h>
 }
-using namespace veyra::sink;
+using namespace lumivo::sink;
 namespace {
 void checked(int result){if(result<0)throw std::runtime_error("FFmpeg error "+std::to_string(result));}
 struct Swr {

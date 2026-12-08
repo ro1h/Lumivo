@@ -109,21 +109,21 @@ start 450 / cap 1200 缩放到 clamp 上限 2000 / 4000，对 336 nit 的内容*
 可行的低风险改法（未实施）：给自动值加合理上限，或在界面标出"系统报告值可疑，
 请手填真实峰值"。用户当前可手填绕过。
 
-程序包状态（当前部署目录 `D:\Program\Veyra-2.1.1-NVIDIA-win64-portable`；
-旧路径 `D:\项目\Veyra-NV\...` 已废弃）：
+程序包状态（当前部署目录 `D:\Program\Lumivo-2.1.1-NVIDIA-win64-portable`；
+旧路径 `D:\项目\Lumivo-NV\...` 已废弃）：
 
 生效 exe = .p5 = 见本次回复末尾的哈希（含 P1+P2+P3）
 .orig 作者版 = 7ADD56B9651D6B62…（永远不动）
-qml\Veyra 与 qml.p5\Veyra 都已含杜比视界卡（含新开关）
+qml\Lumivo 与 qml.p5\Lumivo 都已含杜比视界卡（含新开关）
 
 ### 2. 已实测的关键事实（含本轮新增）
 
-- FFmpeg 的 AV_FRAME_DATA_DOVI_METADATA 确实到达帧；`VEYRA_DOVI_TRACE` 下日志 dovi-probe present=1
+- FFmpeg 的 AV_FRAME_DATA_DOVI_METADATA 确实到达帧；`LUMIVO_DOVI_TRACE` 下日志 dovi-probe present=1
 - L1 提取正确：p8_30s.mkv → maxPq=0.6339（dovi_tool 金标准 2596/4095）
 - PQ→nit：0.6339 PQ = 336 nit；0.85×336 = 286，实测 highlightStartNits=286
 - **曲线必须打开**才有可见效果：`hdrCurve.enabled=0` 时 blit 的 curveFlag=0，dimensions 不参与
 - **`describeStages()` 是唯一权威**：`EnhanceGraph::initialize()` 里 `desc_=desc` 会整体覆盖描述，
-  所以任何"新加的 live 字段"必须写进 `include/veyra/engine/GraphDescription.h` 的 `describeStages`，
+  所以任何"新加的 live 字段"必须写进 `include/lumivo/engine/GraphDescription.h` 的 `describeStages`，
   否则只在 applySettings 时活一下，图形一重建（开片、后端恢复）就丢。曲线的 hdrCurve 就在这里。
 - 会话/预设库的 tuning 块**不要**用来持久化这类开关：bridge 的 `revalidate()` 会用 runtime configuration
   重写 pending settings，块里的值会被打回默认（hdrCurve 当年就是靠 `commitHdrTuning()` 事后重写才活着）。
@@ -198,9 +198,9 @@ P7 双层增强层**已经实现并跑通**，默认关闭，界面开关在
 
 - `src/source/MediaFileSource.cpp`：`extractEnhancementNals` + `feedEnhancementLayer`
   （第二条软解解码器，容错模式），`out.doviEl` / `out.doviP7`
-- `include/veyra/pipeline/DolbyVisionP7.h` + `DoviP7Constants.h`：参数打包进
+- `include/lumivo/pipeline/DolbyVisionP7.h` + `DoviP7Constants.h`：参数打包进
   `dv0..dv6`（`dv6.w=2` 表示重建、`=3` 表示重建并把残差画成灰度）
-- `include/veyra/engine/DoviBlElCompose.h`：CPU 参考实现（7 条单测锁住）
+- `include/lumivo/engine/DoviBlElCompose.h`：CPU 参考实现（7 条单测锁住）
 - `shaders/YuvToLinearRgb.hlsl`：`ReconstructLumaP7`（t12 = EL luma，R16_UINT）
 - `src/pipeline/EnhanceGraph.cpp`：`uploadElLuma` + 绑定 slot 12 + 参数写入
 
@@ -264,7 +264,7 @@ PAIRED held pts=542 el=1
 
 `read()` 为等 EL 把基础帧 `av_frame_clone` 后放进 `baseWaiting_`，交付时把裸指针交给
 调用方却**从没释放**。每个克隆都 ref 住一片 d3d11va surface，而该解码器的表面数组是
-**固定大小**的（日志实测 `array=20`），Veyra 又从未设过 `extra_hw_frames`：
+**固定大小**的（日志实测 `array=20`），Lumivo 又从未设过 `extra_hw_frames`：
 
 ```
 [media] decoder: d3d11va decoded surface 3840x2176 ... array=20 slice=19
@@ -346,7 +346,7 @@ nlq: offset=512 slope=2048 threshold=0 inMax=1048576 （三个分量相同）
 同构，差别只在我们要求「单段 MMR」或「恒等」，其它曲线仍回退 BL。
 
 **实测**：`reconstruction parameters packed nlqOffset=512 slope=2048 coefDenom=23 modes=0/1/1 mmrOrders=0/3/3`
-与 RPU 完全对应；残差图（`VEYRA_DOVI_P7_DUMP=1`）能看到城市夜景的高频细节，
+与 RPU 完全对应；残差图（`LUMIVO_DOVI_P7_DUMP=1`）能看到城市夜景的高频细节，
 不是全屏过曝，说明 NLQ 的量级正确。
 
 仍未做：多段曲线（每个分量 >2 个 pivot 且分段不同）与 `ext_mapping_idc != 0` 的片源仍回退 BL。
@@ -428,7 +428,7 @@ DV 的 L5 扩展块描述"有效画面矩形"，mpv 用 `dovi-level5-mode` 暴�
 | `Despicable Me 2010` | top=42 bottom=42 | 3840×2076（1.85:1，几乎无黑边） |
 
 结论：
-- **`mask` 没有收益**：Veyra 是 HDR/PQ 输出，黑边在 PQ 域是 0，本来显示就是纯黑，
+- **`mask` 没有收益**：Lumivo 是 HDR/PQ 输出，黑边在 PQ 域是 0，本来显示就是纯黑，
   不像 SDR 映射那样会被抬成灰。
 - **`crop` 只是显示偏好**：把 2.39:1 的画面裁边填满窗口会改变构图，多数播放器默认不裁。
   真要做是 ~50 行（把 L5 传给 presenter，`videoRect` 按有效区比例算），默认关闭。
@@ -462,7 +462,7 @@ P5 一直是本项目里唯一只有代码审查、没有真实数据的主路�
 
 构造伪 P5 的办法（改容器 DoVi 配置记录，用于验证 P5 的守门逻辑，不验证转换）：
 把 MKV 里 `dvcC` 之后 7 字节起的 `DOVIDecoderConfigurationRecord` 改成
-`profile=5, el=0, bl=1, compatibility=0`。这样 Veyra 会进入 P5 路径，并因为
+`profile=5, el=0, bl=1, compatibility=0`。这样 Lumivo 会进入 P5 路径，并因为
 RPU 仍是 P7 的、没有颜色块而正确拒绝——这正好验证了"不硬转"的防御逻辑。
 
 #### Profile 8 的基底类型由 compatibility ID 决定，不是 profile 号（2026-10-29）
@@ -496,7 +496,7 @@ Profile 9（AVC 8-bit）。但实践中确实存在 `profile=8 compatibility=2` 
 
 **验证路由的伪造办法**（手头没有 P8.2 片源时）：把任意 DV 文件的 `dvcC` 里
 `DOVIDecoderConfigurationRecord` 改成 `profile=8, el=0, bl=1, compatibility=2`，
-Veyra 就会进 SDR 分支。判定只看两行日志：
+Lumivo 就会进 SDR 分支。判定只看两行日志：
 
 ```
 [source-dovi] profile=8 ... compatibility=2 ... route=3     ← 3 = DolbyBaseLayer::Sdr
@@ -624,7 +624,7 @@ decoder: d3d12va decoder opened codec=libdav1d
 | 实现 | 实际做的事 |
 |---|---|
 | libplacebo / mpv | 读 L1 的 `max_pq` / `avg_pq`，按 ST 2094 的思路算一个 knee，套到自己的 tone mapping 上 |
-| Veyra | 读 L1，只移动 roll-off 起点（比用户曲线压得更早、不抬高），默认关 |
+| Lumivo | 读 L1，只移动 roll-off 起点（比用户曲线压得更早、不抬高），默认关 |
 
 两者都是「用 L1 这个信号驱动一个通用映射」，都不是 DM，差别只在 L1 怎么用。
 
@@ -661,14 +661,14 @@ decoder: d3d12va decoder opened codec=libdav1d
 
 #### 仍未验证：MMR（色度逆映射）
 
-`include/veyra/engine/DoviBlElCompose.h` 里的 `doviMmrMapping`（5.4.2.3.3，三阶 MMR 特征展开）
+`include/lumivo/engine/DoviBlElCompose.h` 里的 `doviMmrMapping`（5.4.2.3.3，三阶 MMR 特征展开）
 **从未在真实数据上执行过**。原因是本批片源的色度曲线走的是与其他分量一致的路径，实际生效的
 只有亮度那条多项式分支。
 
 - 结构上按规范写了（`tt[]` 21 个特征 + 逐阶系数累加），但**没有样本能证明它算得对**
 - 若将来遇到真正需要 MMR 的 Profile 7 片源，这段必须先单独验证，再谈画质
 - 验证方法：找一段 `mapping_idc == 1` 的 RPU，用 ffmpeg 的 `dovi_split` 拆流后对着
-  规范逐项对账；或者用 `VEYRA_DOVI_MAPPING_DUMP` 导出参数确认 `mappingIdc` 真的出现 1
+  规范逐项对账；或者用 `LUMIVO_DOVI_MAPPING_DUMP` 导出参数确认 `mappingIdc` 真的出现 1
 
 顺带记一条有用的工具发现：`deps/ffmpeg/bin/ffmpeg.exe` 存在，且自带 `dovi_split` bitstream
 filter（`-mode bl|bl_rpu|el|el_rpu`）。任何"我的实现对不对"的疑问都可以拿它做独立参照——
@@ -758,8 +758,8 @@ slice header，成本远超收益。
 #### 诊断开关（默认全关）
 
 ```
-VEYRA_DOVI_P7_DUMP=1   着色器把 EL 残差画成灰度（黑 = 该帧无残差）
-VEYRA_DOVI_TRACE=1     逐帧 RPU + 合成绑定计数
+LUMIVO_DOVI_P7_DUMP=1   着色器把 EL 残差画成灰度（黑 = 该帧无残差）
+LUMIVO_DOVI_TRACE=1     逐帧 RPU + 合成绑定计数
 界面开关                专业页 → 杜比视界设置 → 合并增强层
 ```
 
@@ -767,7 +767,7 @@ VEYRA_DOVI_TRACE=1     逐帧 RPU + 合成绑定计数
 
 #### P3-4 与 mpv（gpu-next）同片对拍
     D:\DSH\.dsh-tmp\dovi-test\tools\mpv（v0.41.0 / libplacebo v7.376）
-    建议：同片同段截图对比高光过渡；Veyra 侧用 p8_30s.mkv + 打开 HDR 曲线 + 打开跟随
+    建议：同片同段截图对比高光过渡；Lumivo 侧用 p8_30s.mkv + 打开 HDR 曲线 + 打开跟随
 
 #### P4 HDR10 元数据一致性
     applyHdrMetadata 仍用静态 hdrCurve 做 clamp（刻意如此，避免每帧改显示端元数据）；
@@ -778,7 +778,7 @@ VEYRA_DOVI_TRACE=1     逐帧 RPU + 合成绑定计数
 1. 不要用「找右花括号当块尾」删代码 —— 曾因此误删 23 行 DV 解析代码。删改一律完整多行精确匹配，删完 git diff 核对。
 2. PowerShell 的 Out-File -Encoding utf8 会写 BOM —— BOM 插到文件中段会变非法 token，整个 QML 组件加载失败。写文件用 Python / WriteAllText(UTF8Encoding(false))。
 3. qmllint 0 错误不等于能加载 —— 唯一可靠关卡是启动退出码 0，且日志无 Unexpected token / no root object / Type unavailable。
-4. hdr_tuning 与 preset_library 测试有状态残留：%TEMP%\pr19-hdr-persistence 与 %TEMP%\veyra-preset-library-tests
+4. hdr_tuning 与 preset_library 测试有状态残留：%TEMP%\pr19-hdr-persistence 与 %TEMP%\lumivo-preset-library-tests
    里的旁文件不会被清，第二次运行就会假失败。跑之前把这两个目录**移走**（不要直接删，按约定进回收站/另放）：
    移走后 100% 通过，本轮实测 hdr_tuning / preset_library 均如此。
 5. MediaFileSource.cpp 里 `auto& dv=info_.dolbyVision;` 出现两次 —— 定位必须用多行唯一锚点。
@@ -798,7 +798,7 @@ VEYRA_DOVI_TRACE=1     逐帧 RPU + 合成绑定计数
 
 已确认与本工作无关、但会出现在日志里的噪音：
 - `[ERROR] [qml] DialogHost.qml:767 / 1219 Unable to assign [undefined] to bool` —— 改动前就有（04:59 的日志里已出现）
-- `veyra_settings_transaction_tests`（需传目录参数）在本机 8 轮 HDR 比对全挂（`SETTINGS_RESULT passed=0`）；
+- `lumivo_settings_transaction_tests`（需传目录参数）在本机 8 轮 HDR 比对全挂（`SETTINGS_RESULT passed=0`）；
   已用 `git stash` 在**没有** DV 改动的基线上复测，同样 passed=0 → 与 DV 无关，非本功能回归
 
 ### 5. 用户偏好
@@ -833,10 +833,10 @@ They are reproducible with the committed tooling — the probe, the comparison
 helper and the test target:
 
 ```
-cmake --build <build> --target veyra_dovi_p5_probe veyra_repair_contract_tests
-<build>/veyra_repair_contract_tests.exe                                 # 249 checks, 0 failures
+cmake --build <build> --target lumivo_dovi_p5_probe lumivo_repair_contract_tests
+<build>/lumivo_repair_contract_tests.exe                                 # 249 checks, 0 failures
 
-PROBE=<build>/veyra_dovi_p5_probe.exe
+PROBE=<build>/lumivo_dovi_p5_probe.exe
 SAMPLE="<the profile-5 file, see below>"
 $PROBE --input "$SAMPLE" --time 0   --scan 1500 --sequential            # 1.
 $PROBE --input "$SAMPLE" --time 0.5 --later 600  --history              # 2.
@@ -863,9 +863,9 @@ the player's matrix and re-encodes PQ, so both sides live in one domain.
 
 | suite | result |
 | --- | --- |
-| `veyra_repair_contract_tests` | **249 checks, 0 failures** |
-| `veyra_preset_library_tests` | 236 checks, 0 failures (untouched by this PR) |
-| `veyra_effect_chain_tests` | 204 checks, 0 failures (untouched by this PR) |
+| `lumivo_repair_contract_tests` | **249 checks, 0 failures** |
+| `lumivo_preset_library_tests` | 236 checks, 0 failures (untouched by this PR) |
+| `lumivo_effect_chain_tests` | 204 checks, 0 failures (untouched by this PR) |
 
 The profile-5 checks this PR adds or updates:
 
@@ -913,7 +913,7 @@ constant block, so the shader takes the ordinary BT.2020 YCbCr path — the
 ### 1. Every frame carries usable parameters
 
 ```
-veyra_dovi_p5_probe --input <file> --time 0 --scan 1500 --sequential
+lumivo_dovi_p5_probe --input <file> --time 0 --scan 1500 --sequential
 ```
 
 ```
@@ -934,8 +934,8 @@ decoding from the start, and a backward seek after playing a later part — and
 compares every matrix and curve value:
 
 ```
-veyra_dovi_p5_probe --input <file> --time 0.5  --later 600  --history
-veyra_dovi_p5_probe --input <file> --time 95   --later 1200 --history
+lumivo_dovi_p5_probe --input <file> --time 0.5  --later 600  --history
+lumivo_dovi_p5_probe --input <file> --time 95   --later 1200 --history
 ```
 
 ```
@@ -960,8 +960,8 @@ backward seek into the opening produces exactly what a fresh open produces.
 ### 3. HDR10 output vs the reference decode
 
 ```
-veyra_dovi_p5_probe --input <file> --time 95 --out p5-95-on.raw
-veyra_dovi_p5_probe --input <file> --time 95 --out p5-95-off.raw --no-dovi
+lumivo_dovi_p5_probe --input <file> --time 95 --out p5-95-on.raw
+lumivo_dovi_p5_probe --input <file> --time 95 --out p5-95-off.raw --no-dovi
 ffmpeg -ss 95 -i <file> -frames:v 1 -vf "libplacebo=apply_dolbyvision=1:color_trc=smpte2084:format=rgb48" \
        -f rawvideo -pix_fmt rgb48le ref95.raw
 ```
@@ -1005,8 +1005,8 @@ disabled) decoded at t=95 with the shipped shader and with the shader from
 before this change:
 
 ```
-veyra_dovi_p5_probe --input <HDR10 file> --time 95 --out hdr10-new.raw
-veyra_dovi_p5_probe --input <HDR10 file> --time 95 --out hdr10-old.raw --shader <pre-change shader dir>
+lumivo_dovi_p5_probe --input <HDR10 file> --time 95 --out hdr10-new.raw
+lumivo_dovi_p5_probe --input <HDR10 file> --time 95 --out hdr10-old.raw --shader <pre-change shader dir>
 ```
 
 ```
@@ -1019,7 +1019,7 @@ any path that is not profile 5.
 
 ### 6. Hardware versus software decoding
 
-`veyra_dovi_p5_probe` decodes in software on purpose: the comparison needs the
+`lumivo_dovi_p5_probe` decodes in software on purpose: the comparison needs the
 frame in system memory next to an independent reference decode. The hardware
 (D3D11VA) path was verified in the player itself, on the same file, with the
 same shader:
@@ -1183,7 +1183,7 @@ EOTF，是这条链路最省的一处。
 
 样本：`D:\share\Dolby Vision\[Dolby] ... Full Enhancement Layer Test`（1471 个 AU）。
 
-**参数**（`VEYRA_DOVI_MAPPING_DUMP=<path>` 导出的前 12 帧，逐帧不同）：
+**参数**（`LUMIVO_DOVI_MAPPING_DUMP=<path>` 导出的前 12 帧，逐帧不同）：
 
 ```
 coefLog2Denom=23  blBitDepth=10  elBitDepth=10  vdrBitDepth=12
@@ -1235,12 +1235,12 @@ elFirstSlices=1471         每个带 EL 的 block 恰好一整帧
 3. "空包"是常态（连续 3 帧没有 EL 是设计），**不能**因为空包就禁用 EL 解码
 4. 合成时：没有 EL 的帧按零残差处理（等价于 `r = 0`）
 
-实测（`VEYRA_DOVI_EL_DECODE=1`，12 秒播放）：解码器用 EL 自己的 SPS 打开
+实测（`LUMIVO_DOVI_EL_DECODE=1`，12 秒播放）：解码器用 EL 自己的 SPS 打开
 （722 字节 extradata，1920x1080），`decoded` 持续增长到 100+，无崩溃，
 默认路径（不带开关）行为完全不变。
 
 对应代码：`MediaFileSource::feedEnhancementLayer`（提取 type 63 → 剥 `7E 01` →
-只送 VCL NAL → 容错软解），开关 `VEYRA_DOVI_EL_DECODE`。
+只送 VCL NAL → 容错软解），开关 `LUMIVO_DOVI_EL_DECODE`。
 
 ### 9. 性能与回落（2026-10-17）
 
@@ -1296,9 +1296,9 @@ EL 残差偏负；残差本身围绕零点对称（实测 −13…+17），不�
 
 #### 诊断开关（都默认关闭）
 
-- `VEYRA_DOVI_P7_DUMP=1`：着色器把 EL 残差直接画成灰度（黑 = 该帧无残差），
+- `LUMIVO_DOVI_P7_DUMP=1`：着色器把 EL 残差直接画成灰度（黑 = 该帧无残差），
   配合 `shaders/YuvToLinearRgb.hlsl` 里的 `p7Dump` 分支使用
-- `VEYRA_DOVI_TRACE=1`：逐帧 RPU 与合成绑定计数
+- `LUMIVO_DOVI_TRACE=1`：逐帧 RPU 与合成绑定计数
 - 界面开关：专业页 → 杜比视界设置 → 合并增强层（默认关）
 
 
@@ -1344,11 +1344,11 @@ EL 残差偏负；残差本身围绕零点对称（实测 −13…+17），不�
 
 | 功能 | 文件 |
 |---|---|
-| P5 转换 | `include/veyra/pipeline/DolbyVisionP5.h` |
-| P7 增强层 | `include/veyra/pipeline/DolbyVisionP7.h` |
-| BL+EL 合成 | `include/veyra/engine/DoviBlElCompose.h` |
-| 曲线适配（L1 跟随）| `include/veyra/engine/DoviCurveAdapter.h` |
-| 源侧路由 | `include/veyra/source/DolbyVision.h` |
+| P5 转换 | `include/lumivo/pipeline/DolbyVisionP5.h` |
+| P7 增强层 | `include/lumivo/pipeline/DolbyVisionP7.h` |
+| BL+EL 合成 | `include/lumivo/engine/DoviBlElCompose.h` |
+| 曲线适配（L1 跟随）| `include/lumivo/engine/DoviCurveAdapter.h` |
+| 源侧路由 | `include/lumivo/source/DolbyVision.h` |
 | 色彩转换 shader | `shaders/YuvToLinearRgb.hlsl` |
 | 验证工具 | `tools/dovi_p5_probe/` |
 
@@ -1485,7 +1485,7 @@ maxPq=1.0000  smoothedMaxPq=1.1111  →  peakNits=52469
 
 `HDR10+_Sample_Video.webm`（6.4 MB）：能解码、能读元数据（`peak=1000 nits`），但**元数据与画面不符**——它说 R/G 各 1000 nits、B 只有 2 nits，画面却是青色天空。那个流是用来测 SEI 解析的，不是测效果的。
 
-顺带确认：**Veyra 能播 VP9 封装的 HDR10+**（`codec=vp9 pixelfmt=yuv420p10le transfer=5`）。
+顺带确认：**Lumivo 能播 VP9 封装的 HDR10+**（`codec=vp9 pixelfmt=yuv420p10le transfer=5`）。
 
 #### 边界（重要）
 
@@ -1518,11 +1518,11 @@ maxPq=1.0000  smoothedMaxPq=1.1111  →  peakNits=52469
 > 1. HDR Vivid 动态元数据识别
 > 2. 统一格式标签 + 起播徽章
 > 3. Profile 8.4（HLG 基底）的识别与色彩路由
-> 4. 「图形字幕 HDR 色彩分离」为什么在 Veyra 不适用
+> 4. 「图形字幕 HDR 色彩分离」为什么在 Lumivo 不适用
 
 ### 为什么做
 
-mpv-Yaozhi 的宣传点之一是「HDR Vivid 元数据识别」，Veyra 此前把这类片源**当成普通 HDR10**
+mpv-Yaozhi 的宣传点之一是「HDR Vivid 元数据识别」，Lumivo 此前把这类片源**当成普通 HDR10**
 处理——画面和日志都看不出区别。本轮只做识别，不做 Vivid 的动态色调映射。
 
 ### FFmpeg 已经解析好了
@@ -1538,7 +1538,7 @@ HEVC 解析器把每个 SEI 挂到对应帧的 side data 上，取用只有一�
 
 | 文件 | 改动 |
 |---|---|
-| `include/veyra/source/IFrameSource.h` | 新增 `HdrVividInfo`（present / startCode / numWindows / framesWithMetadata），挂到 `SourceInfo` |
+| `include/lumivo/source/IFrameSource.h` | 新增 `HdrVividInfo`（present / startCode / numWindows / framesWithMetadata），挂到 `SourceInfo` |
 | `src/source/MediaFileSource.cpp` | `readBase()` 里检测 side data：首帧打印完整参数，之后每 600 帧打印一次窗口亮度 |
 | `src/engine/EngineController.cpp` | `snapshot_.colorStatus` 的输入侧在 Vivid 时写 `HDR Vivid` 而不是 `HDR`，播放条和信息对话框直接受益 |
 
@@ -1681,16 +1681,16 @@ P7 的多段曲线取舍、L5 有效区域的处理决定，写在 本文第一�
 mpv-Yaozhi 维护了一个核心补丁，让 UHD HDR/DV 片源里的 PGS 图形字幕能"随视频进入 HDR
 映射链"，同时给外置/SDR 字幕单独的色彩与 150–400 nits 亮度档位。
 
-**Veyra 不需要这个功能，而且做了也没有意义。** 原因是两边字幕的合成位置不同：
+**Lumivo 不需要这个功能，而且做了也没有意义。** 原因是两边字幕的合成位置不同：
 
-| | mpv-Yaozhi | Veyra |
+| | mpv-Yaozhi | Lumivo |
 |---|---|---|
 | 字幕在哪合成 | 视频渲染管线内（`gpu-next`） | **独立的原生子窗口** |
 | 怎么画 | 图元合成进 GPU 输出 | GDI+ 画 32 位 DIB → `UpdateLayeredWindow` |
 | 色彩空间 | 继承视频，会被传递函数/色调映射连带处理 | **永远是 sRGB**，从不进入视频色彩链 |
 
-也就是说，那个补丁要修的"字幕被 HDR 链错误染色"在 Veyra 里**不可能发生**：
-`SubtitleView`（`apps/veyra/ui/SubtitleOverlay.h`）只有
+也就是说，那个补丁要修的"字幕被 HDR 链错误染色"在 Lumivo 里**不可能发生**：
+`SubtitleView`（`apps/lumivo/ui/SubtitleOverlay.h`）只有
 `scale / outline / background / bottomMargin / blockGap / targetLines / fitToLines`，
 `engine::SubtitleStyle` 里也只有 ASS 定义的 ARGB 颜色——**没有任何和传输函数、
 nits、色彩空间有关的参数**，因为它根本不参与色彩运算。

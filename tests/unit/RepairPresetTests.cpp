@@ -1,12 +1,12 @@
-#include "veyra/engine/PresetStore.h"
-#include "veyra/ngx/NrArchitecturePolicy.h"
+#include "lumivo/engine/PresetStore.h"
+#include "lumivo/ngx/NrArchitecturePolicy.h"
 #include <iostream>
 #include <fstream>
 #include <sstream>
 #include <iterator>
 namespace {
 __declspec(noinline) bool nvidiaFlowGridStorage(const std::filesystem::path& path) {
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     const auto gridPath=std::filesystem::path(path).concat(L".nvof-grid");
     PresetStore writer(gridPath);
     EnhancementSettings configured;configured.nvidiaFlowGrid=1;
@@ -17,10 +17,10 @@ __declspec(noinline) bool nvidiaFlowGridStorage(const std::filesystem::path& pat
     return ok;
 }
 bool retiredSrMode(const std::filesystem::path& path) {
- using namespace veyra::engine;
+ using namespace lumivo::engine;
  for(unsigned mode:{5u,6u,7u}) {
   std::ostringstream fixture;
-  fixture<<"VEYRA_PRESETS 20\n\"retired\" 1\n\"retired\" 1 1 1 -1 0 0 0 1 1 1 1 1 0 1 1 0 1 0";
+  fixture<<"LUMIVO_PRESETS 20\n\"retired\" 1\n\"retired\" 1 1 1 -1 0 0 0 1 1 1 1 1 0 1 1 0 1 0";
   fixture<<" 0 0";
   for(int region=0;region<4;++region)fixture<<" 0 0 0 0";
   fixture<<' '<<mode<<" 0 1 0 0 1 137 0 1 0 0 0 60 0 0 ";
@@ -47,10 +47,10 @@ bool retiredSrMode(const std::filesystem::path& path) {
  return true;
 }
 bool schemaVersions(const std::filesystem::path& path) {
- using namespace veyra::engine;
+ using namespace lumivo::engine;
  for(int version=1;version<=21;++version) {
   std::ostringstream fixture;
-  fixture<<"VEYRA_PRESETS "<<version<<"\n\"versioned\" 1\n\"versioned\" 1 1 1 -1 0 0 0 1 1 1 1 1 0 0 1 0 1 0";
+  fixture<<"LUMIVO_PRESETS "<<version<<"\n\"versioned\" 1\n\"versioned\" 1 1 1 -1 0 0 0 1 1 1 1 1 0 0 1 0 1 0";
   if(version>=2) {
    fixture<<" 0 0";
    for(int region=0;region<4;++region)fixture<<" 0 0 0 0";
@@ -109,11 +109,11 @@ bool schemaVersions(const std::filesystem::path& path) {
  return true;
 }
 bool legacyBackends(const std::filesystem::path& path) {
- using namespace veyra::engine;
+ using namespace lumivo::engine;
  unsigned checks=0;
  for(int version=4;version<=14;++version)for(int backend=0;backend<=2;++backend)for(int multiplier:{2,4}){
   std::ostringstream fixture;
-  fixture<<"VEYRA_PRESETS "<<version<<"\n\"legacy\" 1\n\"legacy\" 1 1 1 -1 0 0 0 1 1 1 1 1 1 0 "<<multiplier<<" 0 1 0";
+  fixture<<"LUMIVO_PRESETS "<<version<<"\n\"legacy\" 1\n\"legacy\" 1 1 1 -1 0 0 0 1 1 1 1 1 1 0 "<<multiplier<<" 0 1 0";
   fixture<<" 0 0";
   for(int region=0;region<4;++region)fixture<<" 0 0 0 0";
   fixture<<" 2 "<<backend;
@@ -146,7 +146,7 @@ bool legacyBackends(const std::filesystem::path& path) {
    if(version>=7&&(value.audioSync!=AudioSyncMode::Manual||value.audioOffsetMs!=137))return false;
    if(!store.put(L"legacy",value,true))return false;
    std::ifstream file(path);std::string magic;int savedVersion=0;file>>magic>>savedVersion;
-   if(magic!="VEYRA_PRESETS"||savedVersion!=21||value.videoHdr.enabled)return false;
+   if(magic!="LUMIVO_PRESETS"||savedVersion!=21||value.videoHdr.enabled)return false;
    PresetStore reloaded(path);
    if(!reloaded.load()||reloaded.defaultSettings()!=value)return false;
   }else{
@@ -160,19 +160,19 @@ bool legacyBackends(const std::filesystem::path& path) {
  return true;
 }
 }
-int main(int argc,char** argv){if(argc!=2)return 2;using namespace veyra::engine;const std::filesystem::path p=argv[1];PresetStore a(p);bool ok=a.load();EnhancementSettings s;s.videoSrQuality=2;s.frameGenerationBackend=FrameGenerationBackend::Dlss;s.opticalFlowBackend=OpticalFlowBackend::AmdFidelityFx;s.amdFlowHalfResolution=true;s.protection.enabled=true;s.protection.featherPixels=3.5f;s.protection.regions[0]={.1f,.2f,.7f,.8f};s.protection.regions[3]={0,0,1,1};s.model.intensity=.375f;s.model.skin=1.5f;s.residual.darken=1.2f;s.multiplier=4;s.flow=FlowQuality::Quality;s.content=ContentRate::Fps50;s.nrPolicy=veyra::pipeline::NrSizePolicy::Native;
+int main(int argc,char** argv){if(argc!=2)return 2;using namespace lumivo::engine;const std::filesystem::path p=argv[1];PresetStore a(p);bool ok=a.load();EnhancementSettings s;s.videoSrQuality=2;s.frameGenerationBackend=FrameGenerationBackend::Dlss;s.opticalFlowBackend=OpticalFlowBackend::AmdFidelityFx;s.amdFlowHalfResolution=true;s.protection.enabled=true;s.protection.featherPixels=3.5f;s.protection.regions[0]={.1f,.2f,.7f,.8f};s.protection.regions[3]={0,0,1,1};s.model.intensity=.375f;s.model.skin=1.5f;s.residual.darken=1.2f;s.multiplier=4;s.flow=FlowQuality::Quality;s.content=ContentRate::Fps50;s.nrPolicy=lumivo::pipeline::NrSizePolicy::Native;
  for(uint32_t family:{0x160u,0x170u,0x171u,0x190u,0x1A0u,0x1B0u})for(bool selected:{false,true})for(int result:{0,-1}){
   auto value=family;const bool expected=selected&&result==0&&(family==0x170u||family==0x171u);
-  ok=ok&&(veyra::ngx::rewriteNrAmpereArchitecture(value,selected,result)==expected)&&value==(expected?0x1B0u:family);
+  ok=ok&&(lumivo::ngx::rewriteNrAmpereArchitecture(value,selected,result)==expected)&&value==(expected?0x1B0u:family);
  }
  // NeuralScreen 310.8.0.0 keeps the rewrite; SF 310.8.2.0 and Lecram 310.8.3.0 do not.
- ok=ok&&veyra::ngx::nrRuntimeNeedsAmpereRewrite((310u<<16)|8u,0u)&&veyra::ngx::nrRuntimeNeedsAmpereRewrite((310u<<16)|8u,1u<<16)
-     &&!veyra::ngx::nrRuntimeNeedsAmpereRewrite((310u<<16)|8u,2u<<16)&&!veyra::ngx::nrRuntimeNeedsAmpereRewrite((310u<<16)|8u,3u<<16)
-     &&veyra::ngx::nrRuntimeNeedsAmpereRewrite((311u<<16)|0u,0u);
- s.srTarget=veyra::pipeline::SrTarget::Uhd8K;
- ok=ok&&veyra::ngx::preferSfNr(0x10DE,L"NVIDIA GeForce RTX 2080 Ti")&&veyra::ngx::preferSfNr(0x10DE,L"NVIDIA GeForce RTX 3090")
-      &&veyra::ngx::preferSfNr(0x10DE,L"NVIDIA GeForce RTX 4070 SUPER")&&veyra::ngx::preferSfNr(0x10DE,L"NVIDIA GeForce RTX 5070")
-      &&!veyra::ngx::preferSfNr(0x1002,L"RTX 4070")&&!veyra::ngx::preferSfNr(0x10DE,L"Unknown")
+ ok=ok&&lumivo::ngx::nrRuntimeNeedsAmpereRewrite((310u<<16)|8u,0u)&&lumivo::ngx::nrRuntimeNeedsAmpereRewrite((310u<<16)|8u,1u<<16)
+     &&!lumivo::ngx::nrRuntimeNeedsAmpereRewrite((310u<<16)|8u,2u<<16)&&!lumivo::ngx::nrRuntimeNeedsAmpereRewrite((310u<<16)|8u,3u<<16)
+     &&lumivo::ngx::nrRuntimeNeedsAmpereRewrite((311u<<16)|0u,0u);
+ s.srTarget=lumivo::pipeline::SrTarget::Uhd8K;
+ ok=ok&&lumivo::ngx::preferSfNr(0x10DE,L"NVIDIA GeForce RTX 2080 Ti")&&lumivo::ngx::preferSfNr(0x10DE,L"NVIDIA GeForce RTX 3090")
+      &&lumivo::ngx::preferSfNr(0x10DE,L"NVIDIA GeForce RTX 4070 SUPER")&&lumivo::ngx::preferSfNr(0x10DE,L"NVIDIA GeForce RTX 5070")
+      &&!lumivo::ngx::preferSfNr(0x1002,L"RTX 4070")&&!lumivo::ngx::preferSfNr(0x10DE,L"Unknown")
       &&currentNrRuntime(NrRuntime::Community)==NrRuntime::Ampere&&currentNrRuntime(NrRuntime::Original)==NrRuntime::Ampere;
  s.audioSync=AudioSyncMode::Manual;s.audioOffsetMs=137;
 s.nrRuntime=NrRuntime::Ampere;s.captureCompatible=true;s.lowLatency=true;s.forceSdrPreview=true;
@@ -198,12 +198,12 @@ auto badExposure=s;badExposure.color.exposure=6;ok=ok&&!b.put(L"invalid exposure
 auto badHdr=s;badHdr.videoHdr.peakNits=2001;ok=ok&&!b.put(L"invalid HDR peak",badHdr);
 ok=ok&&b.entries().size()==1&&b.defaultSettings()==s;
  
- auto badTarget=s;badTarget.srTarget=static_cast<veyra::pipeline::SrTarget>(6);ok=ok&&!b.put(L"invalid target",badTarget);
- for(auto target:{veyra::pipeline::SrTarget::Uhd5K,veyra::pipeline::SrTarget::Uhd6K,veyra::pipeline::SrTarget::Uhd7K}){
+ auto badTarget=s;badTarget.srTarget=static_cast<lumivo::pipeline::SrTarget>(6);ok=ok&&!b.put(L"invalid target",badTarget);
+ for(auto target:{lumivo::pipeline::SrTarget::Uhd5K,lumivo::pipeline::SrTarget::Uhd6K,lumivo::pipeline::SrTarget::Uhd7K}){
      auto higher=s;higher.srTarget=target;ok=ok&&b.put(L"higher resolution",higher);
      PresetStore reload(p);ok=ok&&reload.load()&&reload.entries().back().settings==higher&&b.erase(1);
  }
- ok=ok&&unsigned(veyra::pipeline::SrTarget::Uhd8K)==2;
+ ok=ok&&unsigned(lumivo::pipeline::SrTarget::Uhd8K)==2;
  auto rendering=s;rendering.hdrOutputMode=HdrOutputMode::ScRgb;rendering.fgMotion=MotionSource::Zero;rendering.srMotion=MotionSource::Zero;rendering.nrMotion=MotionSource::Zero;
  ok=ok&&b.put(L"rendering",rendering);PresetStore renderReload(p);ok=ok&&renderReload.load()&&renderReload.entries().back().settings==rendering&&b.erase(1);
  
@@ -233,9 +233,9 @@ ok=ok&&b.entries().size()==1&&b.defaultSettings()==s;
  auto badNr=s;badNr.nrRuntime=static_cast<NrRuntime>(5);ok=ok&&!b.put(L"invalid NR runtime",badNr);
  auto half=s;half.content=ContentRate::Capture60To30;ok=ok&&b.put(L"capture half rate",half);PresetStore halfReload(p);ok=ok&&halfReload.load()&&halfReload.entries().back().settings.content==ContentRate::Capture60To30&&b.erase(1);
  // 5 is the AMD FSR upscaling slot now, so it must round-trip; 6 stays invalid.
- auto fsrSr=s;fsrSr.videoSrQuality=veyra::engine::kVideoSrFsr;ok=ok&&b.put(L"FSR SR",fsrSr);
- PresetStore fsrSrReload(p);ok=ok&&fsrSrReload.load()&&fsrSrReload.entries().back().settings.videoSrQuality==veyra::engine::kVideoSrFsr&&b.erase(1);
- auto badSr=s;badSr.videoSrQuality=veyra::engine::kVideoSrFsr+1;ok=ok&&!b.put(L"invalid video SR",badSr);
+ auto fsrSr=s;fsrSr.videoSrQuality=lumivo::engine::kVideoSrFsr;ok=ok&&b.put(L"FSR SR",fsrSr);
+ PresetStore fsrSrReload(p);ok=ok&&fsrSrReload.load()&&fsrSrReload.entries().back().settings.videoSrQuality==lumivo::engine::kVideoSrFsr&&b.erase(1);
+ auto badSr=s;badSr.videoSrQuality=lumivo::engine::kVideoSrFsr+1;ok=ok&&!b.put(L"invalid video SR",badSr);
  // Export bitrate round-trips through the preset format (v15) and stays inside
  // the range the encoders accept.
  auto bitrate=s;bitrate.exportBitrateMbps=60;ok=ok&&b.put(L"bitrate 60",bitrate);
@@ -254,9 +254,9 @@ ok=ok&&b.entries().size()==1&&b.defaultSettings()==s;
  auto flipped=s;flipped.captureFlipVertical=true;ok=ok&&b.put(L"capture flip",flipped);
  PresetStore flipReload(p);ok=ok&&flipReload.load()&&flipReload.entries().size()==1&&flipReload.entries().back().settings.captureFlipVertical&&b.erase(0);
  // Capture video-pin buffer policy (v17) round-trips with the rest of the preset.
- auto buffers=s;buffers.captureBuffer=veyra::source::CaptureBufferMode::Minimum;ok=ok&&b.put(L"capture buffer",buffers);
- PresetStore bufferReload(p);ok=ok&&bufferReload.load()&&bufferReload.entries().size()==1&&bufferReload.entries().back().settings.captureBuffer==veyra::source::CaptureBufferMode::Minimum&&b.erase(0);
- auto badBuffer=s;badBuffer.captureBuffer=static_cast<veyra::source::CaptureBufferMode>(3);ok=ok&&!b.put(L"invalid buffer",badBuffer);
+ auto buffers=s;buffers.captureBuffer=lumivo::source::CaptureBufferMode::Minimum;ok=ok&&b.put(L"capture buffer",buffers);
+ PresetStore bufferReload(p);ok=ok&&bufferReload.load()&&bufferReload.entries().size()==1&&bufferReload.entries().back().settings.captureBuffer==lumivo::source::CaptureBufferMode::Minimum&&b.erase(0);
+ auto badBuffer=s;badBuffer.captureBuffer=static_cast<lumivo::source::CaptureBufferMode>(3);ok=ok&&!b.put(L"invalid buffer",badBuffer);
  auto multi=s;multi.additionalColorCount=5;
  for(unsigned i=0;i<5;++i){multi.additionalColors[i].enabled=i!=2;multi.additionalColors[i].exposure=float(i)*.25f;multi.additionalColors[i].setLutName(L"grade-"+std::to_wstring(i)+L".cube");}
  ok=ok&&b.put(L"six colors",multi);PresetStore multiReload(p);
@@ -285,13 +285,13 @@ ok=ok&&b.entries().size()==1&&b.defaultSettings()==s;
   EnhancementSettings layers;layers.nr=true;layers.nrLayerCount=4;layers.additionalColorCount=1;
   layers.additionalColors[0].exposure=.75f;
   for(unsigned i=0;i<4;++i){auto& n=layers.nrLayers[i];n.enabled=i!=1;
-   n.sizePolicy=static_cast<veyra::pipeline::NrSizePolicy>(i);
+   n.sizePolicy=static_cast<lumivo::pipeline::NrSizePolicy>(i);
    n.model.skin=1.5f;n.model.intensity=.25f*float(i+1);n.residual.total=.3f*float(i+1);n.temporal=(i%2)!=0;}
   bool roundtrip=stack.load()&&stack.put(L"four-independent-NR",layers);
   PresetStore loaded(stackPath);roundtrip=roundtrip&&loaded.load()&&loaded.entries().back().settings==layers;
   std::cout<<"NR v23 four layers mixed sizes bypass/model/residual/color roundtrip="<<roundtrip<<'\n';ok=roundtrip&&ok;
   auto autoPath=p;autoPath+=L".nr-auto";PresetStore automatic(autoPath);
-  auto autoSettings=layers;autoSettings.nrLayers[0].sizePolicy=veyra::pipeline::NrSizePolicy::Auto;
+  auto autoSettings=layers;autoSettings.nrLayers[0].sizePolicy=lumivo::pipeline::NrSizePolicy::Auto;
   const bool autoSaved=automatic.load()&&automatic.put(L"optional-auto-NR",autoSettings);
   PresetStore autoLoaded(autoPath);const bool autoRoundtrip=autoSaved&&autoLoaded.load()&&autoLoaded.entries().size()==1&&autoLoaded.entries()[0].settings==autoSettings;
   std::cout<<"NR Auto integer policy preserves independent layers in preset="<<autoRoundtrip<<'\n';ok=autoRoundtrip&&ok;
@@ -307,12 +307,12 @@ ok=ok&&b.entries().size()==1&&b.defaultSettings()==s;
   std::ifstream header(tierPath);std::string magic;int written=0;v24=v24&&(header>>magic>>written)&&written==24;
   std::cout<<"NR v24 per-layer tiers and stabiliser with a default entry roundtrip="<<v24<<'\n';ok=v24&&ok;
  }
- {std::ofstream legacy(p);legacy<<"VEYRA_PRESETS 1\n\"legacy\" 1\n\"legacy\" 1 1 1 -1 0 0 0 1 1 1 1 1 1 0 1 0 1 0\n";}
- PresetStore old(p);ok=ok&&old.load()&&!old.defaultSettings().protection.enabled&&old.defaultSettings().srTarget==veyra::pipeline::SrTarget::Uhd4K&&old.put(L"v2",s);
+ {std::ofstream legacy(p);legacy<<"LUMIVO_PRESETS 1\n\"legacy\" 1\n\"legacy\" 1 1 1 -1 0 0 0 1 1 1 1 1 1 0 1 0 1 0\n";}
+ PresetStore old(p);ok=ok&&old.load()&&!old.defaultSettings().protection.enabled&&old.defaultSettings().srTarget==lumivo::pipeline::SrTarget::Uhd4K&&old.put(L"v2",s);
  PresetStore upgraded(p);ok=ok&&upgraded.load()&&upgraded.entries().size()==2&&upgraded.entries()[1].settings==s;
  
-{std::ofstream f(p);f<<"VEYRA_PRESETS 99\ncorrupt mediaPath executable must reject";}PresetStore c(p);const bool corruptLoaded=c.load();const bool corruptPut=c.put(L"override",{});std::ifstream f(p);std::string data((std::istreambuf_iterator<char>(f)),{});
- const bool corruptPreserved=data=="VEYRA_PRESETS 99\ncorrupt mediaPath executable must reject";
+{std::ofstream f(p);f<<"LUMIVO_PRESETS 99\ncorrupt mediaPath executable must reject";}PresetStore c(p);const bool corruptLoaded=c.load();const bool corruptPut=c.put(L"override",{});std::ifstream f(p);std::string data((std::istreambuf_iterator<char>(f)),{});
+ const bool corruptPreserved=data=="LUMIVO_PRESETS 99\ncorrupt mediaPath executable must reject";
  ok=ok&&!corruptLoaded&&!corruptPut&&corruptPreserved;
  f.close();ok=legacyBackends(p)&&ok;ok=retiredSrMode(p)&&ok;ok=schemaVersions(p)&&ok;
  
@@ -343,8 +343,8 @@ ok=ok&&b.entries().size()==1&&b.defaultSettings()==s;
  // value in a v33 row fails the whole file, which is then kept.
  for(unsigned mode=0;mode<3;++mode){
   EnhancementSettings stage;stage.nr=false;stage.sr=true;
-  if(mode==1)stage.srPrescale=veyra::pipeline::SrPrescale::P1080;
-  if(mode==2){stage.srPrescale=veyra::pipeline::srPrescaleForPercent(75);stage.srOutput=veyra::pipeline::SrOutput::Uhd4K;}
+  if(mode==1)stage.srPrescale=lumivo::pipeline::SrPrescale::P1080;
+  if(mode==2){stage.srPrescale=lumivo::pipeline::srPrescaleForPercent(75);stage.srOutput=lumivo::pipeline::SrOutput::Uhd4K;}
   auto path=p;path+=L"-sr-stage-"+std::to_wstring(mode);
   std::error_code ec;std::filesystem::remove(path,ec);
   PresetStore writer(path);bool roundtrip=writer.load()&&writer.put(L"SR stage",stage);
@@ -362,7 +362,7 @@ ok=ok&&b.entries().size()==1&&b.defaultSettings()==s;
   ok&=roundtrip;std::cout<<"SR stage mode="<<mode<<" schema="<<version<<" roundtrip="<<roundtrip<<'\n';
  }
  {
-  EnhancementSettings dual;dual.sr=true;dual.dualSrEnabled=true;dual.srPrescale=veyra::pipeline::SrPrescale::P1080;dual.dualSrTarget=veyra::pipeline::SrTarget::Uhd8K;dual.dualSrQuality=2;
+  EnhancementSettings dual;dual.sr=true;dual.dualSrEnabled=true;dual.srPrescale=lumivo::pipeline::SrPrescale::P1080;dual.dualSrTarget=lumivo::pipeline::SrTarget::Uhd8K;dual.dualSrQuality=2;
   auto path=p;path+=L"-dual";PresetStore w(path);bool pass=w.load()&&w.put(L"dual",dual);PresetStore r(path);
   pass=pass&&r.load()&&r.entries().size()==1&&r.entries()[0].settings==dual;
   std::ifstream h(path);std::string magic;int version=0;h>>magic>>version;pass=pass&&version==34;

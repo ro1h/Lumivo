@@ -1,23 +1,23 @@
-#include "veyra/remoteplay/ProfileStore.h"
+#include "lumivo/remoteplay/ProfileStore.h"
 #include <windows.h>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <type_traits>
-using namespace veyra::remoteplay;
+using namespace lumivo::remoteplay;
 int main(){
     wchar_t temp[MAX_PATH]{};if(!GetTempPathW(MAX_PATH,temp))return 2;
-    auto path=std::filesystem::path(temp)/(L"veyra-profile-test-"+std::to_wstring(GetCurrentProcessId())+L".dat");
+    auto path=std::filesystem::path(temp)/(L"lumivo-profile-test-"+std::to_wstring(GetCurrentProcessId())+L".dat");
     struct Cleanup {std::filesystem::path p;~Cleanup(){std::error_code ec;std::filesystem::remove(p,ec);}} cleanup{path};
     auto require=[](bool ok){if(!ok)throw std::runtime_error("DPAPI profile test failed");};
     try{
         const auto isolated=path.parent_path()/L"isolated-remoteplay";
-        require(SetEnvironmentVariableW(L"VEYRA_REMOTEPLAY_PROFILE_DIR",isolated.c_str())!=0);
+        require(SetEnvironmentVariableW(L"LUMIVO_REMOTEPLAY_PROFILE_DIR",isolated.c_str())!=0);
         require(profileDirectory()==isolated);
-        require(SetEnvironmentVariableW(L"VEYRA_REMOTEPLAY_PROFILE_DIR",L"relative-profile")!=0);
+        require(SetEnvironmentVariableW(L"LUMIVO_REMOTEPLAY_PROFILE_DIR",L"relative-profile")!=0);
         bool rejectedRelative=false;try{(void)profileDirectory();}catch(const std::runtime_error&){rejectedRelative=true;}
         require(rejectedRelative);
-        require(SetEnvironmentVariableW(L"VEYRA_REMOTEPLAY_PROFILE_DIR",isolated.c_str())!=0);
+        require(SetEnvironmentVariableW(L"LUMIVO_REMOTEPLAY_PROFILE_DIR",isolated.c_str())!=0);
         static_assert(!std::is_copy_constructible_v<SecretString>);
         static_assert(std::is_nothrow_move_constructible_v<SecretString>);
         SecretString secret;secret.assign("synthetic-token");secret.assign(secret.view());

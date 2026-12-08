@@ -1,4 +1,4 @@
-#include "veyra/media/FFmpegDemuxer.h"
+#include "lumivo/media/FFmpegDemuxer.h"
 
 #include <windows.h>
 
@@ -13,15 +13,15 @@ extern "C" {
 
 #include <format>
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
-namespace veyra::media {
+namespace lumivo::media {
 
 namespace {
 // Custom (P5): count the HEVC layers inside one access unit. Dolby Vision
 // Profile 7 carries the enhancement layer as a second NAL layer inside the same
 // access unit; the hardware decoder drops it, so this is the only proof that the
-// data reaches us at all. Gated by VEYRA_DOVI_EL_TRACE, never on in production.
+// data reaches us at all. Gated by LUMIVO_DOVI_EL_TRACE, never on in production.
 struct HevcLayerScan { unsigned nal=0, enhancement=0, maxLayer=0; };
 
 // Matroska stores HEVC length-prefixed (hvcC), not as Annex B start codes: the
@@ -433,7 +433,7 @@ bool FFmpegDemuxer::readVideoPacket(bool& endOfFile)
         }
         notePacket();
         // Custom (P5): does the enhancement layer reach us inside the packet?
-        if (std::getenv("VEYRA_DOVI_EL_TRACE") != nullptr) {
+        if (std::getenv("LUMIVO_DOVI_EL_TRACE") != nullptr) {
             static const unsigned lengthSize = hevcLengthSize(context_->streams[videoStreamIndex_]->codecpar);
             const auto scan = scanHevcLayers(packet_->data, packet_->size, lengthSize);
             static unsigned withEl = 0, withoutEl = 0, logged = 0;
@@ -542,4 +542,4 @@ bool FFmpegDemuxer::seekToUs(int64_t targetUs)
     return true;
 }
 
-} // namespace veyra::media
+} // namespace lumivo::media

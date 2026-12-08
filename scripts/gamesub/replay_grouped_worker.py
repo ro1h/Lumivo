@@ -20,7 +20,7 @@ p.add_argument('--evaluate-stream-catalog',action='store_true',
 a=p.parse_args()
 if a.module_root:sys.path.insert(0,str(a.module_root.resolve()))
 import soundfile as sf
-from gamesub import veyra_worker as w
+from gamesub import lumivo_worker as w
 from gamesub.resources import Resource,load_resources
 from gamesub.police_metadata import PoliceCatalog
 

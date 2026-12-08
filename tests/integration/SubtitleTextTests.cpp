@@ -1,4 +1,4 @@
-#include "veyra/engine/Subtitles.h"
+#include "lumivo/engine/Subtitles.h"
 #include <cmath>
 #include <filesystem>
 #include <iostream>
@@ -6,7 +6,7 @@
 
 namespace {
 int runTimelineSuite(const std::filesystem::path& root){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     int checks=0,failures=0;
     auto check=[&](bool ok,const char* label){
         ++checks;failures+=!ok;
@@ -92,7 +92,7 @@ int wmain(int argc,wchar_t** argv){
         L"A, B, C, D, E, F, G, H, I, J, K.",
     };
     bool all=true;
-    auto check=[&](const veyra::engine::SubtitleTrack& t){
+    auto check=[&](const lumivo::engine::SubtitleTrack& t){
         bool ok=t.cues.size()==expected.size();
         for(size_t k=0;k<std::min(t.cues.size(),expected.size());++k){
             const auto& c=t.cues[k];
@@ -102,8 +102,8 @@ int wmain(int argc,wchar_t** argv){
         }
         std::cout<<(ok?"PASS":"FAIL")<<" embedded="<<t.embedded<<" cues="<<t.cues.size()<<'\n';all&=ok;
     };
-    for(auto name:{L"golden.srt",L"golden.ass",L"golden.vtt"})check(veyra::engine::loadSubtitleFile((root/name).wstring()));
-    auto tracks=veyra::engine::loadEmbeddedSubtitleTracks((root/L"golden.mkv").wstring());
+    for(auto name:{L"golden.srt",L"golden.ass",L"golden.vtt"})check(lumivo::engine::loadSubtitleFile((root/name).wstring()));
+    auto tracks=lumivo::engine::loadEmbeddedSubtitleTracks((root/L"golden.mkv").wstring());
     if(tracks.size()!=2)all=false;
     for(const auto& t:tracks)check(t);
     return all?0:1;

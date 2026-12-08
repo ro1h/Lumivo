@@ -1,8 +1,8 @@
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/Log.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/Log.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 #include <DirectXPackedVector.h>
 #include <wincodec.h>
 #include <d3d12sdklayers.h>
@@ -15,7 +15,7 @@
 #include <iostream>
 #include <stdexcept>
 
-using namespace veyra;
+using namespace lumivo;
 using Microsoft::WRL::ComPtr;
 namespace fs = std::filesystem;
 namespace {
@@ -167,7 +167,7 @@ void scaleBlit(gfx::D3D12DeviceContext& ctx, gfx::CommandSlotRing& ring) {
     auto input = upload(ctx, ring, w, h, DXGI_FORMAT_R16G16B16A16_FLOAT, linear.data(), 8);
     auto output = pipeline::makeTexture(ctx.device(), w, h, DXGI_FORMAT_R8G8B8A8_UNORM, true);
     require(bool(output), "ScaleBlit output");
-    std::ifstream shader(fs::path(reinterpret_cast<const char8_t*>(VEYRA_TEST_SCALE_BLIT)), std::ios::binary);
+    std::ifstream shader(fs::path(reinterpret_cast<const char8_t*>(LUMIVO_TEST_SCALE_BLIT)), std::ios::binary);
     const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(shader), std::istreambuf_iterator<char>()};
     require(!bytes.empty(), "ScaleBlit shader file");
     pipeline::ComputePass pass;

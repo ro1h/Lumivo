@@ -1,11 +1,11 @@
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include <cstring>
 #include <libavutil/hwcontext_d3d12va.h>
-#include "veyra/Log.h"
-#include "veyra/engine/EngineController.h"
-#include "veyra/media/FFmpegDeinterlacer.h"
+#include "lumivo/Log.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/media/FFmpegDeinterlacer.h"
 #include <chrono>
 #include <thread>
 #include <filesystem>
@@ -18,7 +18,7 @@ extern "C" {
 #include <libavutil/hwcontext.h>
 #include <libavutil/log.h>
 }
-using namespace veyra;
+using namespace lumivo;
 // Test-only plane readback on the DIRECT queue. The upstream FFmpeg COPY
 // helper uses a mismatched barrier layout; product playback never uses either.
 bool readGpuPlane(gfx::D3D12DeviceContext& device,gfx::CommandSlotRing& ring,const AVFrame* frame,

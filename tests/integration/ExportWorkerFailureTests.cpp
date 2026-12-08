@@ -1,5 +1,5 @@
-#include "veyra/engine/ExportJobManager.h"
-#include "veyra/engine/FgCompatibilityProbe.h"
+#include "lumivo/engine/ExportJobManager.h"
+#include "lumivo/engine/FgCompatibilityProbe.h"
 #include "ExportColorChainTest.h"
 #include <chrono>
 #include <filesystem>
@@ -7,7 +7,7 @@
 #include <thread>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     wchar_t executable[32768]{};
     if(!GetModuleFileNameW(nullptr,executable,32768))return 1;
     setFgCompatibilityProbeExecutable(executable);
@@ -30,10 +30,10 @@ int wmain(int argc,wchar_t** argv){
         CoUninitialize();return ok?0:1;
     }
     const bool encoder=mode==L"encoder",cancel=mode==L"cancel",rejected=mode==L"rejected";
-    if(encoder)SetEnvironmentVariableW(L"VEYRA_TEST_NVENC_FIRST_OPEN_FAILS",L"1");
+    if(encoder)SetEnvironmentVariableW(L"LUMIVO_TEST_NVENC_FIRST_OPEN_FAILS",L"1");
     else if(!rejected){
-        SetEnvironmentVariableW(L"VEYRA_TEST_FORCE_AMPERE_UNLOCK",L"1");
-        SetEnvironmentVariableW(cancel?L"VEYRA_TEST_FG_PROBE_HANG":L"VEYRA_TEST_FG_PROBE_FAIL",L"1");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_FORCE_AMPERE_UNLOCK",L"1");
+        SetEnvironmentVariableW(cancel?L"LUMIVO_TEST_FG_PROBE_HANG":L"LUMIVO_TEST_FG_PROBE_FAIL",L"1");
     }
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     bool ok=false;

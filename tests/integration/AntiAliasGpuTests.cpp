@@ -1,8 +1,8 @@
 // GPU checks for the spatial anti-aliasing effect (#53), one case per process
-// (like veyra_effect_slot_regression_tests):
+// (like lumivo_effect_slot_regression_tests):
 //
-//   veyra_anti_alias_gpu_tests.exe --list
-//   veyra_anti_alias_gpu_tests.exe --case <name>
+//   lumivo_anti_alias_gpu_tests.exe --list
+//   lumivo_anti_alias_gpu_tests.exe --case <name>
 //
 // sdr-*: an aliased synthetic picture (rotated rectangle, circle, thin lines on
 //   a flat background) runs through the real graph with one method / tier. Flat
@@ -14,17 +14,17 @@
 //   NR graphs with anti-aliasing in node slots. tiled-image: the tiled
 //   full-resolution image path (no compiled plan) matches one whole-image graph.
 //   timing-*: GPU milliseconds of the anti-aliasing span per method.
-//   real-frame: a captured picture (VEYRA_AA_FRAME, binary PPM) through SMAA high
+//   real-frame: a captured picture (LUMIVO_AA_FRAME, binary PPM) through SMAA high
 //   without NR and with a real NR layer before / after it; the outputs go to
-//   VEYRA_AA_FRAME_OUT as PPM for comparison. A diagnostic, not part of a sweep.
+//   LUMIVO_AA_FRAME_OUT as PPM for comparison. A diagnostic, not part of a sweep.
 // dlaa-*: DLAA through real NGX graphs (see the block above the case list).
-// VEYRA_AA_GPU_DEBUG=1 enables the D3D12 debug layer and fails on its errors.
-#include "veyra/engine/PreviewGpuSession.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/engine/TiledImageProcessor.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
+// LUMIVO_AA_GPU_DEBUG=1 enables the D3D12 debug layer and fails on its errors.
+#include "lumivo/engine/PreviewGpuSession.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/engine/TiledImageProcessor.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
 #include <d3d12sdklayers.h>
 #include <DirectXPackedVector.h>
 #include <algorithm>
@@ -49,7 +49,7 @@ extern "C" {
 }
 
 namespace {
-using namespace veyra;
+using namespace lumivo;
 using engine::AntiAliasMethod;
 using engine::AntiAliasSettings;
 using engine::AntiAliasTemporal;
@@ -207,13 +207,13 @@ struct Gpu {
     gfx::D3D12DeviceContext ctx; gfx::CommandSlotRing ring;
     std::unique_ptr<pipeline::EnhanceGraph> graph = std::make_unique<pipeline::EnhanceGraph>(ctx, ring);
     pipeline::EnhanceGraphDesc desc;
-    bool up = false, debug = std::getenv("VEYRA_AA_GPU_DEBUG") != nullptr;
+    bool up = false, debug = std::getenv("LUMIVO_AA_GPU_DEBUG") != nullptr;
     uint64_t frameId = 0;
     bool start(const engine::EnhancementSettings& settings, unsigned w, unsigned h, bool hdr) {
         if (!up) {
             gfx::DeviceContextDesc device; Status st;
             device.enableDebugLayer = debug;
-            if (std::getenv("VEYRA_DENOISE_TEST_AMD")) device.requiredVendorId = 0x1002;
+            if (std::getenv("LUMIVO_DENOISE_TEST_AMD")) device.requiredVendorId = 0x1002;
             if (!ctx.initialize(device, st) || !ring.initialize(ctx.device(), ctx.directQueue(), ctx.fence(), ctx.fenceEvent(), 4, st)) return false;
             up = true;
         } else { ring.drainQueue(); graph->shutdown(); }
@@ -550,9 +550,9 @@ bool nodeRender(AVFrame* frame, std::initializer_list<engine::ChainNode> nodes, 
     return ok;
 }
 int realFrameCase() {
-    const wchar_t* input = _wgetenv(L"VEYRA_AA_FRAME");
-    const wchar_t* output = _wgetenv(L"VEYRA_AA_FRAME_OUT");
-    if (!input || !output) { std::printf("real-frame: set VEYRA_AA_FRAME (binary PPM) and VEYRA_AA_FRAME_OUT (folder)\n"); return 2; }
+    const wchar_t* input = _wgetenv(L"LUMIVO_AA_FRAME");
+    const wchar_t* output = _wgetenv(L"LUMIVO_AA_FRAME_OUT");
+    if (!input || !output) { std::printf("real-frame: set LUMIVO_AA_FRAME (binary PPM) and LUMIVO_AA_FRAME_OUT (folder)\n"); return 2; }
     HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED); (void)com;
     const std::filesystem::path folder(output);
     std::filesystem::create_directories(folder);
@@ -761,7 +761,7 @@ DlaaRun dlaaRun(const AntiAliasSettings& a, unsigned frames, double step, bool s
     if(large){desc.flowWidth=1920;desc.flowHeight=1080;}
     desc.runtimeAbsPath = runtime::localRuntimeDirectory().wstring();
     engine::PreviewGpuSession session;
-    gfx::DeviceContextDesc device;device.enableDebugLayer=std::getenv("VEYRA_AA_GPU_DEBUG")!=nullptr;
+    gfx::DeviceContextDesc device;device.enableDebugLayer=std::getenv("LUMIVO_AA_GPU_DEBUG")!=nullptr;
     Status status=Status::Ok;
     bool ok=session.context.initialize(device,status)&&session.ring.initialize(session.context.device(),session.context.directQueue(),
         session.context.fence(),session.context.fenceEvent(),4,status);

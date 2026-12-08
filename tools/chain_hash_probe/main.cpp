@@ -6,7 +6,7 @@
 // processing is meant to stay unchanged. Diagnostic tool: readback is allowed
 // here and never happens on the playback path.
 //
-// Usage: veyra_chain_hash_probe --input <clip> --case <name> [--frames N] [--out <json>] [--no-retain]
+// Usage: lumivo_chain_hash_probe --input <clip> --case <name> [--frames N] [--out <json>] [--no-retain]
 // --no-retain processes without comparison references, as live preview does when
 // comparison is off (the NVOF overlap, G1, only runs then).
 #include <windows.h>
@@ -19,16 +19,16 @@
 #include <string>
 #include <vector>
 
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/source/MediaFileSource.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/source/MediaFileSource.h"
 
-using namespace veyra;
+using namespace lumivo;
 
 namespace {
 std::wstring widen(const std::string& utf8) {

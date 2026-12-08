@@ -80,10 +80,10 @@ Smart SR is therefore its own switch on the single SR pass.
   settings struct grew; exports do not run smart SR).
 - i18n: 8 new strings (hint says "SDR 与 HDR10") in all 9 catalogue languages (`extract.py --check`:
   missing 0, placeholder problems 0).
-- Tests: `veyra_effect_chain_tests` (math, verdict rules incl. unmeasured
+- Tests: `lumivo_effect_chain_tests` (math, verdict rules incl. unmeasured
   heights, normalization, rebuild, graph description),
-  `veyra_repair_preset_tests` (v42 round trip, invalid value keeps the file,
-  off stays v21), `veyra_preset_library_tests` (v29 / v24 sidecars).
+  `lumivo_repair_preset_tests` (v42 round trip, invalid value keeps the file,
+  off stays v21), `lumivo_preset_library_tests` (v29 / v24 sidecars).
 - Build: main needs OpenSSL (portable update verification); libdovi is off in
   this reduced local build.
 - Results on main with the switch (zh-TW UI, private data dir): turning it on
@@ -97,7 +97,7 @@ Smart SR is therefore its own switch on the single SR pass.
 - Earlier env-var build on main, same engine path: output on the Switch 2 clip
   gradient 4.933 / high-frequency 0.374%, as the 2.1.1 build (4.941 / 0.373%).
 - HDR evidence (Switch 2 TV mode, HDR on, GC573 P010 4K60 with HDR-PQ input,
-  Veyra HDR screenshots = lossless scRGB FP16 JXR, analysed with
+  Lumivo HDR screenshots = lossless scRGB FP16 JXR, analysed with
   `res-probe/hdr/hdr_probe.py` outside this repo; synthetic check: the domain
   that was upscaled fits at 145 dB, the other one fails to detect):
   - PQ codes: `spatial 1440 knee x32.6-35.1 notch x20.4-21.2`, descale and
@@ -184,7 +184,7 @@ Report from the same play test: after switching games (the signal drops), HOME i
 1080p but nothing is found any more. Not a stuck detector: a restarted capture gave
 the same result, and a HOME screen without a game settled 4 s after a signal loss.
 
-Two HDR10 screenshots of HOME (Veyra F7, SR off), The Witcher 3 open in the
+Two HDR10 screenshots of HOME (Lumivo F7, SR off), The Witcher 3 open in the
 background / no game open:
 
 - No game: bilinear 1080p as known (knee x16.0, notch x9.5).
@@ -235,17 +235,17 @@ against the console 4K, area past half way from the page to the stroke in PQ cod
 text 78-86 % before, 100-106 % now; white text 107-108 % before, 99.5-100 % now; gradient
 of the dark text x0.99-1.10 before, x1.23-1.31 now. Synthetic 1080p strokes (2-3 px), both
 scalers: dark 0.50 and bright 1.49 of the render's strokes before, 0.96 and 1.05 now
-(`veyra_sr_quality_tests OUT smart-hdr`, new; fails with the old shader). SR stage 5.3 ms
+(`lumivo_sr_quality_tests OUT smart-hdr`, new; fails with the old shader). SR stage 5.3 ms
 before and now. `supersample` and `dual-restore` still pass. SDR does not restore a base
 and is not changed.
 
 The sections below record the work on the 2.1.1 base (feature/smart-sr), where
-`VEYRA_TEST_SMART_SR_HEIGHT` was the test switch.
+`LUMIVO_TEST_SMART_SR_HEIGHT` was the test switch.
 
 ## M1 (done, local only)
 
-- `include/veyra/pipeline/SmartSr.h`: render extent helper and the test switch
-  `VEYRA_TEST_SMART_SR_HEIGHT` (render height; unset keeps the existing path).
+- `include/lumivo/pipeline/SmartSr.h`: render extent helper and the test switch
+  `LUMIVO_TEST_SMART_SR_HEIGHT` (render height; unset keeps the existing path).
 - `GraphDescription.h`: with the switch set, raw capture keeps same-size VSR.
 - `EnhanceGraph.cpp`: same-size VSR (SDR only) reduces the source into the
   top-left render extent of `videoSrInput_` with the existing ScaleBlit, and
@@ -288,7 +288,7 @@ inverse. Measured on the 1080p input itself: exact inverse 7.71 / box 5.17.
 
 ## M2 render detection (done, local only)
 
-- `VEYRA_TEST_SMART_SR_HEIGHT=auto` turns on detection (a number still fixes
+- `LUMIVO_TEST_SMART_SR_HEIGHT=auto` turns on detection (a number still fixes
   the height). The prototype's 2D tile projections (~13 GMAC per probe) were
   replaced by a row form validated first in `res-probe/m2_validate.py`: per
   probed row, reduce with the inverse taps, re-upscale bilinearly, sum the
@@ -310,7 +310,7 @@ inverse. Measured on the 1080p input itself: exact inverse 7.71 / box 5.17.
 - Live GC573 4K60 YUY2, Switch 2 *Ocarina of Time* remake in play:
   `render 2560x1440 (knee x5.6 notch x3.8)` 1.3 s after capture start
   (offline detector on a frame of the same scene: 1440, x4.7 / x3.0); 60.00
-  fps; GPU ready P95 ~12.6 ms, measured while the user's own Veyra 2.1.0 was
+  fps; GPU ready P95 ~12.6 ms, measured while the user's own Lumivo 2.1.0 was
   also open, so it may include GPU contention. Probe cost not isolated.
 
 ## Open points
@@ -323,5 +323,5 @@ inverse. Measured on the 1080p input itself: exact inverse 7.71 / box 5.17.
 - Not measured: the probe's GPU cost alone; live SDR GC573 capture on main (the
   2.1.1-based build was measured live).
 
-Build: reduced local configuration, see `deps/build-veyra.cmd` outside this
+Build: reduced local configuration, see `deps/build-lumivo.cmd` outside this
 repo (MSVC 14.44, Qt 6.8.3, vcpkg FFmpeg 9.0.1, DLSS SDK 310.7, NVOF 5.0.7).

@@ -1,4 +1,4 @@
-// Adapted for Veyra from OBS Studio 7e3aa99811798255bd1a13a6da7260ada76a4d95.
+// Adapted for Lumivo from OBS Studio 7e3aa99811798255bd1a13a6da7260ada76a4d95.
 // GPL-2.0-or-later; original attribution and exact file hashes: ../UPSTREAM.json.
 #include "virtualcam-filter.hpp"
 #include "virtualcam-guid.h"
@@ -78,7 +78,7 @@ STDMETHODIMP VCamFactory::CreateInstance(LPUNKNOWN parent, REFIID riid, void **p
 		return E_NOINTERFACE;
 	}
 
-	if (IsEqualCLSID(cls, CLSID_Veyra_VirtualVideo)) {
+	if (IsEqualCLSID(cls, CLSID_Lumivo_VirtualVideo)) {
 		auto* filter = new VCamFilter();
 		const HRESULT hr = filter->QueryInterface(riid,p_ptr);
 		filter->Release();
@@ -105,9 +105,9 @@ STDMETHODIMP VCamFactory::LockServer(BOOL lock)
 STDAPI DllRegisterServer() {
     wchar_t path[32768]{};
     if (!GetModuleFileNameW(dll_inst,path,32768)) return HRESULT_FROM_WIN32(GetLastError());
-    return veyra::virtualcam::registerModule(path,sizeof(void*)==4);
+    return lumivo::virtualcam::registerModule(path,sizeof(void*)==4);
 }
-STDAPI DllUnregisterServer() { return veyra::virtualcam::unregisterModule(sizeof(void*)==4); }
+STDAPI DllUnregisterServer() { return lumivo::virtualcam::unregisterModule(sizeof(void*)==4); }
 STDAPI DllInstall(BOOL install,LPCWSTR) { return install?DllRegisterServer():DllUnregisterServer(); }
 
 STDAPI DllCanUnloadNow()
@@ -126,7 +126,7 @@ STDAPI DllGetClassObject(REFCLSID cls, REFIID riid, void **p_ptr)
 	if (riid != IID_IClassFactory && riid != IID_IUnknown) {
 		return E_NOINTERFACE;
 	}
-	if (!IsEqualCLSID(cls, CLSID_Veyra_VirtualVideo)) {
+	if (!IsEqualCLSID(cls, CLSID_Lumivo_VirtualVideo)) {
 		return E_INVALIDARG;
 	}
 

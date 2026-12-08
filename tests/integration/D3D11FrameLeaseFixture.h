@@ -1,7 +1,7 @@
 #pragma once
 
-#include "veyra/media/FFmpegVideoDecoder.h"
-#include "veyra/pipeline/ColorMetadata.h"
+#include "lumivo/media/FFmpegVideoDecoder.h"
+#include "lumivo/pipeline/ColorMetadata.h"
 #include <array>
 #include <filesystem>
 #include <memory>
@@ -10,8 +10,8 @@ extern "C" {
 }
 
 inline bool d3d11FrameLeaseFixture(const wchar_t* inputPath, const std::wstring& outputPrefix,
-                                   veyra::gfx::D3D12DeviceContext& ctx, veyra::gfx::CommandSlotRing& ring) {
-    using namespace veyra;
+                                   lumivo::gfx::D3D12DeviceContext& ctx, lumivo::gfx::CommandSlotRing& ring) {
+    using namespace lumivo;
     using media::DecodeReceiveStatus;
     AVFormatContext* raw = nullptr;
     const auto path = std::filesystem::path(inputPath).u8string();

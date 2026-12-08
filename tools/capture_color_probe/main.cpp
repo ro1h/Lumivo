@@ -1,11 +1,11 @@
 // Explicit diagnostic readback. Never used by normal capture/playback.
-#include "veyra/source/CaptureCardSource.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/Log.h"
+#include "lumivo/source/CaptureCardSource.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/Log.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -15,7 +15,7 @@ extern "C" {
 #include <libavutil/imgutils.h>
 #include <libavutil/pixdesc.h>
 }
-using namespace veyra;
+using namespace lumivo;
 int wmain(int argc,wchar_t**argv){
     if(argc<3){std::cerr<<"capture:device:format:audio output-directory [--legacy-rgb]\n";return 2;}
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
@@ -33,7 +33,7 @@ int wmain(int argc,wchar_t**argv){
     gd.packedInput=pipeline::packedInputCode(info.color.pixelFormat);
     gd.captureBitDepth=info.color.pixelFormat==pipeline::SourcePixelFormat::P010?10:info.color.pixelFormat==pipeline::SourcePixelFormat::P016?16:8;
     gd.enableNr=gd.enableFg=false;gd.noFeatures=true;
-    const HWND window=CreateWindowExW(0,L"STATIC",L"Veyra color diagnostic",WS_POPUP,0,0,info.width,info.height,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+    const HWND window=CreateWindowExW(0,L"STATIC",L"Lumivo color diagnostic",WS_POPUP,0,0,info.width,info.height,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     engine::VideoPresenter presenter;
     if(!window||!graph.initialize(gd)||!presenter.open(ctx,window,graph)||!graph.createViews()||!source.start())return 5;
     const AVFrame* frame=nullptr;pipeline::FramePacket packet;

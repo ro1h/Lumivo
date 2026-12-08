@@ -6,9 +6,9 @@ from test_radio_lyrics import *
 app=QGuiApplication([]);engine=QQmlApplicationEngine();engine.loadData(b'''import QtQuick
 Window {width:1920;height:1080;visible:host.hasContent
  VideoHudHost {id:host;objectName:"host";width:1920;height:1080;active:true}
-}''',QUrl.fromLocalFile(str(ROOT/'qml/Veyra/Activation.qml')))
+}''',QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/Activation.qml')))
 window=engine.rootObjects()[0];host=window.findChild(QObject,'host')
-host.setProperty('source',QUrl.fromLocalFile(str(ROOT/'qml/Veyra/overlay/Hud.qml')));settle()
+host.setProperty('source',QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/overlay/Hud.qml')));settle()
 assert not window.isVisible()
 host.setProperty('hudState',dict(active=True,music=song(),musicPosition='right'));settle()
 assert window.isVisible() and value(host,'hasContent'), 'Song must open the transparent HUD window from a hidden initial state'

@@ -1,19 +1,19 @@
 // DLSS-G Ada multi-frame unlock probe (diagnostic only, never shipped).
 //
-// Exercises the product library (veyra_ngx::AdaMfgUnlock) against the local
+// Exercises the product library (lumivo_ngx::AdaMfgUnlock) against the local
 // nvngx_dlssg.dll without involving NGX: identity, structural scan, then an
 // apply / read-back / rollback cycle. On a non-Ada machine this is the only way
 // to prove the patch mechanics; the Ada behaviour itself still has to be
 // verified on RTX 40 hardware.
 //
-// Usage: veyra_dlssg_unlock_probe [path-to-nvngx_dlssg.dll] [--apply-test]
+// Usage: lumivo_dlssg_unlock_probe [path-to-nvngx_dlssg.dll] [--apply-test]
 #include <windows.h>
 
 #include <cstdio>
 #include <filesystem>
 #include <string>
 
-#include "veyra/ngx/AdaMfgUnlock.h"
+#include "lumivo/ngx/AdaMfgUnlock.h"
 
 namespace {
 
@@ -44,7 +44,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     std::printf("[dlssg-unlock] size=%llu bytes auditedIdentity=%s\n",
                 static_cast<unsigned long long>(std::filesystem::file_size(modulePath)),
-                veyra::ngx::AdaMfgUnlock::moduleIsAudited(modulePath.wstring()) ? "yes" : "no");
+                lumivo::ngx::AdaMfgUnlock::moduleIsAudited(modulePath.wstring()) ? "yes" : "no");
 
     // Load normally: the unlock edits the mapped image, which is exactly what
     // this probe has to exercise.
@@ -58,9 +58,9 @@ int wmain(int argc, wchar_t** argv) {
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(reinterpret_cast<const uint8_t*>(module) + dos->e_lfanew);
     std::printf("[dlssg-unlock] TimeDateStamp=0x%08X SizeOfImage=0x%08X (audited 0x%08X/0x%08X)\n",
                 nt->FileHeader.TimeDateStamp, nt->OptionalHeader.SizeOfImage,
-                veyra::ngx::AdaMfgUnlock::kKnownTimeDateStamp, veyra::ngx::AdaMfgUnlock::kKnownSizeOfImage);
+                lumivo::ngx::AdaMfgUnlock::kKnownTimeDateStamp, lumivo::ngx::AdaMfgUnlock::kKnownSizeOfImage);
 
-    const auto scan = veyra::ngx::AdaMfgUnlock::scan(module);
+    const auto scan = lumivo::ngx::AdaMfgUnlock::scan(module);
     std::printf("[dlssg-unlock] scan: valid=%d identity=%d gateSites=%llu mfgGateSites=%llu mfgGateValid=%d descriptors=%llu distinctFatbins=%llu ptx=%llu midpoints=%llu joinLabelUnique=%d\n",
                 scan.moduleValid ? 1 : 0, scan.identityMatched ? 1 : 0,
                 static_cast<unsigned long long>(scan.archGateSites),
@@ -73,12 +73,12 @@ int wmain(int argc, wchar_t** argv) {
                 scan.joinLabelUnique ? 1 : 0);
     std::printf("[dlssg-unlock] scan detail: %s\n", scan.detail.c_str());
 
-    const bool structureOk = scan.moduleValid && scan.archGateSites >= veyra::ngx::AdaMfgUnlock::kMinArchGateSites &&
-                             scan.archGateSites <= veyra::ngx::AdaMfgUnlock::kMaxArchGateSites &&
-                             scan.mfgGateSites == veyra::ngx::AdaMfgUnlock::kExpectedMfgGateSites &&
+    const bool structureOk = scan.moduleValid && scan.archGateSites >= lumivo::ngx::AdaMfgUnlock::kMinArchGateSites &&
+                             scan.archGateSites <= lumivo::ngx::AdaMfgUnlock::kMaxArchGateSites &&
+                             scan.mfgGateSites == lumivo::ngx::AdaMfgUnlock::kExpectedMfgGateSites &&
                              scan.mfgGateValid &&
-                             scan.descriptorSlots > 0 && scan.ptxBytes == veyra::ngx::AdaMfgUnlock::kExpectedPtxBytes &&
-                             scan.midpointCount == veyra::ngx::AdaMfgUnlock::kExpectedMidpoints &&
+                             scan.descriptorSlots > 0 && scan.ptxBytes == lumivo::ngx::AdaMfgUnlock::kExpectedPtxBytes &&
+                             scan.midpointCount == lumivo::ngx::AdaMfgUnlock::kExpectedMidpoints &&
                              scan.joinLabelUnique;
     if (!structureOk) {
         std::printf("[dlssg-unlock] VERDICT structure does not match the audited build; unlock would refuse (correct behaviour)\n");
@@ -92,7 +92,7 @@ int wmain(int argc, wchar_t** argv) {
         return 0;
     }
 
-    const auto applied = veyra::ngx::AdaMfgUnlock::apply(module, true);
+    const auto applied = lumivo::ngx::AdaMfgUnlock::apply(module, true);
     std::printf("[dlssg-unlock] apply: applied=%d gates=%d(%llu) mfgGate=%d(%llu) kernel=%d descriptors=%llu detail=%s\n",
                 applied.applied ? 1 : 0, applied.archGatesPatched ? 1 : 0,
                 static_cast<unsigned long long>(applied.archGateSites),
@@ -105,7 +105,7 @@ int wmain(int argc, wchar_t** argv) {
     // descriptor any more (the rebuilt one is uncompressed). The count/index
     // validator scan must still find its unique site, now carrying the patched
     // jump, and report it as valid.
-    const auto afterApply = veyra::ngx::AdaMfgUnlock::scan(module);
+    const auto afterApply = lumivo::ngx::AdaMfgUnlock::scan(module);
     std::printf("[dlssg-unlock] post-apply scan: gateSites=%llu mfgGateSites=%llu mfgGateValid=%d descriptors=%llu ptx=%llu detail=%s\n",
                 static_cast<unsigned long long>(afterApply.archGateSites),
                 static_cast<unsigned long long>(afterApply.mfgGateSites),
@@ -115,8 +115,8 @@ int wmain(int argc, wchar_t** argv) {
     const bool readBack = applied.applied && afterApply.archGateSites == 0 &&
                           afterApply.mfgGateSites == 1 && afterApply.mfgGateValid;
 
-    veyra::ngx::AdaMfgUnlock::release();
-    const auto afterRelease = veyra::ngx::AdaMfgUnlock::scan(module);
+    lumivo::ngx::AdaMfgUnlock::release();
+    const auto afterRelease = lumivo::ngx::AdaMfgUnlock::scan(module);
     std::printf("[dlssg-unlock] post-release scan: gateSites=%llu mfgGateSites=%llu mfgGateValid=%d descriptors=%llu ptx=%llu midpoints=%llu\n",
                 static_cast<unsigned long long>(afterRelease.archGateSites),
                 static_cast<unsigned long long>(afterRelease.mfgGateSites),

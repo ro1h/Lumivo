@@ -1,5 +1,5 @@
-#include "veyra/Log.h"
-#include "veyra/diagnostics/Redaction.h"
+#include "lumivo/Log.h"
+#include "lumivo/diagnostics/Redaction.h"
 #include <algorithm>
 #include <cstdlib>
 #include <sstream>
@@ -13,7 +13,7 @@
 #include <format>
 #include <share.h>
 
-namespace veyra {
+namespace lumivo {
 
 namespace {
 thread_local diagnostics::DiagnosticEvent threadDiagnosticContext;
@@ -316,7 +316,7 @@ bool verboseFrameLogs()
 {
     static const bool enabled = [] {
         wchar_t value[2]{};
-        return GetEnvironmentVariableW(L"VEYRA_VERBOSE_FRAME_LOGS", value, 2) == 1 && value[0] == L'1';
+        return GetEnvironmentVariableW(L"LUMIVO_VERBOSE_FRAME_LOGS", value, 2) == 1 && value[0] == L'1';
     }();
     return enabled;
 }
@@ -331,7 +331,7 @@ void Logger::recordFrame(diagnostics::FrameTraceEvent event){
     diagnostics::recordPrivateFrame(event);
 }
 std::pair<size_t,uint64_t> Logger::frameTraceSize(){std::lock_guard lock(traceMutex_);return {frameTrace_.size(),frameTrace_.overwritten()};}
-std::string Logger::diagnosticReport(){std::ostringstream o;o<<"Veyra 本地诊断（复制前脱敏预览；不会上传）\n";
+std::string Logger::diagnosticReport(){std::ostringstream o;o<<"Lumivo 本地诊断（复制前脱敏预览；不会上传）\n";
     {std::lock_guard lock(mutex_);
     o<<"Log output: async="<<async_<<" queuedLines="<<pending_.size()<<" queuedBytes="<<queuedBytes_<<" highWaterBytes="<<highWaterBytes_<<" dropped="<<dropped_<<'\n';
     for(size_t i=0;i<diagnostics_.size();++i){const auto& e=diagnostics_.events()[i];const auto& r=e.resolution;
@@ -376,4 +376,4 @@ void Logger::flush()
     }
     std::lock_guard sinkLock(sinkMutex_);flushSink();
 }
-} // namespace veyra
+} // namespace lumivo

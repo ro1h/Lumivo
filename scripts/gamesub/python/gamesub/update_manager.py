@@ -20,9 +20,9 @@ from zipfile import BadZipFile, ZipFile
 
 PUBLIC_KEY = bytes.fromhex('ec749b906d2d9cd657e3227dac28a422d10e891a3f4b6d1662c9dc324138889e')
 SOURCES = (
-    'https://raw.githubusercontent.com/liusihang/Veyra-LocalizationPlus/gamesub-updates/',
-    'https://cdn.jsdelivr.net/gh/liusihang/Veyra-LocalizationPlus@gamesub-updates/',
-    'https://gh-proxy.com/https://raw.githubusercontent.com/liusihang/Veyra-LocalizationPlus/gamesub-updates/',
+    'https://raw.githubusercontent.com/liusihang/Lumivo-LocalizationPlus/gamesub-updates/',
+    'https://cdn.jsdelivr.net/gh/liusihang/Lumivo-LocalizationPlus@gamesub-updates/',
+    'https://gh-proxy.com/https://raw.githubusercontent.com/liusihang/Lumivo-LocalizationPlus/gamesub-updates/',
 )
 HUD_FILES = {'Hud.qml', 'VideoOverlayLayer.qml', 'GameSubCaption.qml', 'PoliceChannelOverlay.qml',
              'RadioLyricsOverlay.qml', 'LICENSE', 'README.md'}
@@ -88,7 +88,7 @@ def host(root):
         with state.open('rb') as stream:
             target = stream.readline(64).decode('ascii').strip()
     if target not in HOSTS:
-        raise ValueError('Unsupported Veyra host')
+        raise ValueError('Unsupported Lumivo host')
     return target
 
 def safe_url(url):
@@ -105,7 +105,7 @@ class HttpsOnly(HTTPRedirectHandler):
 
 def get(url):
     return build_opener(HttpsOnly).open(
-        Request(safe_url(url), headers={'User-Agent': 'Veyra-GameSub-Update/1'}), timeout=7)
+        Request(safe_url(url), headers={'User-Agent': 'Lumivo-GameSub-Update/1'}), timeout=7)
 
 def sources(root):
     path = path_in(root, 'update-sources.json')
@@ -156,7 +156,7 @@ def read_offer(raw, target):
     if not verify(payload, b64decode(envelope['signature'], validate=True)):
         raise ValueError('Invalid update signature')
     offer = json.loads(payload)
-    if offer.get('schema') != 1 or offer.get('product') != 'Veyra-GameSub' or not version(offer.get('sequence')):
+    if offer.get('schema') != 1 or offer.get('product') != 'Lumivo-GameSub' or not version(offer.get('sequence')):
         raise ValueError('Unexpected update channel')
     plugins = offer.get('plugins')
     if not isinstance(plugins, dict):

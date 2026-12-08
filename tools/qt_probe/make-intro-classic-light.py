@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else (ROOT / 'qml/Veyra')
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else (ROOT / 'qml/Lumivo')
 
 
 def to_srgb(c):
@@ -43,7 +43,7 @@ def make_halo(filename, core_hex, outer_hex, peak=0.46):
     save_premul(filename, p)
 
 
-make_halo('intro-classic-glow-amber.png', '#FF9B54', '#FF7828', peak=0.42)
+make_halo('intro-classic-glow-amber.png', '#7C9BFF', '#5B8CFF', peak=0.38)
 make_halo('intro-classic-glow-white.png', '#FFFFFF', '#C8D2E8', peak=0.34)
 
 
@@ -67,7 +67,7 @@ def make_ring(filename, hex_code, radius_frac=0.86, width_px=2.2, gap_angles=Non
     save_premul(filename, layer(to_linear(hex_code), alpha))
 
 
-make_ring('intro-classic-ring-amber.png', '#FF9952', radius_frac=0.86, width_px=2.2)
+make_ring('intro-classic-ring-amber.png', '#6B8CFF', radius_frac=0.86, width_px=2.2)
 make_ring('intro-classic-ring-white.png', '#F3F4F8', radius_frac=0.86, width_px=2.0)
 
 
@@ -99,11 +99,11 @@ r_warm = np.hypot(u + 0.14, v + 0.12)
 r_cool = np.hypot(u - 0.16, v - 0.10)
 a_warm = 0.24 * np.exp(-(r_warm / 0.56) ** 2) * edge_fade
 a_cool = 0.18 * np.exp(-(r_cool / 0.62) ** 2) * edge_fade
-mist = layer(to_linear('#F6B984'), a_warm) + layer(to_linear('#A6C4EA'), a_cool)
+mist = layer(to_linear('#B9C8F5'), a_warm) + layer(to_linear('#A6C4EA'), a_cool)
 save_premul('intro-light-mist.png', mist)
 
 # Subtle aperture arcs for LightIntro (segmented precision circles)
-make_ring('intro-light-ring-warm.png', '#E56717', radius_frac=0.84, width_px=2.2,
+make_ring('intro-light-ring-warm.png', '#4A5FE0', radius_frac=0.84, width_px=2.2,
           gap_angles=[(35, 16), (155, 16), (275, 16)])
 make_ring('intro-light-ring-slate.png', '#475569', radius_frac=0.74, width_px=1.6,
           gap_angles=[(95, 18), (215, 18), (335, 18)])

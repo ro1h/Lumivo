@@ -1,7 +1,9 @@
 // QML bridge: Export responsibilities.
 #include "../QmlPlayerBridge_p.h"
+#include <QDir>
+#include <QSysInfo>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 // --- image export (P4-b) -----------------------------------------------------
 bool QmlPlayerBridge::imageBatchActive() const { return impl_->imagePhase != Impl::ImagePhase::Idle; }
 int QmlPlayerBridge::imageBatchDone() const { return impl_->imageDone; }
@@ -12,7 +14,7 @@ void QmlPlayerBridge::saveFrameDialog() {
     if(!impl_->pendingFrameExport.isEmpty()||!impl_->pendingScreenshot.isEmpty()||imageBatchActive()){emit notice(tr("请等待当前图片导出完成"),true);return;}
     if (!hasSource()) { emit notice(tr("没有可保存的画面"), true); return; }
     const QString suggested = QDir(screenshotDirectory()).filePath(
-        QFileInfo(QString::fromStdWString(impl_->sourceLabel)).completeBaseName() + QStringLiteral("-veyra.png"));
+        QFileInfo(QString::fromStdWString(impl_->sourceLabel)).completeBaseName() + QStringLiteral("-lumivo.png"));
     const QString path = QFileDialog::getSaveFileName(nullptr, tr("导出当前画面"), suggested,
                                                       tr("PNG 图片 (*.png);;JPEG 图片 (*.jpg)"));
     if (path.isEmpty()) return;
@@ -44,7 +46,7 @@ bool QmlPlayerBridge::startImageBatch(const QStringList& files, const QString& f
     i.imageFiles = files; i.imageFolder = folder;
     i.imageIndex = -1; i.imageDone = 0; i.imageFailures = 0;
     i.imagePhase = Impl::ImagePhase::Opening; i.imageWaits = 0;
-    veyra::log::info("image-batch", std::format("start files={} folder={}", files.size(), folder.toStdString()));
+    lumivo::log::info("image-batch", std::format("start files={} folder={}", files.size(), folder.toStdString()));
     emit imageBatchChanged();
     return true;
 }
@@ -52,7 +54,7 @@ void QmlPlayerBridge::cancelImageBatch() {
     if (impl_->imagePhase == Impl::ImagePhase::Idle) return;
     impl_->imagePhase = Impl::ImagePhase::Idle;
     impl_->imageStatus = tr("已取消：完成 %1 / %2").arg(impl_->imageDone).arg(impl_->imageFiles.size());
-    veyra::log::info("image-batch", "cancelled");
+    lumivo::log::info("image-batch", "cancelled");
     emit imageBatchChanged();
 }
 void QmlPlayerBridge::tickImageBatch() {
@@ -63,7 +65,7 @@ void QmlPlayerBridge::tickImageBatch() {
         const QString hdr=QFileInfo(i.pendingScreenshot).path()+QLatin1Char('/')+QFileInfo(i.pendingScreenshot).completeBaseName()+QStringLiteral(".jxr");
         if(written==i.pendingScreenshot||written==hdr){
             i.lastScreenshot=written;i.pendingScreenshot.clear();
-            veyra::log::info("ui-screenshot","saved path="+written.toStdString()+(secondary.isEmpty()?"":" secondary="+secondary.toStdString()));
+            lumivo::log::info("ui-screenshot","saved path="+written.toStdString()+(secondary.isEmpty()?"":" secondary="+secondary.toStdString()));
             emit preferencesChanged();
             if(!secondary.isEmpty()){
                 emit notice(tr("已同时保存 SDR 与 HDR 截图：%1 + %2").arg(QDir::toNativeSeparators(written), QFileInfo(secondary).fileName()),false);
@@ -101,7 +103,7 @@ void QmlPlayerBridge::tickImageBatch() {
     if (i.imagePhase == Impl::ImagePhase::Idle) return;
     auto fail = [&](const QString& why) {
         ++i.imageFailures;
-        veyra::log::warn("image-batch", std::format("item failed index={} reason={}", i.imageIndex, why.toStdString()));
+        lumivo::log::warn("image-batch", std::format("item failed index={} reason={}", i.imageIndex, why.toStdString()));
         emit notice(tr("图片未导出：%1（%2）").arg(QFileInfo(i.imageFiles[i.imageIndex]).fileName(), why), true);
         i.imagePhase = Impl::ImagePhase::Opening; i.imageSession = 0;
     };
@@ -111,14 +113,14 @@ void QmlPlayerBridge::tickImageBatch() {
         if (++i.imageIndex >= i.imageFiles.size()) {
             i.imagePhase = Impl::ImagePhase::Idle;
             i.imageStatus = tr("完成 %1 张，失败 %2 张").arg(i.imageDone).arg(i.imageFailures);
-            veyra::log::info("image-batch", std::format("finished done={} failed={}", i.imageDone, i.imageFailures));
+            lumivo::log::info("image-batch", std::format("finished done={} failed={}", i.imageDone, i.imageFailures));
             emit imageBatchChanged();
             emit notice(i.imageStatus, i.imageFailures > 0);
             if(i.imageDone>0&&i.imageFailures==0)exportCompletionNotice(exportCompletionSound(),++i.imageCompletionEvent,"image-batch");
             return;
         }
         const QString input = i.imageFiles[i.imageIndex];
-        i.imageTarget = QDir(i.imageFolder).filePath(QFileInfo(input).completeBaseName() + QStringLiteral("-veyra.png"));
+        i.imageTarget = QDir(i.imageFolder).filePath(QFileInfo(input).completeBaseName() + QStringLiteral("-lumivo.png"));
         i.imageStatus = tr("正在处理 %1 / %2：%3").arg(i.imageIndex + 1).arg(i.imageFiles.size()).arg(QFileInfo(input).fileName());
         emit imageBatchChanged();
         if (!QFileInfo(input).isFile()) { fail(tr("文件不存在")); return; }
@@ -142,7 +144,7 @@ void QmlPlayerBridge::tickImageBatch() {
     if (!QFileInfo(written).isFile()) written = QFileInfo(i.imageTarget).path() + QLatin1Char('/') + QFileInfo(i.imageTarget).completeBaseName() + QStringLiteral(".jxr");
     if (QFileInfo(written).isFile() && QFileInfo(written).size() > 0 && s.status.find(L"已保存")!=std::wstring::npos && exportFileClosed(written)) {
         ++i.imageDone;
-        veyra::log::info("image-batch", std::format("saved index={} path={}", i.imageIndex, written.toStdString()));
+        lumivo::log::info("image-batch", std::format("saved index={} path={}", i.imageIndex, written.toStdString()));
         i.imagePhase = Impl::ImagePhase::Opening; i.imageSession = 0;
         emit imageBatchChanged();
     } else if (i.imageWaits > 60 * 15) {
@@ -298,7 +300,7 @@ int QmlPlayerBridge::applyDisplaySrTarget() {
     for (const auto& c : choices)
         if (c.width >= size.width() && c.height >= size.height()) { index = c.index; break; }
     if (index != srTargetIndex()) {
-        veyra::log::info("sr-target", std::format("follow display: monitor {}x{} -> SR target index {}", size.width(), size.height(), index));
+        lumivo::log::info("sr-target", std::format("follow display: monitor {}x{} -> SR target index {}", size.width(), size.height(), index));
         setSrTargetIndex(index);
     }
     return index;
@@ -361,8 +363,14 @@ QString QmlPlayerBridge::formatTime(double seconds) const { return mmss(seconds)
 
 QString QmlPlayerBridge::diagnosticsReport() const {
     // Engine-reported values only. A diagnostic that guesses is worse than none.
+    // Contains no personal data: no account, file names or paths (masked below), and
+    // nothing is sent anywhere; the user copies it into a report themselves.
     const auto& s = impl_->snapshot;
     QStringList lines;
+    lines << QStringLiteral("Lumivo %1 · Qt %2 · %3 (%4, build %5)")
+                 .arg(version(), QString::fromLatin1(qVersion()), QSysInfo::prettyProductName(),
+                      QSysInfo::currentCpuArchitecture(), QSysInfo::kernelVersion());
+    for (const auto& adapter : impl_->gpuAdapters) lines << QStringLiteral("GPU: %1").arg(adapter.name);
     lines << tr("状态: %1").arg(uiText(s.status));
     lines << tr("源: %1x%2 旋转 %3° 标称 %4 fps")
                  .arg(s.sourceWidth).arg(s.sourceHeight).arg(s.sourceRotationDegrees)
@@ -394,8 +402,17 @@ QString QmlPlayerBridge::diagnosticsReport() const {
     if (!s.backendWarning.empty()) lines << tr("后端告警: %1").arg(uiText(s.backendWarning));
     if (!s.colorStatus.empty()) lines << tr("色彩: %1").arg(uiText(s.colorStatus));
     if (!s.videoHdrStatus.empty()) lines << tr("Video HDR: %1").arg(uiText(s.videoHdrStatus));
-    return lines.join(QLatin1Char('\n'));
+    // Status texts can quote a source path; mask the profile folder and account name.
+    QString report = lines.join(QLatin1Char('\n'));
+    const auto home = QDir::toNativeSeparators(QDir::homePath());
+    if (home.size() > 3) {
+        report.replace(home, QStringLiteral("%USERPROFILE%"), Qt::CaseInsensitive);
+        report.replace(QDir::fromNativeSeparators(home), QStringLiteral("%USERPROFILE%"), Qt::CaseInsensitive);
+    }
+    const auto account = qEnvironmentVariable("USERNAME");
+    if (account.size() >= 3) report.replace(account, QStringLiteral("<user>"), Qt::CaseInsensitive);
+    return report;
 }
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

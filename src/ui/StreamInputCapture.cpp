@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/ui/StreamInputCapture.h"
+#include "lumivo/ui/StreamInputCapture.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -20,11 +20,11 @@
 #include <thread>
 #pragma comment(lib,"imm32.lib")
 
-#include "veyra/Log.h"
-#include "veyra/diagnostics/DiagnosticTrace.h"
-#include "veyra/engine/EngineController.h"
+#include "lumivo/Log.h"
+#include "lumivo/diagnostics/DiagnosticTrace.h"
+#include "lumivo/engine/EngineController.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 using Mapper = remoteplay::KeyboardMousePad;
 
@@ -221,7 +221,7 @@ struct StreamInputCapture::ConsoleInputWorker {
         std::promise<bool> ready;
         auto started = ready.get_future();
         thread = std::thread([this, ready = std::move(ready)]() mutable {
-            constexpr wchar_t className[] = L"VeyraConsoleInput";
+            constexpr wchar_t className[] = L"LumivoConsoleInput";
             const auto instance = GetModuleHandleW(nullptr);
             const WNDCLASSW wc{.lpfnWndProc = dispatch, .hInstance = instance, .lpszClassName = className};
             if (!RegisterClassW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
@@ -255,7 +255,7 @@ struct StreamInputCapture::ConsoleInputWorker {
         if (!thread.joinable()) return;
         if (threadId) PostThreadMessageW(threadId, WM_QUIT, 0, 0);
         thread.join();
-        veyra::log::info("console-input", std::format(
+        lumivo::log::info("console-input", std::format(
             "raw mouse reports={} queue maxMs={} staleDropped={} maxDeliveryGapUs={}",
             reports, maxQueueMs, staleReports, maxDeliveryGapUs));
     }
@@ -313,7 +313,7 @@ private:
             }, Qt::QueuedConnection);
             return;
         }
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
         if (nativeTarget) {
             owner.engine_.xboxNativeKey(nativeTarget, {uint8_t(key), down});
             return;
@@ -330,7 +330,7 @@ private:
         constexpr USHORT up[] = {RI_MOUSE_LEFT_BUTTON_UP, RI_MOUSE_MIDDLE_BUTTON_UP, RI_MOUSE_RIGHT_BUTTON_UP,
                                 RI_MOUSE_BUTTON_4_UP, RI_MOUSE_BUTTON_5_UP};
         const auto flags = raw.usButtonFlags;
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
         if (nativeTarget) {
             constexpr uint8_t masks[]{1, 4, 2, 8, 16};
             for (size_t i = 0; i < std::size(masks); ++i) {
@@ -472,7 +472,7 @@ bool StreamInputCapture::begin(Route route) {
     if (route == Route::Moonlight) {
         RAWINPUTDEVICE device{0x01, 0x02, 0, window};
         if (!RegisterRawInputDevices(&device, 1, sizeof(device))) {
-            veyra::log::warn("stream-input", "RegisterRawInputDevices failed");
+            lumivo::log::warn("stream-input", "RegisterRawInputDevices failed");
             return false;
         }
     } else {
@@ -482,7 +482,7 @@ bool StreamInputCapture::begin(Route route) {
         auto worker = std::make_unique<ConsoleInputWorker>(*this, window, mapped, mapper_.tuning().unlock,
             quickKey_, native ? destination : 0, route == Route::Preview);
         if (!worker->start()) {
-            veyra::log::warn("console-input", "Raw keyboard and mouse registration failed");
+            lumivo::log::warn("console-input", "Raw keyboard and mouse registration failed");
             return false;
         }
         mapped_ = std::move(mapped);
@@ -492,13 +492,13 @@ bool StreamInputCapture::begin(Route route) {
     mapper_.reset();
     route_ = route;
     target_ = destination;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     if (route_ == Route::Ps5 && (!target_ || !engine_.remotePlayMappedController(target_, mapped_))) {
         end();
         return false;
     }
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     if (route_ == Route::Xbox && (!target_ || !engine_.xboxMappedController(target_, mapped_, native))) {
         end();
         return false;
@@ -602,13 +602,13 @@ void StreamInputCapture::end() {
     SetCursor(LoadCursorW(nullptr, IDC_ARROW));
     router_.reset();
     mapper_.reset();
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
     if (old == Route::Moonlight) engine_.moonlightReleaseInput();
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     if (old == Route::Xbox && target_) engine_.xboxMappedController(target_, {}, false);
 #endif
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     if (old == Route::Ps5 && target_) {
         if (engine_.remotePlayMappedController(target_, {})) engine_.remotePlayController({});
     }
@@ -758,7 +758,7 @@ bool StreamInputCapture::nativeEventFilter(const QByteArray& eventType, void* me
 
 void StreamInputCapture::key(uint32_t virtualKey, uint32_t scanCode, bool extended, bool down) {
     if (captured()) {
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
         engine_.moonlightKey(virtualKey, scanCode, extended, down);
 #endif
         return;
@@ -766,7 +766,7 @@ void StreamInputCapture::key(uint32_t virtualKey, uint32_t scanCode, bool extend
     digital(uint16_t(moonlight::hostKey(virtualKey, scanCode, extended).code) & 255, down);
 }
 void StreamInputCapture::mouseMove(int dx, int dy) {
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
     if (captured()) engine_.moonlightMouseMove(dx, dy);
 #else
     (void)dx;
@@ -775,7 +775,7 @@ void StreamInputCapture::mouseMove(int dx, int dy) {
 }
 void StreamInputCapture::mouseButton(int button, bool down) {
     if (captured()) {
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
         engine_.moonlightMouseButton(button, down);
 #endif
     } else {
@@ -784,7 +784,7 @@ void StreamInputCapture::mouseButton(int button, bool down) {
 }
 void StreamInputCapture::scroll(int delta, bool horizontal) {
     if (captured()) {
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
         engine_.moonlightScroll(delta, horizontal);
 #endif
         return;
@@ -807,10 +807,10 @@ void StreamInputCapture::digital(int key, bool down) {
 
 void StreamInputCapture::tick() {
     if (!mapped_) return;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     if (ps5Captured() && (!target_ || ps5Target_() != target_)) { end(); return; }
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     if (xboxCaptured() && (!target_ || xboxTarget_() != target_)) { end(); return; }
 #endif
     mapped_->setGameFps(engine_.mappedGameFps());
@@ -824,7 +824,7 @@ void StreamInputCapture::tick() {
     if (newStats) {
         inputDiagnostics_ = latest.diagnostics;
         const auto& timing = inputDiagnostics_;
-        veyra::log::info("console-input-timing", std::format(
+        lumivo::log::info("console-input-timing", std::format(
             "keyCount={} keyToSendP50Ms={:.2f} keyToSendP95Ms={:.2f} keyToSendMaxMs={:.2f} "
             "mouseCount={} mouseToSendP50Ms={:.2f} mouseToSendP95Ms={:.2f} sendIntervalP95Ms={:.2f} "
             "mouseReportsPerSecond={:.1f} fullStickPct={:.1f}",
@@ -863,7 +863,7 @@ void StreamInputCapture::tickAimTest() {
         else if (manual) setAimStatus(tr("未确认死区。请在镜头开始移动时按空格保存。"));
         else {
             setAimStatus(tr("只检测到 %1 次有效镜头响应。请换到有纹理的静止场景再试。").arg(status.latencySamples[0]));
-            veyra::log::info("console-aim", std::format("latency responses={} motionSamples={}", status.latencySamples[0], status.motionSamples));
+            lumivo::log::info("console-aim", std::format("latency responses={} motionSamples={}", status.latencySamples[0], status.motionSamples));
         }
         return;
     }
@@ -877,7 +877,7 @@ void StreamInputCapture::tickAimTest() {
                 ? tr("摇杆发送到画面提交 · 关闭补帧 %1 ms · 开启补帧 %2 ms")
                     .arg(status.latencyMs[0], 0, 'f', 1).arg(status.latencyMs[1], 0, 'f', 1)
                 : baselineLatency());
-            veyra::log::info("console-aim", std::format("inputToPresent fgOffSamples={} fgOffMs={:.2f} fgOnSamples={} fgOnMs={:.2f}",
+            lumivo::log::info("console-aim", std::format("inputToPresent fgOffSamples={} fgOffMs={:.2f} fgOnSamples={} fgOnMs={:.2f}",
                 status.latencySamples[0], status.latencyMs[0], status.latencySamples[1], status.latencyMs[1]));
         } else {
             auto tune = mapper_.tuning();
@@ -885,7 +885,7 @@ void StreamInputCapture::tickAimTest() {
             if (mode == Test::Mode::Automatic) {
                 const auto result = aimTest_->calibration();
                 const auto& curve = result.curve;
-                veyra::log::info("console-aim", std::format(
+                lumivo::log::info("console-aim", std::format(
                     "calibration failure={} motionSamples={} measuredSteps={} neutralSpeed={:.2f} fullSpeed={:.2f} firstMotion={:.3f} fitError={:.4f}",
                     int(result.failure), status.motionSamples, result.measuredSteps, result.backgroundSpeed,
                     result.fullSpeed, result.firstMotion, result.fitError));
@@ -903,7 +903,7 @@ void StreamInputCapture::tickAimTest() {
                 tune.gameCurve = std::clamp(curve.exponent, 1., 3.);
                 setAimStatus(tr("校准完成 · 横向死区 %1% · 满杆画面速度 %2 px/s")
                     .arg(curve.deadzone * 100., 0, 'f', 1).arg(curve.maxPixelsPerSecond, 0, 'f', 1));
-                veyra::log::info("console-aim", std::format("calibration deadzone={:.3f} response={:.3f} speedPxPerSec={:.2f} acceleration={:.3f}",
+                lumivo::log::info("console-aim", std::format("calibration deadzone={:.3f} response={:.3f} speedPxPerSec={:.2f} acceleration={:.3f}",
                     curve.deadzone, curve.exponent, curve.maxPixelsPerSecond, curve.acceleration));
             } else {
                 if (mode == Test::Mode::Vertical) tune.gameDeadzoneY = status.manualDeadzone;
@@ -984,7 +984,7 @@ void StreamInputCapture::setKeyboardEnabled(bool enabled) {
     if (enabled == current) return;
     releasePs5();
     current = enabled;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     if (!xboxPlatform_ && enabled && ps5Target_ && ps5Target_()) engine_.remotePlayController({});
 #endif
     save();
@@ -1055,7 +1055,7 @@ void StreamInputCapture::bind(int key, int modifiers) {
         return;
     }
     if (!Mapper::validBinding(encoded,mapper_.tuning().unlock!=0)) {
-        feedback_ = tr("此键用于系统或 Veyra 快捷键，请换一个键。");
+        feedback_ = tr("此键用于系统或 Lumivo 快捷键，请换一个键。");
         emit mappingChanged();
         return;
     }
@@ -1262,14 +1262,14 @@ void StreamInputCapture::suspendIme(HWND window) {
     imeWindow_ = window;
     oldIme_ = ImmAssociateContext(window, nullptr);
     const auto current = ImmGetContext(window);
-    veyra::log::info("ps5-input", std::format("ime suspended={} previousContext={}", current == nullptr, oldIme_ != nullptr));
+    lumivo::log::info("ps5-input", std::format("ime suspended={} previousContext={}", current == nullptr, oldIme_ != nullptr));
     if (current) ImmReleaseContext(window, current);
 }
 void StreamInputCapture::restoreIme(){
     if(imeWindow_&&IsWindow(imeWindow_)){
         ImmAssociateContext(imeWindow_,oldIme_);
         const auto current=ImmGetContext(imeWindow_);
-        veyra::log::info("ps5-input",std::format("ime restored={}",current==oldIme_));
+        lumivo::log::info("ps5-input",std::format("ime restored={}",current==oldIme_));
         if(current)ImmReleaseContext(imeWindow_,current);
     }
     imeWindow_=nullptr;oldIme_=nullptr;
@@ -1542,10 +1542,10 @@ bool StreamInputCapture::save() {
     const auto data = QJsonDocument(json).toJson(QJsonDocument::Compact);
     if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
         feedback_ = tr("无法保存键鼠映射。");
-        veyra::log::warn("stream-input", "saving PS5 keyboard mapping failed");
+        lumivo::log::warn("stream-input", "saving PS5 keyboard mapping failed");
         return false;
     }
     return true;
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

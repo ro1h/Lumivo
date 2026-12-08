@@ -1,8 +1,8 @@
 // UI-only snapshot. This never claims a Radeon or a neural network was run.
 import QtQuick
 import QtTest
-import Veyra
-import VeyraTest 1.0
+import Lumivo
+import LumivoTest 1.0
 Item {
     id: root
     width: 1100; height: 1400

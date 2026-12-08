@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <cstring>
 
-#ifdef VEYRA_RDNA3_NR_CALLER
+#ifdef LUMIVO_RDNA3_NR_CALLER
 struct ArchInfo { uint32_t version,architecture,implementation,revision; };
 using Query = void* (*)(uint32_t);
 extern "C" __declspec(dllexport) int testNeuralArchitecture(Query query,uint32_t* architecture) {

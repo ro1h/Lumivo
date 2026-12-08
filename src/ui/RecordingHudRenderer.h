@@ -1,15 +1,15 @@
 #pragma once
 
-#include "veyra/engine/GpuOverlay.h"
+#include "lumivo/engine/GpuOverlay.h"
 
 #include <QObject>
 #include <QUrl>
 #include <QVariantMap>
 #include <memory>
 
-namespace veyra::engine { struct RecordingHud; }
+namespace lumivo::engine { struct RecordingHud; }
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 // Offscreen Qt Quick HUD renderer for GameSub. Serves both display-space
 // in-swapchain overlays (tight-cropped premultiplied RGBA8, High-DPI aware)
@@ -40,4 +40,4 @@ private:
     std::unique_ptr<Impl> d_;
 };
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

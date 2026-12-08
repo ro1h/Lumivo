@@ -1,5 +1,5 @@
-#ifndef VEYRA_LANCZOS2_AA
-#define VEYRA_LANCZOS2_AA
+#ifndef LUMIVO_LANCZOS2_AA
+#define LUMIVO_LANCZOS2_AA
 
 // sinc(x) * sinc(x/2), for |x| < 2. Factoring the zeros lets neighboring
 // same-sign weights share a hardware sample and avoids per-pixel sin calls.

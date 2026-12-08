@@ -1,19 +1,19 @@
-#include "veyra/base/InstanceWindow.h"
+#include "lumivo/base/InstanceWindow.h"
 
-#include "veyra/base/PortableFiles.h"
+#include "lumivo/base/PortableFiles.h"
 #include <tlhelp32.h>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <utility>
 
-namespace veyra::instance {
+namespace lumivo::instance {
 namespace {
 
 using ProcessHandle = std::unique_ptr<void, decltype(&CloseHandle)>;
 using Path = std::filesystem::path;
-constexpr auto ownerName = L".veyra-instance.v1";
-constexpr auto endingName = L".veyra-exit-request.v1";
+constexpr auto ownerName = L".lumivo-instance.v1";
+constexpr auto endingName = L".lumivo-exit-request.v1";
 
 uint64_t fileTime(const FILETIME& value) {
     return (uint64_t(value.dwHighDateTime) << 32) | value.dwLowDateTime;
@@ -209,4 +209,4 @@ Handoff Profile::handoff(HWND window, const std::wstring& target, const Path& ex
     return Handoff::Done;
 }
 
-} // namespace veyra::instance
+} // namespace lumivo::instance

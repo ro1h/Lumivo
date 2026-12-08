@@ -6,7 +6,7 @@ param([Parameter(Mandatory = $true)][string]$Root)
 exit $LASTEXITCODE
 # The original long gate below is retained as historical specification only.
 
-# Veyra Phase 6 gate: DLSSG 2X and the realtime engine (Launch V1).
+# Lumivo Phase 6 gate: DLSSG 2X and the realtime engine (Launch V1).
 # Covers BACKLOG P6.0 / Playbook sections 14 and 22:
 #   - nvngx_dlssg.dll staged from the SDK with the pinned identity
 #   - DlssFgBackend capability query: FrameGeneration.Available,
@@ -39,7 +39,7 @@ function Add-GateCheck {
 }
 function Test-GateEnd {
     if ($script:failures.Count -gt 0) {
-        Write-Host ("VEYRA PHASE 6 GATE FAILED: {0} of {1} checks." -f $failures.Count, $checkCount)
+        Write-Host ("LUMIVO PHASE 6 GATE FAILED: {0} of {1} checks." -f $failures.Count, $checkCount)
         Write-Host ("Failed: {0}" -f ($failures -join ", "))
         exit 1
     }
@@ -75,11 +75,11 @@ $shell = (Get-Process -Id $PID).Path
 Add-GateCheck "build:x64-release" ($LASTEXITCODE -eq 0) "exitCode=$LASTEXITCODE"
 Test-GateEnd
 
-$fgHarnessExe = Join-Path $Root "out\build\x64-release\veyra_fg_harness.exe"
+$fgHarnessExe = Join-Path $Root "out\build\x64-release\lumivo_fg_harness.exe"
 Add-GateCheck "harness:fg-exe" (Test-Path -LiteralPath $fgHarnessExe -PathType Leaf) "present"
 Test-GateEnd
 
-$playerProbeExe = Join-Path $Root "out\build\x64-release\veyra_player_probe.exe"
+$playerProbeExe = Join-Path $Root "out\build\x64-release\lumivo_player_probe.exe"
 Add-GateCheck "harness:player-probe-exe" (Test-Path -LiteralPath $playerProbeExe -PathType Leaf) "present"
 
 $runtimeDir = Join-Path $Root "runtime_local\nvidia"
@@ -202,7 +202,7 @@ $clip1080 = Join-Path $Root "loop\local\fixed_clips\test_av_1080p.mp4"
 $clip4k = Join-Path $Root "loop\local\fixed_clips\test_av_4k.mp4"
 $playerJson = Join-Path $logDir "player-1080p.json"
 if ((Test-Path -LiteralPath $playerProbeExe -PathType Leaf) -and (Test-Path -LiteralPath $clip1080 -PathType Leaf)) {
-    $ffmpegBin = "C:\veyra-deps\installed\x64-windows\bin"
+    $ffmpegBin = "C:\lumivo-deps\installed\x64-windows\bin"
     if (Test-Path -LiteralPath (Join-Path $ffmpegBin "avcodec-63.dll") -PathType Leaf) {
         $env:PATH = "$ffmpegBin;" + $env:PATH
     }
@@ -280,8 +280,8 @@ Test-GateEnd
 # 8. Proprietary paths remain ignored.
 # ---------------------------------------------------------------------------
 $ignoreTargets = @("nvngx_dlssnr.dll", "renodx-dlss5-1.addon64",
-    "runtime_local/.veyra-ignore-probe", "third_party_local/.veyra-ignore-probe",
-    "captures/.veyra-ignore-probe", "logs/.veyra-ignore-probe")
+    "runtime_local/.lumivo-ignore-probe", "third_party_local/.lumivo-ignore-probe",
+    "captures/.lumivo-ignore-probe", "logs/.lumivo-ignore-probe")
 foreach ($target in $ignoreTargets) {
     & git -C $Root check-ignore -q --no-index -- $target
     Add-GateCheck ("git-ignore:{0}" -f $target) ($LASTEXITCODE -eq 0) "exitCode=$LASTEXITCODE"
@@ -289,5 +289,5 @@ foreach ($target in $ignoreTargets) {
 
 Write-Host ("Phase 6 gate run-id {0}; logs: {1}" -f $runId, $logDir)
 Test-GateEnd
-Write-Host ("VEYRA PHASE 6 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
+Write-Host ("LUMIVO PHASE 6 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
 exit 0

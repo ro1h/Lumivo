@@ -10,7 +10,7 @@ For every image and detector size this writes, under <out>/<case>/:
   meta.json      sizes, model hash, OpenCV version (meta.txt: width height paddedWidth paddedHeight)
 
 Only public test pictures are used and nothing leaves the output folder; the
-detector C++ test (veyra_beauty_detector_tests) compares against these files.
+detector C++ test (lumivo_beauty_detector_tests) compares against these files.
 
 usage: yunet-reference.py <model.onnx> <out-dir> <image> [<image> ...]
 """

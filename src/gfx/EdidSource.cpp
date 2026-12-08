@@ -1,5 +1,5 @@
 // Resolve a display's EDID from its HMONITOR; see the header for the notes.
-#include "veyra/gfx/EdidSource.h"
+#include "lumivo/gfx/EdidSource.h"
 
 #include <dxgi1_6.h>
 #include <setupapi.h>
@@ -14,7 +14,7 @@
 #pragma comment(lib, "setupapi.lib")
 #pragma comment(lib, "uuid.lib")
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 namespace {
 
 using Microsoft::WRL::ComPtr;
@@ -122,4 +122,4 @@ std::vector<uint8_t> readMonitorEdid(HMONITOR monitor) {
     return result;
 }
 
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Veyra
-import VeyraTest 1.0
+import Lumivo
+import LumivoTest 1.0
 
 Item {
     id: fixture
@@ -60,7 +60,7 @@ Item {
     }
     ProPage {
         id: page
-        property var veyra: backend
+        property var lumivo: backend
         parent: fixture;width: fixture.width;height: fixture.height;visible:true;enabled:true
         tab: "quality"
     }

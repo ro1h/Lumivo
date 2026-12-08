@@ -13,11 +13,11 @@
             for (let i = 0; i < a.length; ++i) if (a[i].indexOf("--ml-address=") === 0) return a[i].substring(13)
             return ""
         }
-        function log(text) { veyra.logUi("mltest", text) }
+        function log(text) { lumivo.logUi("mltest", text) }
         function shot(name) { log("MLTEST_SHOT " + name) }
         function check(ok, label) { if (!ok) throw new Error(label) }
         function next(n) { step = n; ticks = 0 }
-        readonly property var ml: veyra.moonlight
+        readonly property var ml: lumivo.moonlight
         onTriggered: { try {
             ++ticks; ++total
             if (total > 900) throw new Error("bounded step=" + step)
@@ -81,12 +81,12 @@
             if (step === 6) {
                 // The mock has no RTSP server: the launch request succeeds, the connection then fails and the
                 // player reports it (the library retries for about a minute before giving up).
-                if (ticks < 8 || !veyra.failed) {
+                if (ticks < 8 || !lumivo.failed) {
                     if (ticks > 360) throw new Error("no failure reported: status=" + st.status)
                     return
                 }
-                log("MLTEST_STREAM failed " + veyra.statusText)
-                check(veyra.statusText.indexOf("10061") >= 0 || veyra.statusText.indexOf("连接") >= 0, "the failure is explained: " + veyra.statusText)
+                log("MLTEST_STREAM failed " + lumivo.statusText)
+                check(lumivo.statusText.indexOf("10061") >= 0 || lumivo.statusText.indexOf("连接") >= 0, "the failure is explained: " + lumivo.statusText)
                 shot("06-connect-failed")
                 next(7); return
             }

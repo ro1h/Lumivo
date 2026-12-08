@@ -1,14 +1,14 @@
-#include "veyra/engine/EffectChain.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/PresetLibrary.h"
-#include "veyra/engine/PresetStore.h"
-#include "veyra/engine/ExportFeaturePolicy.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/PresetLibrary.h"
+#include "lumivo/engine/PresetStore.h"
+#include "lumivo/engine/ExportFeaturePolicy.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 
-using namespace veyra;
-using namespace veyra::engine;
+using namespace lumivo;
+using namespace lumivo::engine;
 namespace {
 int failures=0;
 void check(bool ok,const char* text){std::cout<<(ok?"PASS ":"FAIL ")<<text<<std::endl;failures+=!ok;}
@@ -53,7 +53,7 @@ int wmain(int argc,wchar_t** argv){
     const auto storePath=out/L"legacy-store.v1";PresetStore legacy(storePath);
     check(legacy.load()&&legacy.put(L"mixed",a)&&legacy.setDefault(0),"legacy preset store accepts mixed models");
     PresetStore legacyRead(storePath);
-    check(bytes(storePath).starts_with("VEYRA_PRESETS 32")&&legacyRead.load()&&legacyRead.defaultSettings()==a,"legacy schema 32 round-trips all layers");
+    check(bytes(storePath).starts_with("LUMIVO_PRESETS 32")&&legacyRead.load()&&legacyRead.defaultSettings()==a,"legacy schema 32 round-trips all layers");
     for(auto old:{NrRuntime::Original,NrRuntime::Community,NrRuntime::Ampere,NrRuntime::NvidiaOriginal,NrRuntime::LmxxfAmd}){
         EnhancementSettings oldSettings;oldSettings.nr=true;oldSettings.nrRuntime=old;
         PresetEntry entry;entry.name=L"legacy runtime";entry.chain=toChain(oldSettings);

@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-#include "veyra/parity/RenoDxParityCodec.h"
+#include "lumivo/parity/RenoDxParityCodec.h"
 
 namespace {
 
@@ -25,14 +25,14 @@ void check(const char* name, bool ok, const std::string& detail)
     }
 }
 
-std::string fmt3(const veyra::parity::RgbF& v)
+std::string fmt3(const lumivo::parity::RgbF& v)
 {
     char buffer[128]{};
     std::snprintf(buffer, sizeof(buffer), "(%.6f, %.6f, %.6f)", v.r, v.g, v.b);
     return buffer;
 }
 
-bool finite3(const veyra::parity::RgbF& v)
+bool finite3(const lumivo::parity::RgbF& v)
 {
     return std::isfinite(v.r) && std::isfinite(v.g) && std::isfinite(v.b);
 }
@@ -41,7 +41,7 @@ bool finite3(const veyra::parity::RgbF& v)
 
 int main()
 {
-    using namespace veyra::parity;
+    using namespace lumivo::parity;
     const ParitySettings neutral{}; // paperWhiteScale=transferStrength=colorStrength=1.0
 
     // 1. sRGB roundtrip fidelity.

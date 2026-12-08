@@ -18,11 +18,11 @@
 #include <string>
 #include <thread>
 
-#include "veyra/moonlight/Client.h"
-#include "veyra/moonlight/Crypto.h"
-#include "veyra/moonlight/Xml.h"
+#include "lumivo/moonlight/Client.h"
+#include "lumivo/moonlight/Crypto.h"
+#include "lumivo/moonlight/Xml.h"
 
-namespace veyra::moonlight::mock {
+namespace lumivo::moonlight::mock {
 
 // ---------------------------------------------------------------- fixtures
 
@@ -299,4 +299,4 @@ private:
     std::string salt_, aesKey_, clientCertPem_, pairedClientDer_, serverSecret_, serverChallenge_, clientHash_;
 };
 
-} // namespace veyra::moonlight::mock
+} // namespace lumivo::moonlight::mock

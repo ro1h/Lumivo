@@ -7,11 +7,11 @@ on:
       - 'tests/vrr-profile/**'
       - 'tests/unit/NvidiaVrrProfileTests.cpp'
       - 'tests/qml/quick/tst_vrr_profile.qml'
-      - 'include/veyra/gfx/NvidiaVrrProfile.h'
+      - 'include/lumivo/gfx/NvidiaVrrProfile.h'
       - 'src/gfx/NvidiaVrrProfile.cpp'
-      - 'include/veyra/ui/NvidiaVrrProfileController.h'
+      - 'include/lumivo/ui/NvidiaVrrProfileController.h'
       - 'src/ui/NvidiaVrrProfileController.cpp'
-      - 'qml/Veyra/**'
+      - 'qml/Lumivo/**'
       - 'i18n/catalog.json'
   push:
     branches: ['codex/vrr-profile-button-*']
@@ -44,7 +44,7 @@ jobs:
       - name: Prepare offscreen fonts
         shell: pwsh
         run: |
-          $fontDirectory = Join-Path $env:RUNNER_TEMP 'veyra-vrr-fonts'
+          $fontDirectory = Join-Path $env:RUNNER_TEMP 'lumivo-vrr-fonts'
           New-Item -ItemType Directory -Force -Path $fontDirectory | Out-Null
           foreach ($fontName in @('segoeui.ttf', 'msyh.ttc')) {
             $fontFile = Join-Path $env:WINDIR ('Fonts/' + $fontName)

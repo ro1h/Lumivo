@@ -1,7 +1,7 @@
 // Format badge window implementation.
-#include "veyra/media/FormatBadgeWindow.h"
+#include "lumivo/media/FormatBadgeWindow.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 // gdiplus.h needs IStream and PROPID, which objidl.h declares.
 #include <objidl.h>
@@ -14,10 +14,10 @@
 
 #pragma comment(lib, "gdiplus.lib")
 
-namespace veyra::media {
+namespace lumivo::media {
 namespace {
 
-constexpr wchar_t kClassName[] = L"VeyraFormatBadge";
+constexpr wchar_t kClassName[] = L"LumivoFormatBadge";
 
 LRESULT CALLBACK badgeProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == WM_NCHITTEST) return HTTRANSPARENT;   // clicks belong to the picture
@@ -216,4 +216,4 @@ void FormatBadgeWindow::hide() {
     destroy();
 }
 
-} // namespace veyra::media
+} // namespace lumivo::media

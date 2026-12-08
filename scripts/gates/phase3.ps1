@@ -1,12 +1,12 @@
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$Root)
 
-# Veyra Phase 3 gate: minimal video pipeline (Playbook section 16 Phase 3).
+# Lumivo Phase 3 gate: minimal video pipeline (Playbook section 16 Phase 3).
 # Encodes every completion threshold:
 #   - vcpkg FFmpeg 9.0.1 dependency present at the pinned install root;
-#   - veyra_media builds and a software-decode baseline run (H.264) succeeds
+#   - lumivo_media builds and a software-decode baseline run (H.264) succeeds
 #     with PTS-monotonic statistics from a real JSON summary;
-#   - D3D12VA run reports the shared Veyra device and AV_PIX_FMT_D3D12;
+#   - D3D12VA run reports the shared Lumivo device and AV_PIX_FMT_D3D12;
 #   - normal path performs zero GPU->CPU pixel readbacks (counter in JSON);
 #   - seek storm (10 seeks) leaves no stale history (reset counters, hashes);
 #   - bounded queues (max depths in JSON within limits);
@@ -32,7 +32,7 @@ function Add-GateCheck {
 
 function Test-GateEnd {
     if ($script:failures.Count -gt 0) {
-        Write-Host ("VEYRA PHASE 3 GATE FAILED: {0} of {1} checks failed." -f $script:failures.Count, $script:checkCount)
+        Write-Host ("LUMIVO PHASE 3 GATE FAILED: {0} of {1} checks failed." -f $script:failures.Count, $script:checkCount)
         Write-Host ("Failed checks: {0}" -f ($script:failures -join ", "))
         exit 1
     }
@@ -43,8 +43,8 @@ $gateStart = Get-Date
 Write-Host ("Phase 3 gate run-id: {0}" -f $runId)
 
 # FFmpeg cannot build under a path containing spaces, so the dependency tree
-# lives at C:\veyra-deps (pinned vcpkg baseline; see JOURNAL).
-$installedRoot = "C:\veyra-deps\installed\x64-windows"
+# lives at C:\lumivo-deps (pinned vcpkg baseline; see JOURNAL).
+$installedRoot = "C:\lumivo-deps\installed\x64-windows"
 
 # ---------------------------------------------------------------------------
 # 1. Required project inputs
@@ -106,8 +106,8 @@ $env:PATH = "$installedRoot\bin;" + $env:PATH
 # ---------------------------------------------------------------------------
 # 5. Software-decode baseline run (PTS/VFR handling; Playbook 3A)
 # ---------------------------------------------------------------------------
-$probeDebug = Join-Path $Root "out\build\x64-debug\veyra_media_probe.exe"
-$probeRelease = Join-Path $Root "out\build\x64-release\veyra_media_probe.exe"
+$probeDebug = Join-Path $Root "out\build\x64-debug\lumivo_media_probe.exe"
+$probeRelease = Join-Path $Root "out\build\x64-release\lumivo_media_probe.exe"
 Add-GateCheck "probe:exe-debug" (Test-Path -LiteralPath $probeDebug -PathType Leaf) "present"
 Add-GateCheck "probe:exe-release" (Test-Path -LiteralPath $probeRelease -PathType Leaf) "present"
 Test-GateEnd
@@ -142,7 +142,7 @@ Add-GateCheck "probe:run-d3d12va" ($LASTEXITCODE -eq 0) ("exitCode={0}" -f $LAST
 Test-GateEnd
 
 $hw = Get-Content -Raw -Encoding UTF8 -LiteralPath $hwJson | ConvertFrom-Json
-Add-GateCheck "json:hw-shared-device" ([bool]$hw.hwaccel.sharedVeyraDevice -eq $true) ("shared={0} pixFmt={1}" -f $hw.hwaccel.sharedVeyraDevice, $hw.hwaccel.pixelFormat)
+Add-GateCheck "json:hw-shared-device" ([bool]$hw.hwaccel.sharedLumivoDevice -eq $true) ("shared={0} pixFmt={1}" -f $hw.hwaccel.sharedLumivoDevice, $hw.hwaccel.pixelFormat)
 Add-GateCheck "json:hw-pixfmt-d3d12" ([string]$hw.hwaccel.pixelFormat -eq "AV_PIX_FMT_D3D12") ("actual={0}" -f $hw.hwaccel.pixelFormat)
 Add-GateCheck "json:hw-no-readback" ([int64]$hw.pipeline.gpuReadbackCount -eq 0) ("readbacks={0}" -f $hw.pipeline.gpuReadbackCount)
 $nrCount = [int64]$hw.pipeline.nrEvaluateCount
@@ -183,10 +183,10 @@ Test-GateEnd
 $ignoreTargets = @(
     "nvngx_dlssnr.dll",
     "renodx-dlss5-1.addon64",
-    "runtime_local/.veyra-ignore-probe",
-    "third_party_local/.veyra-ignore-probe",
-    "captures/.veyra-ignore-probe",
-    "logs/.veyra-ignore-probe"
+    "runtime_local/.lumivo-ignore-probe",
+    "third_party_local/.lumivo-ignore-probe",
+    "captures/.lumivo-ignore-probe",
+    "logs/.lumivo-ignore-probe"
 )
 foreach ($target in $ignoreTargets) {
     & git -C $Root check-ignore -q --no-index -- $target
@@ -201,5 +201,5 @@ Add-GateCheck "git-sensitive-untracked" ($trackedSensitive.Count -eq 0) $(if ($t
 $elapsed = ((Get-Date) - $gateStart).TotalSeconds
 Write-Host ("Phase 3 gate run-id {0} finished in {1:N1} s; logs: {2}" -f $runId, $elapsed, $logDir)
 Test-GateEnd
-Write-Host ("VEYRA PHASE 3 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
+Write-Host ("LUMIVO PHASE 3 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
 exit 0

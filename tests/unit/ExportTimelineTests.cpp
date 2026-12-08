@@ -1,9 +1,9 @@
-#include "veyra/engine/ExportTimeline.h"
+#include "lumivo/engine/ExportTimeline.h"
 #include <cmath>
 #include <cstdio>
 #include <initializer_list>
 #include <vector>
-using veyra::engine::ContinuousTimeline;
+using lumivo::engine::ContinuousTimeline;
 namespace {
 int failures = 0;
 void check(bool ok, const char* what) {

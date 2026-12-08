@@ -168,24 +168,24 @@
       "sha256": "189b1af95d661151e054cea10c91b3d754e4de4d3fecfb074c1fb29476f7167b"
     }
   ],
-  "veyraAdaptations": {
+  "lumivoAdaptations": {
     "date": "2026-11-20",
     "upstreamHashesDescribeOriginalFiles": true,
     "modifiedFiles": [
       {
         "path": "module/virtualcam-filter.cpp",
         "upstreamSha256": "9fcb61b4d74233d47876a066049d7488c4ab086d0a51bf2caf149f420f01afb4",
-        "adaptation": "Independent Veyra source and format negotiation; graph-relative samples; ordered protocol-2 delivery; bounded adaptive delay and in-process libobs tick alignment; a paused graph releases a queue its producer has closed."
+        "adaptation": "Independent Lumivo source and format negotiation; graph-relative samples; ordered protocol-2 delivery; bounded adaptive delay and in-process libobs tick alignment; a paused graph releases a queue its producer has closed."
       },
       {
         "path": "module/virtualcam-filter.hpp",
         "upstreamSha256": "1c083ace2a2336dece5b106d58bcece9410a0b0b87b575e773742ad8c6e22f27",
-        "adaptation": "Veyra pacing state, ordered sequence handling and OBS clock function pointers."
+        "adaptation": "Lumivo pacing state, ordered sequence handling and OBS clock function pointers."
       },
       {
         "path": "module/virtualcam-module.cpp",
         "upstreamSha256": "42d729fd716926ee72703bbfcdec5edaa57f063a16b9bff51285da507623828f",
-        "adaptation": "Independent class/device identity and Veyra registration; correct COM class factory interfaces and lifetime."
+        "adaptation": "Independent class/device identity and Lumivo registration; correct COM class factory interfaces and lifetime."
       },
       {
         "path": "ipc/shared-memory-queue.c",

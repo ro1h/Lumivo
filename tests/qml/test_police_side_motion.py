@@ -23,7 +23,7 @@ def main():
 import "overlay" as Display
 Window { width:1920; height:1080; visible:hud.hasContent; color:"transparent"
 Display.Hud { id:hud; objectName:"hud"; width:1920; height:1080 }
-}''',QUrl.fromLocalFile(str(ROOT/'qml/Veyra/PoliceSideMotionTest.qml')))
+}''',QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/PoliceSideMotionTest.qml')))
     assert e.rootObjects(),warnings
     w=e.rootObjects()[0];h=w.findChild(QObject,'hud');police=w.findChild(QObject,'policeOverlay');card=w.findChild(QQuickItem,'policeStatusCard');surface=w.findChild(QQuickItem,'policeStatusPanel')
     state=dict(active=True,timeSeconds=100,reducedMotion=True,policeDisplayMode=1,policePosition='topLeft')

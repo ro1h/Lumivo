@@ -3,10 +3,10 @@
 # after each step. Hover state needs a real pointer, which the other shot scripts do
 # not have; this is what exercises the dock's hot zone over a playing picture.
 param(
-  [string]$App = 'E:\项目\Veyra\tests\ui-qml-migration-20260925\qml-app',
+  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
   [string]$Page = 'min',
   [string]$Clip = '',
-  [string]$Out = 'E:\项目\Veyra\logs\ui-qml-migration-20260925\hover',
+  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\hover',
   [string]$Extra = '',
   # "x,y,name[,waitMs[,action]]" per step, steps separated by ';', window-relative pixels.
   # action: click (a left click at the point), or keys "k<vk>[+<vk>..]" tapped in order with
@@ -62,7 +62,7 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $launch = @('--page', $Page)
 if ($Extra -ne '') { $launch += ($Extra -split '\s+' | Where-Object { $_ -ne '' }) }
 if ($Clip -ne '') { $launch += ('"' + $Clip + '"') }
-$p = Start-Process -FilePath (Join-Path $App 'veyra_qml_ui.exe') -ArgumentList $launch -PassThru
+$p = Start-Process -FilePath (Join-Path $App 'lumivo_qml_ui.exe') -ArgumentList $launch -PassThru
 Start-Sleep -Seconds $WaitSeconds
 if ($p.HasExited) { "the app exited early"; exit 1 }
 $h = [HW]::Largest([uint32]$p.Id)

@@ -1,15 +1,15 @@
-#include "veyra/source/NativeCaptureSink.h"
-#include "veyra/source/CaptureMediaType.h"
-#include "veyra/Log.h"
-#include "veyra/sink/AudioFormat.h"
-#include "veyra/sink/BitstreamAudio.h"
+#include "lumivo/source/NativeCaptureSink.h"
+#include "lumivo/source/CaptureMediaType.h"
+#include "lumivo/Log.h"
+#include "lumivo/sink/AudioFormat.h"
+#include "lumivo/sink/BitstreamAudio.h"
 #include <format>
 #include <mmreg.h>
 #include <atomic>
 #include <mutex>
 #include <string>
 
-namespace veyra::source {
+namespace lumivo::source {
 using Microsoft::WRL::ComPtr;
 std::function<HRESULT(IMediaSample*)> timedCaptureDelivery(std::function<HRESULT(double,IMediaSample*)> deliver){
     return [deliver=std::move(deliver),untimed=uint64_t{0},pending=uint64_t{0},recoveries=uint64_t{0}](IMediaSample* sample) mutable -> HRESULT {

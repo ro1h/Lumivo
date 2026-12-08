@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Adapted from the private Veyra frame trace patch supplied by the Magpie author.
-#include "veyra/diagnostics/FrameTrace.h"
-#include "veyra/diagnostics/DiagnosticTrace.h"
-#include "veyra/diagnostics/PresentCallTrace.h"
+// Adapted from the private Lumivo frame trace patch supplied by the Magpie author.
+#include "lumivo/diagnostics/FrameTrace.h"
+#include "lumivo/diagnostics/DiagnosticTrace.h"
+#include "lumivo/diagnostics/PresentCallTrace.h"
 #include <windows.h>
 #include <atomic>
 #include <charconv>
@@ -22,7 +22,7 @@
 #include <thread>
 #include <vector>
 
-namespace veyra::diagnostics {
+namespace lumivo::diagnostics {
 namespace {
 using Clock=std::chrono::steady_clock;
 int64_t tick100ns(Clock::time_point point){
@@ -80,7 +80,7 @@ private:
         bool published=false;
         try{published=write(endHost,early);}catch(...){}
         std::vector<FrameTraceEvent>{}.swap(events_);
-        if(!published)OutputDebugStringW(L"Veyra private frame trace: could not publish the CSV.\n");
+        if(!published)OutputDebugStringW(L"Lumivo private frame trace: could not publish the CSV.\n");
     }
 
     bool write(int64_t endHost,bool early) const {
@@ -104,7 +104,7 @@ private:
             return ok;
         };
         out<<std::setprecision(12)
-           <<"# schema=veyra-frame-trace/1\n# pid="<<GetCurrentProcessId()
+           <<"# schema=lumivo-frame-trace/1\n# pid="<<GetCurrentProcessId()
            <<"\n# host_ticks_per_second=10000000\n# started_host="<<startedHost_
            <<"\n# ended_host="<<endHost<<"\n# requested_ms="<<duration_.count()
            <<"\n# termination="<<(early?"shutdown":"duration")
@@ -156,25 +156,25 @@ private:
 
 Recording* recording() noexcept {
     static const auto instance=[]() -> std::unique_ptr<Recording>{
-        const auto size=GetEnvironmentVariableW(L"VEYRA_PRIVATE_FRAME_TRACE_FILE",nullptr,0);
+        const auto size=GetEnvironmentVariableW(L"LUMIVO_PRIVATE_FRAME_TRACE_FILE",nullptr,0);
         if(!size)return {};
         try{
             std::wstring value(size,L'\0');
-            const auto length=GetEnvironmentVariableW(L"VEYRA_PRIVATE_FRAME_TRACE_FILE",value.data(),size);
+            const auto length=GetEnvironmentVariableW(L"LUMIVO_PRIVATE_FRAME_TRACE_FILE",value.data(),size);
             if(!length||length>=size)return {};
             value.resize(length);
             std::filesystem::path path(value);
             if(!path.is_absolute()){
-                OutputDebugStringW(L"Veyra private frame trace: use an absolute output path.\n");
+                OutputDebugStringW(L"Lumivo private frame trace: use an absolute output path.\n");
                 return {};
             }
             std::error_code error;
             if(std::filesystem::exists(path,error)||error){
-                OutputDebugStringW(L"Veyra private frame trace: output exists or is inaccessible.\n");
+                OutputDebugStringW(L"Lumivo private frame trace: output exists or is inaccessible.\n");
                 return {};
             }
             wchar_t durationText[16]{};
-            const auto digits=GetEnvironmentVariableW(L"VEYRA_PRIVATE_FRAME_TRACE_MS",durationText,16);
+            const auto digits=GetEnvironmentVariableW(L"LUMIVO_PRIVATE_FRAME_TRACE_MS",durationText,16);
             auto duration=std::chrono::milliseconds(30000);
             if(digits){
                 if(digits>=std::size(durationText)||std::wstring_view(durationText).find_first_not_of(L"0123456789")!=std::wstring_view::npos)
@@ -185,7 +185,7 @@ Recording* recording() noexcept {
             }
             return std::make_unique<Recording>(std::move(path),duration);
         }catch(...){
-            OutputDebugStringW(L"Veyra private frame trace: initialization failed.\n");
+            OutputDebugStringW(L"Lumivo private frame trace: initialization failed.\n");
             return {};
         }
     }();
@@ -320,7 +320,7 @@ private:
         const auto put=[&](const char* key,int64_t value){
             std::snprintf(line,sizeof(line),"# %s=%020lld\n",key,static_cast<long long>(value));out+=line;
         };
-        out+="# schema=veyra-frame-trace/1\n";
+        out+="# schema=lumivo-frame-trace/1\n";
         std::snprintf(line,sizeof(line),"# pid=%lu\n",GetCurrentProcessId());out+=line;
         out+="# host_ticks_per_second=10000000\n";
         put("started_host",startedHost_);
@@ -331,7 +331,7 @@ private:
         put("dropped",final?int64_t(dropped_):0);
         put("capacity",int64_t(capacity));
         put("started_utc_ms",startedUtcMs_);
-        out+="# writer=veyra-diagnostic-stream/2\n";
+        out+="# writer=lumivo-diagnostic-stream/2\n";
         out+=final?"# finalized=1\n":"# finalized=0\n";
         out+=kColumns;
         return out;
@@ -396,7 +396,7 @@ private:
         // No replacement flag: an existing final file is never overwritten.
         ok=ok&&MoveFileExW(partial_.c_str(),path_.c_str(),MOVEFILE_WRITE_THROUGH);
         {std::lock_guard lock(mutex_);published_=ok;}
-        if(!ok)OutputDebugStringW(L"Veyra diagnostic trace: could not publish the CSV; the .partial file is kept.\n");
+        if(!ok)OutputDebugStringW(L"Lumivo diagnostic trace: could not publish the CSV; the .partial file is kept.\n");
     }
 
     std::mutex controlMutex_;
@@ -429,7 +429,7 @@ bool privateFrameTraceActive() noexcept {
     return streamUsed.load(std::memory_order_relaxed)&&stream().active();
 }
 bool detailedTimingTraceActive() noexcept {
-    static const bool enabled=GetEnvironmentVariableW(L"VEYRA_TEST_TRACE_FRAME_TIMING",nullptr,0)>0;
+    static const bool enabled=GetEnvironmentVariableW(L"LUMIVO_TEST_TRACE_FRAME_TIMING",nullptr,0)>0;
     return enabled&&privateFrameTraceActive();
 }
 
@@ -459,7 +459,7 @@ struct PresentTraceFile {
     unsigned observations=0;
     PresentTraceFile(){
         wchar_t path[1024]{};
-        const auto n=GetEnvironmentVariableW(L"VEYRA_TEST_PRESENT_CALL_TRACE",path,DWORD(std::size(path)));
+        const auto n=GetEnvironmentVariableW(L"LUMIVO_TEST_PRESENT_CALL_TRACE",path,DWORD(std::size(path)));
         if(!n||n>=std::size(path))return;
         file=_wfsopen(path,L"wb",_SH_DENYNO);
         if(file)std::fputs("begin,call,end,tid,source,batch,generated,presented,stage,stageEnd\n",file);

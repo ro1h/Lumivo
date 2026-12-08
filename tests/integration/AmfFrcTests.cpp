@@ -9,13 +9,13 @@
 //             same checks apply. Otherwise it must fail cleanly as a frame-generation
 //             failure, not crash or hang. The outcome is printed as AMF_FRC_OTHER.
 //   flow-4k : measure the AMD optical-flow stage at 4K with full and half flow extents.
-// usage: veyra_amf_frc_tests OUTDIR amd|other|flow-4k
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+// usage: lumivo_amf_frc_tests OUTDIR amd|other|flow-4k
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <d3d12sdklayers.h>
 #include <algorithm>
 #include <cmath>
@@ -28,8 +28,8 @@ extern "C" {
 }
 
 namespace {
-int amdFlow4k(veyra::gfx::D3D12DeviceContext& ctx, veyra::gfx::CommandSlotRing& ring) {
-    using namespace veyra;
+int amdFlow4k(lumivo::gfx::D3D12DeviceContext& ctx, lumivo::gfx::CommandSlotRing& ring) {
+    using namespace lumivo;
     constexpr unsigned width=3840,height=2160,frames=16,warmup=4;
     auto freeFrame=[](AVFrame* f){av_frame_free(&f);};
     std::unique_ptr<AVFrame,decltype(freeFrame)> frame(av_frame_alloc(),freeFrame);
@@ -83,15 +83,15 @@ int amdFlow4k(veyra::gfx::D3D12DeviceContext& ctx, veyra::gfx::CommandSlotRing& 
 }
 }
 int wmain(int argc, wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     if (argc != 3) return 2;
     const std::wstring mode = argv[2];
     const bool measureFlow = mode == L"flow-4k";
     const bool amd = mode == L"amd" || measureFlow;
     if (!amd && mode != L"other") return 2;
     std::filesystem::create_directories(argv[1]);
-    veyra::Logger::instance().openFile((std::filesystem::path(argv[1]) / L"engine.log").wstring());
-    veyra::Logger::instance().setConsoleEnabled(false);
+    lumivo::Logger::instance().openFile((std::filesystem::path(argv[1]) / L"engine.log").wstring());
+    lumivo::Logger::instance().setConsoleEnabled(false);
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 2;
     gfx::D3D12DeviceContext ctx; gfx::CommandSlotRing ring; Status st = Status::Ok;
     gfx::DeviceContextDesc device; device.enableDebugLayer = !measureFlow; device.requiredVendorId = amd ? 0x1002 : 0x10DE;

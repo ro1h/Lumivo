@@ -1,4 +1,4 @@
-"""Stage the Windows x64 GameSub runtime next to a built Veyra player."""
+"""Stage the Windows x64 GameSub runtime next to a built Lumivo player."""
 
 import argparse
 import hashlib
@@ -136,20 +136,20 @@ def stage(player_dir, runtime, libs, *, opus_dll=None, opus_license=None, resour
             raise FileNotFoundError(path)
     def portable_root(path):
         marker = path / 'portable-package.txt'
-        return (path / 'Veyra.exe').is_file() and marker.is_file() and marker.read_bytes() in (
-            b'VEYRA_PORTABLE_V1\nNVIDIA\n', b'VEYRA_PORTABLE_V1\nAMD\n')
+        return (path / 'Lumivo.exe').is_file() and marker.is_file() and marker.read_bytes() in (
+            b'LUMIVO_PORTABLE_V1\nNVIDIA\n', b'LUMIVO_PORTABLE_V1\nAMD\n')
     if not in_dir:
         def portable_root(path):
             marker = path / 'portable-package.txt'
-            return (path / 'Veyra.exe').is_file() and marker.is_file() and marker.read_bytes() in (
-                b'VEYRA_PORTABLE_V1\nNVIDIA\n', b'VEYRA_PORTABLE_V1\nAMD\n')
-        if (player_dir / 'veyra_qml_ui.exe').is_file():
+            return (path / 'Lumivo.exe').is_file() and marker.is_file() and marker.read_bytes() in (
+                b'LUMIVO_PORTABLE_V1\nNVIDIA\n', b'LUMIVO_PORTABLE_V1\nAMD\n')
+        if (player_dir / 'lumivo_qml_ui.exe').is_file():
             if player_dir.name == 'app' and portable_root(player_dir.parent):
                 player_dir = player_dir.parent
             elif player_dir.parent.name == 'versions' and portable_root(player_dir.parent.parent):
                 player_dir = player_dir.parent.parent
         elif not portable_root(player_dir):
-            raise FileNotFoundError(f'Expected a Veyra portable root or veyra_qml_ui.exe under {player_dir}')
+            raise FileNotFoundError(f'Expected a Lumivo portable root or lumivo_qml_ui.exe under {player_dir}')
     if compact and (resources is None or not portable_root(player_dir)):
         raise ValueError('Compact resources require a resource manifest and the portable launcher')
     if unified_police is not None and resources is None:

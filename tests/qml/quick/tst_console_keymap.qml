@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Veyra 1.0
+import Lumivo 1.0
 
 Item {
     width: 453

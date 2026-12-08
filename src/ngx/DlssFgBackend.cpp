@@ -1,11 +1,11 @@
-#include "veyra/ngx/DlssFgBackend.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/ngx/DlssFgBackend.h"
+#include "lumivo/RuntimePaths.h"
 
 #include <windows.h>
-#include "veyra/ngx/AnrProvider.h"
+#include "lumivo/ngx/AnrProvider.h"
 
 namespace {
-thread_local veyra::ngx::AnrProvider* directFgProvider=nullptr;
+thread_local lumivo::ngx::AnrProvider* directFgProvider=nullptr;
 NVSDK_NGX_Result DispatchFgCreate(ID3D12GraphicsCommandList* l,NVSDK_NGX_Feature f,NVSDK_NGX_Parameter* p,NVSDK_NGX_Handle** h){
     return directFgProvider?directFgProvider->create(l,f,const_cast<NVSDK_NGX_Parameter*>(p),h):NVSDK_NGX_D3D12_CreateFeature(l,f,p,h);
 }
@@ -30,13 +30,13 @@ NVSDK_NGX_Result DispatchFgEvaluate(ID3D12GraphicsCommandList* l,const NVSDK_NGX
 #include <format>
 #include <filesystem>
 
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/ngx/NgxCoreHost.h"
-#include "veyra/ngx/FgCompatibilitySession.h"
-#include "veyra/ngx/DlssgLite.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/FgCompatibilitySession.h"
+#include "lumivo/ngx/DlssgLite.h"
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 
 namespace {
 
@@ -48,7 +48,7 @@ int LogDlssgException(EXCEPTION_POINTERS* exception)
     wchar_t module[MAX_PATH]{};
     GetModuleFileNameW(static_cast<HMODULE>(memory.AllocationBase), module, MAX_PATH);
     log::error("ngx", std::format("DLSSG exception code=0x{:X} module={} rva=0x{:X} access={} address=0x{:X} rcx=0x{:X} rdx=0x{:X} r8=0x{:X} r9=0x{:X}",
-        record->ExceptionCode, veyra::runtime::pathUtf8(std::filesystem::path(module).filename()),
+        record->ExceptionCode, lumivo::runtime::pathUtf8(std::filesystem::path(module).filename()),
         uintptr_t(record->ExceptionAddress) - uintptr_t(memory.AllocationBase),
         record->NumberParameters ? record->ExceptionInformation[0] : 0,
         record->NumberParameters > 1 ? record->ExceptionInformation[1] : 0,
@@ -60,7 +60,7 @@ int LogDlssgException(EXCEPTION_POINTERS* exception)
         VirtualQuery(frames[i], &memory, sizeof(memory));
         GetModuleFileNameW(static_cast<HMODULE>(memory.AllocationBase), module, MAX_PATH);
         log::error("ngx", std::format("DLSSG exception stack={} module={} rva=0x{:X}",
-            i, veyra::runtime::pathUtf8(std::filesystem::path(module).filename()), uintptr_t(frames[i]) - uintptr_t(memory.AllocationBase)));
+            i, lumivo::runtime::pathUtf8(std::filesystem::path(module).filename()), uintptr_t(frames[i]) - uintptr_t(memory.AllocationBase)));
     }
     Logger::instance().flush();
     return EXCEPTION_EXECUTE_HANDLER;
@@ -463,4 +463,4 @@ bool DlssFgBackend::evaluate(ID3D12GraphicsCommandList* cmdList,
     return true;
 }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

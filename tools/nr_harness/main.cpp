@@ -1,4 +1,4 @@
-// veyra_nr_harness - Phase 1 Feature 18 native harness.
+// lumivo_nr_harness - Phase 1 Feature 18 native harness.
 // Modes (added task by task per the backlog):
 //   --load-only --runtime-dir <abs>   core init + snippet load + exports + teardown
 // Full frame-loop mode (Proxy -> Feature 18 -> Raw, 300 evaluates, captures,
@@ -11,16 +11,16 @@
 #include <fstream>
 #include <string>
 
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/ngx/DlssNrParameters.h"
-#include "veyra/ngx/DlssNrRuntimeAdapter.h"
-#include "veyra/ngx/NgxCoreHost.h"
-#include "veyra/ngx/NgxParameters.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/ngx/DlssNrParameters.h"
+#include "lumivo/ngx/DlssNrRuntimeAdapter.h"
+#include "lumivo/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/NgxParameters.h"
 
 #include "frame_loop.h"
 #include "parity_compare.h"
@@ -81,17 +81,17 @@ bool loadLocalIdentity(const std::wstring& runtimeDir, LocalIdentity& identity)
     const std::wstring configPath = runtimeDir + L"\\..\\config\\ngx-local.json";
     std::ifstream stream(configPath, std::ios::binary);
     if (!stream.is_open()) {
-        veyra::log::error("harness", std::format("load-only: identity file missing path={}", narrow(configPath)));
+        lumivo::log::error("harness", std::format("load-only: identity file missing path={}", narrow(configPath)));
         return false;
     }
     std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
     identity.projectId = scanJsonStringField(text, "ngxProjectId");
     identity.engineVersion = scanJsonStringField(text, "engineVersion");
     if (identity.projectId.empty() || identity.engineVersion.empty()) {
-        veyra::log::error("harness", "load-only: identity file missing ngxProjectId/engineVersion");
+        lumivo::log::error("harness", "load-only: identity file missing ngxProjectId/engineVersion");
         return false;
     }
-    veyra::log::info("harness", std::format("load-only: local identity projectId={} engineVersion={}",
+    lumivo::log::info("harness", std::format("load-only: local identity projectId={} engineVersion={}",
         identity.projectId, identity.engineVersion));
     return true;
 }
@@ -101,23 +101,23 @@ bool loadLocalIdentity(const std::wstring& runtimeDir, LocalIdentity& identity)
 int runShimTest(const std::wstring& runtimeDir)
 {
     const std::wstring dllPath = runtimeDir + L"\\nvngx_dlssnr.dll";
-    veyra::FileIdentity dllIdentity{};
-    veyra::IdentityError dllError = veyra::IdentityError::None;
-    if (!veyra::computeFileIdentity(dllPath, dllIdentity, dllError) ||
+    lumivo::FileIdentity dllIdentity{};
+    lumivo::IdentityError dllError = lumivo::IdentityError::None;
+    if (!lumivo::computeFileIdentity(dllPath, dllIdentity, dllError) ||
         dllIdentity.sizeBytes != kExpectedDllSize ||
         dllIdentity.sha256Upper != kExpectedDllSha256) {
-        veyra::log::error("harness", "shim-test: staged runtime identity mismatch");
+        lumivo::log::error("harness", "shim-test: staged runtime identity mismatch");
         return 3;
     }
 
-    veyra::ngx::DlssNrRuntimeAdapter adapter;
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::ngx::DlssNrRuntimeAdapter adapter;
+    lumivo::Status status = lumivo::Status::Ok;
     if (!adapter.load(runtimeDir, status)) {
-        veyra::log::error("harness", std::format("shim-test: adapter load failed status={}", veyra::statusString(status)));
+        lumivo::log::error("harness", std::format("shim-test: adapter load failed status={}", lumivo::statusString(status)));
         return 9;
     }
     if (!adapter.installCallerCompatibility(status)) {
-        veyra::log::error("harness", std::format("shim-test: shim install failed status={}", veyra::statusString(status)));
+        lumivo::log::error("harness", std::format("shim-test: shim install failed status={}", lumivo::statusString(status)));
         adapter.unload();
         return 10;
     }
@@ -125,13 +125,13 @@ int runShimTest(const std::wstring& runtimeDir)
     constexpr DWORD kSentinelError = 0x1234;
     int failures = 0;
     const auto check = [&failures](const char* name, bool ok, const std::string& detail) {
-        veyra::log::info("harness", std::format("shim-test[{}] {} {}", ok ? "PASS" : "FAIL", name, detail));
+        lumivo::log::info("harness", std::format("shim-test[{}] {} {}", ok ? "PASS" : "FAIL", name, detail));
         if (!ok) {
             ++failures;
         }
     };
 
-    HMODULE caller = veyra::ngx::DlssNrRuntimeAdapter::testCallerModule();
+    HMODULE caller = lumivo::ngx::DlssNrRuntimeAdapter::testCallerModule();
     check("caller-module-resolved", caller != nullptr, std::format("module=0x{:016X}", reinterpret_cast<uintptr_t>(caller)));
 
     // 1. size == 0: return 0, buffer untouched, last-error unchanged.
@@ -139,7 +139,7 @@ int runShimTest(const std::wstring& runtimeDir)
         wchar_t buffer[16]{};
         wmemset(buffer, 0xABCD, 16);
         SetLastError(kSentinelError);
-        const DWORD ret = veyra::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(caller, buffer, 0);
+        const DWORD ret = lumivo::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(caller, buffer, 0);
         check("zero-size", ret == 0 && buffer[0] == static_cast<wchar_t>(0xABCD) && GetLastError() == kSentinelError,
             std::format("ret={} buffer0=0x{:04X} lastError=0x{:X}", ret, static_cast<unsigned>(buffer[0]), GetLastError()));
     }
@@ -149,7 +149,7 @@ int runShimTest(const std::wstring& runtimeDir)
     {
         wchar_t buffer[8]{};
         SetLastError(kSentinelError);
-        const DWORD ret = veyra::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(caller, buffer, 5);
+        const DWORD ret = lumivo::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(caller, buffer, 5);
         const bool ok = ret == 5 && wcsncmp(buffer, L"nvng", 4) == 0 && buffer[4] == L'\0' &&
             GetLastError() == ERROR_INSUFFICIENT_BUFFER;
         check("too-small-truncates", ok,
@@ -160,7 +160,7 @@ int runShimTest(const std::wstring& runtimeDir)
     {
         wchar_t buffer[16]{};
         SetLastError(kSentinelError);
-        const DWORD ret = veyra::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(caller, buffer, 10);
+        const DWORD ret = lumivo::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(caller, buffer, 10);
         check("exact-10-wchars", ret == 9 && wcscmp(buffer, L"nvngx.dll") == 0 && GetLastError() == kSentinelError,
             std::format("ret={} buffer={} lastError=0x{:X}", ret, narrow(buffer), GetLastError()));
     }
@@ -169,7 +169,7 @@ int runShimTest(const std::wstring& runtimeDir)
     {
         wchar_t buffer[64]{};
         SetLastError(kSentinelError);
-        const DWORD ret = veyra::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(caller, buffer, 64);
+        const DWORD ret = lumivo::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(caller, buffer, 64);
         check("roomy-64", ret == 9 && wcscmp(buffer, L"nvngx.dll") == 0,
             std::format("ret={} buffer={}", ret, narrow(buffer)));
     }
@@ -178,7 +178,7 @@ int runShimTest(const std::wstring& runtimeDir)
     {
         wchar_t buffer[MAX_PATH]{};
         SetLastError(kSentinelError);
-        const DWORD ret = veyra::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(nullptr, buffer, MAX_PATH);
+        const DWORD ret = lumivo::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(nullptr, buffer, MAX_PATH);
         check("null-module-forwards", ret > 0 && ret < MAX_PATH && wcscmp(buffer, L"nvngx.dll") != 0,
             std::format("ret={} path={}", ret, narrow(buffer)));
     }
@@ -187,7 +187,7 @@ int runShimTest(const std::wstring& runtimeDir)
     {
         wchar_t buffer[MAX_PATH]{};
         const HMODULE kernel32 = GetModuleHandleW(L"kernel32.dll");
-        const DWORD ret = veyra::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(kernel32, buffer, MAX_PATH);
+        const DWORD ret = lumivo::ngx::DlssNrRuntimeAdapter::testShimGetModuleFileNameW(kernel32, buffer, MAX_PATH);
         check("other-module-forwards", kernel32 != nullptr && ret > 0 && wcsstr(buffer, L"KERNEL32") != nullptr,
             std::format("ret={} path={}", ret, narrow(buffer)));
     }
@@ -200,10 +200,10 @@ int runShimTest(const std::wstring& runtimeDir)
     adapter.unload();
 
     if (failures != 0) {
-        veyra::log::error("harness", std::format("shim-test: FAIL ({} failing checks)", failures));
+        lumivo::log::error("harness", std::format("shim-test: FAIL ({} failing checks)", failures));
         return 11;
     }
-    veyra::log::info("harness", "shim-test: PASS (all boundary checks)");
+    lumivo::log::info("harness", "shim-test: PASS (all boundary checks)");
     return 0;
 }
 
@@ -211,32 +211,32 @@ int runShimTest(const std::wstring& runtimeDir)
 int runCreateTest(const std::wstring& runtimeDir, uint32_t width, uint32_t height)
 {
     const std::wstring dllPath = runtimeDir + L"\\nvngx_dlssnr.dll";
-    veyra::FileIdentity dllIdentity{};
-    veyra::IdentityError dllError = veyra::IdentityError::None;
-    if (!veyra::computeFileIdentity(dllPath, dllIdentity, dllError) ||
+    lumivo::FileIdentity dllIdentity{};
+    lumivo::IdentityError dllError = lumivo::IdentityError::None;
+    if (!lumivo::computeFileIdentity(dllPath, dllIdentity, dllError) ||
         dllIdentity.sizeBytes != kExpectedDllSize ||
         dllIdentity.sha256Upper != kExpectedDllSha256 ||
         !dllIdentity.signatureValid ||
         !dllIdentity.signerIsNvidia) {
-        veyra::log::error("harness", "create-test: staged runtime identity mismatch");
+        lumivo::log::error("harness", "create-test: staged runtime identity mismatch");
         return 3;
     }
 
     // 1. Device context + slot ring (Create needs a real command list).
-#if defined(VEYRA_D3D12_DEBUG)
+#if defined(LUMIVO_D3D12_DEBUG)
     constexpr bool kDebugLayerByBuild = true;
 #else
     constexpr bool kDebugLayerByBuild = false;
 #endif
-    veyra::gfx::D3D12DeviceContext context;
-    veyra::gfx::DeviceContextDesc contextDesc{};
+    lumivo::gfx::D3D12DeviceContext context;
+    lumivo::gfx::DeviceContextDesc contextDesc{};
     contextDesc.enableDebugLayer = kDebugLayerByBuild;
     contextDesc.commandSlotCount = 4;
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::Status status = lumivo::Status::Ok;
     if (!context.initialize(contextDesc, status)) {
         return 6;
     }
-    veyra::gfx::CommandSlotRing ring;
+    lumivo::gfx::CommandSlotRing ring;
     if (!ring.initialize(context.device(), context.directQueue(), context.fence(), context.fenceEvent(), 4, status)) {
         context.shutdown();
         return 7;
@@ -249,19 +249,19 @@ int runCreateTest(const std::wstring& runtimeDir, uint32_t width, uint32_t heigh
         context.shutdown();
         return 7;
     }
-    veyra::ngx::NgxCoreHost coreHost;
+    lumivo::ngx::NgxCoreHost coreHost;
     if (!coreHost.initialize(context.device(), runtimeDir, identity.projectId.c_str(), identity.engineVersion.c_str(), status)) {
-        veyra::log::error("harness", std::format("create-test: core init failed result={}", veyra::ngxResultString(coreHost.initResult())));
+        lumivo::log::error("harness", std::format("create-test: core init failed result={}", lumivo::ngxResultString(coreHost.initResult())));
         ring.shutdown();
         context.shutdown();
         return 8;
     }
 
     // 3. Snippet load + caller compatibility + Init_Ext.
-    veyra::ngx::DlssNrRuntimeAdapter adapter;
+    lumivo::ngx::DlssNrRuntimeAdapter adapter;
     if (!adapter.load(runtimeDir, status) ||
         !adapter.installCallerCompatibility(status)) {
-        veyra::log::error("harness", std::format("create-test: adapter load/shim failed status={}", veyra::statusString(status)));
+        lumivo::log::error("harness", std::format("create-test: adapter load/shim failed status={}", lumivo::statusString(status)));
         adapter.unload();
         coreHost.shutdown();
         ring.shutdown();
@@ -273,7 +273,7 @@ int runCreateTest(const std::wstring& runtimeDir, uint32_t width, uint32_t heigh
     uint32_t sehCode = 0;
     if (!adapter.snippetInitExt(context.device(), runtimeDir, result, sehCode) ||
         result != static_cast<uint64_t>(NVSDK_NGX_Result_Success)) {
-        veyra::log::error("harness", "create-test: snippet Init_Ext failed");
+        lumivo::log::error("harness", "create-test: snippet Init_Ext failed");
         adapter.restoreCallerCompatibility();
         adapter.unload();
         coreHost.shutdown();
@@ -285,12 +285,12 @@ int runCreateTest(const std::wstring& runtimeDir, uint32_t width, uint32_t heigh
     // 4. Create parameters, exactly the Playbook 8.5 table.
     NVSDK_NGX_Parameter* rawParams = coreHost.allocateParameters(status);
     if (rawParams == nullptr) {
-        veyra::log::error("harness", "create-test: AllocateParameters failed");
+        lumivo::log::error("harness", "create-test: AllocateParameters failed");
         goto teardown_fail;
     }
     {
-        veyra::ngx::ParameterBlock params(rawParams);
-        namespace p = veyra::ngx::dlssnr;
+        lumivo::ngx::ParameterBlock params(rawParams);
+        namespace p = lumivo::ngx::dlssnr;
         params.setU32(p::kWidth, width);
         params.setU32(p::kHeight, height);
         params.setU32(p::kInputWidth, width);
@@ -303,14 +303,14 @@ int runCreateTest(const std::wstring& runtimeDir, uint32_t width, uint32_t heigh
         params.setF32(p::kScale, 1.0f);
         params.setF32(p::kScalingRatio, 1.0f);
         params.setVoid(p::kComputeScalingRatioCallback,
-            reinterpret_cast<void*>(&veyra::ngx::DlssNrRuntimeAdapter::scalingRatioCallback));
+            reinterpret_cast<void*>(&lumivo::ngx::DlssNrRuntimeAdapter::scalingRatioCallback));
         params.setI32(p::kHintRenderPreset, 0);
         params.setU32(p::kStdWidth, width);
         params.setU32(p::kStdHeight, height);
         params.setI32(p::kPerfQualityValue, 1); // NVSDK_NGX_PerfQuality_Value_Balanced
         params.setU32(p::kCreationNodeMask, 1);
         params.setU32(p::kVisibilityNodeMask, 1);
-        veyra::log::info("harness", std::format("create-test: {} create parameters set for {}x{}",
+        lumivo::log::info("harness", std::format("create-test: {} create parameters set for {}x{}",
             18, width, height));
     }
 
@@ -322,7 +322,7 @@ int runCreateTest(const std::wstring& runtimeDir, uint32_t width, uint32_t heigh
             goto teardown_fail;
         }
         if (!adapter.snippetCreateFeature(list, rawParams, &handle, result, sehCode)) {
-            veyra::log::error("harness", std::format("create-test: CreateFeature SEH={} result={}", sehCode, veyra::ngxResultString(result)));
+            lumivo::log::error("harness", std::format("create-test: CreateFeature SEH={} result={}", sehCode, lumivo::ngxResultString(result)));
             goto teardown_fail;
         }
         if (!ring.submitAndSignal(0)) {
@@ -333,8 +333,8 @@ int runCreateTest(const std::wstring& runtimeDir, uint32_t width, uint32_t heigh
         }
 
         const bool created = result == static_cast<uint64_t>(NVSDK_NGX_Result_Success) && handle != nullptr;
-        veyra::log::info("harness", std::format("create-test: CreateFeature result={} handle={}",
-            veyra::ngxResultString(result), handle != nullptr ? "non-null" : "null"));
+        lumivo::log::info("harness", std::format("create-test: CreateFeature result={} handle={}",
+            lumivo::ngxResultString(result), handle != nullptr ? "non-null" : "null"));
         if (!created) {
             goto teardown_fail;
         }
@@ -356,9 +356,9 @@ int runCreateTest(const std::wstring& runtimeDir, uint32_t width, uint32_t heigh
 
         const bool clean = releaseResult == static_cast<uint64_t>(NVSDK_NGX_Result_Success) &&
             snippetShutdownResult == static_cast<uint64_t>(NVSDK_NGX_Result_Success);
-        veyra::log::info("harness", std::format("create-test: teardown release={} snippetShutdown={}",
-            veyra::ngxResultString(releaseResult), veyra::ngxResultString(snippetShutdownResult)));
-        veyra::log::info("harness", clean ? "create-test: PASS" : "create-test: FAIL (teardown results)");
+        lumivo::log::info("harness", std::format("create-test: teardown release={} snippetShutdown={}",
+            lumivo::ngxResultString(releaseResult), lumivo::ngxResultString(snippetShutdownResult)));
+        lumivo::log::info("harness", clean ? "create-test: PASS" : "create-test: FAIL (teardown results)");
         return clean ? 0 : 12;
     }
 
@@ -371,25 +371,25 @@ teardown_fail:
     ring.shutdown();
     coreHost.shutdown();
     context.shutdown();
-    veyra::log::error("harness", "create-test: FAIL");
+    lumivo::log::error("harness", "create-test: FAIL");
     return 11;
 }
 
 int runLoadOnly(const std::wstring& runtimeDir)
 {
     // 1. Device context (debug layer follows the build configuration).
-#if defined(VEYRA_D3D12_DEBUG)
+#if defined(LUMIVO_D3D12_DEBUG)
     constexpr bool kDebugLayerByBuild = true;
 #else
     constexpr bool kDebugLayerByBuild = false;
 #endif
-    veyra::gfx::D3D12DeviceContext context;
-    veyra::gfx::DeviceContextDesc contextDesc{};
+    lumivo::gfx::D3D12DeviceContext context;
+    lumivo::gfx::DeviceContextDesc contextDesc{};
     contextDesc.enableDebugLayer = kDebugLayerByBuild;
     contextDesc.commandSlotCount = 4;
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::Status status = lumivo::Status::Ok;
     if (!context.initialize(contextDesc, status)) {
-        veyra::log::error("harness", std::format("load-only: device context failed status={}", veyra::statusString(status)));
+        lumivo::log::error("harness", std::format("load-only: device context failed status={}", lumivo::statusString(status)));
         return 6;
     }
 
@@ -402,34 +402,34 @@ int runLoadOnly(const std::wstring& runtimeDir)
 
     // 3. Staged snippet identity against the pinned contract.
     const std::wstring dllPath = runtimeDir + L"\\nvngx_dlssnr.dll";
-    veyra::FileIdentity dllIdentity{};
-    veyra::IdentityError dllError = veyra::IdentityError::None;
-    if (!veyra::computeFileIdentity(dllPath, dllIdentity, dllError) ||
+    lumivo::FileIdentity dllIdentity{};
+    lumivo::IdentityError dllError = lumivo::IdentityError::None;
+    if (!lumivo::computeFileIdentity(dllPath, dllIdentity, dllError) ||
         dllIdentity.sizeBytes != kExpectedDllSize ||
         dllIdentity.sha256Upper != kExpectedDllSha256 ||
         !dllIdentity.signatureValid ||
         !dllIdentity.signerIsNvidia ||
         dllIdentity.fileVersion != kExpectedDllFileVersion) {
-        veyra::log::error("harness", std::format("load-only: staged runtime identity mismatch error={}",
-            veyra::identityErrorString(dllError)));
+        lumivo::log::error("harness", std::format("load-only: staged runtime identity mismatch error={}",
+            lumivo::identityErrorString(dllError)));
         context.shutdown();
         return 3;
     }
-    veyra::log::info("harness", "load-only: staged runtime identity matches the pinned contract");
+    lumivo::log::info("harness", "load-only: staged runtime identity matches the pinned contract");
 
     // 4. NGX core init (single session for this device).
-    veyra::ngx::NgxCoreHost coreHost;
+    lumivo::ngx::NgxCoreHost coreHost;
     if (!coreHost.initialize(context.device(), runtimeDir, identity.projectId.c_str(), identity.engineVersion.c_str(), status)) {
-        veyra::log::error("harness", std::format("load-only: core init failed result={} status={}",
-            veyra::ngxResultString(coreHost.initResult()), veyra::statusString(status)));
+        lumivo::log::error("harness", std::format("load-only: core init failed result={} status={}",
+            lumivo::ngxResultString(coreHost.initResult()), lumivo::statusString(status)));
         context.shutdown();
         return 8;
     }
 
     // 5. Snippet load + exports.
-    veyra::ngx::DlssNrRuntimeAdapter adapter;
+    lumivo::ngx::DlssNrRuntimeAdapter adapter;
     if (!adapter.load(runtimeDir, status)) {
-        veyra::log::error("harness", std::format("load-only: adapter load failed status={}", veyra::statusString(status)));
+        lumivo::log::error("harness", std::format("load-only: adapter load failed status={}", lumivo::statusString(status)));
         coreHost.shutdown();
         context.shutdown();
         return 9;
@@ -439,7 +439,7 @@ int runLoadOnly(const std::wstring& runtimeDir)
     adapter.unload();
     coreHost.shutdown();
     context.shutdown();
-    veyra::log::info("harness", "load-only: PASS");
+    lumivo::log::info("harness", "load-only: PASS");
     return 0;
 }
 
@@ -524,7 +524,7 @@ int wmain(int argc, wchar_t** argv)
     }
 
     if (!logFile.empty()) {
-        (void)veyra::Logger::instance().openFile(logFile);
+        (void)lumivo::Logger::instance().openFile(logFile);
     }
 
     int exitCode = 0;
@@ -532,14 +532,14 @@ int wmain(int argc, wchar_t** argv)
         exitCode = runShimTest(runtimeDir);
     }
     else if (srTest) {
-        veyra::harness::FrameLoopArgs loopArgs{};
+        lumivo::harness::FrameLoopArgs loopArgs{};
         loopArgs.runtimeDir = runtimeDir;
         loopArgs.runId = runId;
         loopArgs.jsonFile = jsonFile;
-        exitCode = veyra::harness::runSrTest(loopArgs);
+        exitCode = lumivo::harness::runSrTest(loopArgs);
     }
     else if (parityCompare && !runtimeDir.empty()) {
-        veyra::harness::FrameLoopArgs loopArgs{};
+        lumivo::harness::FrameLoopArgs loopArgs{};
         loopArgs.runtimeDir = runtimeDir;
         loopArgs.width = width;
         loopArgs.height = height;
@@ -547,13 +547,13 @@ int wmain(int argc, wchar_t** argv)
         loopArgs.runId = runId;
         loopArgs.jsonFile = jsonFile;
         loopArgs.captureDir = captureDir;
-        exitCode = veyra::harness::runParityCompare(loopArgs);
+        exitCode = lumivo::harness::runParityCompare(loopArgs);
     }
     else if (createTest && !runtimeDir.empty()) {
         exitCode = runCreateTest(runtimeDir, width, height);
     }
     else if ((frameLoop || !jsonFile.empty()) && !runtimeDir.empty()) {
-        veyra::harness::FrameLoopArgs loopArgs{};
+        lumivo::harness::FrameLoopArgs loopArgs{};
         loopArgs.runtimeDir = runtimeDir;
         loopArgs.width = width;
         loopArgs.height = height;
@@ -564,16 +564,16 @@ int wmain(int argc, wchar_t** argv)
         loopArgs.styleOverride = styleOverride;
         loopArgs.intensityOverride = intensityOverride;
         loopArgs.jsonFile = jsonFile;
-        exitCode = veyra::harness::runFrameLoop(loopArgs);
+        exitCode = lumivo::harness::runFrameLoop(loopArgs);
     }
     else if (loadOnly && !runtimeDir.empty()) {
         exitCode = runLoadOnly(runtimeDir);
     }
     else {
-        veyra::log::info("harness", "no mode selected; use --load-only/--shim-test/--create-test or --frames N --runtime-dir <abs>");
+        lumivo::log::info("harness", "no mode selected; use --load-only/--shim-test/--create-test or --frames N --runtime-dir <abs>");
         exitCode = 1;
     }
 
-    veyra::Logger::instance().closeFile();
+    lumivo::Logger::instance().closeFile();
     return exitCode;
 }

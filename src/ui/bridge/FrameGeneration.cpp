@@ -1,9 +1,9 @@
 // QML bridge: FrameGeneration responsibilities.
-#include "veyra/engine/DisplayFgBudget.h"
-#include "veyra/pipeline/VfgAmdDmlBackend.h"
+#include "lumivo/engine/DisplayFgBudget.h"
+#include "lumivo/pipeline/VfgAmdDmlBackend.h"
 #include "../QmlPlayerBridge_p.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 // --- frame generation --------------------------------------------------------
 QString QmlPlayerBridge::fgBackendName() const {
     switch(settings().frameGenerationBackend){
@@ -236,7 +236,7 @@ void QmlPlayerBridge::setVfgPerfOptimized(bool value) {
     s.vfgPerfOptimized = value;
     if (!impl_->commit(s)) { emit notice(tr("VFG 性能优化版切换未被接受，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("vfgPerfOptimized")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "VFG perf-optimized preference not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "VFG perf-optimized preference not saved");
     emit settingsChanged();
     emit fgChoicesChanged();
     emitChainChanged();
@@ -258,7 +258,7 @@ void QmlPlayerBridge::setVfgFlowResolution(int value){
     s.vfgFlowResolution=r;
     if(!impl_->commit(s)){emit notice(tr("VFG 渲染分辨率未被接受，原设置保留"),true);return;}
     impl_->prefs[QStringLiteral("vfgFlowResolution")]=int(r);
-    if(!impl_->savePrefs())veyra::log::warn("ui-prefs","VFG flow resolution preference not saved");
+    if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","VFG flow resolution preference not saved");
     emit settingsChanged();emitChainChanged();
 }
 int QmlPlayerBridge::vfgHighFlowResolution() const {
@@ -277,7 +277,7 @@ void QmlPlayerBridge::setVfgHighFlowResolution(int value){
     if(!impl_->commit(s)){emit notice(tr("VFG 高档渲染分辨率未被接受，原设置保留"),true);return;}
     if (!amd) {
         impl_->prefs[QStringLiteral("vfgHighFlowResolution")] = int(r);
-        if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "VFG high flow resolution preference not saved");
+        if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "VFG high flow resolution preference not saved");
     }
     emit settingsChanged();emitChainChanged();
 }
@@ -373,7 +373,7 @@ void QmlPlayerBridge::setAmdFlowPyramid(bool value) {
     s.amdFlowPyramid = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受 AMD 纹理稳流设置，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("amdFlowPyramid")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "AMD flow pyramid preference not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "AMD flow pyramid preference not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::amdFlowObject() const { return settings().amdFlowObject; }
@@ -387,7 +387,7 @@ void QmlPlayerBridge::setAmdFlowObject(bool value) {
         return;
     }
     impl_->prefs[QStringLiteral("amdFlowObject")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "AMD object motion preference not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "AMD object motion preference not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::edgeAegis() const { return settings().fgMotionRefine; }
@@ -397,7 +397,7 @@ void QmlPlayerBridge::setEdgeAegis(bool value) {
     s.fgMotionRefine = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受边缘神盾，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("edgeAegis")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "edge aegis not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "edge aegis not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::edgeRepair() const { return settings().fgBorderGuard; }
@@ -407,7 +407,7 @@ void QmlPlayerBridge::setEdgeRepair(bool value) {
     s.fgBorderGuard = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受画面边缘修补，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("fgBorderGuard")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "screen-edge repair not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "screen-edge repair not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::fgAntiFlicker() const { return settings().fgAntiFlicker; }
@@ -417,7 +417,7 @@ void QmlPlayerBridge::setFgAntiFlicker(bool value) {
     s.fgAntiFlicker = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受补帧防闪烁，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("fgAntiFlicker")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "FG anti-flicker preference not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "FG anti-flicker preference not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::dlssgLite() const { return settings().dlssgLite; }
@@ -427,7 +427,7 @@ void QmlPlayerBridge::setDlssgLite(bool value) {
     s.dlssgLite = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受 DLSS 性能模式，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("dlssgPerformance")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "DLSS performance mode not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "DLSS performance mode not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::vfgAutoRegulate() const { return settings().vfgAutoRegulate; }
@@ -437,7 +437,7 @@ void QmlPlayerBridge::setVfgAutoRegulate(bool value) {
     s.vfgAutoRegulate = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受 VFG 自动调控，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("vfgAutoRegulate")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "VFG auto regulation not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "VFG auto regulation not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::fgSmooth() const { return settings().fgSmooth; }
@@ -450,7 +450,7 @@ void QmlPlayerBridge::setFgSmooth(bool value) {
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受补帧丝滑设置，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("fgSmooth")] = value;
     if (switchContent) impl_->prefs[QStringLiteral("contentRate")] = int(engine::ContentRate::Capture60To30);
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "FG smooth not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "FG smooth not saved");
     emit settingsChanged();
 }
 // Ported from PushFPS (GPL-3.0-or-later): adaptive multiplier, frame pacing repair and Live
@@ -463,7 +463,7 @@ void QmlPlayerBridge::setFgAdaptive(bool value) {
     s.fgAdaptive = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受自适应倍率，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("fgAdaptive")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "adaptive multiplier not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "adaptive multiplier not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::pacingRepair() const { return settings().pacingRepair; }
@@ -473,7 +473,7 @@ void QmlPlayerBridge::setPacingRepair(bool value) {
     s.pacingRepair = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受帧节奏修复，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("pacingRepair")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "frame pacing repair not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "frame pacing repair not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::hudAllEffects() const { return settings().hudAllEffects; }
@@ -486,7 +486,7 @@ void QmlPlayerBridge::setHudAllEffects(bool value) {
     if (!impl_->commit(std::move(s))) { emit notice(tr("无法应用 HUD 全效果剔除"), true); return; }
     impl_->prefs[QStringLiteral("hudAllEffects")] = value;
     if (enableTextLock) impl_->prefs[QStringLiteral("hudLock")] = true;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "HUD effect scope not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "HUD effect scope not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::hudLock() const { return settings().hudLock; }
@@ -496,7 +496,7 @@ void QmlPlayerBridge::setHudLock(bool value) {
     s.hudLock = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受 HUD 自动锁定，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("hudLock")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "HUD lock not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "HUD lock not saved");
     emit settingsChanged();
 }
 int QmlPlayerBridge::hudProtect() const { return int(settings().hudProtect); }
@@ -513,7 +513,7 @@ void QmlPlayerBridge::setHudProtect(int value) {
         if(impl_->protHud)beginProtectionDraw({});
     }
     impl_->prefs[QStringLiteral("hudProtect")]=value;
-    if(!impl_->savePrefs())veyra::log::warn("ui-prefs","HUD protection not saved");
+    if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","HUD protection not saved");
     emit settingsChanged();
     emit protectionChanged();
     updateMaskOverlay();
@@ -525,7 +525,7 @@ void QmlPlayerBridge::setSubtitleHold(bool value) {
     s.subtitleHold = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("字幕保护设置未生效"), true); return; }
     impl_->prefs[QStringLiteral("subtitleHold")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "subtitle hold setting not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "subtitle hold setting not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::dynamicHud() const { return settings().dynamicHud; }
@@ -535,7 +535,7 @@ void QmlPlayerBridge::setDynamicHud(bool value) {
     s.dynamicHud = value;
     if (!impl_->commit(std::move(s))) { emit notice(tr("动态 HUD 保护设置未生效"), true); return; }
     impl_->prefs[QStringLiteral("dynamicHud")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "dynamic HUD setting not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "dynamic HUD setting not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::dlssgLiteAvailable() const {
@@ -564,7 +564,7 @@ void QmlPlayerBridge::setContentRate(int value) {
     // Shared cadence stays in shell preferences and can be included in presets.
     impl_->prefs[QStringLiteral("contentRate")] = value;
     if (clearSmooth) impl_->prefs[QStringLiteral("fgSmooth")] = false;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "content cadence not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "content cadence not saved");
     emit settingsChanged();
 }
 
@@ -829,8 +829,8 @@ void QmlPlayerBridge::applyPresentation() {
     impl_->engine.requestPresentation(p);
     impl_->prefs[QStringLiteral("presentation")] = QVariantMap{
         {"lowQueue", p.enabled}, {"nvidiaLowLatency",int(p.nvidiaLowLatency)}, {"display", int(p.display)}, {"outputRate", int(p.outputRate)}, {"customFps", p.customFps}, {"vrr", p.variableRefresh}, {"latencyProfile", int(p.latencyProfile)}};
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "presentation settings not saved");
-    veyra::log::info("ui-presentation", std::format("lowQueue={} nvidiaLowLatency={} display={} outputRate={} customFps={:.3f} variableRefresh={} latencyProfile={}",
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "presentation settings not saved");
+    lumivo::log::info("ui-presentation", std::format("lowQueue={} nvidiaLowLatency={} display={} outputRate={} customFps={:.3f} variableRefresh={} latencyProfile={}",
         p.enabled, int(p.nvidiaLowLatency), int(p.display), int(p.outputRate), p.customFps, p.variableRefresh, int(p.latencyProfile)));
     emit presentationChanged();
     emit settingsChanged();
@@ -838,4 +838,4 @@ void QmlPlayerBridge::applyPresentation() {
 }
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

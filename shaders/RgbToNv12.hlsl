@@ -1,6 +1,6 @@
 #include "HdrColor.hlsli"
 Texture2D<float4> rgb : register(t0);
-#ifdef VEYRA_RECORD_HUD
+#ifdef LUMIVO_RECORD_HUD
 Texture2D<float4> subOverlay : register(t1);
 Texture2D<float4> hudOverlay : register(t2);
 SamplerState linearClamp : register(s1);
@@ -10,7 +10,7 @@ RWTexture2D<float2> uvPlane : register(u1);
 cbuffer Constants : register(b0) {
     uint width; uint height; uint2 reserved;
     uint sourceWidth; uint sourceHeight; uint2 padding;
-#ifdef VEYRA_RECORD_HUD
+#ifdef LUMIVO_RECORD_HUD
     float4 subRect; // normLeft, normTop, normWidth, normHeight; z <= 0 disables
     float4 hudRect; // normLeft, normTop, normWidth, normHeight; z <= 0 disables
 #endif
@@ -26,7 +26,7 @@ float3 convert(float3 c) {
     float y=dot(c,float3(0.2126,0.7152,0.0722));
     return float3((16+219*y)/255.0, (128+224*(c.b-y)/1.8556)/255.0, (128+224*(c.r-y)/1.5748)/255.0);
 }
-#ifdef VEYRA_RECORD_HUD
+#ifdef LUMIVO_RECORD_HUD
 // Qt and SubtitleOverlay supply premultiplied sRGB. Match preview blending in SDR;
 // in HDR blend in linear scRGB light (1.0 = 80 nits) with overlay white at 203 nits.
 float3 blendOverlay(float3 c, Texture2D<float4> tex, float4 rect, float2 uv, uint hdrMode) {
@@ -43,7 +43,7 @@ float3 blendOverlay(float3 c, Texture2D<float4> tex, float4 rect, float2 uv, uin
 #endif
 float3 inputColor(uint2 p) {
     float3 c=rgb[p].rgb;
-#ifdef VEYRA_RECORD_HUD
+#ifdef LUMIVO_RECORD_HUD
     if (subRect.z > 0.0 || hudRect.z > 0.0) {
         const float2 extent = float2(sourceWidth ? sourceWidth : width,
                                      sourceHeight ? sourceHeight : height);

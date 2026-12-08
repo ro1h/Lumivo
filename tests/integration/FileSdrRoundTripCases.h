@@ -1,14 +1,14 @@
 #pragma once
-#include "veyra/source/MediaFileSource.h"
+#include "lumivo/source/MediaFileSource.h"
 extern "C" {
 #include <libavutil/hwcontext.h>
 }
 
 // Diagnostic readbacks only. Expected RGB comes directly from decoded YUV
 // and legal-range/matrix equations, not from the graph's transfer functions.
-inline int fileSdrRoundTripCases(veyra::gfx::D3D12DeviceContext& ctx,
-    veyra::gfx::CommandSlotRing& ring,const wchar_t* path) {
-    using namespace veyra;int failures=0;
+inline int fileSdrRoundTripCases(lumivo::gfx::D3D12DeviceContext& ctx,
+    lumivo::gfx::CommandSlotRing& ring,const wchar_t* path) {
+    using namespace lumivo;int failures=0;
     for(bool hardware:{false,true}) {
         source::MediaFileSource source;source::SourceOpenDesc open;open.path=path;
         open.preferHardwareDecode=hardware;open.d3d12Device=ctx.device();open.d3d12Queue=ctx.directQueue();

@@ -3,7 +3,7 @@ import hashlib,json,os,subprocess,time,urllib.request,zipfile
 
 import argparse
 parser=argparse.ArgumentParser();parser.add_argument('--task',default='issues41-45-20261016');parser.add_argument('--compile-only',action='store_true');args=parser.parse_args()
-base=Path('E:/项目/Veyra');task=args.task
+base=Path('E:/项目/Lumivo');task=args.task
 import re
 assert re.fullmatch(r'[a-z0-9][a-z0-9.-]{0,79}',task)
 root=Path(__file__).resolve().parents[2]
@@ -40,14 +40,14 @@ configuration=configure_source.read_text(encoding='utf8')
 # 'Microsoft' at column 0; retain the actual compiler, flags and ABI.
 configuration=configuration.replace('grep -q ^Microsoft','grep -q Microsoft').replace('grep ^Microsoft','grep Microsoft')
 if configuration!=configure_source.read_text(encoding='utf8'):configure_source.write_text(configuration,encoding='utf8')
-env={key:value for key,value in os.environ.items() if not key.upper().startswith(('VEYRA_','QT_','QML_','QSG_'))}
+env={key:value for key,value in os.environ.items() if not key.upper().startswith(('LUMIVO_','QT_','QML_','QSG_'))}
 env.update(TEMP=str(tmp),TMP=str(tmp),VSLANG='1033',PYTHONDONTWRITEBYTECODE='1')
 setup=subprocess.run(['cmd.exe','/u','/d','/c',r'call C:\PROGRA~2\MICROS~3\2022\BUILDT~1\VC\Auxiliary\Build\vcvars64.bat >nul && set'],env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True)
 for line in setup.stdout.decode('utf-16-le').splitlines():
     if '=' in line:
         key,value=line.split('=',1)
         if key and not key.startswith('='):env[key]=value
-msys=Path('C:/veyra-deps/vcpkg/downloads/tools/msys2/0fcfdbb60b602f3c')
+msys=Path('C:/lumivo-deps/vcpkg/downloads/tools/msys2/0fcfdbb60b602f3c')
 env={key.upper():value for key,value in env.items()}
 env['VSLANG']='1033'
 bash=msys/'usr/bin/bash.exe';make=msys/'usr/bin/make.exe'
@@ -109,16 +109,16 @@ with zipfile.ZipFile(archive) as upstream,zipfile.ZipFile(archive_out,'w',zipfil
         rel=Path(*Path(entry.filename).parts[1:])
         content=(src/rel).read_bytes() if rel.as_posix() in ('configure','libavfilter/vf_deinterlace_d3d12.c') else upstream.read(entry)
         result.writestr(entry.filename,content)
-    result.writestr('veyra-build/build-deinterlace-module.py',Path(__file__).read_bytes())
-    result.writestr('veyra-build/deinterlace-d3d12-async.patch',patch.read_bytes())
-    result.writestr('veyra-build/configuration.json',json.dumps(dict(upstreamCommit=obj['sha'],configuration=flags,receipt=receipt),ensure_ascii=False,indent=2))
+    result.writestr('lumivo-build/build-deinterlace-module.py',Path(__file__).read_bytes())
+    result.writestr('lumivo-build/deinterlace-d3d12-async.patch',patch.read_bytes())
+    result.writestr('lumivo-build/configuration.json',json.dumps(dict(upstreamCommit=obj['sha'],configuration=flags,receipt=receipt),ensure_ascii=False,indent=2))
 with zipfile.ZipFile(archive_out) as result:assert result.testzip() is None
 share=prefix/'share/ffmpeg';share.mkdir(parents=True,exist_ok=True)
 for name in ('COPYING.LGPLv2.1','LICENSE.md'):shutil.copy2(src/name,share/('filter-'+name))
 metadata=dict(schema=1,sourceTag='n9.0.1',sourceCommit=obj['sha'],license='LGPL-2.1-or-later',configuration=flags,
               patchSha256=sha(patch),correspondingSource=dict(archive=str(archive_out),sha256=sha(archive_out)),
               files=[dict(name='avfilter-12.dll',sha256=sha(dll),bytes=dll.stat().st_size)],existingRuntimeFilesPreserved=True)
-(share/'veyra-filter-build.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding='utf8')
-receipt['filterManifest']=str(share/'veyra-filter-build.json');receipt['correspondingSource']=metadata['correspondingSource']
+(share/'lumivo-filter-build.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding='utf8')
+receipt['filterManifest']=str(share/'lumivo-filter-build.json');receipt['correspondingSource']=metadata['correspondingSource']
 (logs/'receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf8')
 print('PASS',json.dumps(receipt,ensure_ascii=False),flush=True)

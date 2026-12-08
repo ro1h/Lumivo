@@ -12,8 +12,8 @@ void check(bool ok, const char* label) {
 }
 
 int main() {
-    using veyra::ui::hotkey::cycleTarget;
-    using veyra::ui::hotkey::nextMultiplier;
+    using lumivo::ui::hotkey::cycleTarget;
+    using lumivo::ui::hotkey::nextMultiplier;
     const std::vector<int> vfg{2, 3, 4, 5, 6, 7, 8}, xess{2, 3, 4}, fsr{2}, dlssAda{2, 3, 4}, none{};
     check(nextMultiplier(vfg, 2) == 3 && nextMultiplier(vfg, 7) == 8, "VFG steps up one multiplier at a time");
     check(nextMultiplier(vfg, 8) == 2, "VFG 8X wraps to 2X");

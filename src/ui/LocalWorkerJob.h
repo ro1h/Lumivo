@@ -3,7 +3,7 @@
 
 #include <windows.h>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 inline HANDLE attachLocalWorkerJob(DWORD pid) {
     const HANDLE job = CreateJobObjectW(nullptr, nullptr);
     if (!job) return nullptr;

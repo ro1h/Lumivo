@@ -1,7 +1,7 @@
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/ngx/NvOfSession.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/ngx/NvOfSession.h"
 #include <d3d12sdklayers.h>
 #include <array>
 #include <chrono>
@@ -9,7 +9,7 @@
 #include <cstring>
 #include <functional>
 #include <iostream>
-using namespace veyra;using namespace veyra::pipeline;
+using namespace lumivo;using namespace lumivo::pipeline;
 namespace {
 struct Cleanup{std::function<void()> fn;~Cleanup(){fn();}};
 float texture(int x,int y){
@@ -117,9 +117,9 @@ int registrationLifecycle(bool both,unsigned rejectAt){
     ngx::NvOfSession::Desc desc;desc.width=640;desc.height=360;desc.inFence=ctx.fence();desc.outFence=ready.Get();
     if(both){desc.reverseFlow=tex[4].Get();desc.reverseCost=tex[5].Get();}
     const auto reject=std::to_wstring(rejectAt);
-    SetEnvironmentVariableW(L"VEYRA_TEST_NVOF_REGISTER_FAILURE",rejectAt?reject.c_str():nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_TEST_NVOF_REGISTER_FAILURE",rejectAt?reject.c_str():nullptr);
     const bool initialized=session.initialize(ctx.device(),tex[0].Get(),tex[1].Get(),tex[2].Get(),tex[3].Get(),desc,st);
-    SetEnvironmentVariableW(L"VEYRA_TEST_NVOF_REGISTER_FAILURE",nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_TEST_NVOF_REGISTER_FAILURE",nullptr);
     // Registration-only setup/rollback must not advertise completed flow.
     bool ok=ready->GetCompletedValue()==0&&session.nextOutValue()==1&&session.executeCount()==0;
     ok=ok&&(rejectAt?(!initialized&&!session.initialized()&&st==Status::DeviceFailure):(initialized&&session.initialized()));

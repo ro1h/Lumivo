@@ -125,7 +125,7 @@ public:
 		  long long timestampEnd);
 
 	bool LockSampleData(unsigned char **ptr);
-    void DiscardSampleData(); // Veyra: drop a contended output sample without sending uninitialized pixels.
+    void DiscardSampleData(); // Lumivo: drop a contended output sample without sending uninitialized pixels.
 	void UnlockSampleData(long long timestampStart, long long timestampEnd);
 
 	void Stop();

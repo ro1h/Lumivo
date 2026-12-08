@@ -1,4 +1,4 @@
-#include "veyra/media/FFmpegVideoDecoder.h"
+#include "lumivo/media/FFmpegVideoDecoder.h"
 
 #include <d3d11.h>
 #include <d3d11_4.h>
@@ -19,9 +19,9 @@ extern "C" {
 #include <algorithm>
 #include <new>
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
-namespace veyra::media {
+namespace lumivo::media {
 
 namespace {
 
@@ -169,7 +169,7 @@ bool FFmpegVideoDecoder::openD3D12VA(const AVCodecParameters* codecParameters,
         return false;
     }
 
-    // Shared Veyra device wrapped in a D3D12VA hw device context
+    // Shared Lumivo device wrapped in a D3D12VA hw device context
     // (Playbook 13.2). FFmpeg owns one reference via the buffer.
     AVBufferRef* hwDeviceRef = av_hwdevice_ctx_alloc(AV_HWDEVICE_TYPE_D3D12VA);
     if (hwDeviceRef == nullptr) {
@@ -220,7 +220,7 @@ bool FFmpegVideoDecoder::openD3D12VA(const AVCodecParameters* codecParameters,
     stats_ = DecoderStats{};
     hwAccelActive_ = true;
     gpuQueueWaitCount_ = 0;
-    log::info("media", std::format("decoder: d3d12va decoder opened codec={} {}x{} lowLatency={} (shared Veyra device)",
+    log::info("media", std::format("decoder: d3d12va decoder opened codec={} {}x{} lowLatency={} (shared Lumivo device)",
         codec->name, context_->width, context_->height, lowLatency));
     return true;
 }
@@ -426,7 +426,7 @@ bool FFmpegVideoDecoder::openD3D11VA(const AVCodecParameters* codecParameters,
         return false;
     }
 
-    // The D3D11 device has to live on the same adapter as the Veyra D3D12
+    // The D3D11 device has to live on the same adapter as the Lumivo D3D12
     // device, otherwise the decoded surfaces cannot be opened by D3D12.
     const LUID luid{ static_cast<DWORD>(adapterLuid & 0xFFFFFFFFull),
         static_cast<LONG>(adapterLuid >> 32) };
@@ -794,7 +794,7 @@ const AVFrame* FFmpegVideoDecoder::receiveFrame(DeinterlaceInput deinterlace)
         // wait, never a CPU WaitForSingleObject per frame).
         auto* d3dFrame = reinterpret_cast<AVD3D12VAFrame*>(frame_->data[0]);
         if (d3dFrame != nullptr && d3dFrame->sync_ctx.fence != nullptr) {
-            // Note: the wait target is the Veyra direct queue when the frame
+            // Note: the wait target is the Lumivo direct queue when the frame
             // consumer runs there; for the probe we count the wait and rely
             // on the next GPU operation to serialize. The real pipeline (P3.4+)
             // issues queue->Wait before touching the texture.
@@ -966,4 +966,4 @@ void FFmpegVideoDecoder::recoverAtKeyframe()
     if (context_) context_->skip_frame = AVDISCARD_NONKEY;
 }
 
-} // namespace veyra::media
+} // namespace lumivo::media

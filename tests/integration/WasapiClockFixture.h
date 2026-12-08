@@ -1,15 +1,15 @@
 #pragma once
 
-#include "veyra/sink/ArrivalClockMapping.h"
-#include "veyra/sink/AudioFormat.h"
-#include "veyra/sink/CaptureAudioDsp.h"
-#include "veyra/source/WasapiAudioInput.h"
+#include "lumivo/sink/ArrivalClockMapping.h"
+#include "lumivo/sink/AudioFormat.h"
+#include "lumivo/sink/CaptureAudioDsp.h"
+#include "lumivo/source/WasapiAudioInput.h"
 #include <array>
 #include <cmath>
 #include <cstdio>
 #include <numbers>
 
-namespace veyra::test {
+namespace lumivo::test {
 
 struct WasapiClockReplay {
     uint64_t resets=0, nonMonotonic=0, frames=0;

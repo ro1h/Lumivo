@@ -2,7 +2,7 @@
 from pathlib import Path
 import importlib.util,json,statistics,sys
 import re
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];groups=sys.argv[3:] or ['2-720','3-720','2-sr','3-sr'];assert all(g in ('2-720','3-720','2-sr','3-sr') for g in groups)
 folder=BASE/'logs'/TASK/(label+'-summary');folder.mkdir(parents=True,exist_ok=False);matrix.assert_gpu_tests_idle();app=matrix.stage(variant,label)
@@ -13,7 +13,7 @@ for group in groups:
  for repeat in range(1,4):
   for mode in (('off','on') if repeat%2 else ('on','off')):
    name=f'{label}-{group}-{mode}-r{repeat}';print('START',name,flush=True)
-   matrix.run(variant,'M1',setting,name,50,gpuPriority=2,testEnv={'VEYRA_TEST_NR_LOW_CHAIN':'1'} if mode=='on' else {},stageLabel=label)
+   matrix.run(variant,'M1',setting,name,50,gpuPriority=2,testEnv={'LUMIVO_TEST_NR_LOW_CHAIN':'1'} if mode=='on' else {},stageLabel=label)
    receipt=json.loads((BASE/'logs'/TASK/name/'result.json').read_text(encoding='utf-8'))
    log=(BASE/'logs'/TASK/name/'player.log').read_text(encoding='utf-8',errors='replace')
    if mode=='on':assert f'[nr-chain] lowResolution=true layers={count}' in log

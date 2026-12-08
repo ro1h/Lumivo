@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/pipeline/VfgAmpereCompat.h"
+#include "lumivo/pipeline/VfgAmpereCompat.h"
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <algorithm>
-using namespace veyra::pipeline;
+using namespace lumivo::pipeline;
 template<class T> void set(std::vector<std::byte>& b,size_t p,T value){std::memcpy(b.data()+p,&value,sizeof(value));}
 template<class T> T get(const std::byte* b,size_t p){T v{};std::memcpy(&v,b+p,sizeof(v));return v;}
 std::vector<std::byte> fatbin(uint32_t sm=89,uint32_t flags=0x00590559){

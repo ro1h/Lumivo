@@ -20,7 +20,7 @@ Texture2D<float4> colorLum : register(t10);
 Texture3D<float4> colorLut : register(t11);
 
 // 20 root constants (five float4s), written by
-// veyra::pipeline::packColorGradeConstants.
+// lumivo::pipeline::packColorGradeConstants.
 struct ColorGradeParams
 {
     float4 row0;      // linear 3x3, row 0 (xyz used)

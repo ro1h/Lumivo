@@ -1,9 +1,9 @@
-#include "veyra/engine/PreviewGpuSession.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/FileIdentity.h"
+#include "lumivo/engine/PreviewGpuSession.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/FileIdentity.h"
 #include <d3d12sdklayers.h>
 #include <fstream>
 #include <iostream>
@@ -11,7 +11,7 @@
 // Diagnostic readback only: exercise the existing per-layer product contract.
 // It is deliberately separate from the timed, ordinary QML player runs.
 int wmain(int argc,wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     if(argc!=4)return 2;
     const std::wstring group=argv[3];
     if(group!=L"none"&&group!=L"2-native"&&group!=L"2-mixed"&&group!=L"3-native"&&group!=L"3-mixed")return 2;

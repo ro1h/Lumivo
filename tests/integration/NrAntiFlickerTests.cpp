@@ -4,8 +4,8 @@
 // Ported from SAOG0721/Magpie, GPL-3.0, commit
 // 3841698348bfb246623d4acf791984c8b68a577b, tests/DLSSNRTemporalTests.cpp.
 // The upstream tests are value-level checks on the tier arithmetic and the
-// state machine; they are re-expressed here against Veyra's own types, and the
-// GPU behaviour is covered by veyra_nr_temporal_gpu_tests.
+// state machine; they are re-expressed here against Lumivo's own types, and the
+// GPU behaviour is covered by lumivo_nr_temporal_gpu_tests.
 //
 // What each tier must guarantee:
 //   * Static      never accumulates across a moving patch (this is the tier's
@@ -17,8 +17,8 @@
 //   * LowFrequency must still publish history when the half-resolution support
 //                 is missing, rather than fabricating a zero observation.
 
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/engine/EffectChain.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/engine/EffectChain.h"
 
 #include <cmath>
 #include <iostream>
@@ -39,7 +39,7 @@ void check(const char* name, bool ok)
 // different tier, which would change behaviour on load.
 void checkTierNarrowing()
 {
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     check("off is valid", validNrAntiFlicker(NrAntiFlicker::Off));
     check("static is valid", validNrAntiFlicker(NrAntiFlicker::Static));
     check("flow is valid", validNrAntiFlicker(NrAntiFlicker::Flow));
@@ -59,7 +59,7 @@ void checkTierNarrowing()
 // drive the single-layer API).
 void checkFlatAndListAgree()
 {
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     EnhancementSettings s;
     s.nr = true;
     s.nrLayerCount = 1;
@@ -78,7 +78,7 @@ void checkFlatAndListAgree()
 // Validation must accept every tier and reject only genuinely invalid settings.
 void checkValidation()
 {
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     EnhancementSettings s;
     for (auto tier : {NrAntiFlicker::Off, NrAntiFlicker::Static, NrAntiFlicker::Flow,
                       NrAntiFlicker::FlowPlus, NrAntiFlicker::LowFrequency}) {
@@ -105,7 +105,7 @@ void checkValidation()
 // same value, per the 2026-09-28 user decision.
 void checkChainCarriesTier()
 {
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     ChainNode node;
     node.type = EffectType::NrEnhance;
     node.enabled = true;

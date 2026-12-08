@@ -4,7 +4,7 @@
 #include <QString>
 #include <vector>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 struct SpeechMark {
     qsizetype offset = 0;
     qint64 endUs = 0;

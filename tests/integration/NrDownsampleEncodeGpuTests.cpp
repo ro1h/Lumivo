@@ -1,6 +1,6 @@
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/pipeline/Lanczos2Reduce.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/pipeline/Lanczos2Reduce.h"
 #include <string_view>
 #include <DirectXPackedVector.h>
 #include <array>
@@ -11,8 +11,8 @@
 #include <random>
 
 namespace {
-using namespace veyra;
-using namespace veyra::pipeline;
+using namespace lumivo;
+using namespace lumivo::pipeline;
 constexpr auto LinearFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 constexpr auto ProxyFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 
@@ -187,7 +187,7 @@ bool runCase(gfx::D3D12DeviceContext& ctx, gfx::CommandSlotRing& ring,
 }
 
 int main(int argc,char** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     gfx::D3D12DeviceContext ctx;
     gfx::CommandSlotRing ring;
     gfx::DeviceContextDesc desc;
@@ -211,7 +211,7 @@ int main(int argc,char** argv) {
             ok=runCase(ctx,ring,389,217,11,7,hdr)&&ok;
         }
     }
-    veyra::pipeline::ComPtr<ID3D12InfoQueue> info;
+    lumivo::pipeline::ComPtr<ID3D12InfoQueue> info;
     if(FAILED(ctx.device()->QueryInterface(IID_PPV_ARGS(&info)))) return 2;
     for(UINT64 i=0;i<info->GetNumStoredMessages();++i){
         SIZE_T size=0;

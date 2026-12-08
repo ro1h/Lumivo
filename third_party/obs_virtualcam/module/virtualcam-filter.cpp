@@ -1,4 +1,4 @@
-// Adapted for Veyra from OBS Studio 7e3aa99811798255bd1a13a6da7260ada76a4d95.
+// Adapted for Lumivo from OBS Studio 7e3aa99811798255bd1a13a6da7260ada76a4d95.
 // GPL-2.0-or-later; original attribution and exact file hashes: ../UPSTREAM.json.
 #include "virtualcam-filter.hpp"
 #include "sleepto.h"
@@ -15,13 +15,13 @@ extern const uint8_t *get_placeholder_ptr();
 extern const bool get_placeholder_size(int *out_cx, int *out_cy);
 extern volatile long locks;
 
-/* Test only (VEYRA_TEST_VIRTUALCAM_FILTER_TRACE=<csv>): per delivered frame, when it
+/* Test only (LUMIVO_TEST_VIRTUALCAM_FILTER_TRACE=<csv>): per delivered frame, when it
    was due, when this thread looked, copied and handed it on. */
 static FILE *filter_trace()
 {
 	static FILE *file = [] {
 		wchar_t path[MAX_PATH];
-		const DWORD n = GetEnvironmentVariableW(L"VEYRA_TEST_VIRTUALCAM_FILTER_TRACE", path, MAX_PATH);
+		const DWORD n = GetEnvironmentVariableW(L"LUMIVO_TEST_VIRTUALCAM_FILTER_TRACE", path, MAX_PATH);
 		FILE *f = nullptr;
 		if (n && n < MAX_PATH && !_wfopen_s(&f, path, L"w") && f)
 			fprintf(f, "sequence,due,looked,copied,delivered\n");
@@ -58,7 +58,7 @@ VCamFilter::VCamFilter() : OutputFilter()
 	const wchar_t *obs_process = L"obs32.exe";
 #endif
 
-	in_obs = false; // Veyra is an independent producer; consumers retain their negotiated format.
+	in_obs = false; // Lumivo is an independent producer; consumers retain their negotiated format.
 
 	/* ---------------------------------------- */
 	/* add last/current obs res/interval        */
@@ -91,7 +91,7 @@ VCamFilter::VCamFilter() : OutputFilter()
 
 	/* ---------------------------------------- */
 
-    // Advertise stable choices even before Veyra has opened media.
+    // Advertise stable choices even before Lumivo has opened media.
     for (auto size : {std::pair<int,int>{640,480},{1280,720},{1920,1080},{2560,1440},{3840,2160},{2160,3840}})
         for (long long interval : {333333LL,166667LL,83333LL}) {
             if (uint32_t(size.first) == obs_cx && uint32_t(size.second) == obs_cy && uint64_t(interval) == obs_interval)
@@ -121,7 +121,7 @@ VCamFilter::~VCamFilter()
 
 const wchar_t *VCamFilter::FilterName() const
 {
-	return L"Veyra Virtual Camera";
+	return L"Lumivo Virtual Camera";
 }
 
 STDMETHODIMP VCamFilter::Pause()
@@ -223,7 +223,7 @@ void VCamFilter::Thread()
 
 	UpdatePlaceholder();
 
-	/* Veyra: OBS takes the newest picture of an unbuffered source (its default for
+	/* Lumivo: OBS takes the newest picture of an unbuffered source (its default for
 	   this device) once per render tick; libobs, already in this process when OBS
 	   is the consumer, tells where those ticks fall (see Align). */
 	if (HMODULE libobs = GetModuleHandleW(L"obs.dll")) {
@@ -233,7 +233,7 @@ void VCamFilter::Thread()
 			obs_frame_time = obs_frame_interval = nullptr;
 	}
 
-	/* Veyra: wait on a high-resolution timer between frames. Sleep() follows the
+	/* Lumivo: wait on a high-resolution timer between frames. Sleep() follows the
 	   consumer process's timer resolution, which can be 15.6 ms. This thread only
 	   waits and copies one frame per tick; above the consumer's busy threads it
 	   leaves on time. */
@@ -241,7 +241,7 @@ void VCamFilter::Thread()
 	HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
 	while (!stopped()) {
 		if (!os_atomic_load_bool(&active)) {
-			/* Veyra: a paused graph still lets go of a queue its producer has closed,
+			/* Lumivo: a paused graph still lets go of a queue its producer has closed,
 			   as Refresh does while running. The producer recreates the queue under the
 			   same name on a size, rate or source change and cannot while any consumer
 			   maps the old one. A live queue stays open, so Run continues in order.
@@ -386,9 +386,9 @@ void VCamFilter::ResetPacing()
 	window_frames = 0;
 }
 
-/* Veyra (2026-11-17): frames leave in write order, each once, at their place on
+/* Lumivo (2026-11-17): frames leave in write order, each once, at their place on
    the producer's camera grid plus a small adaptive delay. Upstream sampled "the
-   newest frame" on a clock of its own; against Veyra's frame timing that showed
+   newest frame" on a clock of its own; against Lumivo's frame timing that showed
    repeats and skips, worst above 60 fps (3X/4X frame generation). Returns when to
    look again, on the video_queue_now_100ns clock. */
 uint64_t VCamFilter::Pace()
@@ -578,7 +578,7 @@ bool VCamFilter::Deliver(uint64_t sequence, uint64_t due)
 	const uint64_t copied = video_queue_now_100ns();
 	if (due && copied > due)
 		sample_time -= int64_t(std::min<uint64_t>(copied - due, (uint64_t)GetInterval()));
-	/* Preserve monotonicity when clocks have coarse granularity. Veyra: by the
+	/* Preserve monotonicity when clocks have coarse granularity. Lumivo: by the
 	   least step, not a frame: frames stamped with their due time could follow a
 	   later-stamped repeat, and stamps pushed a frame ahead stay ahead, so a clocked
 	   renderer downstream held every Receive (and this thread) for a frame. */

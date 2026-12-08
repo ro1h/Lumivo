@@ -1,4 +1,4 @@
-#include "veyra/sink/RecordingAudioTap.h"
+#include "lumivo/sink/RecordingAudioTap.h"
 
 #include <algorithm>
 #include <atomic>
@@ -6,7 +6,7 @@
 #include <mutex>
 #include <vector>
 
-namespace veyra::sink {
+namespace lumivo::sink {
 namespace {
 std::mutex gTapMutex;
 std::vector<std::shared_ptr<RecordingAudioSink>> gSinks;
@@ -48,4 +48,4 @@ int64_t recordingClockUs(){
     return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
-} // namespace veyra::sink
+} // namespace lumivo::sink

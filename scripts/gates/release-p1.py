@@ -22,8 +22,8 @@ output.mkdir(parents=True, exist_ok=False)
 ffmpeg, ffprobe = shutil.which('ffmpeg'), shutil.which('ffprobe')
 if not ffmpeg or not ffprobe:
     raise SystemExit('FFmpeg and ffprobe must be on PATH')
-test = build / 'veyra_file_safety_tests.exe'
-player = build / 'veyra_export_probe.exe'
+test = build / 'lumivo_file_safety_tests.exe'
+player = build / 'lumivo_export_probe.exe'
 startup = subprocess.STARTUPINFO()
 startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
 startup.wShowWindow = 0
@@ -103,7 +103,7 @@ for name, path, frames, damaged in [('healthy', short, 60, False), ('healthy-lon
                                   ('bframes-4k', bframes, 24, False), ('bad-early', bad_short, 60, True),
                                   ('bad-late', bad_late, 240, True), ('resize', resize, 180, True)]:
     run('source-' + name, [test, 'source-bad' if damaged else 'source-good', path, frames])
-run('threaded-bframes-reference', [build / 'veyra_source_tests.exe', bframes, '--threaded'])
+run('threaded-bframes-reference', [build / 'lumivo_source_tests.exe', bframes, '--threaded'])
 run('play-eof', [test, 'play-eof', short])
 run('play-overload-eof', [test, 'play-overload-eof', short])
 

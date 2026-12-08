@@ -3,7 +3,7 @@ from pathlib import Path
 from ctypes import wintypes as W
 import ctypes, importlib.util, json, os, re, statistics, subprocess, sys, time
 
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py')
 matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 user=ctypes.WinDLL('user32',use_last_error=True);kernel=ctypes.WinDLL('kernel32')
@@ -62,7 +62,7 @@ def run():
     resume=sys.argv[3:]==['--resume'];assert not sys.argv[3:] or resume
     out=BASE/'logs'/TASK/(label+'-summary');out.mkdir(exist_ok=resume)
     tmp=BASE/'tmp'/TASK/label;tmp.mkdir(exist_ok=resume)
-    env={k:v for k,v in os.environ.items() if not k.upper().startswith(('VEYRA_','QT_','QSG_'))}
+    env={k:v for k,v in os.environ.items() if not k.upper().startswith(('LUMIVO_','QT_','QSG_'))}
     env.update(TEMP=str(tmp),TMP=str(tmp))
     old_foreground=user.GetForegroundWindow();helper=None;rows=[]
     helper_source=ROOT/'scripts/acceptance/playback-smoothness-background.py'
@@ -106,7 +106,7 @@ def run():
                 # matrix.run writes a receipt; it does not return one.
                 receipt=json.loads(result_path.read_text(encoding='utf-8'))
                 assert receipt['passed'] and receipt['config']==matrix.CONFIGS['S4'] and receipt['secondsRequested']==50
-                assert receipt['exeSha256']==matrix.digest(BASE/'build'/TASK/actual/'veyra_qml_ui.exe')
+                assert receipt['exeSha256']==matrix.digest(BASE/'build'/TASK/actual/'lumivo_qml_ui.exe')
                 assert receipt['sourceSha256']==matrix.digest(matrix.SOURCES['M1'])
                 assert all(e['applied'] and e['targetPid']==e['foregroundPid'] for e in events)
                 log=(BASE/'logs'/TASK/name/'player.log').read_text(encoding='utf-8',errors='replace')

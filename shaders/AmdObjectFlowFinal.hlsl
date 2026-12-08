@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// From elefterian's Veyra AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
-// Veyra-AMD flow pyramid: final 8x8 block vector (replaces the raw FidelityFX field).
+// From elefterian's Lumivo AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
+// Lumivo-AMD flow pyramid: final 8x8 block vector (replaces the raw FidelityFX field).
 // pyr  = best of +-2 px (2 px steps) around the finest pyramid field (bilinear), cost over
 //        16x16 half-res px; then the FidelityFX own vector replaces it when its cost over 32x32
 //        half-res px is below fAmd x pyr's ("pm").

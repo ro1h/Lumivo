@@ -1,13 +1,13 @@
 // On-screen subtitle reading (ScreenText.h): the cases VI Translator's own tests cover
 // (ocr.rs), plus the pass selection and line timing with a scripted OCR engine.
-#include "veyra/engine/ScreenText.h"
+#include "lumivo/engine/ScreenText.h"
 
 #include <clocale>
 #include <cstdio>
 #include <string>
 #include <vector>
 
-using namespace veyra::engine::screentext;
+using namespace lumivo::engine::screentext;
 
 namespace {
 int failures = 0;
@@ -69,7 +69,7 @@ void centred() {
     const std::vector<Word> line{w(L"Come", 700, 10, 60), w(L"on,", 768, 10, 40), w(L"let's", 816, 10, 60), w(L"go.", 884, 10, 40)};
     check(centeredWords(line, 192, 1920).size() == 4, "a centred line is kept whole");
     check(centeredWords({w(L"Browse", 1400, 10, 90)}, 192, 1920).empty(), "text only at the side is not a subtitle");
-    // Veyra: a long line with its last words missed (or a game that does not centre exactly)
+    // Lumivo: a long line with its last words missed (or a game that does not centre exactly)
     // is still the subtitle; a short line that stays on one side is not.
     std::vector<Word> partial;
     for (uint32_t i = 0; i < 9; ++i) partial.push_back(w(L"word", 500 + i * 90, 10, 80));

@@ -1,16 +1,16 @@
-#include "veyra/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/NgxCoreHost.h"
 
 #include <windows.h>
 
 #include <format>
 #include <chrono>
 
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/RuntimePaths.h"
 #include <filesystem>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 
 namespace {
 
@@ -33,7 +33,7 @@ __declspec(noinline) NVSDK_NGX_Result CallInitWithProjectId(
 {
     sehCode = 0;
     NVSDK_NGX_Result result = NVSDK_NGX_Result_Fail;
-    if(GetEnvironmentVariableW(L"VEYRA_TEST_NGX_INIT_FAILURE",nullptr,0)>0)
+    if(GetEnvironmentVariableW(L"LUMIVO_TEST_NGX_INIT_FAILURE",nullptr,0)>0)
         return NVSDK_NGX_Result_FAIL_UnableToInitializeFeature;
     __try {
         result = NVSDK_NGX_D3D12_Init_with_ProjectID(projectId, engineType, engineVersion,
@@ -107,12 +107,12 @@ bool NgxCoreHost::initialize(ID3D12Device* device,
 {
     if (initialized_) {
         status = Status::InvalidArgument;
-        veyra::log::error("ngx", "core-host: initialize called twice on one instance");
+        lumivo::log::error("ngx", "core-host: initialize called twice on one instance");
         return false;
     }
     if (device == nullptr || runtimeDir.empty() || projectId == nullptr || engineVersion == nullptr) {
         status = Status::InvalidArgument;
-        veyra::log::error("ngx", "core-host: invalid initialize arguments");
+        lumivo::log::error("ngx", "core-host: invalid initialize arguments");
         return false;
     }
 
@@ -130,7 +130,7 @@ bool NgxCoreHost::initialize(ID3D12Device* device,
     NVSDK_NGX_FeatureCommonInfo common{};
     common.PathListInfo.Path = const_cast<const wchar_t**>(featurePaths);
     common.PathListInfo.Length = pathCount;
-    if (GetEnvironmentVariableW(L"VEYRA_TEST_NGX_VERBOSE", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"LUMIVO_TEST_NGX_VERBOSE", nullptr, 0)) {
         common.LoggingInfo.LoggingCallback = runtimeLog;
         common.LoggingInfo.MinimumLoggingLevel = NVSDK_NGX_LOGGING_LEVEL_ON;
         common.LoggingInfo.DisableOtherLoggingSinks = true;
@@ -151,8 +151,8 @@ bool NgxCoreHost::initialize(ID3D12Device* device,
         engineVersion, appDataPath.c_str(), device, &common, NVSDK_NGX_Version_API, sehCode);
     initResult_ = static_cast<uint64_t>(result);
 
-    veyra::log::info("ngx", std::format("core-host: Init_with_ProjectID result={} seh={} runtimeDirLen={} projectId={} priorityDirLen={}",
-        veyra::ngxResultString(initResult_), sehCode, runtimeDir.size(), projectId, priorityDirectory.size()));
+    lumivo::log::info("ngx", std::format("core-host: Init_with_ProjectID result={} seh={} runtimeDirLen={} projectId={} priorityDirLen={}",
+        lumivo::ngxResultString(initResult_), sehCode, runtimeDir.size(), projectId, priorityDirectory.size()));
 
     if (result != NVSDK_NGX_Result_Success) {
         status = Status::DeviceFailure;
@@ -161,7 +161,7 @@ bool NgxCoreHost::initialize(ID3D12Device* device,
     device_ = device;
     initialized_ = true;
     healthy_ = true;
-    veyra::log::info("ngx", "core-host: initialized (single core session for this device)");
+    lumivo::log::info("ngx", "core-host: initialized (single core session for this device)");
     return true;
 }
 
@@ -174,16 +174,16 @@ void NgxCoreHost::shutdown()
     // Reverse order: live parameter blocks first, then core shutdown.
     while (liveParameterBlockCount_ > 0) {
         NVSDK_NGX_Parameter* block = liveParameterBlocks_[--liveParameterBlockCount_];
-        veyra::log::warn("ngx", "core-host: destroying leaked parameter block at shutdown");
+        lumivo::log::warn("ngx", "core-host: destroying leaked parameter block at shutdown");
         { uint32_t seh = 0; (void)CallDestroyParameters(block, seh); }
     }
 
-    veyra::log::info("ngx", "core-host: Shutdown1 begin");
+    lumivo::log::info("ngx", "core-host: Shutdown1 begin");
     const auto started = std::chrono::steady_clock::now();
     uint32_t sehCode = 0;
     const NVSDK_NGX_Result result = CallShutdown1(device_, sehCode);
-    veyra::log::info("ngx", std::format("core-host: Shutdown1 result={} seh={} elapsedMs={:.3f}",
-        veyra::ngxResultString(static_cast<uint64_t>(result)), sehCode,
+    lumivo::log::info("ngx", std::format("core-host: Shutdown1 result={} seh={} elapsedMs={:.3f}",
+        lumivo::ngxResultString(static_cast<uint64_t>(result)), sehCode,
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count()));
 
     device_ = nullptr;
@@ -195,13 +195,13 @@ NVSDK_NGX_Parameter* NgxCoreHost::allocateParameters(Status& status)
 {
     if (!initialized_) {
         status = Status::InvalidArgument;
-        veyra::log::error("ngx", "core-host: allocateParameters before initialize");
+        lumivo::log::error("ngx", "core-host: allocateParameters before initialize");
         return nullptr;
     }
     if (liveParameterBlockCount_ >= 64) {
         healthy_ = false;
         status = Status::InvalidArgument;
-        veyra::log::error("ngx", "core-host: parameter block tracking table full");
+        lumivo::log::error("ngx", "core-host: parameter block tracking table full");
         return nullptr;
     }
     NVSDK_NGX_Parameter* parameters = nullptr;
@@ -210,8 +210,8 @@ NVSDK_NGX_Parameter* NgxCoreHost::allocateParameters(Status& status)
     if (result != NVSDK_NGX_Result_Success || parameters == nullptr || allocSeh != 0) {
         healthy_ = false;
         status = Status::DeviceFailure;
-        veyra::log::error("ngx", std::format("core-host: AllocateParameters result={} seh={}",
-            veyra::ngxResultString(static_cast<uint64_t>(result)),allocSeh));
+        lumivo::log::error("ngx", std::format("core-host: AllocateParameters result={} seh={}",
+            lumivo::ngxResultString(static_cast<uint64_t>(result)),allocSeh));
         return nullptr;
     }
     liveParameterBlocks_[liveParameterBlockCount_++] = parameters;
@@ -233,7 +233,7 @@ void NgxCoreHost::destroyParameters(NVSDK_NGX_Parameter* parameters)
     }
     if (!tracked) {
         healthy_ = false;
-        veyra::log::warn("ngx", "core-host: destroyParameters for an untracked block");
+        lumivo::log::warn("ngx", "core-host: destroyParameters for an untracked block");
     }
     uint32_t seh = 0;
     const auto result=CallDestroyParameters(parameters,seh);
@@ -243,4 +243,4 @@ void NgxCoreHost::destroyParameters(NVSDK_NGX_Parameter* parameters)
     }
 }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

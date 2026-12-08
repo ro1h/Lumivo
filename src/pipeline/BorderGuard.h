@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "veyra/diagnostics/GpuTimer.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/diagnostics/GpuTimer.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 
 #include <array>
 #include <chrono>
 #include <string>
 #include <vector>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 
 // Post-FG screen-edge repair ("画面边缘修补"): forward-splats single-frame content
 // entering or leaving at the four screen borders while preserving generated motion
@@ -128,4 +128,4 @@ private:
     Period period_{};
 };
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

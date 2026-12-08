@@ -18,11 +18,11 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ARTIFACTS = Path('E:/项目/Veyra')
+ARTIFACTS = Path('E:/项目/Lumivo')
 FORBIDDEN = {'.pdb', '.lib', '.obj', '.h', '.hpp', '.cpp', '.c', '.zip', '.7z',
              '.pth', '.onnx', '.log', '.dmp', '.mp4', '.mkv', '.partial', '.addon64'}
 # Optional shader compilers on a build host's PATH (for example Chromium/Dawn
-# apps) must never leak into release stages; Veyra ships precompiled .dxil.
+# apps) must never leak into release stages; Lumivo ships precompiled .dxil.
 # Qt's d3dcompiler_47 (6.3.9600) shadows the system copy and breaks AMF FRC and AMD NR (#436).
 FORBIDDEN_FILES = {'dxcompiler.dll', 'dxil.dll', 'd3dcompiler_47.dll'}
 # Approved Authenticode subject prefixes for signed third-party binaries.
@@ -41,17 +41,17 @@ GAMESUB_UNSIGNED_PREFIXES = (
     'gamesub/libs/_soundfile_data/',
     'gamesub/libs/_sounddevice_data/',
 )
-# Unsigned binaries explicitly produced or audited for Veyra packages.
+# Unsigned binaries explicitly produced or audited for Lumivo packages.
 ALLOWED_UNSIGNED_FILES = {
-    'Veyra.exe',
-    'veyra_qml_ui.exe',
-    'veyra_update_worker.exe',
+    'Lumivo.exe',
+    'lumivo_qml_ui.exe',
+    'lumivo_update_worker.exe',
     # 性能诊断 analyzer (docs/PERF_DIAGNOSTICS.md): own C++ build, no Python inside.
-    'veyra_frame_analyzer.exe',
-    'virtualcam/veyra-camera-setup.exe',
-    'virtualcam/veyra-virtualcam32.dll',
-    'virtualcam/veyra-virtualcam64.dll',
-    'runtime/amd-nr-rdna3/veyra_amd_nr_worker.exe',
+    'lumivo_frame_analyzer.exe',
+    'virtualcam/lumivo-camera-setup.exe',
+    'virtualcam/lumivo-virtualcam32.dll',
+    'virtualcam/lumivo-virtualcam64.dll',
+    'runtime/amd-nr-rdna3/lumivo_amd_nr_worker.exe',
     'runtime/amd-nr-rdna3/zluda/nvapi64.dll',
     'runtime/amd-nr-rdna3/zluda/nvcuda.dll',
     'runtime/amd-nr-rdna3/zluda/nvngx.dll',
@@ -77,16 +77,16 @@ ALLOWED_UNSIGNED_FILES = {
 # model (v0.8.9, Apache-2.0); see THIRD_PARTY_NOTICES.md. Exact path and content.
 MODELS = {'runtime/models/face_detection_yunet_2023mar.onnx': '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4',
           'runtime/models/face_landmark.tflite': 'c603fa6149219a3e9487dc9abd7a0c24474c77263273d24868378cdf40aa26d1'}
-REQUIRED = {'veyra_qml_ui.exe', 'qml/Veyra/Main.qml', 'platforms/qwindows.dll',
+REQUIRED = {'lumivo_qml_ui.exe', 'qml/Lumivo/Main.qml', 'platforms/qwindows.dll',
             'qml/QtCore/qmldir', 'qml/QtCore/qtqmlcoreplugin.dll',
             'qml/QtQuick/Dialogs/qmldir', 'qml/QtQuick/Dialogs/qtquickdialogsplugin.dll',
-            'Qt6Quick.dll', 'Qt6Core.dll', 'qt.conf', 'licenses/FFMPEG-VEYRA-BUILD.json',
+            'Qt6Quick.dll', 'Qt6Core.dll', 'qt.conf', 'licenses/FFMPEG-LUMIVO-BUILD.json',
             'licenses/qt/LGPL-3.0-only.txt', 'licenses/qt/GPL-3.0-only.txt',
             'licenses/NVIDIA_RTX_VIDEO_SDK_LICENSE.pdf', 'licenses/INTEL_XESS_LICENSE.txt',
             'licenses/AMD-FIDELITYFX-LICENSE.txt', 'licenses/moonlight/LICENSE.txt',
             'licenses/xbox/libdatachannel.txt', 'licenses/magewell/MWCapture-SDK-NOTICE.txt',
             'licenses/DLSSG-Transfusion-MIT.txt', 'licenses/SoundTouch-LGPL-2.1.txt',
-            'licenses/SoundTouch-origin.md', 'qml/Veyra/PlaybackRateButton.qml', 'release-runtime-manifest.json',
+            'licenses/SoundTouch-origin.md', 'qml/Lumivo/PlaybackRateButton.qml', 'release-runtime-manifest.json',
             'runtime/experimental/release-runtime-manifest.json'}
 
 
@@ -112,15 +112,15 @@ def validate_payload(name):
         raise ValueError('Forbidden third-party or compiler DLL in candidate: ' + name)
     # Only the compiled analyzer ships (性能诊断). The Python analyzer, its tests and
     # anything frozen from it (PyInstaller) stay out of packages.
-    if name != 'veyra_frame_analyzer.exe' and (
-            'frame_analyzer' in parts or p.stem.casefold() in {'veyra_frame_analyzer', 'test_frame_analyzer'}):
+    if name != 'lumivo_frame_analyzer.exe' and (
+            'frame_analyzer' in parts or p.stem.casefold() in {'lumivo_frame_analyzer', 'test_frame_analyzer'}):
         raise ValueError('Developer frame analyzer in candidate: ' + name)
     if (p.suffix.lower() in FORBIDDEN and name not in MODELS and name != 'GameSub/runtime/python312.zip') or parts & {'logs', 'captures', 'qml-tests', '.git', 'third_party_local'}:
         raise ValueError('Forbidden candidate payload: ' + name)
     if any(part.startswith(('user-data', 'qml-preferences', 'last-applied', 'presets.v1')) for part in parts):
         raise ValueError('User data in candidate: ' + name)
-    if p.suffix.lower() == '.exe' and name not in {'veyra_qml_ui.exe', 'veyra_frame_analyzer.exe', 'virtualcam/veyra-camera-setup.exe',
-                                                  'runtime/amd-nr-rdna3/veyra_amd_nr_worker.exe',
+    if p.suffix.lower() == '.exe' and name not in {'lumivo_qml_ui.exe', 'lumivo_frame_analyzer.exe', 'virtualcam/lumivo-camera-setup.exe',
+                                                  'runtime/amd-nr-rdna3/lumivo_amd_nr_worker.exe',
                                                   'GameSub/runtime/python.exe', 'GameSub/runtime/pythonw.exe'}:
         raise ValueError('Unexpected executable: ' + name)
     if any(token in name.lower() for token in ('qt6test', 'qt6quicktest', 'qml/qttest', 'qmltooling/')):
@@ -170,16 +170,16 @@ def verify_zip(path):
 
 
 def source_snapshot(output, label, app_sha):
-    """Veyra-only working files and packaging instructions; no SDK/runtime.
+    """Lumivo-only working files and packaging instructions; no SDK/runtime.
 
     Explicitly not the complete dependency source distribution required for a
     public release. Do not silently reuse the old 1.4.1 dependency archives.
     """
-    archive = output / ('Veyra-' + label + '-veyra-source.zip')
+    archive = output / ('Lumivo-' + label + '-lumivo-source.zip')
     names = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z',
                                      '--cached', '--others', '--exclude-standard']).decode('utf8').split('\0')
     records = []
-    prefix = 'Veyra-' + label + '-veyra-source/'
+    prefix = 'Lumivo-' + label + '-lumivo-source/'
     with zipfile.ZipFile(archive, 'x', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for name in sorted(set(filter(None, names))):
             relative(name)
@@ -209,7 +209,7 @@ def source_snapshot(output, label, app_sha):
 
 def audit_ffmpeg(prefix):
     """Publisher check: an old cache must not silently drop compressed PGS."""
-    build = json.loads((prefix / 'share/ffmpeg/veyra-local-build.json').read_text(encoding='utf-8-sig'))
+    build = json.loads((prefix / 'share/ffmpeg/lumivo-local-build.json').read_text(encoding='utf-8-sig'))
     if '--enable-zlib' not in build.get('configuration', ''):
         raise ValueError('FFmpeg lacks compressed Matroska subtitle support; use the tested zlib-enabled prefix')
     if build['patchSha256'].lower() != digest(ROOT / 'scripts/ffmpeg/ps5-h264-slices.patch'):
@@ -222,7 +222,7 @@ def audit_ffmpeg(prefix):
     for name in ('copyright','vcpkg.spdx.json'):
         if not (prefix / 'share/zlib' / name).is_file():
             raise ValueError('Missing zlib license or build provenance')
-    module_manifest = prefix / 'share/ffmpeg/veyra-filter-build.json'
+    module_manifest = prefix / 'share/ffmpeg/lumivo-filter-build.json'
     if module_manifest.is_file():
         module = json.loads(module_manifest.read_text(encoding='utf8'))
         if module['sourceCommit'] != 'bf1b838f2ab88b4f8fd83443325c782ea0e0f7fa' or module['patchSha256'] != digest(ROOT / 'scripts/ffmpeg/deinterlace-d3d12-async.patch'):
@@ -276,11 +276,11 @@ def main():
     if not args.output.resolve().is_relative_to(ARTIFACTS.resolve()):
         raise ValueError('Candidate output must stay in the E: artifact tree')
     cache = (args.build / 'CMakeCache.txt').read_text(encoding='utf8')
-    ffmpeg = args.ffmpeg_root or Path(re.search(r'^VEYRA_FFMPEG_ROOT:[^=]+=(.+)$', cache, re.M).group(1))
+    ffmpeg = args.ffmpeg_root or Path(re.search(r'^LUMIVO_FFMPEG_ROOT:[^=]+=(.+)$', cache, re.M).group(1))
     ffbuild = audit_ffmpeg(ffmpeg)
-    if re.search(r'^VEYRA_ENABLE_DEINTERLACE:BOOL=ON$', cache, re.M) and 'filterModule' not in ffbuild:
+    if re.search(r'^LUMIVO_ENABLE_DEINTERLACE:BOOL=ON$', cache, re.M) and 'filterModule' not in ffbuild:
         raise ValueError('This build enables deinterlacing but its filter module is missing from the dependency prefix')
-    stage = args.output / ('Veyra-' + args.label + '-win64-portable')
+    stage = args.output / ('Lumivo-' + args.label + '-win64-portable')
     archive = Path(str(stage) + '.zip')
     if stage.exists() or archive.exists():
         raise FileExistsError('Refusing to reuse a candidate')
@@ -313,12 +313,12 @@ def main():
                 copy(f, target + '/' + f.relative_to(source).as_posix())
 
     # Only compiled production assets come from the current build.
-    copy(args.build / 'veyra_qml_ui.exe', 'veyra_qml_ui.exe')
-    copy(args.build / 'veyra_frame_analyzer.exe', 'veyra_frame_analyzer.exe')
+    copy(args.build / 'lumivo_qml_ui.exe', 'lumivo_qml_ui.exe')
+    copy(args.build / 'lumivo_frame_analyzer.exe', 'lumivo_frame_analyzer.exe')
     # Open-source libdovi is built externally, never imported from contributor Git history.
-    if re.search(r'^VEYRA_ENABLE_LIBDOVI:BOOL=ON$', cache, re.M):
-        root_match = re.search(r'^VEYRA_LIBDOVI_ROOT:[^=]+=(.+)$', cache, re.M)
-        dll_match = re.search(r'^VEYRA_LIBDOVI_RUNTIME:[^=]+=(.+)$', cache, re.M)
+    if re.search(r'^LUMIVO_ENABLE_LIBDOVI:BOOL=ON$', cache, re.M):
+        root_match = re.search(r'^LUMIVO_LIBDOVI_ROOT:[^=]+=(.+)$', cache, re.M)
+        dll_match = re.search(r'^LUMIVO_LIBDOVI_RUNTIME:[^=]+=(.+)$', cache, re.M)
         if not root_match or not dll_match:
             raise ValueError('libdovi enabled without an external runtime prefix')
         dovi_root, dovi_dll = Path(root_match.group(1)), Path(dll_match.group(1))
@@ -330,14 +330,14 @@ def main():
         copy(built_dll, built_dll.name)
         copy(dovi_root / 'LICENSE', 'licenses/libdovi/LICENSE.txt')
 
-    tree(args.build / 'qml/Veyra', 'qml/Veyra')
+    tree(args.build / 'qml/Lumivo', 'qml/Lumivo')
     # Own DirectShow camera servers (both consumer architectures), not proprietary runtimes.
     for bits in (64, 32):
-        component = args.build / 'virtualcam' / f'veyra-virtualcam{bits}.dll'
+        component = args.build / 'virtualcam' / f'lumivo-virtualcam{bits}.dll'
         if not component.is_file():
             raise RuntimeError(f'Missing virtual camera component: {component}')
         copy(component, 'virtualcam/' + component.name)
-    copy(args.build / 'virtualcam/veyra-camera-setup.exe', 'virtualcam/veyra-camera-setup.exe')
+    copy(args.build / 'virtualcam/lumivo-camera-setup.exe', 'virtualcam/lumivo-camera-setup.exe')
     for f in sorted((args.build / 'shaders').rglob('*.dxil')):
         copy(f, 'shaders/' + f.relative_to(args.build / 'shaders').as_posix())
     # --no-system-d3d-compiler (issue #436, 2.2.3 plan G4): windeployqt otherwise ships an
@@ -349,12 +349,12 @@ def main():
         subprocess.run([str(args.qt / 'bin/windeployqt.exe'), '--release', '--qmldir', str(ROOT / 'qml'),
                         '--no-compiler-runtime', '--no-translations', '--no-patchqt', '--no-opengl-sw',
                         '--no-system-d3d-compiler', '--no-system-dxc-compiler',
-                        '--skip-plugin-types', 'qmltooling,generic', str(stage / 'veyra_qml_ui.exe')],
+                        '--skip-plugin-types', 'qmltooling,generic', str(stage / 'lumivo_qml_ui.exe')],
                        env=deploy_env, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=290)
     (stage / 'qt.conf').write_text('[Paths]\nPrefix=.\nPlugins=.\nQmlImports=qml\nTranslations=translations\n', encoding='utf8')
 
     cache = (args.build / 'CMakeCache.txt').read_text(encoding='utf8')
-    for option in ('VEYRA_BUILD_QML_UI', 'VEYRA_ENABLE_REMOTEPLAY', 'VEYRA_ENABLE_MOONLIGHT', 'VEYRA_ENABLE_XBOX'):
+    for option in ('LUMIVO_BUILD_QML_UI', 'LUMIVO_ENABLE_REMOTEPLAY', 'LUMIVO_ENABLE_MOONLIGHT', 'LUMIVO_ENABLE_XBOX'):
         if not re.search(r'^' + option + r':BOOL=ON$', cache, re.M):
             raise ValueError('Missing full product build option: ' + option)
     if ffbuild['patchSha256'].lower() != digest(ROOT / 'scripts/ffmpeg/ps5-h264-slices.patch'):
@@ -366,7 +366,7 @@ def main():
         copy(source, record['name'])
     if 'filterModule' in ffbuild:
         copy(ROOT / 'docs/BUILD_DEINTERLACE_2026-10-16.md','docs/BUILD_DEINTERLACE_2026-10-16.md')
-        for source, target in [('veyra-filter-build.json','FFMPEG-DEINTERLACE-BUILD.json'),
+        for source, target in [('lumivo-filter-build.json','FFMPEG-DEINTERLACE-BUILD.json'),
                                ('filter-COPYING.LGPLv2.1','FFMPEG-DEINTERLACE-LICENSE.txt'),('filter-LICENSE.md','FFMPEG-DEINTERLACE-NOTICE.md')]:
             copy(ffmpeg / 'share/ffmpeg' / source,'licenses/' + target)
     if not (stage / 'dav1d.dll').is_file():
@@ -378,15 +378,15 @@ def main():
     # A parent PowerShell 7 session may otherwise force Windows PowerShell 5 to
     # import incompatible copies of its built-in Security module.
     audit_env = {k: v for k, v in audit_env.items() if k.upper() != 'PSMODULEPATH'}
-    audit_env.update(VEYRA_PACKAGE_RUNTIME=str(args.runtime_source),
-                     VEYRA_PACKAGE_LOCK=str(lock_path),
-                     VEYRA_PACKAGE_ORIGINAL_NR=str(args.original_nr) if args.original_nr else '')
+    audit_env.update(LUMIVO_PACKAGE_RUNTIME=str(args.runtime_source),
+                     LUMIVO_PACKAGE_LOCK=str(lock_path),
+                     LUMIVO_PACKAGE_ORIGINAL_NR=str(args.original_nr) if args.original_nr else '')
     signature_check = r"""$ErrorActionPreference='Stop';
-$lock=Get-Content -LiteralPath $env:VEYRA_PACKAGE_LOCK -Raw -Encoding UTF8 | ConvertFrom-Json;
+$lock=Get-Content -LiteralPath $env:LUMIVO_PACKAGE_LOCK -Raw -Encoding UTF8 | ConvertFrom-Json;
 foreach($f in $lock.files) {
   if(-not $f.path.EndsWith('.dll')) { continue };
-  $p=Join-Path $env:VEYRA_PACKAGE_RUNTIME $f.path;
-  if($f.path -eq 'runtime/experimental/nr-original/nvngx_dlssnr.dll' -and $env:VEYRA_PACKAGE_ORIGINAL_NR) { $p=$env:VEYRA_PACKAGE_ORIGINAL_NR };
+  $p=Join-Path $env:LUMIVO_PACKAGE_RUNTIME $f.path;
+  if($f.path -eq 'runtime/experimental/nr-original/nvngx_dlssnr.dll' -and $env:LUMIVO_PACKAGE_ORIGINAL_NR) { $p=$env:LUMIVO_PACKAGE_ORIGINAL_NR };
   $s=Get-AuthenticodeSignature -LiteralPath $p;
   $v=(Get-Item -LiteralPath $p).VersionInfo;
   $version="$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)";
@@ -419,10 +419,10 @@ foreach($f in $lock.files) {
     copy(ARTIFACTS / 'deps/moonlight/moonlight-common-c/LICENSE.txt', 'licenses/moonlight/LICENSE.txt')
     copy(ROOT / 'src/ngx/transfusion/LICENSE.txt', 'licenses/DLSSG-Transfusion-MIT.txt')
     copy(ROOT / 'third_party/soundtouch/COPYING.TXT', 'licenses/SoundTouch-LGPL-2.1.txt')
-    copy(ROOT / 'third_party/soundtouch/VEYRA_ORIGIN.md', 'licenses/SoundTouch-origin.md')
+    copy(ROOT / 'third_party/soundtouch/LUMIVO_ORIGIN.md', 'licenses/SoundTouch-origin.md')
     tree(args.qt_licenses, 'licenses/qt')
     tree(args.qt / 'sbom', 'licenses/qt/sbom')
-    copy(ffmpeg / 'share/ffmpeg/veyra-local-build.json', 'licenses/FFMPEG-VEYRA-BUILD.json')
+    copy(ffmpeg / 'share/ffmpeg/lumivo-local-build.json', 'licenses/FFMPEG-LUMIVO-BUILD.json')
     copy(ffmpeg / 'share/zlib/copyright', 'licenses/ZLIB-COPYRIGHT.txt')
     copy(ffmpeg / 'share/zlib/vcpkg.spdx.json', 'licenses/ZLIB-SPDX.json')
     # Use a known Microsoft redistributable installation, not arbitrary PATH DLLs.
@@ -437,7 +437,7 @@ foreach($f in $lock.files) {
     copy(ROOT / 'README_EN.md', 'README_EN.md')
     if (ROOT / 'README_CN.md').is_file():
         copy(ROOT / 'README_CN.md', 'README_CN.md')
-    for name in ('veyra-app-icon.png', 'veyra-2.0.0-promo.webp'):
+    for name in ('lumivo-app-icon.png', 'lumivo-2.0.0-promo.webp'):
         copy(ROOT / 'assets' / name, 'assets/' + name)
     for name in sorted({'RUNTIME_COMPONENTS_2.0.0.md', 'BUILD.md', 'BUILD_2.0.0.md', 'RELEASE_NOTES_2.0.0.md', notes}):
         copy(ROOT / 'docs' / name, 'docs/' + name)
@@ -456,9 +456,9 @@ foreach($f in $lock.files) {
                         '--include-gtavi-db', '--in-dir'], check=True, timeout=300)
         copy(ROOT / 'scripts/gamesub/python/gamesub/vendor/LICENSE-audfprint', 'licenses/gamesub/LICENSE-audfprint.txt')
     stage_audit_env = {k: v for k, v in env.items() if k.upper() != 'PSMODULEPATH'}
-    stage_audit_env['VEYRA_STAGE_ROOT'] = str(stage)
+    stage_audit_env['LUMIVO_STAGE_ROOT'] = str(stage)
     stage_sig_script = r"""$ErrorActionPreference='Stop';
-$root=$env:VEYRA_STAGE_ROOT;
+$root=$env:LUMIVO_STAGE_ROOT;
 $rows=Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Extension -in '.exe','.dll' } | ForEach-Object {
   $s=Get-AuthenticodeSignature -LiteralPath $_.FullName;
   [pscustomobject]@{
@@ -501,11 +501,11 @@ $rows=Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Extens
                     worktreeDirty=bool(changed), releaseReady=args.release, files=records)
     if args.release:
         manifest['correspondingSource'] = dict(
-            application='https://github.com/Likely7/Veyra-NRVideo/archive/refs/tags/v' + version + '.zip',
-            dependencies='https://github.com/Likely7/Veyra-NRVideo/releases/download/v' + version + '/Veyra-' + version + '-dependency-source.zip' if version == '2.0.3' else 'https://github.com/Likely7/Veyra-NRVideo/releases/download/v2.0.0/Veyra-2.0.0-dependency-source.zip',
+            application='https://github.com/ro1h/Lumivo/archive/refs/tags/v' + version + '.zip',
+            dependencies='https://github.com/ro1h/Lumivo/releases/download/v' + version + '/Lumivo-' + version + '-dependency-source.zip' if version == '2.0.3' else 'https://github.com/ro1h/Lumivo/releases/download/v2.0.0/Lumivo-2.0.0-dependency-source.zip',
             instructions='docs/BUILD_' + version + '.md')
     if not args.no_archive:
-        manifest['sourceSnapshot'] = source_snapshot(args.output, args.label, digest(stage / 'veyra_qml_ui.exe'))
+        manifest['sourceSnapshot'] = source_snapshot(args.output, args.label, digest(stage / 'lumivo_qml_ui.exe'))
     (stage / 'package-manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf8')
     if args.no_archive:
         print(stage)

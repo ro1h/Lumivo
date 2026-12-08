@@ -1,10 +1,10 @@
-#include "veyra/engine/ExportJobManager.h"
-#include "veyra/engine/ExportFeaturePolicy.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/engine/VideoExportJob.h"
-#include "veyra/engine/ExportStreams.h"
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/engine/ExportJobManager.h"
+#include "lumivo/engine/ExportFeaturePolicy.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/engine/VideoExportJob.h"
+#include "lumivo/engine/ExportStreams.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
 #include <filesystem>
 #include <format>
 #include <chrono>
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 #include <deque>
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 std::string utf8(std::wstring_view value) {
     if(value.empty())return {};
@@ -70,7 +70,7 @@ const wchar_t* label(ExportState s){switch(s){case ExportState::Preparing:return
 std::wstring reserveExportTemporaryFile(const std::wstring& output, std::wstring& error) {
     static std::atomic<uint64_t> sequence{0};
     for (int attempt=0; attempt<32; ++attempt) {
-        const auto path=std::format(L"{}.veyra-{}-{}-{}.partial",output,GetCurrentProcessId(),GetTickCount64(),++sequence);
+        const auto path=std::format(L"{}.lumivo-{}-{}-{}.partial",output,GetCurrentProcessId(),GetTickCount64(),++sequence);
         HANDLE file=CreateFileW(path.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
         if(file!=INVALID_HANDLE_VALUE){CloseHandle(file);return path;}
         const DWORD code=GetLastError();
@@ -291,7 +291,7 @@ int runExportWorker(HANDLE mapping){
         return reject(L"导出任务的增强参数无效，请查看任务日志中的具体参数错误");
     }
     if(!s->media.valid()||s->audioStreamIndex< -1||s->rateControl>uint32_t(sink::ExportRateControl::Cq)||!std::isfinite(s->trimStartSeconds)||!std::isfinite(s->trimEndSeconds)||s->trimStartSeconds<0||s->trimEndSeconds<0||(s->trimEndSeconds>0&&s->trimEndSeconds<=s->trimStartSeconds)||s->input[32767]||s->output[32767]||s->temporary[32767]||!s->temporary[0]||s->priorCount>=kMaxExportParts)return reject(L"导出任务的路径、剪辑、封装或轨道参数无效");
-    ExportStreams::enableWorkerLogging(GetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_FFMPEG_DEBUG",nullptr,0)>0);
+    ExportStreams::enableWorkerLogging(GetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_FFMPEG_DEBUG",nullptr,0)>0);
     // The chain is the description of record for this job; the settings struct
     // stays the runtime input until the executor consumes chains directly.
     // Re-deriving one from the other must agree, otherwise the job is refused.
@@ -319,7 +319,7 @@ InterlockedExchange(&s->progress,LONG(std::clamp(p,0.0,.999)*10000));if(p>=.99)I
     done=true;monitor.join();InterlockedExchange(&s->state,LONG(ok?ExportState::Succeeded:cancel?ExportState::Cancelled:ExportState::Failed));
     // Deterministic lifetime regression hook: the real export already finished.
     // No result is fabricated; only process exit is delayed, at most 2 seconds.
-    wchar_t delay[16]{};if(GetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_EXIT_DELAY_MS",delay,16))Sleep(std::clamp(_wtoi(delay),0,2000));
+    wchar_t delay[16]{};if(GetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_EXIT_DELAY_MS",delay,16))Sleep(std::clamp(_wtoi(delay),0,2000));
     UnmapViewOfFile(s);CloseHandle(mapping);return ok?0:cancel?3:resumable?4:1;
 }
 }

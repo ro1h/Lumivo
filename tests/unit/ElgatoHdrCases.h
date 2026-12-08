@@ -1,7 +1,7 @@
 #pragma once
-#include "veyra/source/ElgatoHdrControl.h"
+#include "lumivo/source/ElgatoHdrControl.h"
 // Declares IKsControl with the __STREAMS__ setup BlackmagicCaptureCases.h needs for IKsPin.
-#include "veyra/source/DirectShowCaptureSetup.h"
+#include "lumivo/source/DirectShowCaptureSetup.h"
 #include <cstring>
 #include <vector>
 
@@ -72,7 +72,7 @@ struct Elgato4kxMailbox final:IKsControl {
     HRESULT STDMETHODCALLTYPE KsEvent(PKSEVENT,ULONG,LPVOID,ULONG,ULONG*)override{return E_NOTIMPL;}
 };
 template<class Check> void elgato4kxMailboxCases(Check check) {
-    using namespace veyra;
+    using namespace lumivo;
     ElgatoProperties source;source.hdr();
     Elgato4kxMailbox box;box.packet=source.packet;
     std::array<unsigned char,32> bytes{};
@@ -86,7 +86,7 @@ template<class Check> void elgato4kxMailboxCases(Check check) {
 }
 template<class Check> void elgatoHdrCases(Check check) {
     elgato4kxMailboxCases(check);
-    using namespace veyra;
+    using namespace lumivo;
     constexpr auto name=L"Game Capture 4K60 Pro MK.2";
     const auto defaults=[] {pipeline::ColorDescription c;c.matrixAssumed=c.primariesAssumed=c.transferAssumed=true;c.transfer=pipeline::TransferFunction::SRGB;c.range=pipeline::ColorRange::Limited;return c;};
     check(source::isElgatoMk2(name)&&source::isElgatoMk2(L"elgato game capture 4k60 pro mk.2")&&!source::isElgatoMk2(L"Elgato 4K Pro"),"MK.2 exact device aliases only");

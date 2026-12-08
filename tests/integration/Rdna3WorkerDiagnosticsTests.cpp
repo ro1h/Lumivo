@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #define WIN32_LEAN_AND_MEAN
-#include "veyra/pipeline/Rdna3WorkerDiagnostics.h"
+#include "lumivo/pipeline/Rdna3WorkerDiagnostics.h"
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <iostream>
 
-namespace d=veyra::pipeline::rdna3::diagnostics;
+namespace d=lumivo::pipeline::rdna3::diagnostics;
 std::string read(const std::filesystem::path& p){std::ifstream f(p,std::ios::binary);std::ostringstream s;s<<f.rdbuf();return s.str();}
 int wmain(int argc,wchar_t** argv){
     if(argc==4&&std::wstring(argv[1])==L"--child"){

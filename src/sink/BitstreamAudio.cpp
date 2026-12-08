@@ -1,6 +1,6 @@
-#include "veyra/sink/BitstreamAudio.h"
+#include "lumivo/sink/BitstreamAudio.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -12,7 +12,7 @@ extern "C" {
 #include <cstring>
 #include <format>
 
-namespace veyra::sink {
+namespace lumivo::sink {
 namespace {
 
 AVCodecID codecIdFor(BitstreamKind kind) {
@@ -424,4 +424,4 @@ uint64_t BitstreamDecoder::formatRevision() const { return p_->formatRevision; }
 uint64_t BitstreamDecoder::decodedBytesIn() const { return p_->bytesIn; }
 const std::string& BitstreamDecoder::lastError() const { return p_->lastError; }
 
-} // namespace veyra::sink
+} // namespace lumivo::sink

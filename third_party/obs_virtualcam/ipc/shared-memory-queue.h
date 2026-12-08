@@ -19,7 +19,7 @@ enum queue_state {
 	SHARED_QUEUE_STATE_STOPPING,
 };
 
-/* Veyra protocol 2 (2026-11-17): a ring of frames in write order, each with its
+/* Lumivo protocol 2 (2026-11-17): a ring of frames in write order, each with its
    place on the camera's time grid, so a reader can hand out every frame once at
    an even pace instead of sampling "the newest" on a clock of its own; readers
    announce the frame interval their consumer negotiated, so the producer can

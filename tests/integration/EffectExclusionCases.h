@@ -2,7 +2,7 @@
 // Compare final pixels with a separate unprocessed graph. Generated subframes
 // must restore the previous raw picture, not an enhanced or interpolated one.
 static int effectExclusionCases(int argc,wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     const std::wstring provider=argc>4?argv[4]:L"off";
     const bool hdr=std::wstring(argv[1]).find(L"hdr")!=std::wstring::npos;
     const bool hudScope=std::wstring(argv[1]).find(L"hud-scope")!=std::wstring::npos;

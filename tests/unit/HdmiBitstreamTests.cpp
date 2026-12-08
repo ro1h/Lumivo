@@ -1,4 +1,4 @@
-#include "veyra/sink/HdmiBitstreamOutput.h"
+#include "lumivo/sink/HdmiBitstreamOutput.h"
 #include "../../src/sink/HdmiCarrierQueue.h"
 
 #include <Windows.h>
@@ -9,7 +9,7 @@
 #include <string_view>
 #include <thread>
 
-using namespace veyra::sink;
+using namespace lumivo::sink;
 using namespace std::chrono_literals;
 
 namespace {

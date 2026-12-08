@@ -1,7 +1,7 @@
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <d3d12sdklayers.h>
 #include <filesystem>
 #include <cmath>
@@ -14,14 +14,14 @@ extern "C" {
 #include "HdrCopyPresentationFixture.h"
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;
+    using namespace lumivo;
     if((argc<2||argc>4)||FAILED(CoInitializeEx(nullptr,COINIT_MULTITHREADED)))return 2;
     const bool displaySync=argc==4&&std::wstring_view(argv[3])==L"display-sync";
     const bool hdrCopy=argc==4&&std::wstring_view(argv[3])==L"hdr-copy";
     const bool temporal=argc==4&&!displaySync&&!hdrCopy;
     const bool exact=temporal&&std::wstring_view(argv[3])==L"temporal-exact";
     if(temporal&&!exact&&std::wstring_view(argv[3])!=L"temporal")return 2;
-    const auto runtimePath=argc>=3?std::filesystem::absolute(argv[2]):std::filesystem::path(VEYRA_PROJECT_ROOT)/"runtime_local/nvidia";
+    const auto runtimePath=argc>=3?std::filesystem::absolute(argv[2]):std::filesystem::path(LUMIVO_PROJECT_ROOT)/"runtime_local/nvidia";
     std::filesystem::create_directories(argv[1]);
     HWND window=CreateWindowExW(0,L"STATIC",L"FG presentation regression",WS_POPUP,0,0,640,360,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status status=Status::Ok;

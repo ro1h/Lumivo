@@ -5,11 +5,11 @@ import json
 import os
 import subprocess
 
-base=Path('E:/项目/Veyra');task='perf-nr-20261004'
+base=Path('E:/项目/Lumivo');task='perf-nr-20261004'
 out=base/'tests/perf-matrix/media';out.mkdir(parents=True,exist_ok=True)
 logs=base/'logs'/task/'authored-media-v1';logs.mkdir(exist_ok=False)
 tmp=base/'tmp'/task/'authored-media-v1';tmp.mkdir(parents=True,exist_ok=False)
-corpus=Path('C:/Users/123/Desktop/Veyra DLSS Video Player/loop/local/fixed_clips/corpus')
+corpus=Path('C:/Users/123/Desktop/Lumivo DLSS Video Player/loop/local/fixed_clips/corpus')
 env=os.environ.copy();env.update(TEMP=str(tmp),TMP=str(tmp))
 records=[]
 for name,original in [('M10-1080p60-synthetic',corpus/'translation_1080p60.mp4'),('M2',corpus/'translation_4k60.mp4')]:

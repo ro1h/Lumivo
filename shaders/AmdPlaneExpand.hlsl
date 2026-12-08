@@ -1,4 +1,4 @@
-// Veyra-AMD flow pyramid, ADVICE-4 1.1/1.3: block field -> per-pixel motion for XeSS without
+// Lumivo-AMD flow pyramid, ADVICE-4 1.1/1.3: block field -> per-pixel motion for XeSS without
 // 8x8 steps. Bilinear between block centres, but only over neighbours whose vector is within
 // 1.5 px of the pixel's own block (same surface); across a motion edge the nearest block wins,
 // so an object keeps a sharp boundary instead of a halo.

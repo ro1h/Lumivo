@@ -1,11 +1,11 @@
-#include "veyra/source/AverMediaAudioCarrier.h"
-#include "veyra/Log.h"
+#include "lumivo/source/AverMediaAudioCarrier.h"
+#include "lumivo/Log.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <format>
 
-namespace veyra::source {
+namespace lumivo::source {
 namespace {
 constexpr uint8_t syncBytes[]{0x72,0xF8,0x1F,0x4E};
 uint16_t word(const uint8_t* p){return uint16_t(p[0])|uint16_t(p[1])<<8;}
@@ -172,4 +172,4 @@ PcmCarrierRouter::Result PcmCarrierRouter::feed(std::span<const uint8_t> bytes,d
     if(decoding_){decoding_=false;result.restorePcm=true;}
     return result;
 }
-} // namespace veyra::source
+} // namespace lumivo::source

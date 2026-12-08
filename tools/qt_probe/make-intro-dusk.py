@@ -2,7 +2,7 @@
 # All procedural, nothing copied. The software scene graph has no shader effects, so
 # every soft edge and glow is baked here and only moved, scaled and faded in QML.
 #
-#   intro-sun.png        a disc, pale gold -> peach -> coral -> magenta from top to bottom
+#   intro-sun.png        a disc, pale ice -> blue -> violet from top to bottom (Lumivo Midnight)
 #   intro-sun-glow.png   the halo around it; the canvas spans 3 sun radii (1.5 diameters)
 #   intro-horizon.png    the horizon: a 2 px line with a pink halo, fading out at both ends
 #   intro-grain.png      film grain, 256 px tiled: white and black specks of low alpha, so it
@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('qml/Veyra')
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('qml/Lumivo')
 CHROMA = 0.85
 
 M1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929],
@@ -62,7 +62,7 @@ y, x = np.mgrid[0:size, 0:size] + 0.5
 r = np.hypot(x - size / 2, y - size / 2)
 edge = np.clip(radius - r + 0.5, 0, 1)
 v = np.clip((y - (size / 2 - radius)) / (2 * radius), 0, 1)
-stops = [(0.0, colour('#FFE9B0')), (0.35, colour('#FDC27E')), (0.68, colour('#F48A8F')), (1.0, colour('#D45C9E'))]
+stops = [(0.0, colour('#DCE6FF')), (0.35, colour('#9DB6FF')), (0.68, colour('#7C8CFF')), (1.0, colour('#7A5CF0'))]
 rgb = np.zeros((size, size, 3))
 for (v0, c0), (v1, c1) in zip(stops, stops[1:]):
     t = np.clip((v - v0) / (v1 - v0), 0, 1)[..., None]
@@ -76,7 +76,7 @@ y, x = np.mgrid[0:size, 0:size] + 0.5
 r = np.hypot(x - size / 2, y - size / 2) / (size / 2) * 1.5
 a = 0.62 * np.exp(-np.maximum(r - 0.9, 0) ** 2 / (2 * 0.18 ** 2)) + 0.16 * np.exp(-r ** 2 / (2 * 0.6 ** 2))
 vert = np.clip((y / size)[..., None], 0, 1)
-rgb = colour('#FBC08A') * (1 - vert) + colour('#EF7FA2') * vert
+rgb = colour('#9DB6FF') * (1 - vert) + colour('#8B6CFF') * vert
 save('intro-sun-glow.png', layer(rgb, np.clip(a, 0, 1)))
 
 # --- the horizon ----------------------------------------------------------------
@@ -88,7 +88,7 @@ ends = np.sin(np.pi * u) ** 1.4
 centre = 0.55 + 0.45 * np.sin(np.pi * u) ** 6
 core = np.exp(-(dy / 1.1) ** 2) * ends * centre
 halo = (0.38 * np.exp(-(dy / 9) ** 2) + 0.12 * np.exp(-(dy / 26) ** 2)) * ends
-save('intro-horizon.png', layer(colour('#FFF1E2'), core) + layer(colour('#F49AB4'), halo))
+save('intro-horizon.png', layer(colour('#EEF2FF'), core) + layer(colour('#7C8CFF'), halo))
 
 # --- film grain: a fixed seed, so every build is the same -------------------------------
 rng = np.random.default_rng(20261115)

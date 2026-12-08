@@ -1,7 +1,7 @@
-#include "veyra/gfx/PresentSink.h"
-#include "veyra/gfx/PresentationHooks.h"
-#include "veyra/gfx/EdidPeak.h"
-#include "veyra/gfx/EdidSource.h"
+#include "lumivo/gfx/PresentSink.h"
+#include "lumivo/gfx/PresentationHooks.h"
+#include "lumivo/gfx/EdidPeak.h"
+#include "lumivo/gfx/EdidSource.h"
 
 #include <windows.h>
 #include <d3d12sdklayers.h>
@@ -20,15 +20,15 @@
 #include <thread>
 #include <vector>
 
-#include "veyra/Log.h"
-#include "veyra/diagnostics/CpuStallTrace.h"
-#include "veyra/diagnostics/PresentCallTrace.h"
+#include "lumivo/Log.h"
+#include "lumivo/diagnostics/CpuStallTrace.h"
+#include "lumivo/diagnostics/PresentCallTrace.h"
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 
 namespace {
 
-const wchar_t* kWindowClassName = L"VeyraPresentSink";
+const wchar_t* kWindowClassName = L"LumivoPresentSink";
 
 
 } // namespace
@@ -247,7 +247,7 @@ bool PresentSink::setMonitorHdrEnabled(HMONITOR monitor,bool enable){
 
 // Lightweight DXGI scanout polling monitor. Polls IDXGISwapChain::GetFrameStatistics
 // into ScanoutTelemetryTracker whenever display latency stats are active (non-XeSS,
-// non-tearing). When VEYRA_TEST_SCANOUT_LOG=<file> is set, also records every Present()
+// non-tearing). When LUMIVO_TEST_SCANOUT_LOG=<file> is set, also records every Present()
 // ("P,id,qpcBefore,qpcAfter") and newly shown present ("S,presentCount,presentRefreshCount,
 // syncRefreshCount,syncQpc") at 500 us / THREAD_PRIORITY_HIGHEST. Stopped cleanly before
 // ResizeBuffers, Tearing switches, and shutdown so no swapchain reference or race ever leaks.
@@ -377,7 +377,7 @@ private:
     void writeLog() {
         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
         char pauseSetting[16]{};
-        const DWORD pauseLength = GetEnvironmentVariableA("VEYRA_TEST_SCANOUT_WRITER_PAUSE", pauseSetting,
+        const DWORD pauseLength = GetEnvironmentVariableA("LUMIVO_TEST_SCANOUT_WRITER_PAUSE", pauseSetting,
                                                           DWORD(sizeof(pauseSetting)));
         size_t pauseAfter = pauseLength && pauseLength < sizeof(pauseSetting)
             ? std::strtoul(pauseSetting, nullptr, 10) : 0;
@@ -436,7 +436,7 @@ private:
 
     void run() {
         const bool fileMode = hasFile_.load(std::memory_order_relaxed);
-        const bool tracePollBounds = fileMode && GetEnvironmentVariableW(L"VEYRA_TEST_SCANOUT_POLL_BOUNDS", nullptr, 0) > 0;
+        const bool tracePollBounds = fileMode && GetEnvironmentVariableW(L"LUMIVO_TEST_SCANOUT_POLL_BOUNDS", nullptr, 0) > 0;
         SetThreadPriority(GetCurrentThread(), fileMode ? THREAD_PRIORITY_HIGHEST : THREAD_PRIORITY_ABOVE_NORMAL);
         HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
         UINT lastLoggedPresent = 0;
@@ -679,7 +679,7 @@ bool PresentSink::initialize(ID3D12Device* device, ID3D12CommandQueue* queue,
     // fallible creation: a failed reopen must never signal the previous queue.
     queue_ = queue;
     shutdownCalled_ = false;
-    testCapacityHold_=GetEnvironmentVariableW(L"VEYRA_TEST_DXGI_CAPACITY_STALL",nullptr,0)>0;
+    testCapacityHold_=GetEnvironmentVariableW(L"LUMIVO_TEST_DXGI_CAPACITY_STALL",nullptr,0)>0;
     testCapacityHoldUntil_=0;
     desc_ = desc;
     presentContractDirty_=true;
@@ -752,11 +752,11 @@ bool PresentSink::initialize(ID3D12Device* device, ID3D12CommandQueue* queue,
     scd.SampleDesc.Count = 1;
     scd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
     // XeSS 4X+ bursts 3 generated frames per source frame; 4 swapchain buffers
-    // prevent buffer-starvation stalls (Veyra-AMD #391). Env override supported.
+    // prevent buffer-starvation stalls (Lumivo-AMD #391). Env override supported.
     bufferCount_ = (desc.xess && desc.fgMultiplier >= 4) ? 4u : 3u;
     if (desc.xess) {
         wchar_t v[4]{};
-        if (GetEnvironmentVariableW(L"VEYRA_AMD_XESS_BUFFERS", v, 4) > 0 && v[0] >= L'2' && v[0] <= L'4')
+        if (GetEnvironmentVariableW(L"LUMIVO_AMD_XESS_BUFFERS", v, 4) > 0 && v[0] >= L'2' && v[0] <= L'4')
             bufferCount_ = UINT(v[0] - L'0');
     }
     if (bufferCount_ != 3) log::info("present", std::format("XeSS swapchain buffers={} (fgMultiplier={})", bufferCount_, desc.fgMultiplier));
@@ -859,12 +859,12 @@ bool PresentSink::initialize(ID3D12Device* device, ID3D12CommandQueue* queue,
     }
     tearingSupported_=tearingSupported_&&(actual.Flags&DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING)!=0;
     displayRefreshHz_=displayRefreshFps(hwnd_);
-    // New swap chain: present ids restart; VEYRA_TEST_NO_DISPLAY_STATS=1 disables the samples.
-    displayLatencyEnabled_=GetEnvironmentVariableW(L"VEYRA_TEST_NO_DISPLAY_STATS",nullptr,0)==0;
+    // New swap chain: present ids restart; LUMIVO_TEST_NO_DISPLAY_STATS=1 disables the samples.
+    displayLatencyEnabled_=GetEnvironmentVariableW(L"LUMIVO_TEST_NO_DISPLAY_STATS",nullptr,0)==0;
     earlyReleaseActive_=false;
     resetScanoutState();
-    testVirtualRefreshHz_=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"VEYRA_TEST_VIRTUAL_REFRESH_HZ",v,16)?std::clamp(_wtof(v),0.0,1000.0):0.0;}();
-    testVirtualPhaseMs_=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"VEYRA_TEST_VIRTUAL_REFRESH_PHASE_MS",v,16)?std::clamp(_wtof(v),0.0,1000.0):0.0;}();
+    testVirtualRefreshHz_=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"LUMIVO_TEST_VIRTUAL_REFRESH_HZ",v,16)?std::clamp(_wtof(v),0.0,1000.0):0.0;}();
+    testVirtualPhaseMs_=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"LUMIVO_TEST_VIRTUAL_REFRESH_PHASE_MS",v,16)?std::clamp(_wtof(v),0.0,1000.0):0.0;}();
     if(testVirtualRefreshHz_>=1.0){
         LARGE_INTEGER nowQpc{},freq{};QueryPerformanceCounter(&nowQpc);QueryPerformanceFrequency(&freq);
         const int64_t now100ns=int64_t(double(nowQpc.QuadPart)*1e7/double(freq.QuadPart));
@@ -879,7 +879,7 @@ bool PresentSink::initialize(ID3D12Device* device, ID3D12CommandQueue* queue,
         QueryPerformanceFrequency(&f);
         auto monitor=std::make_unique<ScanoutMonitor>(double(f.QuadPart));
         wchar_t scanoutPath[512]{};
-        if(GetEnvironmentVariableW(L"VEYRA_TEST_SCANOUT_LOG",scanoutPath,512)>0){
+        if(GetEnvironmentVariableW(L"LUMIVO_TEST_SCANOUT_LOG",scanoutPath,512)>0){
             monitor->openLog(scanoutPath);
         }
         monitor->setVrrActive(vrrActive_);
@@ -1524,4 +1524,4 @@ void PresentSink::shutdown()
     log::info("present", "sink-shutdown: complete");
 }
 
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

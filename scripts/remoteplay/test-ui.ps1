@@ -33,20 +33,20 @@ public static class RpUi {
  public static IntPtr ChildClass(IntPtr root,string cls){IntPtr found=IntPtr.Zero;EnumChildWindows(root,(h,p)=>{var s=new StringBuilder(128);GetClassName(h,s,128);if(s.ToString()==cls)found=h;return true;},IntPtr.Zero);return found;}
 }
 '@
-$oldLog=$env:VEYRA_LOG_FILE
+$oldLog=$env:LUMIVO_LOG_FILE
 $process=$null
 try {
- $env:VEYRA_LOG_FILE=Join-Path $OutputDirectory 'ui-app.log'
+ $env:LUMIVO_LOG_FILE=Join-Path $OutputDirectory 'ui-app.log'
  $process=Start-Process -FilePath $PlayerExe -ArgumentList @('--smoke-empty','--smoke-seconds','45','--no-nr','--no-sr','--no-fg') -PassThru -WindowStyle Hidden
  $deadline=[DateTime]::UtcNow.AddSeconds(8)
- do {$main=[RpUi]::Find($process.Id,'VeyraApp');if($main -eq [IntPtr]::Zero){Start-Sleep -Milliseconds 50}}while($main -eq [IntPtr]::Zero -and [DateTime]::UtcNow -lt $deadline)
- if($main -eq [IntPtr]::Zero){throw 'Veyra main window did not open'}
+ do {$main=[RpUi]::Find($process.Id,'LumivoApp');if($main -eq [IntPtr]::Zero){Start-Sleep -Milliseconds 50}}while($main -eq [IntPtr]::Zero -and [DateTime]::UtcNow -lt $deadline)
+ if($main -eq [IntPtr]::Zero){throw 'Lumivo main window did not open'}
  $button=[RpUi]::Button($main,'PS5');if($button -eq [IntPtr]::Zero){throw 'PS5 entry missing'}
  $id=[RpUi]::GetDlgCtrlID($button)
  for($round=0;$round -lt 2;$round++){
   [RpUi]::PostMessage($main,0x111,[IntPtr]$id,[IntPtr]::Zero)|Out-Null
   $deadline=[DateTime]::UtcNow.AddSeconds(3)
-  do {$panel=[RpUi]::Find($process.Id,'VeyraRemotePlaySetup');if($panel -eq [IntPtr]::Zero){Start-Sleep -Milliseconds 25}}while($panel -eq [IntPtr]::Zero -and [DateTime]::UtcNow -lt $deadline)
+  do {$panel=[RpUi]::Find($process.Id,'LumivoRemotePlaySetup');if($panel -eq [IntPtr]::Zero){Start-Sleep -Milliseconds 25}}while($panel -eq [IntPtr]::Zero -and [DateTime]::UtcNow -lt $deadline)
   if($panel -eq [IntPtr]::Zero){throw 'Remote Play panel missing'}
   # Enumeration can see the HWND while WM_CREATE is still creating children.
   [RpUi]::SendMessage($panel,0,[IntPtr]::Zero,[IntPtr]::Zero)|Out-Null
@@ -73,7 +73,7 @@ try {
   }
   [RpUi]::PostMessage($panel,0x10,[IntPtr]::Zero,[IntPtr]::Zero)|Out-Null
   Start-Sleep -Milliseconds 150
-  if([RpUi]::Find($process.Id,'VeyraRemotePlaySetup') -ne [IntPtr]::Zero){throw 'Panel did not close'}
+  if([RpUi]::Find($process.Id,'LumivoRemotePlaySetup') -ne [IntPtr]::Zero){throw 'Panel did not close'}
  }
  # Exercise the real mode animation in the RemotePlay-enabled executable.
  for($cycle=0;$cycle -lt 20;$cycle++){
@@ -84,7 +84,7 @@ try {
  if(([regex]::Matches($modeLog,'completed; final layout')).Count -lt 20){throw 'Mode animation timer did not complete all transitions'}
  [RpUi]::PostMessage($main,0x111,[IntPtr]220,[IntPtr]::Zero)|Out-Null
  Start-Sleep -Milliseconds 350
- $live=[RpUi]::ChildClass($main,'VeyraLiveStatus')
+ $live=[RpUi]::ChildClass($main,'LumivoLiveStatus')
  if($live -eq [IntPtr]::Zero){throw 'Live status panel missing'}
  # Owner-painted child panels do not implement WM_PRINT. Read their actual
  # UI DC after showing this owned test window without activation.
@@ -116,6 +116,6 @@ try {
  if(-not $process.WaitForExit(5000)){throw 'Owned UI test did not exit'}
  Write-Output 'REMOTEPLAY_UI_PASS entry=1 panel_open_close=2 invalid_pairing_rejected=1 PS5_CONNECTION_NOT_TESTED=1'
 } finally {
- $env:VEYRA_LOG_FILE=$oldLog
+ $env:LUMIVO_LOG_FILE=$oldLog
  if($process -and -not $process.HasExited){Stop-Process -Id $process.Id -Force}
 }

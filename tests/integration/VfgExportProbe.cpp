@@ -1,12 +1,12 @@
 // Diagnostic entry into the actual graph + D3D12 NVENC + mux/verify path.
 // This file contains no interpolation or encoding implementation.
-#include "veyra/engine/VideoExportJob.h"
+#include "lumivo/engine/VideoExportJob.h"
 #include <atomic>
 #include <filesystem>
 #include <iostream>
 #include <string>
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     if(argc<5)return 2;const unsigned m=std::stoul(argv[3]),quality=std::stoul(argv[4]);
     if(m<2||m>8||quality>2)return 2;
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
@@ -16,7 +16,7 @@ int wmain(int argc,wchar_t** argv){
         if(flag==L"--anr")s.frameGenerationBackend=FrameGenerationBackend::Anr;
         else if(flag==L"--dlss")s.frameGenerationBackend=FrameGenerationBackend::Dlss;
         else if(flag==L"--nr")s.nr=true;
-        else if(flag==L"--sr"){s.sr=true;s.videoSrQuality=4;s.srTarget=veyra::pipeline::SrTarget::Uhd4K;}
+        else if(flag==L"--sr"){s.sr=true;s.videoSrQuality=4;s.srTarget=lumivo::pipeline::SrTarget::Uhd4K;}
         else if(flag==L"--dynamic-hud")s.dynamicHud=true;
         else if(flag==L"--hud-lock")s.hudLock=true;
         else if(flag==L"--hud-all")s.hudAllEffects=true;
@@ -28,8 +28,8 @@ int wmain(int argc,wchar_t** argv){
         else if(flag==L"--cancel")cancelTest=true;
         else return 2;
     }
-    s.nrPolicy=veyra::pipeline::NrSizePolicy::Native;s.exportBitrateMbps=18;
-    auto options=PlayerOptions::from(s);options.exportRateControl=veyra::sink::ExportRateControl::Vbr;
+    s.nrPolicy=lumivo::pipeline::NrSizePolicy::Native;s.exportBitrateMbps=18;
+    auto options=PlayerOptions::from(s);options.exportRateControl=lumivo::sink::ExportRateControl::Vbr;
     std::atomic<bool> cancel{false};ExportCounts last;
     const bool ok=exportVideo(argv[1],argv[2],options,true,cancel,
         [](double p,const std::wstring& msg){std::wcout<<int(p*100)<<L"% "<<msg<<L'\n';},0,{},

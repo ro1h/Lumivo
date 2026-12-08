@@ -11,9 +11,9 @@ function File-Sha256([string]$Path) {
     try { return [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-','') }
     finally { $hasher.Dispose();$stream.Dispose() }
 }
-$app=[IO.Path]::GetFullPath($AppDirectory);$player=Join-Path $app 'veyra_qml_ui.exe'
-if (-not (Test-Path -LiteralPath $player -PathType Leaf)) { throw 'Extract the patch into a Veyra 2.0.6 portable copy first.' }
-if (@(Get-Process -Name 'veyra_qml_ui','Veyra' -ErrorAction SilentlyContinue).Count -gt 0) { throw 'Close Veyra first. Close OBS before testing the same capture card.' }
+$app=[IO.Path]::GetFullPath($AppDirectory);$player=Join-Path $app 'lumivo_qml_ui.exe'
+if (-not (Test-Path -LiteralPath $player -PathType Leaf)) { throw 'Extract the patch into a Lumivo 2.0.6 portable copy first.' }
+if (@(Get-Process -Name 'lumivo_qml_ui','Lumivo' -ErrorAction SilentlyContinue).Count -gt 0) { throw 'Close Lumivo first. Close OBS before testing the same capture card.' }
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory=Join-Path $app ('logs/bmd-'+$Variant+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')) }
 $output=[IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $output) { throw 'Output already exists; evidence will not be overwritten.' }
@@ -31,7 +31,7 @@ if (-not [string]::IsNullOrWhiteSpace($ProfileSource)) {
         }
     }
 }
-$names=@('TEMP','TMP','CUDA_CACHE_PATH','QML_DISK_CACHE_PATH','VEYRA_LOG_FILE','VEYRA_BMD_DSHOW_LEGACY')
+$names=@('TEMP','TMP','CUDA_CACHE_PATH','QML_DISK_CACHE_PATH','LUMIVO_LOG_FILE','LUMIVO_BMD_DSHOW_LEGACY')
 $saved=@{};foreach ($name in $names) { $saved[$name]=[Environment]::GetEnvironmentVariable($name,'Process') }
 $arguments=@('--page','pro','--data-dir',$profile,'--exit-after',($DurationSeconds*1000).ToString())
 if (@($arguments | Where-Object { $_.Contains('"') -or $_.EndsWith('\') }).Count -gt 0) { throw 'Unsupported argument quoting.' }
@@ -39,9 +39,9 @@ $quoted=@($arguments | ForEach-Object { '"'+$_+'"' })
 $result=125;$forcedStop=$false
 try {
     $env:TEMP=$tmp;$env:TMP=$tmp;$env:CUDA_CACHE_PATH=Join-Path $tmp 'cuda-cache';$env:QML_DISK_CACHE_PATH=Join-Path $tmp 'qml-cache'
-    $env:VEYRA_LOG_FILE=Join-Path $output 'engine.log'
-    if ($Variant -eq 'Legacy') { $env:VEYRA_BMD_DSHOW_LEGACY='1' }
-    else { [Environment]::SetEnvironmentVariable('VEYRA_BMD_DSHOW_LEGACY',$null,'Process') }
+    $env:LUMIVO_LOG_FILE=Join-Path $output 'engine.log'
+    if ($Variant -eq 'Legacy') { $env:LUMIVO_BMD_DSHOW_LEGACY='1' }
+    else { [Environment]::SetEnvironmentVariable('LUMIVO_BMD_DSHOW_LEGACY',$null,'Process') }
     Write-Host ('BMD '+$Variant+': select the same device and exact input resolution/FPS/pixel format as OBS. Disable enhancements for the first check; then test your usual settings.')
     # Visible player is intentional: this launcher is an interactive field test.
     $process=Start-Process -FilePath $player -ArgumentList $quoted -WorkingDirectory $app -PassThru -WindowStyle Normal `

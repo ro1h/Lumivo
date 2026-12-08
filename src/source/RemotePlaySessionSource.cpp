@@ -1,8 +1,8 @@
-#include "veyra/source/RemotePlaySessionSource.h"
-#include "veyra/Log.h"
-#include "veyra/remoteplay/MappedController.h"
-#include "veyra/remoteplay/StreamRecovery.h"
-#include "veyra/engine/MicrophoneCapture.h"
+#include "lumivo/source/RemotePlaySessionSource.h"
+#include "lumivo/Log.h"
+#include "lumivo/remoteplay/MappedController.h"
+#include "lumivo/remoteplay/StreamRecovery.h"
+#include "lumivo/engine/MicrophoneCapture.h"
 #include <array>
 #include <cmath>
 #include <format>
@@ -10,7 +10,7 @@
 extern "C" {
 #include <libavutil/frame.h>
 }
-namespace veyra::source {
+namespace lumivo::source {
 namespace {
 // PS5 voice chat: the shared WASAPI microphone (48 kHz float stereo) cut into the
 // 10 ms 16-bit blocks Chiaki's Opus encoder takes. Runs on the microphone thread.
@@ -75,7 +75,7 @@ std::wstring sessionFailureDetail(const remoteplay::NativeSnapshot& native, int 
         message+=L"请结束其他远程游玩会话，等待主机释放连接后重试。";
         break;
     case Advice::Version:
-        message+=L"主机报告远程游玩协议版本不匹配，请检查主机系统和 Veyra 版本。";
+        message+=L"主机报告远程游玩协议版本不匹配，请检查主机系统和 Lumivo 版本。";
         break;
     case Advice::NetworkTimeout:
         message+=L"连接主机会话超时或网络中断，请检查主机是否在线、与电脑处于同一网络且未被防火墙拦截后重试。";
@@ -267,7 +267,7 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
             remoteplay::NativeSnapshot native;
             bool firstFrame=true;
             wchar_t disconnectAfter[24]{};uint64_t testDisconnectFrames=0;bool testDisconnected=false;
-            if(!recovery.reconnects()&&GetEnvironmentVariableW(L"VEYRA_TEST_REMOTEPLAY_DISCONNECT_AFTER_FRAMES",disconnectAfter,24))testDisconnectFrames=std::clamp<uint64_t>(_wtoi64(disconnectAfter),60,3600);
+            if(!recovery.reconnects()&&GetEnvironmentVariableW(L"LUMIVO_TEST_REMOTEPLAY_DISCONNECT_AFTER_FRAMES",disconnectAfter,24))testDisconnectFrames=std::clamp<uint64_t>(_wtoi64(disconnectAfter),60,3600);
             while(!stop.stop_requested()) {
                 if(processStopRequest(source,stop)){userDisconnect=true;retry=false;break;}
                 source.submitPendingLoginPin();
@@ -327,7 +327,7 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
                     const bool renewed=recovery.frame(milliseconds());
                     if(renewed){
                         log::info("remoteplay-recovery",std::format("retry allowance renewed after 30s continuous decoded progress; lifetimeAttempts={}",recovery.reconnects()));
-                        if(!repeatedTestDisconnect&&GetEnvironmentVariableW(L"VEYRA_TEST_REMOTEPLAY_REPEAT_OUTAGE",nullptr,0)){
+                        if(!repeatedTestDisconnect&&GetEnvironmentVariableW(L"LUMIVO_TEST_REMOTEPLAY_REPEAT_OUTAGE",nullptr,0)){
                             repeatedTestDisconnect=true;const auto r=source.disconnectTransportForTest();
                             log::warn("remoteplay-recovery-test",std::format("second owned transport stop after renewal ok={} code={}",r.ok,r.code));
                         }

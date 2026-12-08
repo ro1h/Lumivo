@@ -1,9 +1,9 @@
 #pragma once
 
 #include "NrExperimentalFixture.h"
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
-#include "veyra/ngx/NrModelWeights.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/ngx/NrModelWeights.h"
 
 #include <algorithm>
 #include <cmath>

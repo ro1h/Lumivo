@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtTest
-import Veyra
+import Lumivo
 
 Item {
     id: root

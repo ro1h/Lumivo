@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 foreach($module in @('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management','Microsoft.PowerShell.Archive')) {
     Import-Module (Join-Path $PSHOME ('Modules/'+$module+'/'+$module+'.psd1')) -Force
 }
-if(@(Get-Process -Name 'veyra-vram-diagnostic' -ErrorAction SilentlyContinue).Count){throw '请先正常退出显存诊断播放器，再打包已有记录。'}
+if(@(Get-Process -Name 'lumivo-vram-diagnostic' -ErrorAction SilentlyContinue).Count){throw '请先正常退出显存诊断播放器，再打包已有记录。'}
 if(-not $EvidenceDirectory){
     $latest=Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'logs') -Directory -Filter 'vram-diagnostic-*' |
         Sort-Object CreationTimeUtc -Descending | Select-Object -First 1

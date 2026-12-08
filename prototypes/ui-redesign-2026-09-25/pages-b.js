@@ -19,7 +19,7 @@
         <div class="row"><span class="lab">增强预设</span><span data-preset></span></div>
         <div class="pinfo" data-pinfo></div>
         <div class="row"><span class="lab">音轨</span><span class="muted" style="font-size:12px">原样复制 · TrueHD 7.1</span></div>
-        <div class="row"><span class="lab">保存到</span><button class="select"><span>D:\\Veyra 导出</span>${I('folder')}</button></div>
+        <div class="row"><span class="lab">保存到</span><button class="select"><span>D:\\Lumivo 导出</span>${I('folder')}</button></div>
         <div class="go"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="muted" data-eta>预计 38 分钟 · 约 9.8 GB</span><span class="mono" data-pct></span></div><div class="big-prog"><u></u></div><button class="btn primary" data-start style="height:42px;justify-content:center">${I('upload')}开始导出</button></div>
       </aside></section>`);
     const q = el.querySelector('.queue');
@@ -91,7 +91,7 @@
         g.appendChild(row('解码', '自动优先硬解，失败回退软解', seg(['自动', '硬解', '软解'], '自动', () => { })));
         g.appendChild(row('记住播放位置', '', sw(true, () => { })));
         g.appendChild(row('字幕默认字号', '双行不自动缩小', seg(['小', '中', '大'], '中', () => { })));
-        g.appendChild(row('截图保存位置', 'SDR 存 PNG，HDR 存 JPEG XR', '<button class="select"><span>图片\\Veyra Screenshots</span>' + I('folder') + '</button>'));
+        g.appendChild(row('截图保存位置', 'SDR 存 PNG，HDR 存 JPEG XR', '<button class="select"><span>图片\\Lumivo Screenshots</span>' + I('folder') + '</button>'));
         s.appendChild(g);
       } else if (cur === 'cap') {
         s.append(h(`<div class="h1">采集卡</div>`), h(`<p class="lead">这里是默认值，当前连接在片源面板中调整。</p>`));
@@ -103,7 +103,7 @@
         g.appendChild(row('启动后自动继续上次采集', '', sw(false, () => { })));
         s.appendChild(g);
       } else if (cur === 'ps5') {
-        s.append(h(`<div class="h1">PS5 串流</div>`), h(`<p class="lead">主机与 PSN 凭据加密保存在 %LOCALAPPDATA%\\Veyra\\remoteplay。</p>`));
+        s.append(h(`<div class="h1">PS5 串流</div>`), h(`<p class="lead">主机与 PSN 凭据加密保存在 %LOCALAPPDATA%\\Lumivo\\remoteplay。</p>`));
         const g = h(`<div class="sgroup"></div>`);
         g.appendChild(row('已保存主机', 'PS5-8F21 · 192.168.1.42', '<button class="btn">管理</button>'));
         g.appendChild(row('编码', '', seg(['H.264', 'H.265'], 'H.265', () => { })));
@@ -121,9 +121,9 @@
         [['nvngx_dlssnr.dll', 'NVIDIA 原版 · 310.8.0.0 · 签名有效', 'ok'], ['nvngx_dlssnr.dll（社区）', '310.8.0.0 · HashMismatch · 社区修改版', 'exp'], ['nvngx_truehdr.dll', 'RTX Video SDK 1.1.0 · 签名有效', 'ok'], ['FFmpeg（PS5 slice 补丁）', 'n9.0.1 · LGPL · 附对应源码', 'ok'], ['Qt 6', 'LGPLv3 · 动态链接', 'ok']].forEach(([n, d, k]) => g.appendChild(row(n, d, `<span class="tag ${k === 'exp' ? 'exp' : ''}">${k === 'exp' ? '实验' : '已加载'}</span>`)));
         s.appendChild(g);
       } else {
-        s.append(h(`<div style="display:flex;align-items:center;gap:18px;margin-bottom:20px"><img src="logo.png" alt="" style="width:88px;filter:drop-shadow(0 0 14px rgba(255,255,255,.4))"><div><div class="h1">Veyra</div><div class="muted">界面原型 · 基于 1.4.4 功能</div></div></div>`));
+        s.append(h(`<div style="display:flex;align-items:center;gap:18px;margin-bottom:20px"><img src="logo.png" alt="" style="width:88px;filter:drop-shadow(0 0 14px rgba(255,255,255,.4))"><div><div class="h1">Lumivo</div><div class="muted">界面原型 · 基于 1.4.4 功能</div></div></div>`));
         const g = h(`<div class="sgroup"></div>`);
-        g.appendChild(row('检查更新', 'GitHub · Likely7/Veyra-NRVideo', '<button class="btn">检查</button>'));
+        g.appendChild(row('检查更新', 'GitHub · ro1h/Lumivo', '<button class="btn">检查</button>'));
         g.appendChild(row('反馈问题', '附带诊断信息', '<button class="btn">打开</button>'));
         g.appendChild(row('交流群与赞助', '', '<button class="btn">查看二维码</button>'));
         s.appendChild(g);

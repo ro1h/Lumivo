@@ -5,8 +5,8 @@
 #include "LiveTranslation.h"
 #include "WinCaptionReader.h"
 #include "LocalWorkerJob.h"
-#include "veyra/Log.h"
-#include "veyra/ui/LiveTranslationPrompt.h"
+#include "lumivo/Log.h"
+#include "lumivo/ui/LiveTranslationPrompt.h"
 
 #include <QCoreApplication>
 #include <QDesktopServices>
@@ -32,9 +32,9 @@
 #include <windows.h>
 #include <iphlpapi.h>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
-constexpr auto localAlias = "veyra-translation";
+constexpr auto localAlias = "lumivo-translation";
 constexpr qint64 captionLifetimeMs = 7000;
 constexpr qint64 maxQueuedAgeUs = 4000000;
 constexpr qint64 maxSpeechAgeUs = 6000000;
@@ -191,10 +191,10 @@ LiveTranslation::LiveTranslation(const QString& directory, QObject* parent)
     useGpu_ = settings_.value(QStringLiteral("gpu"), true).toBool();
     const int legacySource = settings_.value(QStringLiteral("captionSource"), 0).toInt() == 1
         ? ScreenText : WindowsCaptions;
-    const int defaultSource = settings_.allKeys().isEmpty() ? VeyraAudio : legacySource;
+    const int defaultSource = settings_.allKeys().isEmpty() ? LumivoAudio : legacySource;
     recognitionSource_ = std::clamp(settings_.value(QStringLiteral("recognitionSource"), defaultSource).toInt(),
-                                    int(VeyraAudio), int(ScreenText));
-    if (!sourceSupported()) recognitionSource_ = VeyraAudio;
+                                    int(LumivoAudio), int(ScreenText));
+    if (!sourceSupported()) recognitionSource_ = LumivoAudio;
     screenRegion_ = std::clamp(settings_.value(QStringLiteral("screenRegion"), int(BottomSubtitles)).toInt(),
                                int(BottomSubtitles), int(CustomRegion));
     if (settings_.contains(QStringLiteral("screenRect")))
@@ -214,20 +214,20 @@ LiveTranslation::LiveTranslation(const QString& directory, QObject* parent)
     reader_.setCreateProcessArgumentsModifier(childFlags);
     server_.setCreateProcessArgumentsModifier(childFlags);
     connect(&assets_.downloads, &ModelAssets::changed, this, [this] {
-        if (provider_ == Local && recognitionSource_ == VeyraAudio && !serverPort_) configureAsr();
+        if (provider_ == Local && recognitionSource_ == LumivoAudio && !serverPort_) configureAsr();
         emit changed();
     });
     connect(&asr_, &LiveAsr::changed, this, &LiveTranslation::changed);
     connect(&asr_, &LiveAsr::audioDiscontinuity, this, &LiveTranslation::resetCaption);
     connect(&asr_, &LiveAsr::finalText, this, [this](const QString& text, const QString& language, qint64 endUs,
                                                    const std::vector<SpeechMark>& marks, bool early) {
-        if (!enabled_ || recognitionSource_ != VeyraAudio || !active_) return;
+        if (!enabled_ || recognitionSource_ != LumivoAudio || !active_) return;
         auto completed = sentences_.appendFinal(text, language, endUs, clock_.elapsed(), marks);
         if (early) earlySentences_ += int(completed.size());
         addSentences(std::move(completed));
     });
     connect(&asr_, &LiveAsr::draftText, this, [this](const QString& text) {
-        if (recognitionSource_ != VeyraAudio) return;
+        if (recognitionSource_ != LumivoAudio) return;
         draftHideAt_ = text.isEmpty() ? 0 : clock_.elapsed() + 2500;
         if (text == speechDraft_) return;
         speechDraft_ = text;
@@ -332,7 +332,7 @@ int LiveTranslation::screenTextIntervalMs() const {
 }
 
 QString LiveTranslation::sourceLanguage() const {
-    if (recognitionSource_ == VeyraAudio && recognitionModel_ == asr::Parakeet) return QStringLiteral("en");
+    if (recognitionSource_ == LumivoAudio && recognitionModel_ == asr::Parakeet) return QStringLiteral("en");
     return sourceLanguage_;
 }
 
@@ -347,7 +347,7 @@ LiveTranslation::DisplayCaption LiveTranslation::displayCaption() const {
     if (recognitionSource_ == ScreenText)
         return screenPresenter_.shown() ? *screenPresenter_.shown() : DisplayCaption{};
     const auto now = clock_.elapsed();
-    if (recognitionSource_ == VeyraAudio) {
+    if (recognitionSource_ == LumivoAudio) {
         const auto draft = showOriginal_ ? speechDraft_ : QString{};
         if (speechShown_ && now < speechHideAt_)
             return {speechShown_->work.sentence.text, speechShown_->translated, draft};
@@ -403,7 +403,7 @@ void LiveTranslation::setEnabled(bool value) {
         assets_.refreshInstalled();
         configureAsr();
     }
-    asr_.setEnabled(value && recognitionSource_ == VeyraAudio);
+    asr_.setEnabled(value && recognitionSource_ == LumivoAudio);
     if (value) {
         lastSummaryAt_ = clock_.elapsed();
         status_ = recognitionSource_ == WindowsCaptions ? tr("请打开 Windows 实时字幕")
@@ -431,7 +431,7 @@ void LiveTranslation::setProvider(int value) {
 }
 
 void LiveTranslation::setRecognitionSource(int value) {
-    if (value < VeyraAudio || value > ScreenText || recognitionSource_ == value ||
+    if (value < LumivoAudio || value > ScreenText || recognitionSource_ == value ||
         (value == WindowsCaptions && !windowsCaptionsSupported()) ||
         (value == ScreenText && !screenTextSupported())) return;
     const bool enabled = enabled_;
@@ -515,7 +515,7 @@ void LiveTranslation::setRecognitionThreads(int value) {
     if (recognitionThreads_ == value) return;
     recognitionThreads_ = value;
     settings_.setValue(QStringLiteral("recognitionThreads"), value);
-    if (recognitionSource_ == VeyraAudio) resetCaption();
+    if (recognitionSource_ == LumivoAudio) resetCaption();
     configureAsr();
     emit changed();
 }
@@ -670,7 +670,7 @@ void LiveTranslation::stepScreenPresenter() {
 
 void LiveTranslation::addSentences(std::vector<LiveSentence> sentences) {
     if (sentences.empty()) return;
-    if (recognitionSource_ == VeyraAudio) {
+    if (recognitionSource_ == LumivoAudio) {
         addSpeech(std::move(sentences));
         return;
     }
@@ -818,7 +818,7 @@ void LiveTranslation::advanceSpeech(qint64 now) {
             for (const auto end : row.work.wordEnds)
                 if (spokenDelays_.size() < 256) spokenDelays_.push_back(std::max<qint64>(0, (clockUs - end) / 1000));
             displayedSentences_ += row.work.phrases;
-            if (qEnvironmentVariableIntValue("VEYRA_TEST_LIVE_TEXT_LOG") == 1)
+            if (qEnvironmentVariableIntValue("LUMIVO_TEST_LIVE_TEXT_LOG") == 1)
                 log::info("live-translate", std::format("test-id={} delayMs={} text={}", row.work.id, delayMs,
                     row.translated.toStdString()));
             setStatus(tr("实时翻译运行中"));
@@ -841,7 +841,7 @@ void LiveTranslation::displayTranslation(const Work& work, QString translation) 
         stepScreenPresenter();
         return;
     }
-    if (recognitionSource_ == VeyraAudio) {
+    if (recognitionSource_ == LumivoAudio) {
         queueSpeechResult(work, std::move(translation));
         return;
     }
@@ -853,7 +853,7 @@ void LiveTranslation::displayTranslation(const Work& work, QString translation) 
     row->originalUntil = row->until;
     const auto delayMs = std::max<qint64>(0, (sink::recordingClockUs() - work.sentence.endUs) / 1000);
     if (first && displayDelays_.size() < 256) displayDelays_.push_back(delayMs);
-    if (qEnvironmentVariableIntValue("VEYRA_TEST_LIVE_TEXT_LOG") == 1)
+    if (qEnvironmentVariableIntValue("LUMIVO_TEST_LIVE_TEXT_LOG") == 1)
         log::info("live-translate", std::format("test-id={} delayMs={} text={}", work.id, delayMs, row->translated.toStdString()));
     setStatus(tr("实时翻译运行中"));
     emit captionChanged();
@@ -946,17 +946,17 @@ void LiveTranslation::tick() {
         }
         stepScreenPresenter();
     } else {
-        if (recognitionSource_ == VeyraAudio) pruneSpeech(now);
+        if (recognitionSource_ == LumivoAudio) pruneSpeech(now);
         else prune(now);
         addSentences(sentences_.flush(now));
-        if (recognitionSource_ == VeyraAudio && !request_)
+        if (recognitionSource_ == LumivoAudio && !request_)
             while (!queue_.isEmpty() && resolveSpeech(queue_.head())) queue_.dequeue();
     }
     if (provider_ == Local) {
         if (downloading()) return;
         if (!modelInstalled()) { setStatus(tr("请先下载本地翻译模型")); return; }
         if (serverFailed_) return;
-        if (recognitionSource_ == VeyraAudio && !asr_.installed()) return;
+        if (recognitionSource_ == LumivoAudio && !asr_.installed()) return;
         if (!serverPort_ && server_.state() == QProcess::NotRunning) startLocal();
         if (!serverJob_ || server_.state() != QProcess::Running) return;
     }
@@ -1049,7 +1049,7 @@ void LiveTranslation::stopLocal() {
 void LiveTranslation::requestTranslation(Work work) {
     const auto& text = work.sentence.text;
     const auto& source = work.sentence.language;
-    const bool speech = recognitionSource_ == VeyraAudio;
+    const bool speech = recognitionSource_ == LumivoAudio;
     requestedAt_ = clock_.elapsed();
     QUrl url;
     QByteArray token, payload;
@@ -1112,7 +1112,7 @@ void LiveTranslation::receiveTranslation(QNetworkReply* reply, const Work& work)
     if (!enabled_ || !active_) return;
     const auto code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     const bool screen = work.screenStart >= 0;
-    const bool speech = recognitionSource_ == VeyraAudio;
+    const bool speech = recognitionSource_ == LumivoAudio;
     if (speech && sink::recordingClockUs() - work.sentence.endUs > maxSpeechAgeUs) {
         skipSpeech(work, true);
         return;
@@ -1201,4 +1201,4 @@ void LiveTranslation::summarize(qint64 now) {
     sentenceCount_ = requestedCount_ = cacheHits_ = stale_ = hidden_ = failures_ = 0;
     emit changed();
 }
-} // namespace veyra::ui
+} // namespace lumivo::ui

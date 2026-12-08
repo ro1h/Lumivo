@@ -7,14 +7,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $app = [IO.Path]::GetFullPath($AppDirectory)
-$diagnostic = Join-Path $app 'veyra-flash-diagnostic.exe'
-foreach ($required in @($diagnostic, (Join-Path $app 'qt.conf'), (Join-Path $app 'Qt6Core.dll'), (Join-Path $app 'qml/Veyra/Main.qml'))) {
+$diagnostic = Join-Path $app 'lumivo-flash-diagnostic.exe'
+foreach ($required in @($diagnostic, (Join-Path $app 'qt.conf'), (Join-Path $app 'Qt6Core.dll'), (Join-Path $app 'qml/Lumivo/Main.qml'))) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
-        throw 'Place the diagnostic files beside the original Veyra 2.0.6 NVIDIA executable first.'
+        throw 'Place the diagnostic files beside the original Lumivo 2.0.6 NVIDIA executable first.'
     }
 }
-$players = @(Get-Process -Name 'veyra_qml_ui','veyra-flash-diagnostic','flash-pixel-probe' -ErrorAction SilentlyContinue)
-if ($players.Count -gt 0) { throw 'Close other Veyra players before starting this diagnostic.' }
+$players = @(Get-Process -Name 'lumivo_qml_ui','lumivo-flash-diagnostic','flash-pixel-probe' -ErrorAction SilentlyContinue)
+if ($players.Count -gt 0) { throw 'Close other Lumivo players before starting this diagnostic.' }
 if ([string]::IsNullOrWhiteSpace($ProfileSource)) { $ProfileSource = Join-Path $app 'runtime_local/user-data-2.0.0' }
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $app ('logs/flash-diagnostic-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
@@ -37,7 +37,7 @@ if (Test-Path -LiteralPath $ProfileSource -PathType Container) {
         }
     }
 }
-$envNames = @('TEMP','TMP','CUDA_CACHE_PATH','VEYRA_LOG_FILE','VEYRA_FLASH_PROBE_DIR','QML_DISABLE_DISK_CACHE')
+$envNames = @('TEMP','TMP','CUDA_CACHE_PATH','LUMIVO_LOG_FILE','LUMIVO_FLASH_PROBE_DIR','QML_DISABLE_DISK_CACHE')
 $savedEnv = @{}
 foreach ($name in $envNames) { $savedEnv[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 $arguments = @('--data-dir',$profile,'--page','pro','--exit-after',($DurationSeconds * 1000).ToString())
@@ -47,8 +47,8 @@ $forcedStop = $false
 try {
     $env:TEMP=$tmp; $env:TMP=$tmp
     $env:CUDA_CACHE_PATH=Join-Path $tmp 'cuda-cache'
-    $env:VEYRA_LOG_FILE=Join-Path $output 'engine.log'
-    $env:VEYRA_FLASH_PROBE_DIR=$output
+    $env:LUMIVO_LOG_FILE=Join-Path $output 'engine.log'
+    $env:LUMIVO_FLASH_PROBE_DIR=$output
     $env:QML_DISABLE_DISK_CACHE='1'
     Write-Host 'Reproduce the flash with the original source and frame-generation settings, then close the diagnostic player.'
     Write-Host ('The player exits automatically after {0} seconds. Logs: {1}' -f $DurationSeconds,$output)

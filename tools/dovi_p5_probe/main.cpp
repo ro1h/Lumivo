@@ -1,4 +1,4 @@
-// veyra_dovi_p5_probe — diagnostic harness for the Dolby Vision profile-5
+// lumivo_dovi_p5_probe — diagnostic harness for the Dolby Vision profile-5
 // base-layer conversion (custom addition; diagnostic only, never linked into
 // the player).
 //
@@ -15,7 +15,7 @@
 // output bit is set. That bit is set here on purpose: it skips tone mapping, so
 // the comparison measures the colour conversion and nothing else.
 //
-//   veyra_dovi_p5_probe --input <file> --time <seconds> --out <rgba16f.raw>
+//   lumivo_dovi_p5_probe --input <file> --time <seconds> --out <rgba16f.raw>
 //                       [--shader <dir>] [--no-dovi] [--width <px>]
 //
 // --no-dovi clears the enable flag, which turns the shader into the previous
@@ -40,9 +40,9 @@
 #include <string>
 #include <vector>
 
-#include "veyra/pipeline/ColorGradeTables.h"
-#include "veyra/pipeline/DolbyVisionP5.h"
-#include "veyra/source/DolbyVisionRpu.h"
+#include "lumivo/pipeline/ColorGradeTables.h"
+#include "lumivo/pipeline/DolbyVisionP5.h"
+#include "lumivo/source/DolbyVisionRpu.h"
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -55,8 +55,8 @@ using Microsoft::WRL::ComPtr;
 
 namespace {
 
-constexpr int kConstants = 12 + veyra::pipeline::kColorGradeConstantCount +
-                           veyra::pipeline::kDolbyVisionP5ConstantCount;
+constexpr int kConstants = 12 + lumivo::pipeline::kColorGradeConstantCount +
+                           lumivo::pipeline::kDolbyVisionP5ConstantCount;
 
 void report(const char* what, HRESULT hr) {
     std::fprintf(stderr, "dovi-p5-probe: %s failed hr=0x%08X\n", what, unsigned(hr));
@@ -95,8 +95,8 @@ struct DecodedFrame {
     AVCodecContext* codec = nullptr;
     double pts = 0.0;
     bool dovi = false;
-    veyra::pipeline::DolbyVisionP5 params;
-    veyra::source::DolbyVisionP5Build build;
+    lumivo::pipeline::DolbyVisionP5 params;
+    lumivo::source::DolbyVisionP5Build build;
     ~DecodedFrame() {
         if (frame) av_frame_free(&frame);
         if (codec) avcodec_free_context(&codec);
@@ -158,13 +158,13 @@ bool decodeFrame(const std::string& path, double seconds, DecodedFrame& out) {
     const AVFrameSideData* side = av_frame_get_side_data(out.frame, AV_FRAME_DATA_DOVI_METADATA);
     if (side != nullptr && side->size >= sizeof(AVDOVIMetadata)) {
         const auto* meta = reinterpret_cast<const AVDOVIMetadata*>(side->data);
-        out.build = veyra::source::buildDolbyVisionP5(*meta, out.params);
+        out.build = lumivo::source::buildDolbyVisionP5(*meta, out.params);
         out.dovi = out.build.ok;
     }
     return true;
 }
 
-// The build directory can itself sit on a non-ASCII path, and VEYRA_SHADER_DIR
+// The build directory can itself sit on a non-ASCII path, and LUMIVO_SHADER_DIR
 // is a UTF-8 literal under /utf-8, so open through UTF-16 rather than ANSI.
 HANDLE openReadUtf8(const std::string& path) {
     const int n = MultiByteToWideChar(CP_UTF8, 0, path.c_str(), int(path.size()), nullptr, 0);
@@ -342,15 +342,15 @@ struct RpuFrame {
     double pts = 0.0;
     bool hasSide = false;
     bool usable = false;
-    veyra::pipeline::DolbyVisionP5 params;
-    veyra::source::DolbyVisionP5Build build;
+    lumivo::pipeline::DolbyVisionP5 params;
+    lumivo::source::DolbyVisionP5Build build;
 };
 
 bool readRpu(const AVFrame* frame, RpuFrame& out) {
     const AVFrameSideData* side = av_frame_get_side_data(frame, AV_FRAME_DATA_DOVI_METADATA);
     out.hasSide = side != nullptr && side->size >= sizeof(AVDOVIMetadata);
     if (!out.hasSide) return false;
-    out.build = veyra::source::buildDolbyVisionP5(
+    out.build = lumivo::source::buildDolbyVisionP5(
         *reinterpret_cast<const AVDOVIMetadata*>(side->data), out.params);
     out.usable = out.build.usable;
     return true;
@@ -444,7 +444,7 @@ bool compareHistory(const std::string& path, double target, double later) {
 }
 
 int main(int argc, char** argv) {
-    std::string input, output, shaderDir = VEYRA_SHADER_DIR;
+    std::string input, output, shaderDir = LUMIVO_SHADER_DIR;
     double seconds = 90.0;
     double later = 0.0;
     int scan = 0;
@@ -468,9 +468,9 @@ int main(int argc, char** argv) {
     }
     if (input.empty()) {
         std::fprintf(stderr,
-                     "usage: veyra_dovi_p5_probe --input <file> --time <s> --out <raw> [--shader dir] [--no-dovi] [--sdr]\n"
-                     "       veyra_dovi_p5_probe --input <file> --time <s> --scan <frames> [--sequential]\n"
-                     "       veyra_dovi_p5_probe --input <file> --time <s> --history [--later <s>]\n");
+                     "usage: lumivo_dovi_p5_probe --input <file> --time <s> --out <raw> [--shader dir] [--no-dovi] [--sdr]\n"
+                     "       lumivo_dovi_p5_probe --input <file> --time <s> --scan <frames> [--sequential]\n"
+                     "       lumivo_dovi_p5_probe --input <file> --time <s> --history [--later <s>]\n");
         return 2;
     }
     input = pathForFfmpeg(input);
@@ -516,9 +516,9 @@ int main(int argc, char** argv) {
     constants[8] = 1000.0f;                    // tone-map peak (unused with scRGB)
     constants[9] = 203.0f;
     if (useDovi && decoded.dovi)
-        veyra::pipeline::packDolbyVisionP5Constants(decoded.params, constants.data() + 12 +
-                                                    veyra::pipeline::kColorGradeConstantCount);
-    std::printf("dv_enable=%.0f\n", constants[12 + veyra::pipeline::kColorGradeConstantCount + 27]);
+        lumivo::pipeline::packDolbyVisionP5Constants(decoded.params, constants.data() + 12 +
+                                                    lumivo::pipeline::kColorGradeConstantCount);
+    std::printf("dv_enable=%.0f\n", constants[12 + lumivo::pipeline::kColorGradeConstantCount + 27]);
 
     // Shader.
     std::string shaderPath = shaderDir + "/YuvToLinearRgb.dxil";

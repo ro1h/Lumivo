@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <string_view>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 inline std::filesystem::path findGameSubResources(const std::filesystem::path& root) {
     const auto candidate = root / L"resources.json";
@@ -74,4 +74,4 @@ inline GameSubPaths resolveGameSubPaths(const std::filesystem::path& playerDir,
     return {runtimeRoot, db, userRoot, resources};
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

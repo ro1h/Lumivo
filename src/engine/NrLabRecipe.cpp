@@ -1,4 +1,4 @@
-#include "veyra/engine/NrLabRecipe.h"
+#include "lumivo/engine/NrLabRecipe.h"
 
 #include <array>
 #include <bitset>
@@ -7,14 +7,14 @@
 #include <optional>
 #include <utility>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 
 using ngx::NrWeightAxisSpec;
 using ngx::NrWeightModel;
 
-constexpr std::string_view kHeader = "VEYRA-NR-MODEL-LAB 1";
-constexpr std::string_view kFormatTag = "VEYRA-NR-MODEL-LAB";
+constexpr std::string_view kHeader = "LUMIVO-NR-MODEL-LAB 1";
+constexpr std::string_view kFormatTag = "LUMIVO-NR-MODEL-LAB";
 constexpr size_t kMaxRecipeBytes = 64 * 1024;
 constexpr size_t kLegacyAxisCount = 31;
 
@@ -270,7 +270,7 @@ NrLabRecipeResult decodeNrLabRecipe(std::string_view text, NrWeightModel model, 
         if (header != kHeader)
             return invalid("Unsupported Model Lab recipe version");
         if (legacySlot != 0)
-            return invalid("Select the current recipe to import Veyra Model Lab text");
+            return invalid("Select the current recipe to import Lumivo Model Lab text");
         return decodePortable(portable, model, axes);
     }
     if (model != NrWeightModel::A)
@@ -278,4 +278,4 @@ NrLabRecipeResult decodeNrLabRecipe(std::string_view text, NrWeightModel model, 
     return decodeLegacy(text, axes, legacySlot);
 }
 
-}  // namespace veyra::engine
+}  // namespace lumivo::engine

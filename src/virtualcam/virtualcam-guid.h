@@ -1,6 +1,6 @@
-// Veyra device identity; distinct from OBS. Do not change across updates.
+// Lumivo device identity; distinct from OBS. Do not change across updates.
 #pragma once
 #include <guiddef.h>
-inline constexpr GUID CLSID_Veyra_VirtualVideo={0x05e6f0dc,0xfb79,0x51d0,{0xb7,0x40,0x43,0x53,0x93,0x65,0xdc,0x5c}};
-inline constexpr wchar_t VeyraCameraClsid[]=L"{05E6F0DC-FB79-51D0-B740-43539365DC5C}";
-inline constexpr wchar_t VeyraCameraName[]=L"Veyra Virtual Camera";
+inline constexpr GUID CLSID_Lumivo_VirtualVideo={0x7c3a91e4,0x2d6b,0x4f18,{0x9a,0x5e,0xc1,0x37,0x0b,0x84,0xe2,0x6f}};
+inline constexpr wchar_t LumivoCameraClsid[]=L"{7C3A91E4-2D6B-4F18-9A5E-C1370B84E26F}";
+inline constexpr wchar_t LumivoCameraName[]=L"Lumivo Virtual Camera";

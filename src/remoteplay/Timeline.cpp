@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/remoteplay/Timeline.h"
+#include "lumivo/remoteplay/Timeline.h"
 #include <limits>
 #include <stdexcept>
 #include <algorithm>
 #include <bit>
-namespace veyra::remoteplay {
+namespace lumivo::remoteplay {
 Sequence16Extender::Result Sequence16Extender::observe(std::uint16_t n) noexcept {
     if(!initialized_){initialized_=true;previous_=n;extended_=n;return {extended_,true,true,0};}
     const auto delta=static_cast<std::uint16_t>(n-previous_);
@@ -76,4 +76,4 @@ std::optional<std::int64_t> RemotePlayClock::audioPts(std::uint64_t first,std::u
     if(!delta || base>std::numeric_limits<std::int64_t>::max()-*delta) return {};
     return base+*delta;
 }
-} // namespace veyra::remoteplay
+} // namespace lumivo::remoteplay

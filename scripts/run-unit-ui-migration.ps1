@@ -17,7 +17,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $rootPath = (Resolve-Path -LiteralPath $Root -ErrorAction Stop).Path
 $projectDirectoryName = [string]([char]0x9879) + [string]([char]0x76ee)
-$artifactRoot = [IO.Path]::GetFullPath((Join-Path (Join-Path 'E:\' $projectDirectoryName) 'Veyra')).TrimEnd('\') + '\'
+$artifactRoot = [IO.Path]::GetFullPath((Join-Path (Join-Path 'E:\' $projectDirectoryName) 'Lumivo')).TrimEnd('\') + '\'
 $runId = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '-' + ([Guid]::NewGuid().ToString('N').Substring(0, 8))
 if ([string]::IsNullOrWhiteSpace($Out)) {
   $Out = Join-Path $artifactRoot ("logs\ui-qml-migration-20260927\" + $runId + '\unit')
@@ -28,7 +28,7 @@ if ([string]::IsNullOrWhiteSpace($TempDirectory)) {
 $outPath = [IO.Path]::GetFullPath($Out)
 foreach ($path in @($outPath, [IO.Path]::GetFullPath($TempDirectory))) {
   if (-not $path.StartsWith($artifactRoot, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "Unit output and TEMP must be under E:\项目\Veyra: $path"
+    throw "Unit output and TEMP must be under E:\项目\Lumivo: $path"
   }
 }
 [IO.Directory]::CreateDirectory((Split-Path -Parent $outPath)) | Out-Null
@@ -68,11 +68,11 @@ if (-not (Test-Path -LiteralPath $appPath -PathType Container)) { throw "App is 
 if (-not $appPath.Equals($stagingPath, [StringComparison]::OrdinalIgnoreCase)) {
   throw "QML unit tests must run from the QML staging directory passed to -StagingDirectory: staging=$stagingPath app=$appPath"
 }
-if (Test-Path -LiteralPath (Join-Path $appPath 'veyra.exe') -PathType Leaf) {
-  throw "QML staging contains the legacy entry veyra.exe: $appPath"
+if (Test-Path -LiteralPath (Join-Path $appPath 'lumivo.exe') -PathType Leaf) {
+  throw "QML staging contains the legacy entry lumivo.exe: $appPath"
 }
 
-$requiredTests = @('veyra_qml_data_tests.exe', 'veyra_qml_easing_tests.exe', 'veyra_qml_quick_tests.exe')
+$requiredTests = @('lumivo_qml_data_tests.exe', 'lumivo_qml_easing_tests.exe', 'lumivo_qml_quick_tests.exe')
 $testExecutables = foreach ($name in $requiredTests) {
   $candidate = Join-Path $appPath $name
   if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { throw "Missing QML-only test executable: $candidate" }
@@ -86,7 +86,7 @@ foreach ($test in $testExecutables) {
   $log = Join-Path $outPath ($test.BaseName + '.log')
   $errLog = $log + '.err'
   $arguments = @()
-  if ($name -eq 'veyra_qml_data_tests.exe') {
+  if ($name -eq 'lumivo_qml_data_tests.exe') {
     $scratch = Join-Path $outPath 'qml-data-scratch'
     # The test creates this directory itself and rejects an existing one.
     $arguments = @($scratch)
@@ -124,7 +124,7 @@ foreach ($test in $testExecutables) {
 
 $summaryPath = Join-Path $outPath 'summary.json'
 $summary = [ordered]@{
-  schema = 'veyra.qml-only-unit-run.v1'
+  schema = 'lumivo.qml-only-unit-run.v1'
   uiTarget = $UiTarget
   stagingDirectory = $appPath
   results = $results

@@ -3,11 +3,11 @@
 #include "LiveTranslation.h"
 #include "GameSubController.h"
 #include "GameSubUpdates.h"
-#include "veyra/sink/AudioGain.h"
-#include "veyra/engine/MicrophoneCapture.h"
-#include "veyra/ui/NvidiaVrrProfileController.h"
+#include "lumivo/sink/AudioGain.h"
+#include "lumivo/engine/MicrophoneCapture.h"
+#include "lumivo/ui/NvidiaVrrProfileController.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {bool prepareStartupPreset(const engine::PresetEntry& entry, engine::ChainSession& session,
                           engine::EnhancementSettings& settings, QString& error) {
     if (!session.select(entry.kind)) {
@@ -107,7 +107,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         impl_->resumeSession = 0;
     });
     connect(impl_->playlist, &PlaylistModel::error, this, [this](const QString& text) {
-        veyra::log::warn("playlist", text.toStdString()); emit notice(text, true);
+        lumivo::log::warn("playlist", text.toStdString()); emit notice(text, true);
     });
     // The compute GPU decides which effects exist, so it is settled before
     // anything below samples the capabilities or restores the saved chain.
@@ -119,12 +119,12 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     gameSub_->setNpcMode(gameSubNpcMode());
     gameSub_->setAppearance(impl_->gameSubAppearance());
     applyPreference(QStringLiteral("gameSubEnabled"));
-#if defined(VEYRA_ENABLE_REMOTEPLAY) || defined(VEYRA_ENABLE_MOONLIGHT) || defined(VEYRA_ENABLE_XBOX)
+#if defined(LUMIVO_ENABLE_REMOTEPLAY) || defined(LUMIVO_ENABLE_MOONLIGHT) || defined(LUMIVO_ENABLE_XBOX)
     impl_->streamInput = std::make_unique<ui::StreamInputCapture>(engine,
         QString::fromStdWString((impl_->dataDir / L"ps5-keyboard-map.v1.json").wstring()),
         [this] { return ps5InputTarget(); }, [this] { return xboxInputTarget(); });
     connect(this, &QmlPlayerBridge::mediaOpenRequested, this, [this] { impl_->streamInput->releasePs5(); });
-#if defined(VEYRA_ENABLE_REMOTEPLAY) || defined(VEYRA_ENABLE_XBOX)
+#if defined(LUMIVO_ENABLE_REMOTEPLAY) || defined(LUMIVO_ENABLE_XBOX)
     impl_->syncGyroToStick();
     connect(impl_->streamInput.get(), &ui::StreamInputCapture::mappingChanged, this, [this] { impl_->syncGyroToStick(); });
 #endif
@@ -137,17 +137,17 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     const float gain=volumeOk&&std::isfinite(saved)&&saved>=0&&saved<=sink::kMaxAudioGain?float(saved):1.0f;
     const bool mute=impl_->prefBool("audioMuted",false);
     impl_->engine.setVolume(gain,mute);impl_->snapshot.volume=gain;impl_->snapshot.muted=mute;
-    veyra::log::info("ui-prefs",std::format("volume restored={:.3f} muted={}",gain,mute));
+    lumivo::log::info("ui-prefs",std::format("volume restored={:.3f} muted={}",gain,mute));
     logShortcuts();
     syncReplay();
     {
         const auto gpuStart = std::chrono::steady_clock::now();
-        veyra::log::info("startup", "stage=gpu-enum-start");
+        lumivo::log::info("startup", "stage=gpu-enum-start");
         impl_->enumerateGpuAdapters();
         impl_->resolveGpuMonitor();
         impl_->applyComputeGpu();
         const double gpuMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - gpuStart).count();
-        veyra::log::info("startup", std::format("stage=gpu-enum-ready adapters={} elapsedMs={:.1f}", impl_->gpuAdapters.size(), gpuMs));
+        lumivo::log::info("startup", std::format("stage=gpu-enum-ready adapters={} elapsedMs={:.1f}", impl_->gpuAdapters.size(), gpuMs));
     }
     connect(this,&QmlPlayerBridge::chainChanged,this,[this]{++impl_->telemetryGeneration;});
     connect(this,&QmlPlayerBridge::settingsChanged,this,[this]{++impl_->telemetryGeneration;});
@@ -196,7 +196,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     });
     capabilityTimer->start(2000);
     applyPreference(QStringLiteral("gpuPriority"));
-    impl_->obsRunning=qApp&&qApp->property("veyraObsAtStartup").toBool();
+    impl_->obsRunning=qApp&&qApp->property("lumivoObsAtStartup").toBool();
     updateLiveCompanionCompat();
     applyCoRunningCap();
     applyPreference(QStringLiteral("prewarmEnhancement"));
@@ -205,7 +205,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     impl_->engine.setDisplayProcessing(impl_->prefBool("processAtDisplaySize",false));
     impl_->engine.setVirtualCameraIncludeOverlays(impl_->prefBool("virtualCameraSubtitles",true));
     applyPreference(QStringLiteral("fullscreenFrameStats"));
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     impl_->engine.setRemotePlayTouchpadPressOnly(impl_->prefBool("ps5TouchpadPressOnly",false));
 #endif
     connect(&impl_->exportQueue,&QmlExportQueueModel::changed,this,&QmlPlayerBridge::exportChanged);
@@ -213,15 +213,16 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     if (qGuiApp) connect(qGuiApp, &QGuiApplication::focusObjectChanged, this, &QmlPlayerBridge::textInputFocusChanged);
     impl_->displayEventFilter.changed = &impl_->displayChanged;
     if (qApp) qApp->installNativeEventFilter(&impl_->displayEventFilter);
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
     setupMoonlight();
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     setupXbox();
 #endif
     // Before anything opens: the renderer reads the output choice at start().
     applyPreference(QStringLiteral("language"));
     applyPreference(QStringLiteral("updateDownloadRoute"));
+    applyPreference(QStringLiteral("updateChannel"));
     applyPreference(QStringLiteral("audioDevice"));
     applyPreference(QStringLiteral("audioForceStereo"));
     applyPreference(QStringLiteral("magewellLowLatency"));
@@ -234,7 +235,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     // so every restart came up with an empty history. A damaged file is logged
     // and the defaults stand.
     if (!impl_->facade.loadPreferences())
-        veyra::log::error("ui", "preferences not loaded: " + utf8Of(impl_->facade.error()).toStdString());
+        lumivo::log::error("ui", "preferences not loaded: " + utf8Of(impl_->facade.error()).toStdString());
     auto restored = impl_->session;
     QString restoreError;
     if (!impl_->facade.loadChainSession(restored)) {
@@ -251,7 +252,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         }
         if (!disabled.isEmpty()) {
             const auto message = tr("已关闭当前硬件或包不支持的效果，参数仍保留：") + disabled.join("; ");
-            veyra::log::warn("effect-availability", message.toStdString());
+            lumivo::log::warn("effect-availability", message.toStdString());
             QTimer::singleShot(0, this, [this, message] { emit notice(message, false); });
         }
         auto settings = impl_->facade.pendingSettings();
@@ -296,7 +297,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     }
     bool defaultFlowApplied = false;
     if (!restoreError.isEmpty()) {
-        veyra::log::error("ui-session", restoreError.toStdString());
+        lumivo::log::error("ui-session", restoreError.toStdString());
         QTimer::singleShot(0, this, [this, restoreError] { emit notice(restoreError, true); });
     } else if (presetsLoaded) {
         const auto defaultIndex = impl_->facade.presets().defaultIndex();
@@ -307,12 +308,12 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             QString error;
             const auto& entry = impl_->facade.presets().entries()[*defaultIndex];
             if (!prepareStartupPreset(entry, candidate, settings, error)) {
-                veyra::log::error("ui-preset", error.toStdString());
+                lumivo::log::error("ui-preset", error.toStdString());
             } else {
                 auto& configuration = candidate.configurations[size_t(candidate.active)];
                 const auto disabled = disableUnavailableEffects(configuration);
                 configuration.apply(settings);
-                if (!disabled.isEmpty()) veyra::log::warn("effect-availability", "default preset disabled: " + disabled.toStdString());
+                if (!disabled.isEmpty()) lumivo::log::warn("effect-availability", "default preset disabled: " + disabled.toStdString());
             if (!impl_->facade.applySettings(settings,
                                                     engine::runtimeOrder(candidate.configurations[size_t(candidate.active)].chain))) {
                 error = tr("引擎未接受默认预设，已保留恢复会话");
@@ -326,7 +327,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                     (entry.contents & engine::presetContentMask(engine::PresetContent::Flow));
                 if (defaultFlowApplied) {
                     impl_->prefs[QStringLiteral("contentRate")] = int(settings.content);
-                    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "default preset content cadence not saved");
+                    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "default preset content cadence not saved");
                 }
                 if (candidate != before && !impl_->facade.saveChainSession(candidate))
                     error = tr("默认预设已应用，但会话保存失败：") + uiText(impl_->facade.error());
@@ -444,7 +445,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                 if(s.content!=mode){s.content=mode;changed=true;}
                 if(rate!=int(mode)){
                     impl_->prefs[QStringLiteral("contentRate")]=int(mode);
-                    if(!impl_->savePrefs())veyra::log::warn("ui-prefs","duplicate-removal mode migration not saved");
+                    if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","duplicate-removal mode migration not saved");
                 }
             }
         }
@@ -456,7 +457,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                 s.content = engine::ContentRate::Capture60To30;
                 impl_->prefs[QStringLiteral("contentRate")] = int(s.content);
             }
-            if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "fgSmooth content cadence binding not saved");
+            if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "fgSmooth content cadence binding not saved");
             changed = true;
         }
         auto restoreHold = [&](const char* key, float& target) {
@@ -478,7 +479,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             if(p.contains(QLatin1String(pair.first))){const bool value=p.value(QLatin1String(pair.first)).toBool();changed|=*pair.second!=value;*pair.second=value;}
         if(p.contains("captureAudioIngress")){const int value=p.value("captureAudioIngress").toInt();if(value>=0&&value<=2){changed|=int(s.captureAudio)!=value;s.captureAudio=static_cast<engine::CaptureAudioIngress>(value);}}
         if(p.contains("captureBufferMode")){const int value=p.value("captureBufferMode").toInt();if(value>=0&&value<=2){changed|=int(s.captureBuffer)!=value;s.captureBuffer=static_cast<source::CaptureBufferMode>(value);}}
-        if (changed && !impl_->commit(std::move(s))) veyra::log::warn("ui-prefs", "saved global controls not accepted");
+        if (changed && !impl_->commit(std::move(s))) lumivo::log::warn("ui-prefs", "saved global controls not accepted");
     }
     // Presentation (低延迟队列 / 显示同步 / 输出上限) and the picture aspect.
     {
@@ -494,7 +495,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             if(savedLatency!=int(pr.nvidiaLowLatency)){
                 auto migrated=saved;migrated[QStringLiteral("nvidiaLowLatency")]=int(pr.nvidiaLowLatency);
                 impl_->prefs[QStringLiteral("presentation")]=migrated;
-                if(!impl_->savePrefs())veyra::log::warn("ui-prefs","retired NVIDIA latency mode migration not saved");
+                if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","retired NVIDIA latency mode migration not saved");
             }
             engine::syncNvidiaLowLatencyQueue(pr,nvidiaLowLatencyAvailable());
             pr.display = static_cast<engine::DisplaySync>(std::clamp(saved.value(QStringLiteral("display")).toInt(), 0, 2));
@@ -517,7 +518,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     connect(this, &QmlPlayerBridge::settingsChanged, this, [this] { (void)restoreNrLabPreview(); });
     connect(impl_->sessionSaveTimer, &QTimer::timeout, this, [this] {
         if (!impl_->persistSession()) {
-            veyra::log::error("ui-session", utf8Of(impl_->facade.error()).toStdString());
+            lumivo::log::error("ui-session", utf8Of(impl_->facade.error()).toStdString());
             emit notice(tr("当前修改尚未保存：") + uiText(impl_->facade.error()), true);
         }
     });
@@ -528,7 +529,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     impl_->prefsSaveTimer=new QTimer(this);
     impl_->prefsSaveTimer->setSingleShot(true);impl_->prefsSaveTimer->setInterval(500);
     connect(impl_->prefsSaveTimer,&QTimer::timeout,this,[this]{
-        if(!impl_->savePrefs())veyra::log::warn("ui-prefs","pending preferences not saved");
+        if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","pending preferences not saved");
     });
     impl_->timer = new QTimer(this);
     connect(impl_->timer, &QTimer::timeout, this, [this] {
@@ -551,7 +552,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         if (impl_->nrPreviewMode && (impl_->snapshot.sessionId!=impl_->nrPreviewSession || !impl_->snapshot.running ||
             (impl_->nrPreviewRevision && impl_->snapshot.rejectedRevision==impl_->nrPreviewRevision))) (void)restoreNrLabPreview();
         if (enterStartupFullscreen && impl_->prefBool("autoResume", false) && impl_->prefBool("startFullscreen", false)) {
-            veyra::log::info("ui-startup", std::format("fullscreen requested after first presentation session={}", impl_->snapshot.sessionId));
+            lumivo::log::info("ui-startup", std::format("fullscreen requested after first presentation session={}", impl_->snapshot.sessionId));
             emit startupFullscreenRequested();
         }
         if (settingsRolledBack) {
@@ -666,7 +667,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             && displayed.sessionId != impl_->tearingNoticeSession) {
             impl_->tearingNoticeSession = displayed.sessionId;
             emit warningNotice(displayed.tearingHint == engine::TearingHint::Nvidia
-                ? tr("检测到可能导致画面撕裂的送显时序。如果看到了撕裂，请在 NVIDIA 控制面板的程序设置中，将 veyra_qml_ui.exe 的垂直同步设为“使用 3D 应用程序设置”。")
+                ? tr("检测到可能导致画面撕裂的送显时序。如果看到了撕裂，请在 NVIDIA 控制面板的程序设置中，将 lumivo_qml_ui.exe 的垂直同步设为“使用 3D 应用程序设置”。")
                 : tr("检测到可能导致画面撕裂的送显时序。如果看到了撕裂，请检查显卡驱动中的垂直同步设置。"));
         }
         // The source looks like an undeclared IPTV HLG feed and the switch is off.
@@ -697,7 +698,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                 impl_->resumeSession = 0;
                 if (at >= 0.5 && at < s.duration - 0.5) {
                     seekTo(at);
-                    veyra::log::info("ui-resume", std::format("resumed at {:.1f}s", at));
+                    lumivo::log::info("ui-resume", std::format("resumed at {:.1f}s", at));
                     emit notice(tr("已从上次位置 %1 继续").arg(formatTime(at)), false);
                 }
             }
@@ -707,7 +708,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                     const QVariantMap extent{{"width",s.sourceWidth},{"height",s.sourceHeight}};
                     if(impl_->prefs.value(QStringLiteral("lastSourceExtent")).toMap()!=extent){
                         impl_->prefs[QStringLiteral("lastSourceExtent")]=extent;
-                        if(!impl_->savePrefs())veyra::log::warn("ui-prefs","last source extent not saved");
+                        if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","last source extent not saved");
                     }
                 }
             }
@@ -741,7 +742,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             const auto& s = impl_->snapshot;
             if (!had || wasSession != s.sessionId || wasTransport != s.transport ||
                 wasRunning != s.running || wasImage != s.image || wasFailed != s.failed)
-                veyra::log::info("qml-window", std::format(
+                lumivo::log::info("qml-window", std::format(
                     "source-state session={} transport={} running={} image={} failed={} opening={} revision={}",
                     s.sessionId, int(s.transport), s.running, s.image, s.failed,
                     impl_->openingSource, impl_->publishedRevision));
@@ -762,8 +763,8 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             // start page: the reason used to land only in the (closed) PS5 panel,
             // leaving a black cinema strip that looked like a minimised window.
             if (had && !wasFailed && s.failed && (s.capture || s.remotePlay)) {
-                const QString why = veyra::ui::i18n::text(s.status);
-                veyra::log::warn("ui-live-failed", std::format("remote={} status={}", s.remotePlay, utf8Of(s.status).toStdString()));
+                const QString why = lumivo::ui::i18n::text(s.status);
+                lumivo::log::warn("ui-live-failed", std::format("remote={} status={}", s.remotePlay, utf8Of(s.status).toStdString()));
                 QString text = why.isEmpty() ? (s.remotePlay ? tr("PS5 串流没有连上") : tr("采集没有开始")) : why;
                 // The interface itself may be gone with the device (Qt loses it too), so
                 // the hint is also left for the next start.
@@ -776,7 +777,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                 const auto now = std::chrono::steady_clock::now();
                 const bool reconnect = s.gpuFailed && !s.remotePlay && impl_->liveKind == QLatin1String("capture") &&
                     (impl_->gpuReconnectLast == std::chrono::steady_clock::time_point{} || now - impl_->gpuReconnectLast > std::chrono::minutes(10));
-                if (s.gpuFailed) veyra::log::warn("gpu-reconnect", std::format("session={} kind={} automatic={}", s.sessionId, impl_->liveKind.toStdString(), reconnect));
+                if (s.gpuFailed) lumivo::log::warn("gpu-reconnect", std::format("session={} kind={} automatic={}", s.sessionId, impl_->liveKind.toStdString(), reconnect));
                 if (reconnect) { impl_->gpuReconnectSession = s.sessionId; impl_->gpuReconnectDue = {}; text += QStringLiteral("；") + tr("将自动重新连接采集卡一次"); }
                 emit notice(text, true);
                 if (!reconnect && impl_->currentPage == QLatin1String("min")) emit navigate(QStringLiteral("home"));
@@ -880,13 +881,13 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             const auto& s = impl_->snapshot;
             const auto now = std::chrono::steady_clock::now();
             if (s.sessionId != impl_->gpuReconnectSession || impl_->openingSource) {
-                veyra::log::info("gpu-reconnect", "cancelled: another source was opened");
+                lumivo::log::info("gpu-reconnect", "cancelled: another source was opened");
                 impl_->gpuReconnectSession = 0;
             } else if (!s.running) {
                 if (impl_->gpuReconnectDue == std::chrono::steady_clock::time_point{}) impl_->gpuReconnectDue = now + std::chrono::seconds(3);
                 else if (now >= impl_->gpuReconnectDue) {
                     impl_->gpuReconnectSession = 0; impl_->gpuReconnectLast = now;
-                    veyra::log::warn("gpu-reconnect", "reconnecting the capture card after the GPU failure");
+                    lumivo::log::warn("gpu-reconnect", "reconnecting the capture card after the GPU failure");
                     emit notice(tr("正在自动重新连接采集卡"), false);
                     resumeCaptureSession();
                 }
@@ -914,7 +915,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         for (size_t k = 0; k < std::size(others); ++k)
             if (!loggedOthers[k] && GetModuleHandleW(others[k].module)) {
                 loggedOthers[k] = true;
-                veyra::log::info("overlay-hooks", std::format("{} is injected into this process", others[k].product));
+                lumivo::log::info("overlay-hooks", std::format("{} is injected into this process", others[k].product));
             }
         // RivaTuner / GamePP are only logged. The XeSS guard that switched frame generation
         // away from XeSS while they were injected was removed on request (2026-10-02): the
@@ -923,22 +924,22 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         static bool handled = false;
         if (const auto* hook = gfx::injectedPresentationHook(); hook && !handled) {
             handled = true;
-            veyra::log::warn("overlay-hooks", std::format("{} is injected into this process ({})",
+            lumivo::log::warn("overlay-hooks", std::format("{} is injected into this process ({})",
                 hook->product, QString::fromWCharArray(hook->module).toStdString()));
             if (GetModuleHandleW(L"RTSSHooks64.dll")) {
                 wchar_t path[32768]{};
                 GetModuleFileNameW(GetModuleHandleW(L"RTSSHooks64.dll"), path, DWORD(std::size(path)));
-                veyra::log::info("overlay-hooks", std::format("RTSS hook module: activeServer={} path={}",
+                lumivo::log::info("overlay-hooks", std::format("RTSS hook module: activeServer={} path={}",
                     gfx::rivaTunerRunning(), QString::fromWCharArray(path).toStdString()));
             }
         }
         // Offload process-table enumeration (CreateToolhelp32Snapshot) to a background
         // thread so periodic overlay checks never stall the GUI thread or Raw Input.
         if (!impl_->overlayScanRunning.exchange(true)) {
-            const bool needGpuUiCheck = !qApp->property("veyraSoftwareUi").toBool() && !qApp->property("veyraUiRendererForced").toBool();
-            const bool ignoreNv = GetEnvironmentVariableW(L"VEYRA_TEST_IGNORE_NVIDIA_OVERLAY", nullptr, 0) != 0;
-            const bool ignoreGpp = GetEnvironmentVariableW(L"VEYRA_TEST_IGNORE_GAMEPP", nullptr, 0) != 0;
-            const bool ignoreDouyin = GetEnvironmentVariableW(L"VEYRA_TEST_IGNORE_DOUYIN", nullptr, 0) != 0;
+            const bool needGpuUiCheck = !qApp->property("lumivoSoftwareUi").toBool() && !qApp->property("lumivoUiRendererForced").toBool();
+            const bool ignoreNv = GetEnvironmentVariableW(L"LUMIVO_TEST_IGNORE_NVIDIA_OVERLAY", nullptr, 0) != 0;
+            const bool ignoreGpp = GetEnvironmentVariableW(L"LUMIVO_TEST_IGNORE_GAMEPP", nullptr, 0) != 0;
+            const bool ignoreDouyin = GetEnvironmentVariableW(L"LUMIVO_TEST_IGNORE_DOUYIN", nullptr, 0) != 0;
             const bool rtssModule = GetModuleHandleW(L"RTSSHooks64.dll") != nullptr;
             const bool gppModule = gfx::gamePPInjected();
             QPointer<QmlPlayerBridge> guard(this);
@@ -953,7 +954,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                     if (!rivaTunerLate && needGpuUiCheck && rtssModule && scan.rivaTuner) {
                         rivaTunerLate = true;
                         const bool automatic = self->impl_->prefString("overlayCompat") != QLatin1String("off");
-                        veyra::log::warn("overlay-hooks", std::format("RivaTuner injected into a run with a GPU interface; its OSD is off in this process ({})",
+                        lumivo::log::warn("overlay-hooks", std::format("RivaTuner injected into a run with a GPU interface; its OSD is off in this process ({})",
                             automatic ? "active OSD server: compatibility restart suggested" : "monitoring compatibility off"));
                         if (automatic) emit self->overlayRestartSuggested(QStringLiteral("rtss"));
                     }
@@ -961,7 +962,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                     if (!nvidiaOverlayLate && needGpuUiCheck && !ignoreNv && scan.nvidiaOverlay) {
                         nvidiaOverlayLate = true;
                         const bool automatic = self->impl_->prefString("overlayCompat") != QLatin1String("off");
-                        veyra::log::warn("overlay-hooks", std::format("NVIDIA overlay is on in a run with a GPU interface ({})",
+                        lumivo::log::warn("overlay-hooks", std::format("NVIDIA overlay is on in a run with a GPU interface ({})",
                             automatic ? "compatibility restart suggested" : "monitoring compatibility off"));
                         if (automatic) emit self->overlayRestartSuggested(QStringLiteral("nvidia"));
                     }
@@ -969,7 +970,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                     if (!gamePPLate && needGpuUiCheck && !ignoreGpp && (gppModule || scan.gamePP)) {
                         gamePPLate = true;
                         const bool automatic = self->impl_->prefString("overlayCompat") != QLatin1String("off");
-                        veyra::log::warn("overlay-hooks", std::format("GamePP is running or injected in a run with a GPU interface ({})",
+                        lumivo::log::warn("overlay-hooks", std::format("GamePP is running or injected in a run with a GPU interface ({})",
                             automatic ? "compatibility restart suggested" : "monitoring compatibility off"));
                         if (automatic) emit self->overlayRestartSuggested(QStringLiteral("gamepp"));
                     }
@@ -977,19 +978,19 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                     const bool douyinActive = automatic && !ignoreDouyin && scan.douyin;
                     if (douyinActive != self->impl_->liveCompanionCap) {
                         self->impl_->liveCompanionCap = douyinActive;
-                        veyra::log::info("gpu-priority", std::format("Douyin live companion running={} cap={}", douyinActive, douyinActive ? "High" : "none"));
+                        lumivo::log::info("gpu-priority", std::format("Douyin live companion running={} cap={}", douyinActive, douyinActive ? "High" : "none"));
                         emit self->preferencesChanged();
                     }
                     self->applyDisplaySrTarget();   // G2a: the window may have moved to another monitor
-                    static const bool ignoreObs = GetEnvironmentVariableW(L"VEYRA_TEST_IGNORE_OBS", nullptr, 0) != 0;
+                    static const bool ignoreObs = GetEnvironmentVariableW(L"LUMIVO_TEST_IGNORE_OBS", nullptr, 0) != 0;
                     const bool wasObsCompatible=self->impl_->obsCompatCap;
                     self->impl_->obsRunning = scan.obs && !ignoreObs;
                     self->applyCoRunningCap();
                     if(!wasObsCompatible&&self->impl_->obsCompatCap&&needGpuUiCheck){
                         const auto p=gfx::gpuPriorityStatus();
                         emit self->notice(p.coRunningCapped
-                            ? tr("检测到 OBS。GPU 优先级已限制为“高”，重启 Veyra 后界面将使用软件绘制。")
-                            : tr("检测到 OBS。重启 Veyra 后界面将使用软件绘制。"),false);
+                            ? tr("检测到 OBS。GPU 优先级已限制为“高”，重启 Lumivo 后界面将使用软件绘制。")
+                            : tr("检测到 OBS。重启 Lumivo 后界面将使用软件绘制。"),false);
                     }
                     // O1e: OBS takes the newest frame at its canvas rate (usually 60); an output
                     // rate that is not a whole multiple or divisor of 60 (90 = 30 fps x 3) is
@@ -1002,8 +1003,8 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                         self->impl_->obsJudderSamples=uneven?self->impl_->obsJudderSamples+1:0;
                         if (self->impl_->obsJudderSamples>=2) {
                             self->impl_->obsJudderHintShown = true;
-                            veyra::log::info("gpu-priority", std::format("streaming hint: output {:.1f} fps is not a whole multiple of a 60 fps canvas", fps));
-                            emit self->notice(tr("直播时画面输出 %1 帧，与 OBS 常用的 60 帧画布不成整数倍。请将输出帧率与画布匹配，或用 Veyra 虚拟摄像机按 OBS 帧率取帧").arg(qRound(fps)), false);
+                            lumivo::log::info("gpu-priority", std::format("streaming hint: output {:.1f} fps is not a whole multiple of a 60 fps canvas", fps));
+                            emit self->notice(tr("直播时画面输出 %1 帧，与 OBS 常用的 60 帧画布不成整数倍。请将输出帧率与画布匹配，或用 Lumivo 虚拟摄像机按 OBS 帧率取帧").arg(qRound(fps)), false);
                         }
                     }
                 }, Qt::QueuedConnection);
@@ -1016,12 +1017,12 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         static bool obsWithRivaTuner = false;
         if (!obsWithRivaTuner && GetModuleHandleW(L"graphics-hook64.dll") && GetModuleHandleW(L"RTSSHooks64.dll")) {
             obsWithRivaTuner = true;
-            veyra::log::warn("overlay-hooks", "OBS game capture and RivaTuner are both injected: OBS may not get the picture unless RTSS uses Detours hooking for Veyra");
+            lumivo::log::warn("overlay-hooks", "OBS game capture and RivaTuner are both injected: OBS may not get the picture unless RTSS uses Detours hooking for Lumivo");
             if (!impl_->prefs.value(QStringLiteral("obsRivaTunerHintShown")).toBool()) {
                 impl_->prefs[QStringLiteral("obsRivaTunerHintShown")] = true;
                 (void)impl_->savePrefs();
-                emit notice(tr("检测到 OBS 游戏采集和小飞机（RTSS）同时注入 Veyra。两者默认的挂钩方式冲突，OBS 游戏采集可能抓不到画面（任何 D3D12 程序都一样）。"
-                               "在 RTSS 里添加 veyra_qml_ui.exe，并在它的设置中勾选“Use Microsoft Detours API hooking”；或在 OBS 改用窗口采集（Windows 10 1903+）"), false);
+                emit notice(tr("检测到 OBS 游戏采集和小飞机（RTSS）同时注入 Lumivo。两者默认的挂钩方式冲突，OBS 游戏采集可能抓不到画面（任何 D3D12 程序都一样）。"
+                               "在 RTSS 里添加 lumivo_qml_ui.exe，并在它的设置中勾选“Use Microsoft Detours API hooking”；或在 OBS 改用窗口采集（Windows 10 1903+）"), false);
             }
         }
         // Overlays inject when they decide the window is a game, e.g. on entering fullscreen
@@ -1044,10 +1045,10 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         const QStringList lines = text.split(QLatin1Char('\n'));
         const QString kind = lines.value(0), modules = lines.value(1);
         QString advice = injectionAdvice(kind + QLatin1Char(',') + modules);
-        veyra::log::info("overlay-hooks", std::format("previous run: {} injected={}", kind.toStdString(), modules.toStdString()));
+        lumivo::log::info("overlay-hooks", std::format("previous run: {} injected={}", kind.toStdString(), modules.toStdString()));
         if (advice.isEmpty()) return;
         const QString head = kind.startsWith(QStringLiteral("crash"))
-            ? tr("上次 Veyra 异常退出（崩溃在 %1）").arg(kind.mid(6).trimmed())
+            ? tr("上次 Lumivo 异常退出（崩溃在 %1）").arg(kind.mid(6).trimmed())
             : tr("上次采集时显卡设备丢失");
         emit notice(head + QStringLiteral("；") + advice, true);
     });
@@ -1070,7 +1071,7 @@ QmlPlayerBridge::~QmlPlayerBridge() {
     impl_->engine.displayOverlays().gameSubHud.publish({});
     impl_->engine.captureOverlays().subtitles.publish({});
     impl_->engine.captureOverlays().gameSubHud.publish({});
-#if defined(VEYRA_ENABLE_REMOTEPLAY) || defined(VEYRA_ENABLE_MOONLIGHT)
+#if defined(LUMIVO_ENABLE_REMOTEPLAY) || defined(LUMIVO_ENABLE_MOONLIGHT)
     impl_->streamInput->releasePs5();
     impl_->streamInput->capture(false);
 #endif
@@ -1087,9 +1088,9 @@ QmlPlayerBridge::~QmlPlayerBridge() {
     rememberPosition(true);
     if (impl_->sessionSaveTimer) impl_->sessionSaveTimer->stop();
     if (!impl_->persistSession())
-        veyra::log::error("ui-session", utf8Of(impl_->facade.error()).toStdString());
+        lumivo::log::error("ui-session", utf8Of(impl_->facade.error()).toStdString());
 }
 
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

@@ -1,6 +1,6 @@
-# Veyra enhancement as an OBS filter
+# Lumivo enhancement as an OBS filter
 
-Veyra's Windows runtime is a D3D12 application whose headline features are
+Lumivo's Windows runtime is a D3D12 application whose headline features are
 NGX-bound. On Linux the useful, portable part is the per-frame enhancement
 chain, and OBS already owns everything else (capture, decode, composition,
 encode). This module is that chain as an OBS video filter.
@@ -10,7 +10,7 @@ branch and only `add_subdirectory(linux/obs)` on other platforms.
 
 ## What the filter does
 
-Filter id `veyra_filter`, shown as **Veyra Enhancement**. Add it to any source:
+Filter id `lumivo_filter`, shown as **Lumivo Enhancement**. Add it to any source:
 Video Capture Device, Screen/Window Capture, Media Source, capture card.
 
 ```
@@ -43,13 +43,13 @@ sudo cmake --install build
 Needs `libobs` headers (Arch: `obs-studio`). Install layout:
 
 ```
-/usr/lib/obs-plugins/veyra-filter.so
-/usr/share/obs/obs-plugins/veyra-filter/veyra.effect
-/usr/share/obs/obs-plugins/veyra-filter/locale/en-US.ini
+/usr/lib/obs-plugins/lumivo-filter.so
+/usr/share/obs/obs-plugins/lumivo-filter/lumivo.effect
+/usr/share/obs/obs-plugins/lumivo-filter/locale/en-US.ini
 ```
 
-`~/.config/obs-studio/logs/` shows `[veyra] filter registered`, `[veyra] LUT
-loaded: 33^3 from …`, or `[veyra] effect load failed: …` on a shader error.
+`~/.config/obs-studio/logs/` shows `[lumivo] filter registered`, `[lumivo] LUT
+loaded: 33^3 from …`, or `[lumivo] effect load failed: …` on a shader error.
 
 ## Integration verification (2026-11-18)
 

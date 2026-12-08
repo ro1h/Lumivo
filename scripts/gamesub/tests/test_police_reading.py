@@ -5,7 +5,7 @@ from unittest.mock import patch
 from gamesub.config import Config
 from gamesub.fingerprint import Match
 from gamesub.tracker import Timeline
-from gamesub import veyra_worker as worker
+from gamesub import lumivo_worker as worker
 
 class PoliceReadingTest(unittest.TestCase):
 

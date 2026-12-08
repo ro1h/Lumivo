@@ -1,13 +1,13 @@
-// 一键适配 planner (include/veyra/source/CaptureAutoAdapt.h) against synthetic format lists for
+// 一键适配 planner (include/lumivo/source/CaptureAutoAdapt.h) against synthetic format lists for
 // the card classes the feature targets: MS2131-class, 5G USB, 10G USB, PCIe / 20G flagship and
 // an MJPEG-only card.
-#include "veyra/source/CaptureAutoAdapt.h"
+#include "lumivo/source/CaptureAutoAdapt.h"
 #include <format>
 #include <iostream>
 #include <string>
 #include <vector>
 
-using namespace veyra::source;
+using namespace lumivo::source;
 
 namespace {
 int failures = 0;

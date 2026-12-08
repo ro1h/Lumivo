@@ -1,10 +1,10 @@
-#include "veyra/engine/ColorLookStore.h"
+#include "lumivo/engine/ColorLookStore.h"
 #include <windows.h>
 #include <algorithm>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 std::string utf8(const std::wstring& text){
     const int size=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,text.data(),int(text.size()),nullptr,0,nullptr,nullptr);
@@ -36,7 +36,7 @@ bool ColorLookStore::load(){
     std::istringstream stream(data);
     stream.imbue(std::locale::classic());
     std::string magic;int version=0;
-    if(!(stream>>magic>>version)||magic!="VEYRA_COLOR_LOOKS"||version<1||version>2){corrupt_=true;error_=L"色彩预设文件损坏或版本不支持；原文件已保留";return false;}
+    if(!(stream>>magic>>version)||magic!="LUMIVO_COLOR_LOOKS"||version<1||version>2){corrupt_=true;error_=L"色彩预设文件损坏或版本不支持；原文件已保留";return false;}
     std::vector<ColorLook> loaded;
     for(;;){
         std::string name;
@@ -61,7 +61,7 @@ bool ColorLookStore::save(){
     if(ec){error_=L"无法创建预设目录";return false;}
     std::ostringstream out;
     out.imbue(std::locale::classic());out<<std::setprecision(std::numeric_limits<float>::max_digits10);
-    out<<"VEYRA_COLOR_LOOKS 2\n";
+    out<<"LUMIVO_COLOR_LOOKS 2\n";
     for(const auto& look:entries_){
         out<<std::quoted(utf8(look.name))<<' ';
         writeColorSettings(out,look.color,utf8(look.color.lutNameString()));
@@ -108,7 +108,7 @@ bool ColorLookStore::exportFile(size_t index,const std::filesystem::path& target
     const auto& look=entries_[index];
     std::ostringstream out;
     out.imbue(std::locale::classic());out<<std::setprecision(std::numeric_limits<float>::max_digits10);
-    out<<"VEYRA_COLOR_LOOK 2\n"<<std::quoted(utf8(look.name))<<' ';
+    out<<"LUMIVO_COLOR_LOOK 2\n"<<std::quoted(utf8(look.name))<<' ';
     writeColorSettings(out,look.color,utf8(look.color.lutNameString()));
     out<<'\n';
     const auto data=out.str();
@@ -127,7 +127,7 @@ bool ColorLookStore::importFile(const std::filesystem::path& source,std::wstring
     std::istringstream stream(data);
     stream.imbue(std::locale::classic());
     std::string magic,name;int version=0;
-    if(!(stream>>magic>>version)||magic!="VEYRA_COLOR_LOOK"||version<1||version>2){error_=L"不是有效的 .vpcolor 文件";return false;}
+    if(!(stream>>magic>>version)||magic!="LUMIVO_COLOR_LOOK"||version<1||version>2){error_=L"不是有效的 .vpcolor 文件";return false;}
     if(!(stream>>std::quoted(name))){error_=L"导入文件缺少预设名";return false;}
     ColorSettings colour;std::string lut;
     if(!readColorSettings(stream,colour,lut,version>=2?19:18)){error_=L"导入文件的参数块损坏";return false;}
@@ -138,4 +138,4 @@ bool ColorLookStore::importFile(const std::filesystem::path& source,std::wstring
     nameOut=wide(name);
     return true;
 }
-} // namespace veyra::engine
+} // namespace lumivo::engine

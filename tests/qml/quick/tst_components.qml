@@ -2,8 +2,8 @@
 // its visible state checked, so a control that draws but does nothing fails here.
 import QtQuick
 import QtTest
-import Veyra
-import VeyraTest 1.0
+import Lumivo
+import LumivoTest 1.0
 
 Item {
     id: root
@@ -23,11 +23,11 @@ Item {
         name: "StatusLight"
         when: windowShown
         function cleanup() {
-            veyra.runStatusLevel = "idle"
-            veyra.runStatus = ""
-            veyra.runStatusDetail = ""
-            veyra.runStatusAction = ""
-            veyra.runStatusHint = ""
+            lumivo.runStatusLevel = "idle"
+            lumivo.runStatus = ""
+            lumivo.runStatusDetail = ""
+            lumivo.runStatusAction = ""
+            lumivo.runStatusHint = ""
         }
         function test_narrowWarningKeepsActionAndWrappedHint() {
             const light = createTemporaryObject(statusLightFixture, root)
@@ -35,16 +35,16 @@ Item {
             const label = findChild(light, "run-status")
             const tip = findChild(light, "run-status-tooltip")
             verify(label && tip)
-            veyra.runStatusLevel = "warn"
-            veyra.runStatus = "Недостаточная частота кадров на входе"
-            veyra.runStatusAction = "Проверьте подключение карты захвата"
-            veyra.runStatusDetail = "Без генерации кадров · 60,00 кадр/с · Целевая частота 60,0 кадр/с"
-            veyra.runStatusHint = "Подключите USB-карту захвата напрямую к порту USB 3.0 или быстрее на задней панели материнской платы, без хаба и удлинителя."
-            tryCompare(label, "text", veyra.runStatus + " · " + veyra.runStatusAction)
+            lumivo.runStatusLevel = "warn"
+            lumivo.runStatus = "Недостаточная частота кадров на входе"
+            lumivo.runStatusAction = "Проверьте подключение карты захвата"
+            lumivo.runStatusDetail = "Без генерации кадров · 60,00 кадр/с · Целевая частота 60,0 кадр/с"
+            lumivo.runStatusHint = "Подключите USB-карту захвата напрямую к порту USB 3.0 или быстрее на задней панели материнской платы, без хаба и удлинителя."
+            tryCompare(label, "text", lumivo.runStatus + " · " + lumivo.runStatusAction)
             tryVerify(() => !label.truncated && label.lineCount > 1 && label.contentWidth <= label.width + 1)
             mouseMove(label, label.width / 2, label.height / 2)
             tryCompare(tip, "opened", true)
-            verify(tip.text.endsWith(veyra.runStatusHint))
+            verify(tip.text.endsWith(lumivo.runStatusHint))
             verify(tip.contentItem.lineCount > 1 && tip.contentItem.contentWidth <= tip.contentItem.width + 1)
         }
     }
@@ -292,7 +292,7 @@ Item {
         }
 
         function test_accordion_header_action_keeps_open_state() {
-            const f=createTemporaryQmlObject(`import QtQuick; import Veyra; VAccordion {
+            const f=createTemporaryQmlObject(`import QtQuick; import Lumivo; VAccordion {
                 id:fixture;x:700;y:10;width:330;open:true;enabledSwitch:false;title:"颜色";
                 property int resets:0;
                 headerActions: [VButton {objectName:"test-header-reset";text:"还原";implicitWidth:40;implicitHeight:24;onClicked:fixture.resets++}]
@@ -306,7 +306,7 @@ Item {
         }
 
         function test_colour_header_leading_action() {
-            const f=createTemporaryQmlObject(`import QtQuick; import Veyra; VAccordion {
+            const f=createTemporaryQmlObject(`import QtQuick; import Lumivo; VAccordion {
                 id:fixture;x:700;y:10;width:330;open:true;enabledSwitch:false;title:"颜色";
                 compactHeader:true;property int resets:0;
                 headerLeadingActions: [VButton {objectName:"test-header-eye";icon:true;iconName:fixture.bypassed?"eyeoff":"eye";ghost:true;implicitWidth:24;implicitHeight:24;onClicked:fixture.bypassed=!fixture.bypassed}]
@@ -345,7 +345,7 @@ Item {
 
         function test_switch_refused() {
             // An owner that refuses the change leaves the switch where the model is.
-            const refusing = Qt.createQmlObject('import Veyra; VSwitch { checked: false }', root)
+            const refusing = Qt.createQmlObject('import Lumivo; VSwitch { checked: false }', root)
             refusing.x = 10; refusing.y = 1400
             const spy = Qt.createQmlObject('import QtTest; SignalSpy { signalName: "toggled" }', root)
             spy.target = refusing

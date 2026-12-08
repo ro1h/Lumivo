@@ -3,13 +3,13 @@
 // with --hip <amdhip64 dll> also the real HIP library: the probe, its LUIDs
 // against DXGI, and HIP_VISIBLE_DEVICES set in-process before the library loads.
 // No NR inference: this machine needs no RX7000 for these.
-#include "veyra/pipeline/Rdna3HipDevices.h"
+#include "lumivo/pipeline/Rdna3HipDevices.h"
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 #include <iostream>
 #include <set>
 
-namespace h=veyra::pipeline::rdna3::hip;
+namespace h=lumivo::pipeline::rdna3::hip;
 using Microsoft::WRL::ComPtr;
 
 // Runs a child of this executable and returns what it printed.
@@ -84,7 +84,7 @@ int wmain(int argc,wchar_t** argv){
     }
     {
         h::ProbeResult r;std::string detail;
-        check(!h::runProbe(self,L"C:\\nonexistent-veyra-test\\amdhip64_7.dll",r,detail)&&detail.find("load-failed")!=std::string::npos,
+        check(!h::runProbe(self,L"C:\\nonexistent-lumivo-test\\amdhip64_7.dll",r,detail)&&detail.find("load-failed")!=std::string::npos,
             "a probe that cannot load HIP fails with its reason (the worker then keeps every device visible)");
     }
     if(realHip){

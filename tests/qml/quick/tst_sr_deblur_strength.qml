@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Veyra
-import VeyraTest 1.0
+import Lumivo
+import LumivoTest 1.0
 
 // Regression test: AI 1:1 Deblur ("rtx-db", videoSrQuality 12..15) keeps the
 // RTX VSR ModelStrength slider visible while hiding upscaling-only controls.
@@ -21,22 +21,22 @@ Item {
         property int savedStrength
         property bool savedDualSr
         function init() {
-            savedCapabilities = veyra.effectCapabilities
-            savedQuality = veyra.videoSrQuality
-            savedStrength = veyra.vsrStrength
-            savedDualSr = veyra.dualSrEnabled
+            savedCapabilities = lumivo.effectCapabilities
+            savedQuality = lumivo.videoSrQuality
+            savedStrength = lumivo.vsrStrength
+            savedDualSr = lumivo.dualSrEnabled
             const caps = Object.assign({}, savedCapabilities)
             caps.sr = {available: true, reason: ""}
             for (const q of [2, 5, 12, 13, 14, 15]) caps["sr" + q] = {available: true, reason: ""}
-            veyra.effectCapabilities = caps
-            veyra.dualSrEnabled = false
-            veyra.vsrStrength = 100
+            lumivo.effectCapabilities = caps
+            lumivo.dualSrEnabled = false
+            lumivo.vsrStrength = 100
         }
         function cleanup() {
-            veyra.dualSrEnabled = savedDualSr
-            veyra.vsrStrength = savedStrength
-            veyra.videoSrQuality = savedQuality
-            veyra.effectCapabilities = savedCapabilities
+            lumivo.dualSrEnabled = savedDualSr
+            lumivo.vsrStrength = savedStrength
+            lumivo.videoSrQuality = savedQuality
+            lumivo.effectCapabilities = savedCapabilities
         }
         function child(name) {
             const c = findChild(editor, "t-sr-" + name)
@@ -45,7 +45,7 @@ Item {
         }
         function test_deblur_shows_vsr_strength_and_hides_upscale_rows() {
             for (const q of [12, 13, 14, 15]) {
-                veyra.videoSrQuality = q
+                lumivo.videoSrQuality = q
                 compare(editor.algorithm, "rtx-db")
                 compare(editor.deblur, true)
                 const slider = child("vsr-strength")
@@ -55,10 +55,10 @@ Item {
                 compare(child("dual-sr-toggle").visible, false)
             }
             child("vsr-strength").moved(65)
-            compare(veyra.vsrStrength, 65)
+            compare(lumivo.vsrStrength, 65)
         }
         function test_non_rtx_sr_hides_vsr_strength() {
-            veyra.videoSrQuality = 5
+            lumivo.videoSrQuality = 5
             compare(editor.deblur, false)
             compare(child("vsr-strength").visible, false)
         }

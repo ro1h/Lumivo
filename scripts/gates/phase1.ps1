@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$Root)
 
-# Veyra Phase 1 gate: Feature 18 native harness (Playbook section 16 Phase 1).
+# Lumivo Phase 1 gate: Feature 18 native harness (Playbook section 16 Phase 1).
 # Encodes every completion threshold:
 #   - Debug and Release build through the tracked wrapper;
 #   - staged DLSSNR runtime identity (shared constants with phase0);
@@ -36,7 +36,7 @@ function Add-GateCheck {
 
 function Test-GateEnd {
     if ($script:failures.Count -gt 0) {
-        Write-Host ("VEYRA PHASE 1 GATE FAILED: {0} of {1} checks failed." -f $script:failures.Count, $script:checkCount)
+        Write-Host ("LUMIVO PHASE 1 GATE FAILED: {0} of {1} checks failed." -f $script:failures.Count, $script:checkCount)
         Write-Host ("Failed checks: {0}" -f ($script:failures -join ", "))
         exit 1
     }
@@ -124,8 +124,8 @@ Test-GateEnd
 # ---------------------------------------------------------------------------
 # 5. Harness executables + run-id + exe hashes
 # ---------------------------------------------------------------------------
-$harnessDebugExe = Join-Path $Root "out\build\x64-debug\veyra_nr_harness.exe"
-$harnessReleaseExe = Join-Path $Root "out\build\x64-release\veyra_nr_harness.exe"
+$harnessDebugExe = Join-Path $Root "out\build\x64-debug\lumivo_nr_harness.exe"
+$harnessReleaseExe = Join-Path $Root "out\build\x64-release\lumivo_nr_harness.exe"
 Add-GateCheck "harness:exe-debug" (Test-Path -LiteralPath $harnessDebugExe -PathType Leaf) ("path={0}" -f $harnessDebugExe)
 Add-GateCheck "harness:exe-release" (Test-Path -LiteralPath $harnessReleaseExe -PathType Leaf) ("path={0}" -f $harnessReleaseExe)
 Test-GateEnd
@@ -161,7 +161,7 @@ catch {
     Test-GateEnd
 }
 
-Add-GateCheck "json:probe-name" ([string]$summary.probe -eq "veyra_nr_harness") ("actual={0}" -f $summary.probe)
+Add-GateCheck "json:probe-name" ([string]$summary.probe -eq "lumivo_nr_harness") ("actual={0}" -f $summary.probe)
 Add-GateCheck "json:run-id" ([string]$summary.runId -eq $runId) ("actual={0}" -f $summary.runId)
 Add-GateCheck "json:exe-sha256" ([string]$summary.exeSha256 -ceq $releaseExeHash) ("actual={0}" -f $summary.exeSha256)
 Add-GateCheck "json:init-ext-success" ([bool]$summary.initExt.success -eq $true) ("result=0x{0:X}" -f [uint64]$summary.initExt.result)
@@ -236,11 +236,11 @@ Add-GateCheck "json-debug:no-error-messages" ($infoQueueErrors -eq 0) ("errorMes
 $ignoreTargets = @(
     "nvngx_dlssnr.dll",
     "renodx-dlss5-1.addon64",
-    "runtime_local/.veyra-ignore-probe",
-    "third_party_local/.veyra-ignore-probe",
-    "reference_local/.veyra-ignore-probe",
-    "captures/.veyra-ignore-probe",
-    "logs/.veyra-ignore-probe"
+    "runtime_local/.lumivo-ignore-probe",
+    "third_party_local/.lumivo-ignore-probe",
+    "reference_local/.lumivo-ignore-probe",
+    "captures/.lumivo-ignore-probe",
+    "logs/.lumivo-ignore-probe"
 )
 foreach ($target in $ignoreTargets) {
     & git -C $Root check-ignore -q --no-index -- $target
@@ -255,5 +255,5 @@ Add-GateCheck "git-sensitive-untracked" ($trackedSensitive.Count -eq 0) $(if ($t
 $elapsed = ((Get-Date) - $gateStart).TotalSeconds
 Write-Host ("Phase 1 gate run-id {0} finished in {1:N1} s; logs: {2}" -f $runId, $elapsed, $logDir)
 Test-GateEnd
-Write-Host ("VEYRA PHASE 1 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
+Write-Host ("LUMIVO PHASE 1 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
 exit 0

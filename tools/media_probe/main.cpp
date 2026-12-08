@@ -1,4 +1,4 @@
-// veyra_media_probe - Phase 3 media pipeline probe.
+// lumivo_media_probe - Phase 3 media pipeline probe.
 // Modes:
 //   --input <abs> --mode software --frames N   software decode baseline + stats
 //                                        (built only with the openh264 toolchain)
@@ -19,17 +19,17 @@
 #include <fstream>
 #include <string>
 
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/media/FFmpegDemuxer.h"
-#include "veyra/media/FFmpegVideoDecoder.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/ngx/DlssNrRuntimeAdapter.h"
-#include "veyra/ngx/NgxCoreHost.h"
-#include "veyra/ngx/DlssNrParameters.h"
-#include "veyra/ngx/NgxParameters.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/media/FFmpegDemuxer.h"
+#include "lumivo/media/FFmpegVideoDecoder.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/ngx/DlssNrRuntimeAdapter.h"
+#include "lumivo/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/DlssNrParameters.h"
+#include "lumivo/ngx/NgxParameters.h"
 
 extern "C" {
 #include <libavformat/avformat.h>
@@ -41,11 +41,11 @@ extern "C" {
 namespace {
 // --- YUV→RGB GPU pipeline resources (P3.4) ---
 struct YuvToRgbPipeline {
-    veyra::gfx::ComPtr<ID3D12RootSignature> rootSignature;
-    veyra::gfx::ComPtr<ID3D12PipelineState> pipelineState;
-    veyra::gfx::ComPtr<ID3D12DescriptorHeap> srvHeap;
-    veyra::gfx::ComPtr<ID3D12DescriptorHeap> uavHeap;
-    veyra::gfx::ComPtr<ID3D12Resource> outputTexture; // linear RGB FP16
+    lumivo::gfx::ComPtr<ID3D12RootSignature> rootSignature;
+    lumivo::gfx::ComPtr<ID3D12PipelineState> pipelineState;
+    lumivo::gfx::ComPtr<ID3D12DescriptorHeap> srvHeap;
+    lumivo::gfx::ComPtr<ID3D12DescriptorHeap> uavHeap;
+    lumivo::gfx::ComPtr<ID3D12Resource> outputTexture; // linear RGB FP16
     UINT srvIncrement = 0;
     UINT uavIncrement = 0;
     uint32_t width = 0;
@@ -53,18 +53,18 @@ struct YuvToRgbPipeline {
     uint64_t dispatchCount = 0;
 };
 
-bool createYuvToRgbPipeline(veyra::gfx::D3D12DeviceContext& context, uint32_t width, uint32_t height,
+bool createYuvToRgbPipeline(lumivo::gfx::D3D12DeviceContext& context, uint32_t width, uint32_t height,
     YuvToRgbPipeline& pipeline)
 {
     pipeline.width = width;
     pipeline.height = height;
 
     // Load the build-time compiled shader.
-    const std::string shaderPath = VEYRA_SHADER_DIR "/YuvToLinearRgb.dxil";
+    const std::string shaderPath = LUMIVO_SHADER_DIR "/YuvToLinearRgb.dxil";
     HANDLE shaderFile = CreateFileA(shaderPath.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (shaderFile == INVALID_HANDLE_VALUE) {
-        veyra::log::error("media-probe", std::format("d3d12va: shader missing path={}", shaderPath));
+        lumivo::log::error("media-probe", std::format("d3d12va: shader missing path={}", shaderPath));
         return false;
     }
     LARGE_INTEGER shaderSize{};
@@ -110,8 +110,8 @@ bool createYuvToRgbPipeline(veyra::gfx::D3D12DeviceContext& context, uint32_t wi
     rootDesc.Version = D3D_ROOT_SIGNATURE_VERSION_1_1;
     rootDesc.Desc_1_1.NumParameters = 3;
     rootDesc.Desc_1_1.pParameters = rootParams;
-    veyra::gfx::ComPtr<ID3DBlob> signature;
-    veyra::gfx::ComPtr<ID3DBlob> signatureError;
+    lumivo::gfx::ComPtr<ID3DBlob> signature;
+    lumivo::gfx::ComPtr<ID3DBlob> signatureError;
     if (FAILED(D3D12SerializeVersionedRootSignature(&rootDesc, &signature, &signatureError))) {
         return false;
     }
@@ -125,7 +125,7 @@ bool createYuvToRgbPipeline(veyra::gfx::D3D12DeviceContext& context, uint32_t wi
     psoDesc.CS.pShaderBytecode = shaderBytes.data();
     psoDesc.CS.BytecodeLength = shaderBytes.size();
     if (FAILED(context.device()->CreateComputePipelineState(&psoDesc, IID_PPV_ARGS(&pipeline.pipelineState)))) {
-        veyra::log::error("media-probe", "d3d12va: YuvToLinearRgb PSO creation failed");
+        lumivo::log::error("media-probe", "d3d12va: YuvToLinearRgb PSO creation failed");
         return false;
     }
 
@@ -164,16 +164,16 @@ bool createYuvToRgbPipeline(veyra::gfx::D3D12DeviceContext& context, uint32_t wi
     D3D12_CPU_DESCRIPTOR_HANDLE uavCpu = { pipeline.srvHeap->GetCPUDescriptorHandleForHeapStart().ptr + 2ull * pipeline.srvIncrement };
     context.device()->CreateUnorderedAccessView(pipeline.outputTexture.Get(), nullptr, &uavDesc, uavCpu);
 
-    veyra::log::info("media-probe", std::format("d3d12va: YuvToLinearRgb pipeline created ({}x{})", width, height));
+    lumivo::log::info("media-probe", std::format("d3d12va: YuvToLinearRgb pipeline created ({}x{})", width, height));
     return true;
 }
 
 // Dispatch the YUV→RGB shader for one D3D12VA frame (NV12 texture).
-bool dispatchYuvToRgb(veyra::gfx::D3D12DeviceContext& context,
-    veyra::gfx::CommandSlotRing& ring,
+bool dispatchYuvToRgb(lumivo::gfx::D3D12DeviceContext& context,
+    lumivo::gfx::CommandSlotRing& ring,
     YuvToRgbPipeline& pipeline,
     ID3D12Resource* nv12Texture, int subresourceIndex,
-    int slotIndex, veyra::Status& status)
+    int slotIndex, lumivo::Status& status)
 {
     ID3D12GraphicsCommandList* list = ring.acquire(slotIndex, status);
     if (list == nullptr) {
@@ -185,7 +185,7 @@ bool dispatchYuvToRgb(veyra::gfx::D3D12DeviceContext& context,
     // (texture array vs single 2D) and log what FFmpeg gave us.
     D3D12_RESOURCE_DESC texDesc = nv12Texture->GetDesc();
     const bool isArray = texDesc.DepthOrArraySize > 1;
-    veyra::log::info("media-probe", std::format("d3d12va: NV12 tex desc {}x{} array={} depth={} fmt={} planes={}",
+    lumivo::log::info("media-probe", std::format("d3d12va: NV12 tex desc {}x{} array={} depth={} fmt={} planes={}",
         texDesc.Width, texDesc.Height, isArray, texDesc.DepthOrArraySize,
         static_cast<int>(texDesc.Format), static_cast<int>(texDesc.Layout)));
 
@@ -288,10 +288,10 @@ int g_infoQueueStored = 0;
 int g_infoQueueErrors = 0;
 bool g_infoQueueActive = false;
 
-void drainInfoQueue(veyra::gfx::D3D12DeviceContext& context)
+void drainInfoQueue(lumivo::gfx::D3D12DeviceContext& context)
 {
-#if defined(VEYRA_D3D12_DEBUG)
-    veyra::gfx::ComPtr<ID3D12InfoQueue> queue;
+#if defined(LUMIVO_D3D12_DEBUG)
+    lumivo::gfx::ComPtr<ID3D12InfoQueue> queue;
     if (SUCCEEDED(context.device()->QueryInterface(IID_PPV_ARGS(&queue)))) {
         g_infoQueueActive = true;
         const uint64_t stored = queue->GetNumStoredMessages();
@@ -308,7 +308,7 @@ void drainInfoQueue(veyra::gfx::D3D12DeviceContext& context)
             if (message->Severity == D3D12_MESSAGE_SEVERITY_ERROR ||
                 message->Severity == D3D12_MESSAGE_SEVERITY_CORRUPTION) {
                 ++g_infoQueueErrors;
-                veyra::log::error("media-probe", std::format("infoqueue id={} desc={}",
+                lumivo::log::error("media-probe", std::format("infoqueue id={} desc={}",
                     static_cast<unsigned>(message->ID), message->pDescription));
             }
             ++g_infoQueueStored;
@@ -321,30 +321,30 @@ void drainInfoQueue(veyra::gfx::D3D12DeviceContext& context)
 
 std::string jsonEscapeLocal(const std::string& text)
 {
-    return veyra::harness::util::jsonEscape(text);
+    return lumivo::harness::util::jsonEscape(text);
 }
 
 // Deterministic software-decode baseline (Phase 3A).
 int runSoftwareDecode(const std::wstring& input, uint32_t frames, const std::string& runId,
     const std::wstring& jsonFile)
 {
-    veyra::gfx::D3D12DeviceContext context; // observability + the future upload target
-    veyra::gfx::DeviceContextDesc desc{};
-#if defined(VEYRA_D3D12_DEBUG)
+    lumivo::gfx::D3D12DeviceContext context; // observability + the future upload target
+    lumivo::gfx::DeviceContextDesc desc{};
+#if defined(LUMIVO_D3D12_DEBUG)
     desc.enableDebugLayer = true;
 #endif
     desc.commandSlotCount = 4;
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::Status status = lumivo::Status::Ok;
     if (!context.initialize(desc, status)) {
         return 6;
     }
 
-    veyra::media::FFmpegDemuxer demuxer;
+    lumivo::media::FFmpegDemuxer demuxer;
     if (!demuxer.open(input)) {
         context.shutdown();
         return 7;
     }
-    veyra::media::FFmpegVideoDecoder decoder;
+    lumivo::media::FFmpegVideoDecoder decoder;
     if (!decoder.openSoftware(demuxer.videoCodecParameters(), demuxer.videoTimeBaseNum(), demuxer.videoTimeBaseDen())) {
         context.shutdown();
         return 8;
@@ -390,31 +390,31 @@ int runSoftwareDecode(const std::wstring& input, uint32_t frames, const std::str
     drainInfoQueue(context);
     context.shutdown();
 
-    veyra::log::info("media-probe", std::format("software: frames={} maxInFlight={} packets={} ptsNonMono(demux={} dec={})",
+    lumivo::log::info("media-probe", std::format("software: frames={} maxInFlight={} packets={} ptsNonMono(demux={} dec={})",
         framesDecoded, maxInFlight, ms.packetsRead, ms.ptsNonMonotonicCount, ds.ptsNonMonotonicCount));
 
     std::string json;
     json += "{\n";
-    json += "  \"probe\": \"veyra_media_probe\",\n";
+    json += "  \"probe\": \"lumivo_media_probe\",\n";
     json += std::format("  \"runId\": \"{}\",\n", jsonEscapeLocal(runId));
     json += std::format("  \"frames\": {},\n", framesDecoded);
     json += std::format("  \"decode\": {{\"framesDecoded\": {}, \"ptsNonMonotonicCount\": {}}},\n",
         ds.framesDecoded, ds.ptsNonMonotonicCount + ms.ptsNonMonotonicCount);
     json += std::format("  \"pipeline\": {{\"gpuReadbackCount\": 0, \"maxDecodeQueueDepth\": {}, \"maxProcessQueueDepth\": 0}},\n",
         maxInFlight);
-    json += std::format("  \"hwaccel\": {{\"sharedVeyraDevice\": false, \"pixelFormat\": \"software\"}},\n");
+    json += std::format("  \"hwaccel\": {{\"sharedLumivoDevice\": false, \"pixelFormat\": \"software\"}},\n");
     json += std::format("  \"debugInfoQueue\": {{\"active\": {}, \"storedMessages\": {}, \"errorMessages\": {}}}\n",
         g_infoQueueActive ? "true" : "false", g_infoQueueStored, g_infoQueueErrors);
     json += "}\n";
     if (!jsonFile.empty()) {
-        (void)veyra::harness::util::writeTextFileUtf8(jsonFile, json);
+        (void)lumivo::harness::util::writeTextFileUtf8(jsonFile, json);
     }
     const bool ok = framesDecoded >= frames || endOfFile;
-    veyra::log::info("media-probe", ok ? "software: PASS" : "software: FAIL");
+    lumivo::log::info("media-probe", ok ? "software: PASS" : "software: FAIL");
     return ok ? 0 : 10;
 }
 
-// D3D12VA hardware decode on the shared Veyra device (Playbook 13.2).
+// D3D12VA hardware decode on the shared Lumivo device (Playbook 13.2).
 int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::string& runId,
     const std::wstring& jsonFile)
 {
@@ -445,23 +445,23 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
     // Note: baseline is taken AFTER the first loop (see below) so that
     // initial allocations (NGX DLL, D3D12VA pools, NR textures) don't
     // count as growth.
-    veyra::gfx::D3D12DeviceContext context;
-    veyra::gfx::DeviceContextDesc desc{};
-#if defined(VEYRA_D3D12_DEBUG)
+    lumivo::gfx::D3D12DeviceContext context;
+    lumivo::gfx::DeviceContextDesc desc{};
+#if defined(LUMIVO_D3D12_DEBUG)
     desc.enableDebugLayer = true;
 #endif
     desc.commandSlotCount = 4;
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::Status status = lumivo::Status::Ok;
     if (!context.initialize(desc, status)) {
         return 6;
     }
 
-    veyra::media::FFmpegDemuxer demuxer;
+    lumivo::media::FFmpegDemuxer demuxer;
     if (!demuxer.open(input)) {
         context.shutdown();
         return 7;
     }
-    veyra::media::FFmpegVideoDecoder decoder;
+    lumivo::media::FFmpegVideoDecoder decoder;
     if (!decoder.openD3D12VA(demuxer.videoCodecParameters(),
             demuxer.videoTimeBaseNum(), demuxer.videoTimeBaseDen(),
             context.device(), context.directQueue())) {
@@ -470,7 +470,7 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
     }
 
     // P3.4: YUV→RGB GPU pipeline (shader dispatch per frame, zero readback).
-    veyra::gfx::CommandSlotRing ring;
+    lumivo::gfx::CommandSlotRing ring;
     if (!ring.initialize(context.device(), context.directQueue(), context.fence(), context.fenceEvent(), 4, status)) {
         context.shutdown();
         return 7;
@@ -484,18 +484,18 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
     // Feature 18 Evaluate on the linear RGB output of the YUV→RGB shader.
     // For the probe we upload the shader output to Proxy via a readback+upload
     // round-trip (diagnostic path only; the real player will chain UAVs).
-    veyra::ngx::NgxCoreHost coreHost;
-    veyra::ngx::DlssNrRuntimeAdapter nrAdapter;
+    lumivo::ngx::NgxCoreHost coreHost;
+    lumivo::ngx::DlssNrRuntimeAdapter nrAdapter;
     NVSDK_NGX_Parameter* nrParams = nullptr;
     NVSDK_NGX_Handle* nrHandle = nullptr;
     bool nrReady = false;
     uint64_t nrEvaluateSuccess = 0;
     uint64_t nrEvaluateAttempt = 0;
-    veyra::gfx::ComPtr<ID3D12Resource> proxyTexture;
-    veyra::gfx::ComPtr<ID3D12Resource> neuralTexture;
-    veyra::gfx::ComPtr<ID3D12Resource> zeroMotion;
-    veyra::gfx::ComPtr<ID3D12Resource> zeroDepth;
-    veyra::gfx::ComPtr<ID3D12Resource> readbackBuffer;
+    lumivo::gfx::ComPtr<ID3D12Resource> proxyTexture;
+    lumivo::gfx::ComPtr<ID3D12Resource> neuralTexture;
+    lumivo::gfx::ComPtr<ID3D12Resource> zeroMotion;
+    lumivo::gfx::ComPtr<ID3D12Resource> zeroDepth;
+    lumivo::gfx::ComPtr<ID3D12Resource> readbackBuffer;
 
     const auto setupNRPipeline = [&](uint32_t w, uint32_t h) -> bool {
         // Identity file is relative to the project root (CWD when the gate runs).
@@ -536,8 +536,8 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
         // Create parameters.
         nrParams = coreHost.allocateParameters(status);
         if (nrParams == nullptr) return false;
-        namespace p = veyra::ngx::dlssnr;
-        veyra::ngx::ParameterBlock pb(nrParams);
+        namespace p = lumivo::ngx::dlssnr;
+        lumivo::ngx::ParameterBlock pb(nrParams);
         pb.setU32(p::kWidth, w);
         pb.setU32(p::kHeight, h);
         pb.setU32(p::kInputWidth, w);
@@ -550,7 +550,7 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
         pb.setF32(p::kScale, 1.0f);
         pb.setF32(p::kScalingRatio, 1.0f);
         pb.setVoid(p::kComputeScalingRatioCallback,
-            reinterpret_cast<void*>(&veyra::ngx::DlssNrRuntimeAdapter::scalingRatioCallback));
+            reinterpret_cast<void*>(&lumivo::ngx::DlssNrRuntimeAdapter::scalingRatioCallback));
         pb.setI32(p::kHintRenderPreset, 0);
         pb.setU32(p::kStdWidth, w);
         pb.setU32(p::kStdHeight, h);
@@ -567,14 +567,14 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
         if (!ring.submitAndSignal(0) || !ring.waitIdle()) return false;
 
         // Create NR textures.
-        const auto makeTex = [&](DXGI_FORMAT fmt) -> veyra::gfx::ComPtr<ID3D12Resource> {
+        const auto makeTex = [&](DXGI_FORMAT fmt) -> lumivo::gfx::ComPtr<ID3D12Resource> {
             D3D12_HEAP_PROPERTIES hp{}; hp.Type = D3D12_HEAP_TYPE_DEFAULT;
             D3D12_RESOURCE_DESC td{};
             td.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
             td.Width = w; td.Height = h; td.DepthOrArraySize = 1; td.MipLevels = 1;
             td.Format = fmt; td.SampleDesc.Count = 1;
             td.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
-            veyra::gfx::ComPtr<ID3D12Resource> r;
+            lumivo::gfx::ComPtr<ID3D12Resource> r;
             context.device()->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &td,
                 D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&r));
             return r;
@@ -594,7 +594,7 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
             ud.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
             ud.Width = sz; ud.Height = 1; ud.DepthOrArraySize = 1; ud.MipLevels = 1;
             ud.SampleDesc.Count = 1; ud.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-            veyra::gfx::ComPtr<ID3D12Resource> upload;
+            lumivo::gfx::ComPtr<ID3D12Resource> upload;
             if (FAILED(context.device()->CreateCommittedResource(&up, D3D12_HEAP_FLAG_NONE, &ud,
                     D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&upload)))) return false;
             void* mapped = nullptr;
@@ -640,7 +640,7 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
             if (!ring.submitAndSignal(0) || !ring.waitIdle()) return false;
         }
 
-        veyra::log::info("media-probe", std::format("d3d12va: NR pipeline ready ({}x{})", w, h));
+        lumivo::log::info("media-probe", std::format("d3d12va: NR pipeline ready ({}x{})", w, h));
         return true;
     };
 
@@ -663,8 +663,8 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
         b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
         list->ResourceBarrier(1, &b);
 
-        namespace p = veyra::ngx::dlssnr;
-        veyra::ngx::ParameterBlock pb(nrParams);
+        namespace p = lumivo::ngx::dlssnr;
+        lumivo::ngx::ParameterBlock pb(nrParams);
         pb.setD3D12Resource(p::kColor, proxyTexture.Get());
         pb.setD3D12Resource(p::kOutput, neuralTexture.Get());
         pb.setD3D12Resource(p::kMVec, zeroMotion.Get());
@@ -695,8 +695,8 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
         uint32_t evalSeh = 0;
         if (!nrAdapter.snippetEvaluateFeature(list, nrHandle, nrParams, evalResult, evalSeh) ||
             evalResult != static_cast<uint64_t>(NVSDK_NGX_Result_Success)) {
-            veyra::log::error("media-probe", std::format("d3d12va: NR Evaluate frame={} failed result={}",
-                frameIdx, veyra::ngxResultString(evalResult)));
+            lumivo::log::error("media-probe", std::format("d3d12va: NR Evaluate frame={} failed result={}",
+                frameIdx, lumivo::ngxResultString(evalResult)));
             return false;
         }
         ++nrEvaluateSuccess;
@@ -730,7 +730,7 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
         ud.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
         ud.Width = sz; ud.Height = 1; ud.DepthOrArraySize = 1; ud.MipLevels = 1;
         ud.SampleDesc.Count = 1; ud.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-        veyra::gfx::ComPtr<ID3D12Resource> upload;
+        lumivo::gfx::ComPtr<ID3D12Resource> upload;
         if (FAILED(context.device()->CreateCommittedResource(&up, D3D12_HEAP_FLAG_NONE, &ud,
                 D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&upload)))) return false;
         void* mapped = nullptr;
@@ -833,7 +833,7 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
                         if (!dispatchYuvToRgb(context, ring, yuvPipeline,
                                 d3dFrame->texture, d3dFrame->subresource_index,
                                 static_cast<int>(frameSlot % 4), status)) {
-                            veyra::log::warn("media-probe", "d3d12va: YuvToRgb dispatch failed");
+                            lumivo::log::warn("media-probe", "d3d12va: YuvToRgb dispatch failed");
                         }
                         ++frameSlot;
                         // P1 fix #2 (probe-level): drain the GPU before the next
@@ -843,7 +843,7 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
                     // P1 #4: Evaluate NR for each real frame.
                     if (nrReady) {
                         if (!evaluateNR(static_cast<uint32_t>(framesDecoded - 1))) {
-                            veyra::log::warn("media-probe", "d3d12va: NR Evaluate failed");
+                            lumivo::log::warn("media-probe", "d3d12va: NR Evaluate failed");
                         }
                         (void)ring.waitIdle();
                     }
@@ -895,7 +895,7 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
         // Periodic progress log.
         if (completedLoops % 10 == 0) {
             const auto& last = memorySamples.back();
-            veyra::log::info("media-probe", std::format("endurance: loop={} frames={} ws={}MB commit={}MB",
+            lumivo::log::info("media-probe", std::format("endurance: loop={} frames={} ws={}MB commit={}MB",
                 completedLoops, framesDecoded, last.workingSetBytes / (1024 * 1024),
                 last.commitBytes / (1024 * 1024)));
         }
@@ -924,19 +924,19 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
     ring.shutdown();
     context.shutdown();
 
-    veyra::log::info("media-probe", std::format("d3d12va: frames={} format={} sharedDevice=true gpuQueueWaits={} shaderDispatches={}",
+    lumivo::log::info("media-probe", std::format("d3d12va: frames={} format={} sharedDevice=true gpuQueueWaits={} shaderDispatches={}",
         framesDecoded, decoder.lastFrameFormat(), decoder.gpuQueueWaitCount(), shaderDispatches));
 
     std::string json;
     json += "{\n";
-    json += "  \"probe\": \"veyra_media_probe\",\n";
+    json += "  \"probe\": \"lumivo_media_probe\",\n";
     json += std::format("  \"runId\": \"{}\",\n", jsonEscapeLocal(runId));
     json += std::format("  \"frames\": {},\n", framesDecoded);
     json += std::format("  \"decode\": {{\"framesDecoded\": {}, \"ptsNonMonotonicCount\": {}}},\n",
         ds.framesDecoded, ds.ptsNonMonotonicCount);
     json += std::format("  \"pipeline\": {{\"gpuReadbackCount\": 0, \"maxDecodeQueueDepth\": {}, \"maxProcessQueueDepth\": 0, \"shaderDispatches\": {}, \"nrEvaluateCount\": {}, \"nrEvaluateAttempted\": {}}},\n",
         maxInFlight, shaderDispatches, nrEvaluateSuccess, nrEvaluateAttempt);
-    json += std::format("  \"hwaccel\": {{\"sharedVeyraDevice\": {}, \"pixelFormat\": \"{}\"}},\n",
+    json += std::format("  \"hwaccel\": {{\"sharedLumivoDevice\": {}, \"pixelFormat\": \"{}\"}},\n",
         "true", usedD3D12Frames ? "AV_PIX_FMT_D3D12" : "software-fallback");
 
     // P1 #5: endurance and memory report.
@@ -957,7 +957,7 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
         g_infoQueueActive ? "true" : "false", g_infoQueueStored, g_infoQueueErrors);
     json += "}\n";
     if (!jsonFile.empty()) {
-        (void)veyra::harness::util::writeTextFileUtf8(jsonFile, json);
+        (void)lumivo::harness::util::writeTextFileUtf8(jsonFile, json);
     }
     // P1 #4: NR must execute for every decoded frame.
     // P1 #5: in endurance mode, working set growth must stay under 256MB.
@@ -967,7 +967,7 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
          static_cast<double>(static_cast<int64_t>(finalCommit) - static_cast<int64_t>(baseCommit)) / (1024 * 1024) < 256.0);
     const bool ok = usedD3D12Frames && nrOk && memoryOk &&
         (endurance || framesDecoded >= frames || endOfFile);
-    veyra::log::info("media-probe", ok ? "d3d12va: PASS" : "d3d12va: FAIL");
+    lumivo::log::info("media-probe", ok ? "d3d12va: PASS" : "d3d12va: FAIL");
     return ok ? 0 : 10;
 }
 
@@ -975,23 +975,23 @@ int runD3d12VADecode(const std::wstring& input, uint32_t frames, const std::stri
 // boundary, verify no pre-seek content leaks into post-seek frames.
 int runSeekStorm(const std::wstring& input, uint32_t seeks, const std::string& runId, const std::wstring& jsonFile)
 {
-    veyra::gfx::D3D12DeviceContext context;
-    veyra::gfx::DeviceContextDesc desc{};
-#if defined(VEYRA_D3D12_DEBUG)
+    lumivo::gfx::D3D12DeviceContext context;
+    lumivo::gfx::DeviceContextDesc desc{};
+#if defined(LUMIVO_D3D12_DEBUG)
     desc.enableDebugLayer = true;
 #endif
     desc.commandSlotCount = 4;
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::Status status = lumivo::Status::Ok;
     if (!context.initialize(desc, status)) {
         return 6;
     }
 
-    veyra::media::FFmpegDemuxer demuxer;
+    lumivo::media::FFmpegDemuxer demuxer;
     if (!demuxer.open(input)) {
         context.shutdown();
         return 7;
     }
-    veyra::media::FFmpegVideoDecoder decoder;
+    lumivo::media::FFmpegVideoDecoder decoder;
     if (!decoder.openSoftware(demuxer.videoCodecParameters(), demuxer.videoTimeBaseNum(), demuxer.videoTimeBaseDen())) {
         context.shutdown();
         return 8;
@@ -1019,7 +1019,7 @@ int runSeekStorm(const std::wstring& input, uint32_t seeks, const std::string& r
             if (demuxer.readVideoPacket(eof)) {
                 if (firstPacketPtsUs < 0) {
                     firstPacketPtsUs = demuxer.stats().lastPts;
-                    veyra::log::info("media-probe", std::format("seek: targetUs={} firstPacketPtsUs={}",
+                    lumivo::log::info("media-probe", std::format("seek: targetUs={} firstPacketPtsUs={}",
                         targetUs, firstPacketPtsUs));
                 }
                 if (!decoder.sendPacket(demuxer.currentPacket())) {
@@ -1039,13 +1039,13 @@ int runSeekStorm(const std::wstring& input, uint32_t seeks, const std::string& r
                 // history.
                 if (ptsUs < targetUs - 3000000) {
                     staleHistoryDetected = true;
-                    veyra::log::error("media-probe", std::format("seek: STALE frame ptsUs={} after seek to {}",
+                    lumivo::log::error("media-probe", std::format("seek: STALE frame ptsUs={} after seek to {}",
                         ptsUs, targetUs));
                 }
                 ++decoded;
             }
         }
-        veyra::log::info("media-probe", std::format("seek: {}/{} targetUs={} decoded={}", i + 1, seeks, targetUs, decoded));
+        lumivo::log::info("media-probe", std::format("seek: {}/{} targetUs={} decoded={}", i + 1, seeks, targetUs, decoded));
         if (decoded == 0) {
             staleHistoryDetected = true;
         }
@@ -1055,7 +1055,7 @@ int runSeekStorm(const std::wstring& input, uint32_t seeks, const std::string& r
 
     std::string json;
     json += "{\n";
-    json += "  \"probe\": \"veyra_media_probe\",\n";
+    json += "  \"probe\": \"lumivo_media_probe\",\n";
     json += std::format("  \"runId\": \"{}\",\n", jsonEscapeLocal(runId));
     json += std::format("  \"seek\": {{\"seeksExecuted\": {}, \"historyResets\": {}, \"staleHistoryDetected\": {}}},\n",
         seeksExecuted, historyResets, staleHistoryDetected ? "true" : "false");
@@ -1063,10 +1063,10 @@ int runSeekStorm(const std::wstring& input, uint32_t seeks, const std::string& r
         g_infoQueueActive ? "true" : "false", g_infoQueueStored, g_infoQueueErrors);
     json += "}\n";
     if (!jsonFile.empty()) {
-        (void)veyra::harness::util::writeTextFileUtf8(jsonFile, json);
+        (void)lumivo::harness::util::writeTextFileUtf8(jsonFile, json);
     }
     const bool ok = seeksExecuted == seeks && historyResets >= seeks && !staleHistoryDetected;
-    veyra::log::info("media-probe", ok ? "seek-storm: PASS" : "seek-storm: FAIL");
+    lumivo::log::info("media-probe", ok ? "seek-storm: PASS" : "seek-storm: FAIL");
     return ok ? 0 : 12;
 }
 
@@ -1111,7 +1111,7 @@ int main(int argc, char** argv)
     }
 
     if (!logFile.empty()) {
-        (void)veyra::Logger::instance().openFile(logFile);
+        (void)lumivo::Logger::instance().openFile(logFile);
     }
 
     int exitCode = 1;
@@ -1125,9 +1125,9 @@ int main(int argc, char** argv)
         exitCode = runD3d12VADecode(input, frames, runId, jsonFile);
     }
     else {
-        veyra::log::error("media-probe", "no runnable mode selected");
+        lumivo::log::error("media-probe", "no runnable mode selected");
     }
 
-    veyra::Logger::instance().closeFile();
+    lumivo::Logger::instance().closeFile();
     return exitCode;
 }

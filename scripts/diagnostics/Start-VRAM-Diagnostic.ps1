@@ -20,11 +20,11 @@ function Open-Evidence($Path) {
 }
 function Add-Evidence($Stream,$Value) { $Stream.WriteLine(($Value | ConvertTo-Json -Depth 10 -Compress));$Stream.Flush() }
 $app=[IO.Path]::GetFullPath($AppDirectory)
-$exe=Join-Path $app 'veyra-vram-diagnostic.exe'
-foreach($file in @($exe,(Join-Path $app 'Qt6Core.dll'),(Join-Path $app 'qt.conf'),(Join-Path $app 'qml/Veyra/Main.qml'))) {
-    if(-not(Test-Path -LiteralPath $file -PathType Leaf)){throw '请将诊断 EXE 和启动文件放到解压后的 Veyra 2.0.6 NVIDIA 主程序旁边。'}
+$exe=Join-Path $app 'lumivo-vram-diagnostic.exe'
+foreach($file in @($exe,(Join-Path $app 'Qt6Core.dll'),(Join-Path $app 'qt.conf'),(Join-Path $app 'qml/Lumivo/Main.qml'))) {
+    if(-not(Test-Path -LiteralPath $file -PathType Leaf)){throw '请将诊断 EXE 和启动文件放到解压后的 Lumivo 2.0.6 NVIDIA 主程序旁边。'}
 }
-if(@(Get-Process -Name 'veyra_qml_ui','veyra-vram-diagnostic','veyra-flash-diagnostic' -ErrorAction SilentlyContinue).Count -gt 0){throw '请先退出其他 Veyra 播放器，再启动诊断。'}
+if(@(Get-Process -Name 'lumivo_qml_ui','lumivo-vram-diagnostic','lumivo-flash-diagnostic' -ErrorAction SilentlyContinue).Count -gt 0){throw '请先退出其他 Lumivo 播放器，再启动诊断。'}
 if(-not $ProfileSource){$ProfileSource=Join-Path $app 'runtime_local/user-data-2.0.0'}
 if(-not $OutputDirectory){$OutputDirectory=Join-Path $app ('logs/vram-diagnostic-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}
 $output=[IO.Path]::GetFullPath($OutputDirectory)
@@ -51,13 +51,13 @@ Write-JsonFile (Join-Path $output 'machine.json') $machine
 $records=Open-Evidence (Join-Path $output 'process-memory.jsonl')
 $modules=Open-Evidence (Join-Path $output 'modules.jsonl')
 $markers=Open-Evidence (Join-Path $output 'markers.jsonl')
-$names=@('TEMP','TMP','CUDA_CACHE_PATH','VEYRA_LOG_FILE','VEYRA_VRAM_DIAGNOSTIC_DIR')
+$names=@('TEMP','TMP','CUDA_CACHE_PATH','LUMIVO_LOG_FILE','LUMIVO_VRAM_DIAGNOSTIC_DIR')
 $saved=@{};foreach($name in $names){$saved[$name]=[Environment]::GetEnvironmentVariable($name,'Process')}
 $known=@{};$process=$null;$result=1;$forcedStop=$false;$failure=$null;$reason='player-exited'
 $clock=[Diagnostics.Stopwatch]::StartNew()
 try{
     $env:TEMP=$tmp;$env:TMP=$tmp;$env:CUDA_CACHE_PATH=Join-Path $tmp 'cuda-cache'
-    $env:VEYRA_LOG_FILE=Join-Path $output 'engine.log';$env:VEYRA_VRAM_DIAGNOSTIC_DIR=$output
+    $env:LUMIVO_LOG_FILE=Join-Path $output 'engine.log';$env:LUMIVO_VRAM_DIAGNOSTIC_DIR=$output
     # Only child-process environment is changed; no registry or global driver setting.
     $arguments=@('--data-dir',$profile,'--page','pro')
     if($MaxSeconds -gt 0){$arguments+=@('--exit-after',($MaxSeconds*1000).ToString())}

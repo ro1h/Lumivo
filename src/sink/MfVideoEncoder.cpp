@@ -1,11 +1,11 @@
-#include "veyra/sink/VideoEncoder.h"
-#include "veyra/sink/MfLiveEncoder.h"
-#include "veyra/sink/AnnexBParameterSets.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/Log.h"
+#include "lumivo/sink/VideoEncoder.h"
+#include "lumivo/sink/MfLiveEncoder.h"
+#include "lumivo/sink/AnnexBParameterSets.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/Log.h"
 
 #include <windows.h>
 #include <d3d12.h>
@@ -34,13 +34,13 @@
 // MFTEnumEx with MFT_ENUM_FLAG_HARDWARE, async unlock, type negotiation,
 // ICodecAPI rate control, event-driven ProcessInput/ProcessOutput, drain on
 // EOS - is ported from FFmpeg's libavcodec/mfenc.c (LGPL-2.1-or-later,
-// FFmpeg n9.0.1, local source C:\veyra-deps\ffmpeg-ps5-slices-source). Veyra is
-// GPLv3 and the port is recorded in THIRD_PARTY_NOTICES.md. Divergence: Veyra
+// FFmpeg n9.0.1, local source C:\lumivo-deps\ffmpeg-ps5-slices-source). Lumivo is
+// GPLv3 and the port is recorded in THIRD_PARTY_NOTICES.md. Divergence: Lumivo
 // feeds NV12 from its own D3D12 graph (readback pack) instead of AVFrame, and
 // the MFT output is written straight into the MP4 writer.
-namespace veyra::sink {
+namespace lumivo::sink {
 namespace {
-using namespace veyra::pipeline;
+using namespace lumivo::pipeline;
 
 constexpr int64_t kTicksPerSecond=10000000; // Media Foundation 100ns units
 constexpr unsigned kWaitEventTimeoutMs=30000;
@@ -121,7 +121,7 @@ bool containsFold(const std::wstring& haystack,const std::wstring& needle){
 // All hardware MFTs that accept NV12 input and produce the requested codec,
 // ordered so the active adapter's own vendor comes first. (mfenc.c:
 // MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_HARDWARE |
-// MFT_ENUM_FLAG_SORTANDFILTER, ...); the vendor preference is Veyra's, because
+// MFT_ENUM_FLAG_SORTANDFILTER, ...); the vendor preference is Lumivo's, because
 // a machine can carry several vendors' MFTs and only one has the hardware.)
 bool listHardwareMfts(bool hevc,uint32_t adapterVendorId,std::vector<MftCandidate>& candidates,std::wstring& detail){
     MFT_REGISTER_TYPE_INFO inputInfo{MFMediaType_Video,MFVideoFormat_NV12};
@@ -852,4 +852,4 @@ EncoderCapability queryMediaFoundationEncoder(bool hevc){
     if(started)MFShutdown();
     return capability;
 }
-} // namespace veyra::sink
+} // namespace lumivo::sink

@@ -1,16 +1,16 @@
-#include "veyra/engine/PresetStore.h"
-#include "veyra/engine/FrameGenerationSelection.h"
-#include "veyra/engine/PresetLibrary.h"
-#include "veyra/engine/VfgQueueBudget.h"
-#include "veyra/engine/VfgOverloadEstimate.h"
-#include "veyra/pipeline/FrameBatch.h"
+#include "lumivo/engine/PresetStore.h"
+#include "lumivo/engine/FrameGenerationSelection.h"
+#include "lumivo/engine/PresetLibrary.h"
+#include "lumivo/engine/VfgQueueBudget.h"
+#include "lumivo/engine/VfgOverloadEstimate.h"
+#include "lumivo/pipeline/FrameBatch.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <limits>
-using namespace veyra::engine;
+using namespace lumivo::engine;
 namespace {unsigned checks=0,failures=0;void check(bool ok,const char* why){++checks;if(!ok){++failures;std::cout<<"FAIL "<<why<<'\n';}}
 std::string bytes(const std::filesystem::path& p){std::ifstream f(p,std::ios::binary);return {(std::istreambuf_iterator<char>(f)),{}};}}
 int wmain(int argc,wchar_t** argv){
@@ -77,9 +77,9 @@ int wmain(int argc,wchar_t** argv){
         check(sessionReader.load(*restored)&&*session==*restored,"session restart finds VFG suffix");
         auto bad=s;bad.multiplier=9;check(!bad.validate().empty(),"reject VFG 9X");bad=s;bad.vfgQuality=kVfgQualityCount;check(!bad.validate().empty(),"reject unknown quality");
         bad=s;bad.frameGenerationBackend=FrameGenerationBackend::Dlss;if(m>6)check(!bad.validate().empty(),"DLSS ceiling remains 6X");
-        veyra::pipeline::FrameBatch batch;batch.identity={1,2,3};batch.a100ns=10000000;batch.b100ns=10333333;
-        for(unsigned j=1;j<m;++j){veyra::pipeline::BatchFrame f;f.identity=batch.identity;f.subframe=j;f.pts100ns=batch.interpolate(batch.a100ns,batch.b100ns,j,m);f.kind=veyra::pipeline::FrameKind::Generated;batch.append(f);}
-        veyra::pipeline::BatchFrame real;real.identity=batch.identity;real.pts100ns=batch.b100ns;batch.append(real);
+        lumivo::pipeline::FrameBatch batch;batch.identity={1,2,3};batch.a100ns=10000000;batch.b100ns=10333333;
+        for(unsigned j=1;j<m;++j){lumivo::pipeline::BatchFrame f;f.identity=batch.identity;f.subframe=j;f.pts100ns=batch.interpolate(batch.a100ns,batch.b100ns,j,m);f.kind=lumivo::pipeline::FrameKind::Generated;batch.append(f);}
+        lumivo::pipeline::BatchFrame real;real.identity=batch.identity;real.pts100ns=batch.b100ns;batch.append(real);
         check(batch.count==m&&batch.frames[m-1].pts100ns==batch.b100ns,"2..8 ordered PTS with every source frame");
         if(m==8){bool rejected=false;try{real.pts100ns++;batch.append(real);}catch(const std::invalid_argument&){rejected=true;}check(rejected&&batch.count==8,"8X batch rejects ninth frame");}
     }
@@ -127,7 +127,7 @@ int wmain(int argc,wchar_t** argv){
         check(flatReader.load() && flatReader.entries().size() == 3 &&
               flatReader.entries()[1].settings == defaultFlow && flatReader.entries()[2].settings == amd,
               "flat preset reads original v44 layout and restores the explicit AMD flow resolution");
-        check(bytes(flatPath) == originalFlat && bytes(root / L"amd-flat.txt.amd-vfg").starts_with("VEYRA_PRESETS 44\n"),
+        check(bytes(flatPath) == originalFlat && bytes(root / L"amd-flat.txt.amd-vfg").starts_with("LUMIVO_PRESETS 44\n"),
               "AMD VFG flat preset keeps the older file readable");
 
         const auto libraryPath = root / L"amd.library";
@@ -139,7 +139,7 @@ int wmain(int argc,wchar_t** argv){
         entry->fg = {amd.multiplier, amd.frameGenerationBackend};
         entry->globals = ChainGlobalSettings::capture(amd);
         check(library.load() && library.put(*entry), "library saves AMD VFG");
-        check(bytes(root / L"amd.library.amd-vfg").starts_with("VEYRA_PRESET_LIBRARY 32\n"),
+        check(bytes(root / L"amd.library.amd-vfg").starts_with("LUMIVO_PRESET_LIBRARY 32\n"),
               "AMD VFG presets use a versioned sidecar");
         PresetLibrary libraryReader(libraryPath);
         libraryReader.setIncludeBuiltins(false);
@@ -181,7 +181,7 @@ int wmain(int argc,wchar_t** argv){
         const auto sessionPath = root / L"amd.session";
         ChainSessionStore sessionWriter(sessionPath);
         auto restored = std::make_unique<ChainSession>();
-        check(sessionWriter.save(*session) && bytes(root / L"amd.session.amd-vfg").starts_with("VEYRA_CHAIN_SESSION 27\n"),
+        check(sessionWriter.save(*session) && bytes(root / L"amd.session.amd-vfg").starts_with("LUMIVO_CHAIN_SESSION 27\n"),
               "AMD VFG session uses a versioned sidecar");
         ChainSessionStore sessionReader(sessionPath);
         check(sessionReader.load(*restored) && *restored == *session,

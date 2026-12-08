@@ -1,17 +1,17 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/TiledImageProcessor.h"
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/TiledImageProcessor.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/RuntimePaths.h"
 #include <filesystem>
 #include <format>
 extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-namespace veyra::engine {
+namespace lumivo::engine {
 void EngineController::runLargeImage(HWND window,const sink::RgbaImage& original,PlayerOptions options,
     gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring) {
     {std::lock_guard lock(mutex_);snapshot_.image=true;snapshot_.running=true;desired_.multiplier=1;snapshot_.desired=desired_;}
@@ -22,7 +22,7 @@ void EngineController::runLargeImage(HWND window,const sink::RgbaImage& original
     pipeline::EnhanceGraphDesc previewDesc;previewDesc.sourceWidth=previewDesc.workWidth=width;previewDesc.sourceHeight=previewDesc.workHeight=height;
     previewDesc.rgbInput=true;previewDesc.stillImage=true;previewDesc.noFeatures=true;previewDesc.enableNr=false;previewDesc.enableFg=false;
     // Same high-quality screen resampling as video (EngineController::run).
-    previewDesc.highQualityPresentation=GetEnvironmentVariableW(L"VEYRA_TEST_PRESENT_BILINEAR",nullptr,0)==0;
+    previewDesc.highQualityPresentation=GetEnvironmentVariableW(L"LUMIVO_TEST_PRESENT_BILINEAR",nullptr,0)==0;
     pipeline::EnhanceGraph preview(ctx,ring);VideoPresenter presenter;
     struct Cleanup {
         gfx::CommandSlotRing& ring;VideoPresenter& presenter;pipeline::EnhanceGraph& graph;
@@ -81,7 +81,7 @@ void EngineController::runLargeImage(HWND window,const sink::RgbaImage& original
             status(L"正在分块增强大图，保留完整输出尺寸…");
             // Faces cannot be found tile by tile; the beauty nodes are not applied here.
             if(requested.beautyEnabled()){
-                veyra::log::warn("image-tiles","beauty nodes are not applied to tiled large images");
+                lumivo::log::warn("image-tiles","beauty nodes are not applied to tiled large images");
                 std::lock_guard lock(mutex_);snapshot_.backendWarning=L"大图分块处理不支持美颜，本图未应用美颜";
             }
             bool processed=false, stockFallback=false;
@@ -97,7 +97,7 @@ void EngineController::runLargeImage(HWND window,const sink::RgbaImage& original
                     processed = stockFallback = processTiles();
                 }
             }
-            catch(const std::exception& e){veyra::log::warn("image-tiles",std::format("settings exception; retaining previous result: {}",e.what()));}
+            catch(const std::exception& e){lumivo::log::warn("image-tiles",std::format("settings exception; retaining previous result: {}",e.what()));}
             if(!processed){
                 if(stop_)break;
                 if(enhanced.pixels.empty()){status(L"大图分块增强失败，请查看诊断",true);break;}
@@ -141,9 +141,9 @@ void EngineController::runLargeImage(HWND window,const sink::RgbaImage& original
                 else {
                     {std::lock_guard lock(mutex_);snapshot_.savedFramePath=save;snapshot_.savedFrameSecondaryPath.clear();snapshot_.savedFrameConvertedToSdr=false;}
                     status(L"图片已保存，完整结果仍可继续预览");
-                    veyra::log::info("image-save",std::format("tiled full-resolution saved extent={}x{} revision={}",enhanced.width,enhanced.height,applied.revision));
+                    lumivo::log::info("image-save",std::format("tiled full-resolution saved extent={}x{} revision={}",enhanced.width,enhanced.height,applied.revision));
                 }
-            }catch(const std::exception& e){veyra::log::warn("image-save",std::format("save exception; retaining full result/session: {}",e.what()));status(L"保存异常，增强结果已保留；可再次保存",false);}
+            }catch(const std::exception& e){lumivo::log::warn("image-save",std::format("save exception; retaining full result/session: {}",e.what()));status(L"保存异常，增强结果已保留；可再次保存",false);}
         }
         const int comparison=comparisonMode_.load();const float split=comparisonSplit_.load();
         const auto view=previewView();RECT client{};GetClientRect(window,&client);

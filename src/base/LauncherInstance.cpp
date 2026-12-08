@@ -1,24 +1,24 @@
-#include "veyra/base/InstanceWindow.h"
+#include "lumivo/base/InstanceWindow.h"
 
-#include "veyra/base/PortableFiles.h"
+#include "lumivo/base/PortableFiles.h"
 #include <array>
 #include <charconv>
 #include <cstdint>
 #include <cstring>
 
-namespace veyra::instance {
+namespace lumivo::instance {
 namespace {
 
 using Path = std::filesystem::path;
-constexpr auto ownerName = L".veyra-instance.v1";
-constexpr auto endingName = L".veyra-exit-request.v1";
+constexpr auto ownerName = L".lumivo-instance.v1";
+constexpr auto endingName = L".lumivo-exit-request.v1";
 
 uint32_t rotr32(uint32_t value, unsigned bits) {
     return (value >> bits) | (value << (32u - bits));
 }
 
-// Pure-C++ FIPS 180-4 SHA-256 (uppercase hex) so Veyra.exe computes the exact
-// same profile key as veyra_qml_ui.exe (including across in-app updates and
+// Pure-C++ FIPS 180-4 SHA-256 (uppercase hex) so Lumivo.exe computes the exact
+// same profile key as lumivo_qml_ui.exe (including across in-app updates and
 // rollbacks) without importing bcrypt.dll.
 std::string sha256HexUpper(const uint8_t* data, size_t size) {
     static constexpr std::array<uint32_t, 64> k{
@@ -110,7 +110,7 @@ std::wstring profileKey(const std::filesystem::path& profile) {
     auto path = normalized.wstring();
     CharLowerBuffW(path.data(), DWORD(path.size()));
     const auto hash = sha256HexUpper(reinterpret_cast<const uint8_t*>(path.data()), path.size() * sizeof(wchar_t));
-    return hash.empty() ? std::wstring{} : L"Local\\Veyra.Qml.Profile." + std::wstring(hash.begin(), hash.end());
+    return hash.empty() ? std::wstring{} : L"Local\\Lumivo.Qml.Profile." + std::wstring(hash.begin(), hash.end());
 }
 
 std::wstring launchTarget(std::span<const std::wstring> arguments) {
@@ -156,7 +156,7 @@ HWND findWindow(const std::wstring& key) {
 std::filesystem::path newestHangDump(const std::filesystem::path& directory, DWORD pid, uint64_t created) {
     if (directory.empty() || !pid) return {};
     WIN32_FIND_DATAW entry{};
-    const auto pattern = directory / (L"veyra-hang-*-" + std::to_wstring(pid) + L".dmp");
+    const auto pattern = directory / (L"lumivo-hang-*-" + std::to_wstring(pid) + L".dmp");
     const HANDLE scan = FindFirstFileW(pattern.c_str(), &entry);
     if (scan == INVALID_HANDLE_VALUE) return {};
     Path newest;
@@ -258,4 +258,4 @@ bool reportStalledOwnerFromStamp(const std::filesystem::path& directory, const s
     return true;
 }
 
-} // namespace veyra::instance
+} // namespace lumivo::instance

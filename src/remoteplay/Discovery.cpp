@@ -1,4 +1,4 @@
-#include "veyra/remoteplay/Discovery.h"
+#include "lumivo/remoteplay/Discovery.h"
 #include <chiaki/discoveryservice.h>
 #include <iphlpapi.h>
 #include <ws2tcpip.h>
@@ -8,7 +8,7 @@
 #include <condition_variable>
 #include <cstring>
 #include <mutex>
-namespace veyra::remoteplay {
+namespace lumivo::remoteplay {
 namespace {
 struct DiscoveryResult {
     std::mutex mutex;DiscoveryReport report;

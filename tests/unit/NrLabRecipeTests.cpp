@@ -1,4 +1,4 @@
-#include "veyra/engine/NrLabRecipe.h"
+#include "lumivo/engine/NrLabRecipe.h"
 
 #include <array>
 #include <cmath>
@@ -7,12 +7,12 @@
 
 namespace {
 
-using veyra::engine::NrLabRecipeResult;
-using veyra::engine::NrModelLabSettings;
-using veyra::engine::decodeNrLabRecipe;
-using veyra::engine::encodeNrLabRecipe;
-using veyra::ngx::NrWeightAxisValue;
-using veyra::ngx::NrWeightModel;
+using lumivo::engine::NrLabRecipeResult;
+using lumivo::engine::NrModelLabSettings;
+using lumivo::engine::decodeNrLabRecipe;
+using lumivo::engine::encodeNrLabRecipe;
+using lumivo::ngx::NrWeightAxisValue;
+using lumivo::ngx::NrWeightModel;
 
 constexpr auto kModelA = NrWeightModel::A;
 constexpr auto kModelB = NrWeightModel::B;
@@ -58,7 +58,7 @@ void testPortable()
     require(neutral.error.empty() && neutral.settings == NrModelLabSettings{},
         "A declared zero-axis recipe did not restore stock");
     const auto explicitNeutral = decodeNrLabRecipe(
-        "\xef\xbb\xbfVEYRA-NR-MODEL-LAB 1\r\nmodel=A\r\nenabled=1\r\naxes=1\r\n152=1\r\n", kModelA);
+        "\xef\xbb\xbfLUMIVO-NR-MODEL-LAB 1\r\nmodel=A\r\nenabled=1\r\naxes=1\r\n152=1\r\n", kModelA);
     require(explicitNeutral.error.empty() && explicitNeutral.settings.enabled(kModelA) &&
             explicitNeutral.settings.values().empty(), "Neutral axis was written into a sparse recipe");
 }
@@ -113,7 +113,7 @@ void testLegacy()
 
 void testMalformed()
 {
-    constexpr std::string_view header = "VEYRA-NR-MODEL-LAB 1\nmodel=A\nenabled=1\n";
+    constexpr std::string_view header = "LUMIVO-NR-MODEL-LAB 1\nmodel=A\nenabled=1\n";
     const std::string beginning(header);
     for (const auto tail : {
              "axes=1\n152=nan\n",
@@ -132,7 +132,7 @@ void testMalformed()
              "axes=0\nruntime=C:\\test\\nvngx_dlssnr.dll\n"}) {
         rejected(beginning + tail);
     }
-    rejected("VEYRA-NR-MODEL-LAB 2\nmodel=A\nenabled=0\naxes=0\n");
+    rejected("LUMIVO-NR-MODEL-LAB 2\nmodel=A\nenabled=0\naxes=0\n");
     rejected(beginning + "axes=1000\n");
     rejected(beginning + std::string(65536, ' '));
     rejected(std::string("abc\0xyz", 7));

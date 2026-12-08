@@ -1,10 +1,10 @@
-// SMAA for Veyra's anti-aliasing effect (#53).
+// SMAA for Lumivo's anti-aliasing effect (#53).
 // Ported from SAOG0721/Magpie d687997 src/Effects/SMAA/SMAA.hlsli (GPL-3.0),
 // itself ported from https://github.com/iryoku/smaa. Magpie's changes: vertex
 // shader work moved into the pixel shader; predication / temporal
 // supersampling / cross-platform code removed; SMAA_LINEAR_SAMPLER and
 // SMAA_POINT_SAMPLER; no discard in edge detection.
-// Veyra changes: luma edge detection lives in AaSmaaEdges.hlsl and reads the
+// Lumivo changes: luma edge detection lives in AaSmaaEdges.hlsl and reads the
 // perceptual luma texture (AntiAlias.hlsli); neighbourhood blending takes the
 // pixel position and passes pixels without blending weights through with an
 // exact Load; the long integration guide of the original header is omitted
@@ -37,8 +37,8 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-#ifndef VEYRA_SMAA_HLSLI
-#define VEYRA_SMAA_HLSLI
+#ifndef LUMIVO_SMAA_HLSLI
+#define LUMIVO_SMAA_HLSLI
 
 //-----------------------------------------------------------------------------
 // SMAA Presets
@@ -563,7 +563,7 @@ float4 SMAANeighborhoodBlending(
     // Is there any blending weight with a value greater than 0.0?
     SMAA_BRANCH
         if (dot(a, float4(1.0, 1.0, 1.0, 1.0)) < 1e-5) {
-            return colorTex.Load(int3(pixel, 0)); // exact pass-through (Veyra)
+            return colorTex.Load(int3(pixel, 0)); // exact pass-through (Lumivo)
         } else {
             bool h = max(a.x, a.z) > max(a.y, a.w); // max(horizontal) > max(vertical)
 

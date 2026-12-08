@@ -4,7 +4,7 @@
 #include <chrono>
 #include <d3d12.h>
 
-namespace veyra::gfx::detail {
+namespace lumivo::gfx::detail {
 
 inline DWORD waitForFenceEvent(ID3D12Device* device, ID3D12Fence* fence,
                                HANDLE event, UINT64 target, DWORD timeoutMs)
@@ -27,4 +27,4 @@ inline DWORD waitForFenceEvent(ID3D12Device* device, ID3D12Fence* fence,
     }
 }
 
-} // namespace veyra::gfx::detail
+} // namespace lumivo::gfx::detail

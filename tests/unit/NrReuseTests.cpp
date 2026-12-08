@@ -1,9 +1,9 @@
 // NR inference reuse: frame selection, the Auto controller and the settings
 // contract (docs/NR_INFERENCE_REUSE_2026-11-07.md). GPU-free.
-#include "veyra/engine/AutoNrReuseController.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/pipeline/NrReuse.h"
+#include "lumivo/engine/AutoNrReuseController.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/pipeline/NrReuse.h"
 #include <iostream>
 #include <string>
 
@@ -17,7 +17,7 @@ void check(const std::string& name, bool ok)
 // 'K' inferred, 'R' reused, for `frames` frames at `level`.
 std::string pattern(unsigned level, unsigned frames, bool available = true)
 {
-    veyra::pipeline::NrReuseScheduler s;
+    lumivo::pipeline::NrReuseScheduler s;
     s.setLevel(level);
     std::string out;
     for (unsigned i = 0; i < frames; ++i) out += s.next(available) ? 'R' : 'K';
@@ -27,7 +27,7 @@ std::string pattern(unsigned level, unsigned frames, bool available = true)
 
 int main()
 {
-    using namespace veyra;
+    using namespace lumivo;
     using pipeline::NrReuseScheduler;
     using engine::NrReuseMode;
 

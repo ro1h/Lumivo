@@ -1,8 +1,8 @@
 // Adapted from elgatosf/capture-device-support (MIT, Corsair Memory, Inc. 2022)
 // and Nitlink (MIT, NitLink Contributors 2026). Pins and changes: THIRD_PARTY_NOTICES.md.
-#include "veyra/source/ElgatoHdrControl.h"
-#include "veyra/source/CaptureColorOverride.h"
-#include "veyra/Log.h"
+#include "lumivo/source/ElgatoHdrControl.h"
+#include "lumivo/source/CaptureColorOverride.h"
+#include "lumivo/Log.h"
 #include <ks.h>
 #include <ksmedia.h>
 #include <ksproxy.h>
@@ -12,7 +12,7 @@
 #include <numeric>
 #include <vector>
 
-namespace veyra::source {
+namespace lumivo::source {
 namespace {
 constexpr GUID propertySet{0xD1E5209F,0x68FD,0x4529,{0xBE,0xE0,0x5E,0x7A,0x1F,0x47,0x92,0x26}};
 constexpr DWORD packetLow=720,packetHigh=721,tonemap=722;

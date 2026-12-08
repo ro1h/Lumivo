@@ -1,12 +1,12 @@
 // QML bridge: Enhancement responsibilities.
 #include "../QmlPlayerBridge_p.h"
-#include "veyra/sink/AudioGain.h"
+#include "lumivo/sink/AudioGain.h"
 #include <optional>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 // --- settings ---------------------------------------------------------------
 
-#define VEYRA_BOOL_PROP(getter, setter, member)                              \
+#define LUMIVO_BOOL_PROP(getter, setter, member)                              \
     bool QmlPlayerBridge::getter() const { return settings().member; }       \
     void QmlPlayerBridge::setter(bool value) {                               \
         auto s = settings();                                                 \
@@ -15,7 +15,7 @@ namespace veyra::ui {
         impl_->commit(std::move(s));                                         \
         emit settingsChanged();                                              \
     }
-#define VEYRA_NUM_PROP(getter, setter, member, type)                         \
+#define LUMIVO_NUM_PROP(getter, setter, member, type)                         \
     type QmlPlayerBridge::getter() const { return type(settings().member); } \
     void QmlPlayerBridge::setter(type value) {                               \
         auto s = settings();                                                 \
@@ -254,11 +254,11 @@ void QmlPlayerBridge::setAudioOffsetMs(int value) {
     if (!impl_->commit(std::move(s))) return;
     impl_->prefs[QStringLiteral("audioOffsetMs")] = value;
     if (impl_->prefsSaveTimer) impl_->prefsSaveTimer->start();
-    else if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "audio offset not saved");
+    else if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "audio offset not saved");
     emit settingsChanged();
 }
-#undef VEYRA_BOOL_PROP
-#undef VEYRA_NUM_PROP
+#undef LUMIVO_BOOL_PROP
+#undef LUMIVO_NUM_PROP
 
 // Stage-owned properties must change the authoritative chain first. commit()
 // projects that chain back to settings, so setting only a flat mirror is a no-op.
@@ -391,7 +391,7 @@ void QmlPlayerBridge::setHdrPresetMode(const QString& mode){
   const QString wanted=mode==QLatin1String("axes")?QStringLiteral("axes"):QStringLiteral("legacy");
   if(impl_->prefString("hdrPresetMode")==wanted)return;
   impl_->prefs[QStringLiteral("hdrPresetMode")]=wanted;
-  if(!impl_->savePrefs())veyra::log::warn("ui-prefs","hdr preset mode not saved");
+  if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","hdr preset mode not saved");
   emit preferencesChanged();
 }
 
@@ -480,7 +480,7 @@ bool QmlPlayerBridge::applyHdrAxesPreset(const QString& content,const QString& e
   setHdrAppliedFrom(QStringLiteral("axes"));
   impl_->prefs[QStringLiteral("hdrAxesContent")]=content;
   impl_->prefs[QStringLiteral("hdrAxesEnvironment")]=normalizedEnvironment;
-  if(!impl_->savePrefs())veyra::log::warn("ui-prefs","hdr axes choice not saved");
+  if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","hdr axes choice not saved");
   emit preferencesChanged();
   return true;
 }
@@ -494,21 +494,21 @@ int QmlPlayerBridge::hdrTitleCount() const {
 void QmlPlayerBridge::setHdrTitleMemory(bool on){
   if(impl_->prefBool("hdrTitleMemory",true)==on)return;
   impl_->prefs[QStringLiteral("hdrTitleMemory")]=on;
-  if(!impl_->savePrefs())veyra::log::warn("ui-prefs","hdr title memory flag not saved");
+  if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","hdr title memory flag not saved");
   emit preferencesChanged();
 }
 
 void QmlPlayerBridge::setHdrAutoRecommend(bool on){
   if(impl_->prefBool("hdrAutoRecommend",false)==on)return;
   impl_->prefs[QStringLiteral("hdrAutoRecommend")]=on;
-  if(!impl_->savePrefs())veyra::log::warn("ui-prefs","hdr auto recommend flag not saved");
+  if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","hdr auto recommend flag not saved");
   emit preferencesChanged();
 }
 
 void QmlPlayerBridge::forgetHdrTitles(){
   flushHdrMemory();
   impl_->prefs[QStringLiteral("hdrTitles")]=QVariantList{};
-  if(!impl_->savePrefs())veyra::log::warn("ui-prefs","hdr title profiles not cleared");
+  if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","hdr title profiles not cleared");
   emit preferencesChanged();
   emit notice(tr("已清除影片记忆"),false);
 }
@@ -595,7 +595,7 @@ bool QmlPlayerBridge::storeHdrTitleProfile(const QString& title){
   // Bounded list: the oldest titles fall off the front.
   while(list.size()>i.kHdrTitleProfileLimit)list.removeFirst();
   i.prefs[QStringLiteral("hdrTitles")]=list;
-  if(!i.savePrefs())veyra::log::warn("ui-prefs","hdr title profile not saved");
+  if(!i.savePrefs())lumivo::log::warn("ui-prefs","hdr title profile not saved");
   emit preferencesChanged();return true;
 }
 
@@ -630,7 +630,7 @@ void QmlPlayerBridge::forgetHdrDisplayProfiles(){
   flushHdrMemory();
   auto& i=*impl_;
   i.prefs[QStringLiteral("hdrProfiles")]=QVariantMap{};
-  if(!i.savePrefs())veyra::log::warn("ui-prefs","hdr display profiles not cleared");
+  if(!i.savePrefs())lumivo::log::warn("ui-prefs","hdr display profiles not cleared");
   emit preferencesChanged();
   emit notice(tr("已清除显示设备记忆"),false);
 }
@@ -688,7 +688,7 @@ bool QmlPlayerBridge::storeHdrProfile(const QString& id){
   profiles[id]=entry;
   while(profiles.size()>32)profiles.erase(profiles.begin());
   i.prefs[QStringLiteral("hdrProfiles")]=profiles;
-  if(!i.savePrefs())veyra::log::warn("ui-prefs","hdr display profile not saved");
+  if(!i.savePrefs())lumivo::log::warn("ui-prefs","hdr display profile not saved");
   emit preferencesChanged();return true;
 }
 
@@ -789,7 +789,7 @@ bool QmlPlayerBridge::applyRecommendedHdrTuning(){
   // calibration was considered and dropped - thresholds tuned on one person film library
 
   // would be shipped to everyone else.
-  veyra::log::info("hdr-recommend",std::format("applied preset={} reason={} cll={} fall={} mastering={} displayPeak={} mode={}",
+  lumivo::log::info("hdr-recommend",std::format("applied preset={} reason={} cll={} fall={} mastering={} displayPeak={} mode={}",
       rec.presetId,rec.reasonKey,rec.cllNits,rec.fallNits,snap.sourceMasteringPeakNits,
       effectiveHdrDisplayPeakNits(),hdrPresetMode().toStdString()));
   emit notice(tr("已按片源自动选档：%1").arg(hdrPresetLabel(QString::fromLatin1(rec.presetId))),false);
@@ -1185,7 +1185,7 @@ bool QmlPlayerBridge::setAllBeautyEnabled(bool enabled) {
         const auto error = impl_->validation.message; c = *before; impl_->revalidate();
         emit notice(uiText(error), true); emitChainChanged(); return false;
     }
-    veyra::log::info("ui-beauty", std::format("group switch {} layers={}", enabled ? "on" : "off", layers.size()));
+    lumivo::log::info("ui-beauty", std::format("group switch {} layers={}", enabled ? "on" : "off", layers.size()));
     emitChainChanged(); emit settingsChanged();
     return true;
 }
@@ -1308,7 +1308,7 @@ bool QmlPlayerBridge::setProtectionRegion(double left,double top,double right,do
 }
 
 // The inspector edits the selected list node, not the first flat NR mirror.
-#define VEYRA_NR_PROP(getter,setter,member,type)                              \
+#define LUMIVO_NR_PROP(getter,setter,member,type)                              \
     type QmlPlayerBridge::getter() const {                                  \
         const auto* n=impl_->nrNode(); const engine::ChainNode fallback{};    \
         return type((n?*n:fallback).member);                                 \
@@ -1325,16 +1325,16 @@ bool QmlPlayerBridge::setProtectionRegion(double left,double top,double right,do
         if(before.enabled!=n->enabled)emitChainChanged();                    \
         else emitParameterChanged(&QmlPlayerBridge::nrLayersChanged,wasValid); \
     }
-VEYRA_NR_PROP(nrEnabled,setNrEnabled,enabled,bool)
-VEYRA_NR_PROP(nrTemporal,setNrTemporal,nr.temporal,bool)
-VEYRA_NR_PROP(nrIntensity,setNrIntensity,nr.model.intensity,double)
-VEYRA_NR_PROP(nrTone,setNrTone,nr.model.tone,double)
-VEYRA_NR_PROP(nrStructure,setNrStructure,nr.model.structure,double)
-VEYRA_NR_PROP(nrSkin,setNrSkin,nr.model.skin,double)
-VEYRA_NR_PROP(nrAutoMask,setNrAutoMask,nr.model.autoMask,bool)
-VEYRA_NR_PROP(nrUiCorrection,setNrUiCorrection,nr.model.uiCorrection,bool)
-VEYRA_NR_PROP(nrStyle,setNrStyle,nr.model.style,int)
-#undef VEYRA_NR_PROP
+LUMIVO_NR_PROP(nrEnabled,setNrEnabled,enabled,bool)
+LUMIVO_NR_PROP(nrTemporal,setNrTemporal,nr.temporal,bool)
+LUMIVO_NR_PROP(nrIntensity,setNrIntensity,nr.model.intensity,double)
+LUMIVO_NR_PROP(nrTone,setNrTone,nr.model.tone,double)
+LUMIVO_NR_PROP(nrStructure,setNrStructure,nr.model.structure,double)
+LUMIVO_NR_PROP(nrSkin,setNrSkin,nr.model.skin,double)
+LUMIVO_NR_PROP(nrAutoMask,setNrAutoMask,nr.model.autoMask,bool)
+LUMIVO_NR_PROP(nrUiCorrection,setNrUiCorrection,nr.model.uiCorrection,bool)
+LUMIVO_NR_PROP(nrStyle,setNrStyle,nr.model.style,int)
+#undef LUMIVO_NR_PROP
 int QmlPlayerBridge::selectedNrLayer() const{return impl_->nrIndex();}
 void QmlPlayerBridge::setSelectedNrLayer(int index){
     if(index<0||uint32_t(index)>=impl_->chain.nodeCount||
@@ -1377,7 +1377,7 @@ void QmlPlayerBridge::setNrHoldStrength(double value) {
     }
     impl_->prefs[QStringLiteral("nrHoldStrength")]=value;
     if(impl_->prefsSaveTimer)impl_->prefsSaveTimer->start();
-    else if(!impl_->savePrefs())veyra::log::warn("ui-prefs","output stabiliser strength not saved");
+    else if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","output stabiliser strength not saved");
     emit settingsChanged();
     if(previous.enabled!=node->enabled)emitChainChanged();
     else emitParameterChanged(&QmlPlayerBridge::nrStabilizerChanged,wasValid);
@@ -1393,7 +1393,7 @@ void QmlPlayerBridge::setNrReuseMode(int value) {
     s.nrReuse = mode;
     if (!impl_->commit(std::move(s))) return;
     impl_->prefs[QStringLiteral("nrReuse")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "NR inference reuse mode not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "NR inference reuse mode not saved");
     emit settingsChanged();
 }
 double QmlPlayerBridge::nrHoldTolerance() const { return double(settings().nrHoldTolerance); }
@@ -1409,7 +1409,7 @@ void QmlPlayerBridge::setNrHoldTolerance(double value) {
     }
     impl_->prefs[QStringLiteral("nrHoldTolerance")]=value;
     if(impl_->prefsSaveTimer)impl_->prefsSaveTimer->start();
-    else if(!impl_->savePrefs())veyra::log::warn("ui-prefs","output stabiliser tolerance not saved");
+    else if(!impl_->savePrefs())lumivo::log::warn("ui-prefs","output stabiliser tolerance not saved");
     emit settingsChanged();
 }
 
@@ -1454,4 +1454,4 @@ void QmlPlayerBridge::setPlaybackRate(double rate) {
 }
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

@@ -1,4 +1,4 @@
-// Veyra-AMD flow pyramid, level 0: 128-point FFT lines for the phase correlation of 128x128
+// Lumivo-AMD flow pyramid, level 0: 128-point FFT lines for the phase correlation of 128x128
 // windows of the 1/8 luma pair (1024 px windows at full resolution, stride 64 = 512 px, the
 // last row/column of windows aligned to the image edge).
 // spec: (128 * windows) x 256 complex, rows 0..127 = current window, 128..255 = previous window.

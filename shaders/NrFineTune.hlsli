@@ -1,5 +1,5 @@
-#ifndef VEYRA_NR_FINE_TUNE
-#define VEYRA_NR_FINE_TUNE
+#ifndef LUMIVO_NR_FINE_TUNE
+#define LUMIVO_NR_FINE_TUNE
 
 #include "NrFineTuneLimits.hlsli"
 

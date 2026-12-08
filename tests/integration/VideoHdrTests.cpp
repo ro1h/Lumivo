@@ -1,10 +1,10 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/engine/GraphDescription.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/engine/GraphDescription.h"
 #include <DirectXPackedVector.h>
 #include <d3d12sdklayers.h>
 #include <algorithm>
@@ -17,8 +17,8 @@
 extern "C" {
 #include <libavutil/frame.h>
 }
-using namespace veyra;
-using namespace veyra::pipeline;
+using namespace lumivo;
+using namespace lumivo::pipeline;
 
 // Diagnostic readback only. The product conversion stays on the GPU.
 static bool pixels(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,ID3D12Resource* texture,std::vector<float>& result,

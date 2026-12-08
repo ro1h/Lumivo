@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 spec = importlib.util.spec_from_file_location('qml_package', ROOT / 'scripts/package-qml-release.py')
 pkg = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pkg)
@@ -105,8 +105,8 @@ def check_vendor(stage, flavor):
 
 def signature_audit(paths):
     env = {k: v for k, v in os.environ.items() if k.upper() != 'PSMODULEPATH'}
-    env['VEYRA_VENDOR_AUDIT'] = json.dumps([str(p) for p in paths])
-    script = r'''$ErrorActionPreference='Stop'; $rows=foreach($p in ($env:VEYRA_VENDOR_AUDIT | ConvertFrom-Json)) { $s=Get-AuthenticodeSignature -LiteralPath $p; $v=(Get-Item -LiteralPath $p).VersionInfo; [pscustomobject]@{name=[IO.Path]::GetFileName($p);version="$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)";signature=[string]$s.Status;signer=$s.SignerCertificate.Subject} }; $rows | ConvertTo-Json -Depth 4'''
+    env['LUMIVO_VENDOR_AUDIT'] = json.dumps([str(p) for p in paths])
+    script = r'''$ErrorActionPreference='Stop'; $rows=foreach($p in ($env:LUMIVO_VENDOR_AUDIT | ConvertFrom-Json)) { $s=Get-AuthenticodeSignature -LiteralPath $p; $v=(Get-Item -LiteralPath $p).VersionInfo; [pscustomobject]@{name=[IO.Path]::GetFileName($p);version="$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)";signature=[string]$s.Status;signer=$s.SignerCertificate.Subject} }; $rows | ConvertTo-Json -Depth 4'''
     rows = json.loads(subprocess.check_output(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script], env=env, timeout=120).decode('utf-8-sig'))
     for row in rows:
         assert row['signature'] == 'Valid', row
@@ -122,7 +122,7 @@ def stage_packages(args):
     amd = audit_amd_source(args.amd_source)
     amd_version = amd.get('version', '0.39')
     for flavor in ('NVIDIA', 'AMD'):
-        stage = args.output / f'Veyra-{args.version}-{flavor}-win64-portable'
+        stage = args.output / f'Lumivo-{args.version}-{flavor}-win64-portable'
         stage.mkdir(parents=True, exist_ok=False)
         for row in common['files']:
             if row['path'] in {'release-runtime-manifest.json', 'runtime/experimental/release-runtime-manifest.json'}:
@@ -153,7 +153,7 @@ def stage_packages(args):
                             source=f'lmxxf/dlss5-on-amd-9070xt-porting {amd["upstream"]}; user-supplied Magpie-DLSS5-AMD-{amd_version} assets',
                             experimental=True, removable=True, modified=False)
                 if Path(name).name in {'LmxxfNrRuntime.dll', 'LmxxfNrRuntime-Original.dll'}:
-                    item.update(source='Veyra-built MIT lmxxf host ABI; actual source and patches in corresponding-source bundle',
+                    item.update(source='Lumivo-built MIT lmxxf host ABI; actual source and patches in corresponding-source bundle',
                                 authenticode='NotSigned', fileVersion='0.0.0.0', modified=True)
                 rows.append(item); amd_rows.append(item)
             write_json(stage / 'runtime/amd-nr/runtime-manifest.json', dict(schema=2, upstream=amd['upstream'], version=amd_version,
@@ -165,8 +165,8 @@ def stage_packages(args):
         write_json(stage / 'runtime/experimental/release-runtime-manifest.json', runtime_manifest)
         text = ('NVIDIA: NR Lecram / SF-v2 / original, DLSS/RTX SR, DLSS FG, VFG 2-8X, FSR 3.1 and XeSS. No AMD NR. Shared FidelityFX 2.3.0 components remain; FSR4 ML is disabled on NVIDIA.\n'
                 if flavor == 'NVIDIA' else f'AMD: lmxxf NR {amd_version} (RX9000, requires HIP 7), FSR4 with FSR3.1 compatibility and XeSS. Small/Original selection requires the complete 0.44 runtime. No NVIDIA DLSS/NGX/VFG/CUDA runtime. AMD inference still awaits physical RX9000 verification.\n')
-        (stage / 'GPU-PACKAGE.txt').write_text('Veyra ' + args.version + ' / ' + flavor + '\n' + text +
-            'Unsupported functions stay visible and disabled. Use the package matching the GPU used by Veyra. Extract with 7-Zip, then run veyra_qml_ui.exe. Model/DLL bytes are unmodified; default effects are off.\n', encoding='utf8')
+        (stage / 'GPU-PACKAGE.txt').write_text('Lumivo ' + args.version + ' / ' + flavor + '\n' + text +
+            'Unsupported functions stay visible and disabled. Use the package matching the GPU used by Lumivo. Extract with 7-Zip, then run lumivo_qml_ui.exe. Model/DLL bytes are unmodified; default effects are off.\n', encoding='utf8')
         check_vendor(stage, flavor)
         manifest = dict(common, gpuPackage=flavor, candidate=args.version, localOnly=False,
                         worktreeDirty=True, releaseReady=False, sourceSnapshot=None)
@@ -179,24 +179,24 @@ def finalize(args):
     assert not subprocess.check_output(['git', '-C', str(ROOT), 'status', '--porcelain']).strip(), 'Commit before finalizing'
     commit = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD']).decode().strip()
     for flavor in ('NVIDIA', 'AMD'):
-        stage = args.output / f'Veyra-{args.version}-{flavor}-win64-portable'
+        stage = args.output / f'Lumivo-{args.version}-{flavor}-win64-portable'
         manifest = json.loads((stage / 'package-manifest.json').read_text(encoding='utf8'))
         for row in manifest['files']:
             f = stage / row['path']
             assert f.stat().st_size == row['size'] and pkg.digest(f) == row['sha256'], row['path']
-        assert pkg.digest(stage / 'veyra_qml_ui.exe') == pkg.digest(args.build / 'veyra_qml_ui.exe')
+        assert pkg.digest(stage / 'lumivo_qml_ui.exe') == pkg.digest(args.build / 'lumivo_qml_ui.exe')
         for name in ('README.md', 'README_EN.md', 'README_CN.md', 'THIRD_PARTY_NOTICES.md'):
             checked_copy(ROOT / name, stage, name)
         for name in ('BUILD_' + args.version + '.md', 'RUNTIME_COMPONENTS_' + args.version + '.md',
                      'RELEASE_NOTES_' + args.version + '.md', 'RELEASE_2.0.3_ACCEPTANCE_2026-10-04.md'):
             checked_copy(ROOT / 'docs' / name, stage, 'docs/' + name)
         checked_copy(ROOT / 'docs' / ('RELEASE_NOTES_' + args.version + '.md'), stage, 'RELEASE_NOTES.md')
-        for f in (ROOT / 'qml/Veyra').rglob('*'):
-            if f.is_file(): assert pkg.digest(f) == pkg.digest(stage / 'qml/Veyra' / f.relative_to(ROOT / 'qml/Veyra')), f
+        for f in (ROOT / 'qml/Lumivo').rglob('*'):
+            if f.is_file(): assert pkg.digest(f) == pkg.digest(stage / 'qml/Lumivo' / f.relative_to(ROOT / 'qml/Lumivo')), f
         check_vendor(stage, flavor)
         manifest.update(baseCommit=commit, sourceArchiveCommit=commit, worktreeDirty=False, releaseReady=True,
-                        correspondingSource=dict(application=f'https://github.com/Likely7/Veyra-NRVideo/archive/refs/tags/v{args.version}.zip',
-                                                 dependencies=f'https://github.com/Likely7/Veyra-NRVideo/releases/download/v{args.version}/Veyra-{args.version}-dependency-source.zip',
+                        correspondingSource=dict(application=f'https://github.com/ro1h/Lumivo/archive/refs/tags/v{args.version}.zip',
+                                                 dependencies=f'https://github.com/ro1h/Lumivo/releases/download/v{args.version}/Lumivo-{args.version}-dependency-source.zip',
                                                  instructions=f'docs/BUILD_{args.version}.md'))
         manifest.pop('sourceSnapshot', None)
         manifest['files'] = [record(f, f.relative_to(stage).as_posix()) for f in sorted(stage.rglob('*')) if f.is_file() and f.name != 'package-manifest.json']
@@ -206,7 +206,7 @@ def finalize(args):
 
 def archive(args):
     for flavor in ('NVIDIA', 'AMD'):
-        stage = args.output / f'Veyra-{args.version}-{flavor}-win64-portable'
+        stage = args.output / f'Lumivo-{args.version}-{flavor}-win64-portable'
         check_vendor(stage, flavor)
         manifest = json.loads((stage / 'package-manifest.json').read_text(encoding='utf8'))
         assert manifest['releaseReady'] and not manifest['worktreeDirty']
@@ -226,23 +226,23 @@ def refresh(args):
     # An explicit rebuild replaces only the production executable and QML.
     # Other identities are checked against the previous staging manifest first.
     for flavor in ('NVIDIA', 'AMD'):
-        stage = args.output / f'Veyra-{args.version}-{flavor}-win64-portable'
+        stage = args.output / f'Lumivo-{args.version}-{flavor}-win64-portable'
         manifest = json.loads((stage / 'package-manifest.json').read_text(encoding='utf8'))
         for row in manifest['files']:
             f = stage / row['path']
             assert f.stat().st_size == row['size'] and pkg.digest(f) == row['sha256'], row['path']
-        checked_copy(args.build / 'veyra_qml_ui.exe', stage, 'veyra_qml_ui.exe')
-        for f in (args.build / 'qml/Veyra').rglob('*'):
-            if f.is_file(): checked_copy(f, stage, 'qml/Veyra/' + f.relative_to(args.build / 'qml/Veyra').as_posix())
+        checked_copy(args.build / 'lumivo_qml_ui.exe', stage, 'lumivo_qml_ui.exe')
+        for f in (args.build / 'qml/Lumivo').rglob('*'):
+            if f.is_file(): checked_copy(f, stage, 'qml/Lumivo/' + f.relative_to(args.build / 'qml/Lumivo').as_posix())
         manifest.update(worktreeDirty=True, releaseReady=False)
         manifest['files'] = [record(f, f.relative_to(stage).as_posix()) for f in sorted(stage.rglob('*')) if f.is_file() and f.name != 'package-manifest.json']
         write_json(stage / 'package-manifest.json', manifest)
-        print('REFRESH PASS', flavor, pkg.digest(stage / 'veyra_qml_ui.exe'), flush=True)
+        print('REFRESH PASS', flavor, pkg.digest(stage / 'lumivo_qml_ui.exe'), flush=True)
 
 
 def shared_fsr(args):
     """Reconcile the owned pre-steering stage with the user's FSR exception."""
-    stage = args.output / f'Veyra-{args.version}-NVIDIA-win64-portable'
+    stage = args.output / f'Lumivo-{args.version}-NVIDIA-win64-portable'
     manifest = json.loads((stage / 'package-manifest.json').read_text(encoding='utf8'))
     for row in manifest['files']:
         f = stage / row['path']
@@ -261,7 +261,7 @@ def shared_fsr(args):
     runtime['sharedFidelityFxException'] = '2026-10-04 user requested retaining the existing FSR3.1/4 components together; FSR4 stays disabled on NVIDIA'
     write_json(stage / 'release-runtime-manifest.json', runtime)
     write_json(stage / 'runtime/experimental/release-runtime-manifest.json', runtime)
-    (stage / 'GPU-PACKAGE.txt').write_text('Veyra 2.0.3 / NVIDIA\nThree NVIDIA NR versions, DLSS/RTX SR, HDR, DLSS FG, VFG 2-8X, FSR3.1 and XeSS. AMD NR is excluded. Shared FidelityFX SDK 2.3.0 components are retained by user choice; FSR4 ML remains visible but disabled on NVIDIA. Extract with 7-Zip, then run veyra_qml_ui.exe. Unsupported functions stay gray. Driver DLLs and proprietary SDKs are not included.\n', encoding='utf8')
+    (stage / 'GPU-PACKAGE.txt').write_text('Lumivo 2.0.3 / NVIDIA\nThree NVIDIA NR versions, DLSS/RTX SR, HDR, DLSS FG, VFG 2-8X, FSR3.1 and XeSS. AMD NR is excluded. Shared FidelityFX SDK 2.3.0 components are retained by user choice; FSR4 ML remains visible but disabled on NVIDIA. Extract with 7-Zip, then run lumivo_qml_ui.exe. Unsupported functions stay gray. Driver DLLs and proprietary SDKs are not included.\n', encoding='utf8')
     check_vendor(stage, 'NVIDIA')
     manifest['files'] = [record(f, f.relative_to(stage).as_posix()) for f in sorted(stage.rglob('*')) if f.is_file() and f.name != 'package-manifest.json']
     write_json(stage / 'package-manifest.json', manifest)
@@ -284,6 +284,6 @@ if __name__ == '__main__':
     elif args.mode == 'archive': archive(args)
     else:
         for flavor in ('NVIDIA', 'AMD'):
-            stage = args.output / f'Veyra-{args.version}-{flavor}-win64-portable'
+            stage = args.output / f'Lumivo-{args.version}-{flavor}-win64-portable'
             names = check_vendor(stage, flavor)
             print('VENDOR CONTENT PASS', flavor, len(names))

@@ -1,9 +1,9 @@
 // QML bridge: View responsibilities.
 #include "../QmlPlayerBridge_p.h"
-#include "veyra/ui/MaskGeometry.h"
-#include "veyra/ui/RemotePlayResume.h"
+#include "lumivo/ui/MaskGeometry.h"
+#include "lumivo/ui/RemotePlayResume.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 // --- NR protection regions drawn on the picture (#8) ------------------------
 namespace {
 // Outline of the region being drawn, on a layered child of the video window
@@ -141,7 +141,7 @@ bool QmlPlayerBridge::commitProtectionDraw(double x0, double y0, double x1, doub
         emit notice(tr("最多 4 个保护区域，请先删除一个"), true);
         return false;
     },hud);
-    veyra::log::info("ui-protection", std::format("{} accepted={} bounds={:.3f},{:.3f},{:.3f},{:.3f} hud={} source-normalized",
+    lumivo::log::info("ui-protection", std::format("{} accepted={} bounds={:.3f},{:.3f},{:.3f},{:.3f} hud={} source-normalized",
                                                   ellipse ? "ellipse" : "rectangle", ok, q.left, q.top, q.right, q.bottom,hud));
     if(ok&&hud){
         const auto* node=i.chain.firstOf(engine::EffectType::FrameGeneration);
@@ -318,7 +318,7 @@ void QmlPlayerBridge::setCompareMode(int value) {
     impl_->compareMode = value;
     if (value != 0) impl_->lastCompareMode = value;
     if (!impl_->holdKeyDown) impl_->engine.comparison(value, impl_->compareBase, float(impl_->compareSplit));
-    veyra::log::info("ui-compare", std::format("mode={} base={} split={:.3f}", value, impl_->compareBase, impl_->compareSplit));
+    lumivo::log::info("ui-compare", std::format("mode={} base={} split={:.3f}", value, impl_->compareBase, impl_->compareSplit));
     // Comparison shows real frames only (a generated frame has no original to set beside
     // it), so frame generation pauses while it is on. A field user left split compare on
     // for 24 minutes and reported "补帧无效" (logs9, 2026-10-01): say so.
@@ -356,7 +356,7 @@ void QmlPlayerBridge::setAspectMode(int value) {
     impl_->aspectMode = value;
     impl_->screenFillActive = false;
     impl_->prefs[QStringLiteral("aspect")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "aspect mode not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "aspect mode not saved");
     applyAspect(true);
     emit compareChanged();
 }
@@ -488,7 +488,7 @@ void QmlPlayerBridge::applyAspect(bool force) {
     }
     view.displayAspect=dar>0&&image.height()>0&&std::abs(dar-double(image.width())/image.height())>.001?dar:0;
     i.engine.previewView(view);
-    veyra::log::info("ui-aspect", std::format("mode={} zoom={:.3f} dar={:.4f} client={}x{} image={}x{}",mode,view.zoom,dar,
+    lumivo::log::info("ui-aspect", std::format("mode={} zoom={:.3f} dar={:.4f} client={}x{} image={}x{}",mode,view.zoom,dar,
         client.width(),client.height(),image.width(),image.height()));
 }
 
@@ -549,7 +549,7 @@ bool QmlPlayerBridge::rememberSource(const QString& kind, const QString& label) 
     const auto rememberLive = [&] { if (kind != QLatin1String("file")) { impl_->liveKind = kind; impl_->liveLabel = label; } };
     const bool kindChanged = impl_->lastSourceMemoryKind != kind;
     QVariantMap value{{"kind", kind}, {"label", label}};
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     if (kind == QLatin1String("ps5"))
         value[QStringLiteral("remotePlay")] = remotePlayResumeForm(impl_->ps5Form, impl_->psn ? impl_->psn->accountId() : QString{});
 #endif
@@ -559,7 +559,7 @@ bool QmlPlayerBridge::rememberSource(const QString& kind, const QString& label) 
         impl_->prefs[QStringLiteral("lastSource")] = value;
         if (!impl_->savePrefs()) {
             impl_->prefs[QStringLiteral("lastSource")] = previous;
-            veyra::log::warn("ui-prefs", "last source not saved");
+            lumivo::log::warn("ui-prefs", "last source not saved");
             return false;
         }
         emit preferencesChanged();
@@ -593,10 +593,10 @@ void QmlPlayerBridge::autoResumeLastSource(bool allowCapture) {
     const auto last = lastSource();
     if(last.isEmpty())return;
     if (!allowCapture && last.value(QStringLiteral("kind")).toString() == QLatin1String("capture")) {
-        veyra::log::info("ui-startup", "automatic capture skipped while another Veyra holds the primary log");
+        lumivo::log::info("ui-startup", "automatic capture skipped while another Lumivo holds the primary log");
         return;
     }
-    veyra::log::info("ui-startup","automatically resuming the last source");
+    lumivo::log::info("ui-startup","automatically resuming the last source");
     // Screen resume only restores a selection and opens its dialog.
     const bool startupFullscreen = impl_->prefBool("startFullscreen", false) &&
         last.value(QStringLiteral("kind")).toString() != QLatin1String("screen");
@@ -609,7 +609,7 @@ void QmlPlayerBridge::resumeLastSource() {
 }
 void QmlPlayerBridge::resumeSource(const QVariantMap& last, bool startupFullscreen) {
     const QString kind = last.value(QStringLiteral("kind")).toString();
-    veyra::log::info("ui-resume-source", "kind=" + kind.toStdString());
+    lumivo::log::info("ui-resume-source", "kind=" + kind.toStdString());
     if(kind==QLatin1String("file")){
         const QString path=last.value(QStringLiteral("label")).toString();
         if(!QFileInfo(path).isFile()){emit notice(tr("上次的视频文件不存在：%1").arg(path),true);return;}
@@ -617,7 +617,7 @@ void QmlPlayerBridge::resumeSource(const QVariantMap& last, bool startupFullscre
     }
     if (kind == QLatin1String("capture")) { resumeCaptureSession(startupFullscreen); return; }
     if (kind == QLatin1String("ps5")) {
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
         ps5Load();
         if (!applyRemotePlayResume(last.value(QStringLiteral("remotePlay")).toMap(), impl_->ps5Form,
                                   impl_->psn ? impl_->psn->accountId() : QString{})) {
@@ -637,7 +637,7 @@ void QmlPlayerBridge::resumeSource(const QVariantMap& last, bool startupFullscre
         return;
     }
     if (kind == QLatin1String("xbox")) {
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
         if (!impl_->xbox || !impl_->xbox->resumeLast(startupFullscreen)) {
             emit notice(tr("没能继续上次的 Xbox 串流，请在 Xbox 串流窗口里重新选择"), true);
             emit navigate(QStringLiteral("xbox"));
@@ -648,7 +648,7 @@ void QmlPlayerBridge::resumeSource(const QVariantMap& last, bool startupFullscre
         return;
     }
     if (kind == QLatin1String("moonlight")) {
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
         if (!impl_->moonlight || !impl_->moonlight->resumeLast(startupFullscreen)) {
             emit notice(tr("没能继续上次的 PC 串流，请在 PC 串流窗口里重新选择"), true);
             emit navigate(QStringLiteral("moonlight"));
@@ -711,4 +711,4 @@ bool QmlPlayerBridge::hdrOutputActive() const {
 }
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

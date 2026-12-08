@@ -1,8 +1,8 @@
-#include "veyra/NgxResult.h"
+#include "lumivo/NgxResult.h"
 
 #include <format>
 
-namespace veyra {
+namespace lumivo {
 
 namespace {
 
@@ -108,4 +108,4 @@ std::string ngxResultString(uint64_t result)
     return std::format("0x{:X}", result);
 }
 
-} // namespace veyra
+} // namespace lumivo

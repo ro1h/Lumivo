@@ -1,12 +1,12 @@
 import QtQuick
 import QtTest
-import Veyra
+import Lumivo
 
 Item {
     id: root
     width: 600; height: 400
     QtObject {
-        id: veyra
+        id: lumivo
         property bool hasSource: true
         property bool isCapture: false
         property bool running: true
@@ -36,13 +36,13 @@ Item {
                 const label = root.byText(menu.contentItem, value + "×")
                 verify(label !== null)
                 mouseClick(label, label.width / 2, label.height / 2)
-                tryCompare(veyra, "playbackRate", value)
+                tryCompare(lumivo, "playbackRate", value)
                 compare(rate.rateLabel, value + "×")
             }
-            veyra.isCapture = true
+            lumivo.isCapture = true
             compare(rate.visible, false)
-            veyra.isCapture = false
-            veyra.duration = 0
+            lumivo.isCapture = false
+            lumivo.duration = 0
             compare(rate.visible, false)
         }
     }

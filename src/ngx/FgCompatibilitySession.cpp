@@ -1,15 +1,15 @@
 // Startup capability and scoped driver gates adapted from
 // dashdogy/RTX40MFG-Unlock ampere_backend.cpp (MIT), commit
-// 33b41835dc39c5d8ab1ef93efb2449be31139c09. Veyra directly owns the
+// 33b41835dc39c5d8ab1ef93efb2449be31139c09. Lumivo directly owns the
 // D3D12 buffers and NGX calls; no wrapper hooks or Streamline are used.
-#include "veyra/ngx/FgCompatibilitySession.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/ngx/AdaMfgUnlock.h"
-#include "veyra/ngx/AmpereMfgUnlock.h"
-#include "veyra/ngx/DlssgTransfusion.h"
-#include "veyra/ngx/NvapiArchSpoof.h"
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
+#include "lumivo/ngx/FgCompatibilitySession.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/ngx/AdaMfgUnlock.h"
+#include "lumivo/ngx/AmpereMfgUnlock.h"
+#include "lumivo/ngx/DlssgTransfusion.h"
+#include "lumivo/ngx/NvapiArchSpoof.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
 #include "compat/NgxDiscovery.h"
 #include "compat/protected_pointer.h"
 #include "compat/RestoreMemory.h"
@@ -22,7 +22,7 @@
 #include <atomic>
 #include <vector>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 namespace {
 std::mutex sessionMutex;
 std::atomic<uint64_t> generation{0};
@@ -105,20 +105,20 @@ FgCompatibilitySession::~FgCompatibilitySession(){
 }
 bool FgCompatibilitySession::processHealthy(){return !poisoned.load()&&!compat::memoryProtectionUncertain.load();}
 bool FgCompatibilitySession::requested(uint32_t vendor,uint32_t device) {
-    return (!env(L"VEYRA_DISABLE_AMPERE_MFG_UNLOCK")&&(AmpereMfgUnlock::adapterIsAmpere(vendor,device)||env(L"VEYRA_TEST_FORCE_AMPERE_UNLOCK")))||
-        (!env(L"VEYRA_DISABLE_ADA_MFG_UNLOCK")&&(AdaMfgUnlock::adapterIsAda(vendor,device)||env(L"VEYRA_TEST_FORCE_ADA_UNLOCK")));
+    return (!env(L"LUMIVO_DISABLE_AMPERE_MFG_UNLOCK")&&(AmpereMfgUnlock::adapterIsAmpere(vendor,device)||env(L"LUMIVO_TEST_FORCE_AMPERE_UNLOCK")))||
+        (!env(L"LUMIVO_DISABLE_ADA_MFG_UNLOCK")&&(AdaMfgUnlock::adapterIsAda(vendor,device)||env(L"LUMIVO_TEST_FORCE_ADA_UNLOCK")));
 }
 bool FgCompatibilitySession::open(ID3D12Device* device,uint32_t vendor,uint32_t deviceId,const std::wstring& directory) {
     auto& s=*impl_;
     if(!device||!requested(vendor,deviceId)||!s.lock.try_lock())return false;
     if(!processHealthy()){s.lock.unlock();return false;}
-    s.ampere=AmpereMfgUnlock::adapterIsAmpere(vendor,deviceId)||env(L"VEYRA_TEST_FORCE_AMPERE_UNLOCK");
+    s.ampere=AmpereMfgUnlock::adapterIsAmpere(vendor,deviceId)||env(L"LUMIVO_TEST_FORCE_AMPERE_UNLOCK");
     s.device=device;s.serial=++generation;
     const auto path=std::filesystem::absolute(std::filesystem::path(directory)/L"nvngx_dlssg.dll");
     FileIdentity identity;IdentityError error;
     computeFileIdentity(path.wstring(),identity,error);
     log::info("fg-compat",std::format("provider path={} sha256={} bytes={} generation={} LUID={:08X}:{:08X} adapter=0x{:04X}",
-        veyra::runtime::pathUtf8(path),identity.sha256Upper,identity.sizeBytes,s.serial,uint32_t(device->GetAdapterLuid().HighPart),device->GetAdapterLuid().LowPart,deviceId));
+        lumivo::runtime::pathUtf8(path),identity.sha256Upper,identity.sizeBytes,s.serial,uint32_t(device->GetAdapterLuid().HighPart),device->GetAdapterLuid().LowPart,deviceId));
     s.transfusion=DlssgTransfusion::moduleIsKnown(identity.sizeBytes,identity.sha256Upper);
     if(identity.sha256Upper!=AdaMfgUnlock::kKnownModuleSha256&&!s.transfusion)return false;
     s.provider=LoadLibraryExW(path.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
@@ -206,7 +206,7 @@ bool FgCompatibilitySession::prepareDriver(const std::wstring& directory,const c
         const auto m=compat::FindPattern(image,ampere_patterns::kAmpereNgxMetadataPattern.data(),ampere_patterns::kAmpereNgxMetadataPatternMask.data(),ampere_patterns::kAmpereNgxMetadataPattern.size(),ampere_patterns::kAmpereNgxMetadataBranchOffset);
         const auto v=compat::FindCreateValidation(image,uintptr_t(create));
         wchar_t path[32768]{};GetModuleFileNameW(module,path,32768);
-        log::info("fg-compat",std::format("driver discovery path={} base=0x{:X} metadataRva=0x{:X} validationRva=0x{:X}",veyra::runtime::pathUtf8(std::filesystem::path(path)),image.base,m?m-image.base:0,v?v-image.base:0));
+        log::info("fg-compat",std::format("driver discovery path={} base=0x{:X} metadataRva=0x{:X} validationRva=0x{:X}",lumivo::runtime::pathUtf8(std::filesystem::path(path)),image.base,m?m-image.base:0,v?v-image.base:0));
         if(!m||!v)continue;
         if(s.driver)return false;
         if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,reinterpret_cast<LPCWSTR>(module),&s.driver)||s.driver!=module)return false;

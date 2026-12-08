@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "../QmlPlayerBridge_p.h"
 #include "../TranslationAssets.h"
-#include "veyra/ngx/AnrProvider.h"
+#include "lumivo/ngx/AnrProvider.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 // Apex Compute's B20 Windows Addon. Import only the provider's directory;
 // the OptiScaler/game installers in the archive are never extracted.

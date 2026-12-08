@@ -1,14 +1,14 @@
-#include "veyra/gfx/XessSrBackend.h"
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/gfx/XessSrBackend.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
 
-#ifdef VEYRA_HAS_XESS_SR
+#ifdef LUMIVO_HAS_XESS_SR
 #include <xess/xess_d3d12.h>
 #endif
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 
-#ifdef VEYRA_HAS_XESS_SR
+#ifdef LUMIVO_HAS_XESS_SR
 namespace {
 auto xessSrRuntimePath(){
     return runtime::localDataDirectory()/"intel"/"experimental"/"libxess.dll";
@@ -17,7 +17,7 @@ auto xessSrRuntimePath(){
 #endif
 
 struct XessSrBackend::Impl {
-#ifdef VEYRA_HAS_XESS_SR
+#ifdef LUMIVO_HAS_XESS_SR
     HMODULE dll=nullptr;
     xess_context_handle_t context=nullptr;
     xess_2d_t input{};
@@ -38,7 +38,7 @@ XessSrBackend::XessSrBackend()=default;
 XessSrBackend::~XessSrBackend()=default;
 
 bool XessSrBackend::runtimeAvailable(){
-#ifdef VEYRA_HAS_XESS_SR
+#ifdef LUMIVO_HAS_XESS_SR
     std::error_code ec;
     return std::filesystem::is_regular_file(xessSrRuntimePath(),ec);
 #else
@@ -48,14 +48,14 @@ bool XessSrBackend::runtimeAvailable(){
 
 bool XessSrBackend::initialize(ID3D12Device* device,uint32_t inputWidth,uint32_t inputHeight,
                                uint32_t outputWidth,uint32_t outputHeight) {
-#ifdef VEYRA_HAS_XESS_SR
+#ifdef LUMIVO_HAS_XESS_SR
     if(!device||!inputWidth||!inputHeight||!outputWidth||!outputHeight||p_)return false;
     auto pending=std::make_unique<Impl>();
     const auto path=std::filesystem::absolute(xessSrRuntimePath());
     pending->dll=LoadLibraryExW(path.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_APPLICATION_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
     if(!pending->dll){
         const auto error=GetLastError();
-        log::warn("xess-sr",std::format("LoadLibrary {} failed win32={}",veyra::runtime::pathUtf8(path),error));
+        log::warn("xess-sr",std::format("LoadLibrary {} failed win32={}",lumivo::runtime::pathUtf8(path),error));
         return false;
     }
     {
@@ -132,7 +132,7 @@ bool XessSrBackend::initialize(ID3D12Device* device,uint32_t inputWidth,uint32_t
 
 bool XessSrBackend::evaluate(ID3D12GraphicsCommandList* list,ID3D12Resource* color,ID3D12Resource* motion,
                              ID3D12Resource* depth,ID3D12Resource* output,bool reset) {
-#ifdef VEYRA_HAS_XESS_SR
+#ifdef LUMIVO_HAS_XESS_SR
     if(!p_||!list||!color||!motion||!depth||!output)return false;
     xess_d3d12_execute_params_t frame{};
     frame.pColorTexture=color;
@@ -153,4 +153,4 @@ bool XessSrBackend::evaluate(ID3D12GraphicsCommandList* list,ID3D12Resource* col
 #endif
 }
 
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

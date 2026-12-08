@@ -1,13 +1,13 @@
 // Adobe .cube parsing, validation and the runtime LUT store (T5). Pure CPU so
 // the importer can be verified without a GPU or a capture device.
-#include "veyra/engine/ColorLut.h"
+#include "lumivo/engine/ColorLut.h"
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
 namespace {
-using namespace veyra::engine;
+using namespace lumivo::engine;
 int failures=0;
 void check(bool ok,const std::string& label){
     std::printf("%s %s\n",ok?"PASS":"FAIL",label.c_str());std::fflush(stdout);

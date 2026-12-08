@@ -1,4 +1,4 @@
-// Effect registry mock — mirrors current Veyra settings (EnhancementSettings / NrSettings / VideoHdrSettings / ColorSettings / FG).
+// Effect registry mock — mirrors current Lumivo settings (EnhancementSettings / NrSettings / VideoHdrSettings / ColorSettings / FG).
 // In the real build this comes from the C++ EffectRegistry (plan §6.1). `max` = how many instances a node graph may hold.
 window.VY_REG = {
   categories: [

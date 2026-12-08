@@ -1,17 +1,17 @@
-#include "veyra/remoteplay/ProfileStore.h"
-#include "veyra/source/RemotePlaySource.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/Log.h"
+#include "lumivo/remoteplay/ProfileStore.h"
+#include "lumivo/source/RemotePlaySource.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/Log.h"
 #include <chrono>
 #include <thread>
 #include <iostream>
 extern "C" {
 #include <libavutil/frame.h>
 }
-using namespace veyra;
+using namespace lumivo;
 // Local, opt-in source diagnostic. Never rewrites pairing or sends console input.
 int wmain(int argc,wchar_t** argv){
  if(argc!=6||std::wstring_view(argv[1])!=L"--last-paired-ps5")return 2;
@@ -22,7 +22,7 @@ int wmain(int argc,wchar_t** argv){
  std::wstring profile=name;if(profile.empty()||profile.find_first_of(L"/\\:")!=profile.npos)return 3;
  auto saved=remoteplay::loadProfile(dir/profile);if(!saved)return 4;
  std::filesystem::create_directories(argv[2]);Logger::instance().openFile((std::filesystem::path(argv[2])/L"source.log").wstring());Logger::instance().setConsoleEnabled(false);
- _putenv_s("VEYRA_TEST_PS5_QUALITY_TRACE","1");
+ _putenv_s("LUMIVO_TEST_PS5_QUALITY_TRACE","1");
  CoInitializeEx(nullptr,COINIT_MULTITHREADED);gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status st;
  if(!ctx.initialize({},st)||!ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),6,st))return 5;
  source::RemotePlaySource source;source::RemotePlayConnectDesc desc;desc.request=std::move(*saved);

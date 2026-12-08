@@ -14,13 +14,13 @@ cbuffer YuvParams : register(b0)
                           // Custom: z=exposure in EV, w=shoulder (1.0 = the
                           // previous fixed knee). z/w were unused before.
     // Colour grade (plan v4): appended after the existing constants, packed by
-    // veyra::pipeline::packColorGradeConstants (five float4s).
+    // lumivo::pipeline::packColorGradeConstants (five float4s).
     float4 colorRow0; float4 colorRow1; float4 colorRow2;
     float4 colorControls; float4 colorFlags;
     // Dolby Vision profile 5 (IPT-PQ-C2) base layer: seven float4s appended
     // after the colour grade, packed by
-    // veyra::pipeline::packDolbyVisionP5Constants. Rows are row-major with one
-    // reshaping term in .w (mirror of include/veyra/pipeline/DolbyVisionP5.h):
+    // lumivo::pipeline::packDolbyVisionP5Constants. Rows are row-major with one
+    // reshaping term in .w (mirror of include/lumivo/pipeline/DolbyVisionP5.h):
     //   dv0.xyz ycc_to_rgb row0  dv0.w curve[0].x
     //   dv1.xyz ycc_to_rgb row1  dv1.w curve[0].y
     //   dv2.xyz ycc_to_rgb row2  dv2.w curve[0].z
@@ -147,7 +147,7 @@ float3 DoviP5ToPqBt2020(float luma,float2 chroma)
 float2 ReconstructChroma(uint2 pixel)
 {
     uint location=yuvDimensions.w;
-#ifdef VEYRA_P210
+#ifdef LUMIVO_P210
     // Horizontal 4:2:2 filtering, with a separate chroma row for every luma row.
     const uint pair = pixel.x / 2;
     const float2 chroma = chromaPlane[uint2(pair, pixel.y)];
@@ -180,7 +180,7 @@ float2 ReconstructChroma(uint2 pixel)
 
 
 // Custom (P7): ETSI GS CCM 001 5.4.3 reconstruction, mirroring
-// veyra::engine::doviBlElComposeLuma / doviComposeLumaSample (unit tested).
+// lumivo::engine::doviBlElComposeLuma / doviComposeLumaSample (unit tested).
 // Every component of the layer carries its own LINEAR_DZ quantiser:
 //   dv0 = channel 0 (Y)  nlq: (offset, slope, threshold, inMax)
 //   dv1 = channel 1 (Cb) nlq
@@ -215,7 +215,7 @@ float SampleElLumaBilinear(float2 pos, int2 elSize)
 // 不在 Annex B 的范围内，调用方退回原来的双线性。
 //
 // 顺序是先垂直后水平，每一步各自 Clip3(0, 0xFFFF, ...)，越界样本按像素复制。
-// 系数与 CPU 参考实现 include/veyra/engine/DoviElUpsample.h 逐字对应，两边必须
+// 系数与 CPU 参考实现 include/lumivo/engine/DoviElUpsample.h 逐字对应，两边必须
 // 逐位移一致：水平 8 抽头和 4096（>>12）、亮度垂直 4 抽头和 128（>>7）、色度垂直
 // 2 抽头和 256（>>8）。水平滤波器 EL 三个分量共用同一条。
 //
@@ -481,7 +481,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     }
     const float y = lumaPlane[uint2(dispatchThreadId.x, dispatchThreadId.y)];
     const float2 uv = ReconstructChroma(dispatchThreadId.xy);
-#ifdef VEYRA_P210
+#ifdef LUMIVO_P210
     float3 rgb = YuvToRgb(y, uv);
 #else
     // Custom (P7): dv6.w == 2 rebuilds the 12-bit signal from base + enhancement

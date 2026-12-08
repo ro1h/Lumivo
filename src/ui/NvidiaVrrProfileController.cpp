@@ -1,5 +1,5 @@
-#include "veyra/ui/NvidiaVrrProfileController.h"
-#include "veyra/Log.h"
+#include "lumivo/ui/NvidiaVrrProfileController.h"
+#include "lumivo/Log.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -14,7 +14,7 @@
 #include <memory>
 #include <optional>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 using gfx::VrrProfileSnapshot;
 QJsonArray values(const std::array<gfx::VrrProfileValue, 2>& items) {
@@ -80,7 +80,7 @@ NvidiaVrrProfileController::NvidiaVrrProfileController(const std::filesystem::pa
     const auto backupDir = QDir(QString::fromStdWString(dataDirectory.wstring())).filePath(QStringLiteral("driver-profiles"));
     auto* worker = QThread::create([executable = executable_, backupPath = backupPath_, backupDir, result] {
         // Migrate orphaned NVIDIA VRR DRS profiles left behind by older portable
-        // versions\<ver>\veyra_qml_ui.exe paths to the current executable path.
+        // versions\<ver>\lumivo_qml_ui.exe paths to the current executable path.
         const QDir dir(backupDir);
         if (!QFileInfo::exists(backupPath) && dir.exists()) {
             const auto entries = dir.entryList({QStringLiteral("vrr-*.json")}, QDir::Files);
@@ -91,7 +91,7 @@ NvidiaVrrProfileController::NvidiaVrrProfileController(const std::filesystem::pa
                 if (!f.open(QIODevice::ReadOnly) || f.size() > 32768) continue;
                 const auto obj = QJsonDocument::fromJson(f.readAll()).object();
                 const QString oldExe = obj[QStringLiteral("executable")].toString().toLower();
-                if (oldExe.isEmpty() || oldExe == executable || !oldExe.endsWith(QStringLiteral("veyra_qml_ui.exe"))) continue;
+                if (oldExe.isEmpty() || oldExe == executable || !oldExe.endsWith(QStringLiteral("lumivo_qml_ui.exe"))) continue;
                 const auto cur = gfx::inspectVrrProfile(executable.toStdWString());
                 if (cur && !cur.snapshot.configured() && gfx::planVrrProfileRepair(cur.snapshot).allowed) {
                     if (saveBackup(backupPath, cur.snapshot)) {
@@ -213,4 +213,4 @@ void NvidiaVrrProfileController::run(Operation operation) {
     connect(worker, &QThread::finished, worker, &QObject::deleteLater);
     worker->start();
 }
-} // namespace veyra::ui
+} // namespace lumivo::ui

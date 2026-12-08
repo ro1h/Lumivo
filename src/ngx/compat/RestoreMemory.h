@@ -1,15 +1,15 @@
 #pragma once
 #include "protected_pointer.h"
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 #include <format>
 #include <atomic>
 
-namespace veyra::ngx::compat {
+namespace lumivo::ngx::compat {
 inline std::atomic<bool> memoryProtectionUncertain{false};
 // Called only after NGX shutdown. Retain patch records and backing storage
 // whenever restoration cannot be proved, including page protection failures.
 inline bool restoreMemory(void* destination, const void* original, size_t bytes) {
-    if (GetEnvironmentVariableW(L"VEYRA_TEST_PATCH_RESTORE_FAIL", nullptr, 0)) return false;
+    if (GetEnvironmentVariableW(L"LUMIVO_TEST_PATCH_RESTORE_FAIL", nullptr, 0)) return false;
     DWORD protection = 0;
     const auto address = reinterpret_cast<uintptr_t>(destination);
     if (!protected_pointer::QueryProtection(address, protection, bytes)) { log::error("patch-memory",std::format("query failed address=0x{:X} bytes={} win32={}",address,bytes,GetLastError())); return false; }

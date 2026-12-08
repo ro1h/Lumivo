@@ -1,9 +1,9 @@
-#include "veyra/engine/ExportQueue.h"
+#include "lumivo/engine/ExportQueue.h"
 #include <algorithm>
 #include <filesystem>
 #include <format>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 ExportQueue::ExportQueue(ExportJobManager& worker):worker_(worker){}
 ExportQueue::~ExportQueue(){stopProbe_=true;if(probe_.valid())probe_.wait();}
 ExportQueueItem* ExportQueue::mutableItem(uint64_t id){for(auto& item:items_)if(item.id==id)return &item;return nullptr;}
@@ -59,7 +59,7 @@ bool ExportQueue::start(const std::wstring& directory,EnhancementSettings settin
     std::error_code ec;
     if(!std::filesystem::is_directory(directory,ec)){error=L"请选择有效的输出目录";return false;}
     // Check directory writability before changing queue state.
-    const auto check=reserveExportTemporaryFile((std::filesystem::path(directory)/L".veyra-write-check").wstring(),error);
+    const auto check=reserveExportTemporaryFile((std::filesystem::path(directory)/L".lumivo-write-check").wstring(),error);
     if(check.empty())return false;
     if(!removeExportTemporaryFile(check,error))return false;
     ++batch_;successes_=failures_=0;interrupted_=false;directory_=directory;
@@ -71,7 +71,7 @@ bool ExportQueue::start(const std::wstring& directory,EnhancementSettings settin
         item.batch=batch_;item.frozen=settings;item.hevc=hevc;item.rate=rate;
         item.state=ExportItemState::Queued;item.progress=0;item.note.clear();
         if(item.output.empty()){
-            const auto stem=std::filesystem::path(item.input).stem().wstring()+L"_veyra";
+            const auto stem=std::filesystem::path(item.input).stem().wstring()+L"_lumivo";
             const auto ext=item.media.container==ExportContainer::Matroska?L".mkv":L".mp4";
             for(unsigned suffix=0;;++suffix){
                 auto candidate=std::filesystem::path(directory)/(stem+(suffix?std::format(L" ({})",suffix):L"")+ext);

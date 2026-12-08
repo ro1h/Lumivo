@@ -1,15 +1,15 @@
-#include "veyra/engine/PreviewGpuSession.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/FileIdentity.h"
+#include "lumivo/engine/PreviewGpuSession.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/FileIdentity.h"
 #include <d3d12sdklayers.h>
 #include <fstream>
 #include <iostream>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;if(argc!=4)return 2;const std::wstring group=argv[3];
+    using namespace lumivo;if(argc!=4)return 2;const std::wstring group=argv[3];
     if(group!=L"nr"&&group!=L"srnr"&&group!=L"2x"&&group!=L"3x")return 2;
     const bool sr=group!=L"nr",fg=group==L"2x"||group==L"3x";
     const std::filesystem::path out=argv[2];std::filesystem::create_directories(out);Logger::instance().openFile((out/L"engine.log").wstring());

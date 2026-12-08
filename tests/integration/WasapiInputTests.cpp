@@ -1,13 +1,13 @@
-#include "veyra/source/WasapiAudioInput.h"
-#include "veyra/source/CaptureCardSource.h"
-#include "veyra/sink/WasapiAudioSink.h"
+#include "lumivo/source/WasapiAudioInput.h"
+#include "lumivo/source/CaptureCardSource.h"
+#include "lumivo/sink/WasapiAudioSink.h"
 #include "WasapiClockFixture.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <thread>
-using namespace veyra::source;
+using namespace lumivo::source;
 int wmain(int argc,wchar_t** argv){
     int failures=0,checks=0;auto check=[&](bool ok,const char* label){++checks;printf("%s %s\n",ok?"PASS":"FAIL",label);if(!ok)++failures;};
     if(argc==2&&wcscmp(argv[1],L"--list")==0){for(const auto& d:WasapiAudioInput::devices())wprintf(L"WASAPI %ls ID=%ls\n",d.name.c_str(),d.id.c_str());return 0;}
@@ -15,14 +15,14 @@ int wmain(int argc,wchar_t** argv){
         WasapiAudioInput input;check(input.configure(argv[2]),"explicit endpoint configured");input.setGain(0);input.setSync(2,0);
         check(input.start(),"capture thread started");std::this_thread::sleep_for(std::chrono::seconds(3));
         const auto state=input.snapshot();check(state.running&&state.inputBlocks>20&&state.error.empty(),"real selected input packets reach shared audio session");
-        const bool injected=GetEnvironmentVariableW(L"VEYRA_TEST_WASAPI_INPUT_LOSS",nullptr,0)>0;
+        const bool injected=GetEnvironmentVariableW(L"LUMIVO_TEST_WASAPI_INPUT_LOSS",nullptr,0)>0;
         check(input.metrics().retries==(injected?1u:0u),"only injected loss reconnects exactly the selected endpoint");
         printf("packets=%llu rate=%u channels=%u peak=%f errors=%zu\n",state.inputBlocks,state.inputSampleRate,state.inputChannels,state.inputPeak,state.error.size());
         input.stop();check(!input.snapshot().running,"stop joins input and output");
-        if(injected)SetEnvironmentVariableW(L"VEYRA_TEST_WASAPI_INPUT_LOSS",nullptr);
+        if(injected)SetEnvironmentVariableW(L"LUMIVO_TEST_WASAPI_INPUT_LOSS",nullptr);
         check(input.start(),"explicit same endpoint restart");std::this_thread::sleep_for(std::chrono::seconds(1));check(input.snapshot().inputBlocks>10,"restart delivers packets");input.stop();
     }else if(argc==2&&wcscmp(argv[1],L"--invalid")==0){
-        WasapiAudioInput input;input.configure(L"veyra-invalid-endpoint-no-fallback");input.setGain(0);check(input.start(),"invalid endpoint begins paced retries");
+        WasapiAudioInput input;input.configure(L"lumivo-invalid-endpoint-no-fallback");input.setGain(0);check(input.start(),"invalid endpoint begins paced retries");
         const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(13);
         while(input.metrics().retries<4&&std::chrono::steady_clock::now()<deadline)std::this_thread::sleep_for(std::chrono::milliseconds(20));
         auto state=input.snapshot();check(!state.error.empty()&&!state.running&&state.inputBlocks==0,"invalid ID never falls back to microphone");input.stop();
@@ -30,16 +30,16 @@ int wmain(int argc,wchar_t** argv){
         check(input.start(),"invalid endpoint can explicitly restart");std::this_thread::sleep_for(std::chrono::milliseconds(200));
         const auto before=std::chrono::steady_clock::now();input.stop();check(std::chrono::steady_clock::now()-before<std::chrono::milliseconds(500),"stop interrupts reconnect backoff");
     }else if(argc==2&&wcscmp(argv[1],L"--blocked-output")==0){
-        const auto outputs=veyra::sink::enumerateRenderEndpoints();
+        const auto outputs=lumivo::sink::enumerateRenderEndpoints();
         const auto defaultOutput=std::find_if(outputs.begin(),outputs.end(),[](const auto& e){return e.isDefault;});
         if(defaultOutput==outputs.end()){printf("No system default render endpoint available.\n");return 2;}
-        veyra::sink::AudioRenderer renderer;
+        lumivo::sink::AudioRenderer renderer;
         check(!renderer.start({},20.0,defaultOutput->id)&&
               renderer.lastError()==HRESULT_FROM_WIN32(ERROR_CIRCULAR_DEPENDENCY),
               "refuse to open the render endpoint used for loopback");
         check(!renderer.started()&&renderer.framesWritten()==0,"no feedback PCM submitted");
     }else if(argc==2&&wcscmp(argv[1],L"--offline")==0){
-        veyra::test::wasapiClockChecks(check);
+        lumivo::test::wasapiClockChecks(check);
         CaptureDevice video{L"Video",L"video:path"},audio{L"Audio",L"endpoint:id",false,true};
         auto path=CaptureCardSource::makeCapturePath(0,video,0,0,&audio);check(path.starts_with(L"capture2:")&&path.find(L":-3:")!=std::wstring::npos,"WASAPI provider encoded with explicit stable ID");
         audio.virtualSpeaker=true;

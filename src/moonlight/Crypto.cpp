@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/moonlight/Crypto.h"
+#include "lumivo/moonlight/Crypto.h"
 
 #include <openssl/bio.h>
 #include <openssl/evp.h>
@@ -12,7 +12,7 @@
 #include <new>
 #include <stdexcept>
 
-namespace veyra::moonlight {
+namespace lumivo::moonlight {
 
 namespace {
 
@@ -175,4 +175,4 @@ std::string certificateDer(std::string_view certPem) {
 }
 
 } // namespace crypto
-} // namespace veyra::moonlight
+} // namespace lumivo::moonlight

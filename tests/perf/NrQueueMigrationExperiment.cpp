@@ -1,15 +1,15 @@
-#include "veyra/engine/PreviewGpuSession.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/FileIdentity.h"
+#include "lumivo/engine/PreviewGpuSession.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/FileIdentity.h"
 #include <d3d12sdklayers.h>
 #include <fstream>
 #include <iostream>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;if(argc!=3)return 2;
+    using namespace lumivo;if(argc!=3)return 2;
     const std::filesystem::path out=argv[2];std::filesystem::create_directories(out);Logger::instance().openFile((out/L"engine.log").wstring());
     Microsoft::WRL::ComPtr<ID3D12Debug> layer;if(FAILED(D3D12GetDebugInterface(IID_PPV_ARGS(&layer))))return 2;layer->EnableDebugLayer();
     engine::EffectChain chain;chain.nodeCount=2;
@@ -33,7 +33,7 @@ int wmain(int argc,wchar_t** argv){
         session.graph=std::make_unique<pipeline::EnhanceGraph>(session.context,session.ring,&session.core);
         const auto previousType=session.ring.queue()->GetDesc().Type;
         pass=pass&&session.configureQueue(desc)&&session.graph->initialize(desc)&&session.graph->createViews();
-        const bool expectedCompute=phase%2==0&&!GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_DIRECT",nullptr,0)&&!GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_CREATE_FAIL",nullptr,0);
+        const bool expectedCompute=phase%2==0&&!GetEnvironmentVariableW(L"LUMIVO_TEST_GRAPH_DIRECT",nullptr,0)&&!GetEnvironmentVariableW(L"LUMIVO_TEST_GRAPH_CREATE_FAIL",nullptr,0);
         pass=pass&&((session.ring.queue()->GetDesc().Type==D3D12_COMMAND_LIST_TYPE_COMPUTE)==expectedCompute);
         if(previousType!=session.ring.queue()->GetDesc().Type)++migrations;
         source::MediaFileSource source;source::SourceOpenDesc open;open.path=argv[1];open.preferHardwareDecode=false;pass=pass&&source.open(open);

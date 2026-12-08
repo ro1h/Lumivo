@@ -1,4 +1,4 @@
-﻿# Veyra AMD Mochi (DLSSNR-AMD 0.0.9m11) Model Setup Helper
+﻿# Lumivo AMD Mochi (DLSSNR-AMD 0.0.9m11) Model Setup Helper
 # Extracts proprietary NVIDIA NR weights from user-provided nvngx_dlssnr.dll (or official zip),
 # applies open-source XOR deltas & INT4 layer weights, and verifies all 5 SHA-256 checksums.
 param(
@@ -29,13 +29,13 @@ function Get-NewestVersionDirectories([string]$baseDir) {
 
 $ToolsDir = $PSScriptRoot
 
-$VeyraRoot = $ToolsDir
+$LumivoRoot = $ToolsDir
 $probeRoot = $ToolsDir
 for ($up = 0; $up -lt 8; $up++) {
-    if ((Test-Path -LiteralPath (Join-Path $probeRoot 'Veyra.exe') -PathType Leaf) -or
-        (Test-Path -LiteralPath (Join-Path $probeRoot 'veyra_qml_ui.exe') -PathType Leaf) -or
+    if ((Test-Path -LiteralPath (Join-Path $probeRoot 'Lumivo.exe') -PathType Leaf) -or
+        (Test-Path -LiteralPath (Join-Path $probeRoot 'lumivo_qml_ui.exe') -PathType Leaf) -or
         (Test-Path -LiteralPath (Join-Path $probeRoot 'versions') -PathType Container)) {
-        $VeyraRoot = $probeRoot
+        $LumivoRoot = $probeRoot
         break
     }
     $cand = Split-Path -Parent $probeRoot
@@ -45,7 +45,7 @@ for ($up = 0; $up -lt 8; $up++) {
 
 $outCandidates = New-Object System.Collections.Generic.List[string]
 $outCandidates.Add([IO.Path]::GetFullPath((Join-Path $ToolsDir '..\dlssnr-amd')))
-foreach ($root in @($ToolsDir, $VeyraRoot)) {
+foreach ($root in @($ToolsDir, $LumivoRoot)) {
     $outCandidates.Add((Join-Path $root 'runtime\amd-nr-rdna3\mochi\dlssnr-amd'))
     $outCandidates.Add((Join-Path $root 'app\runtime\amd-nr-rdna3\mochi\dlssnr-amd'))
     foreach ($vDir in (Get-NewestVersionDirectories $root)) {
@@ -154,7 +154,7 @@ $script:UseNativeXor = $false
 try {
     Add-Type -TypeDefinition @'
 using System;
-public static class VeyraNrXor {
+public static class LumivoNrXor {
     public static void XorInPlace(byte[] dst, int dstOff, byte[] src, int srcOff, int len) {
         for (int i = 0; i < len; i++) {
             dst[dstOff + i] ^= src[srcOff + i];
@@ -224,7 +224,7 @@ function Apply-NrWeightDelta([string]$basePackPath, [string]$deltaPath, [string]
             }
             $boff = [int]$index[$base][0]
             if ($script:UseNativeXor) {
-                $bytes = [VeyraNrXor]::XorCopy($orig, $boff, $d, $at, $size)
+                $bytes = [LumivoNrXor]::XorCopy($orig, $boff, $d, $at, $size)
             } else {
                 $bytes = New-Object byte[] $size
                 for ($i = 0; $i -lt $size; $i++) { $bytes[$i] = $orig[$boff + $i] -bxor $d[$at + $i] }
@@ -236,7 +236,7 @@ function Apply-NrWeightDelta([string]$basePackPath, [string]$deltaPath, [string]
             }
             $off = [int]$index[$name][0]
             if ($script:UseNativeXor) {
-                [VeyraNrXor]::XorInPlace($pack, $off, $d, $at, $size)
+                [LumivoNrXor]::XorInPlace($pack, $off, $d, $at, $size)
             } else {
                 for ($i = 0; $i -lt $size; $i++) { $pack[$off + $i] = $pack[$off + $i] -bxor $d[$at + $i] }
             }
@@ -318,12 +318,12 @@ if ($needExtract) {
             & $addCand (Join-Path $rtDir 'experimental\nr-original\nvngx_dlssnr.dll')
         }
         & $addCand (Join-Path $ToolsDir 'nvngx_dlssnr.dll')
-        & $addCand (Join-Path $VeyraRoot 'nvngx_dlssnr.dll')
+        & $addCand (Join-Path $LumivoRoot 'nvngx_dlssnr.dll')
         $mochiParent = Split-Path -Parent $OutDir
         $rdna3Dir = if ($mochiParent) { Split-Path -Parent $mochiParent } else { '' }
         $runtimeFromOut = if ($rdna3Dir) { Split-Path -Parent $rdna3Dir } else { '' }
         if ($runtimeFromOut) { & $addRuntimeDlls $runtimeFromOut }
-        foreach ($root in @($ToolsDir, $VeyraRoot)) {
+        foreach ($root in @($ToolsDir, $LumivoRoot)) {
             & $addRuntimeDlls (Join-Path $root 'runtime')
             & $addRuntimeDlls (Join-Path $root 'app\runtime')
             foreach ($vDir in (Get-NewestVersionDirectories $root)) {
@@ -340,11 +340,11 @@ if ($needExtract) {
     }
     if (-not $Dll) {
         Say '本分享包未内置 NVIDIA 闭源模型权重，首次运行需要读取一次 NVIDIA 官方 nvngx_dlssnr.dll（建议 310.9.16 版本）'
-        Say '或官方 Veyra 压缩包（仅离线提取权重数据，绝不运行该 DLL）。'
+        Say '或官方 Lumivo 压缩包（仅离线提取权重数据，绝不运行该 DLL）。'
         Say ''
         Add-Type -AssemblyName System.Windows.Forms
         $dlg = New-Object System.Windows.Forms.OpenFileDialog
-        $dlg.Title = '选择 nvngx_dlssnr.dll (310.9.16) 或包含它的官方 Veyra/DLSS .zip 压缩包'
+        $dlg.Title = '选择 nvngx_dlssnr.dll (310.9.16) 或包含它的官方 Lumivo/DLSS .zip 压缩包'
         $dlg.Filter = 'nvngx_dlssnr.dll or zip (*.dll;*.zip)|*.dll;*.zip'
         if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) {
             Fail '未选择 nvngx_dlssnr.dll 或压缩包，已取消 / Cancelled.'
@@ -357,7 +357,7 @@ if ($needExtract) {
         Fail "找不到指定文件 / File not found: $Dll"
     }
     $srcPath = (Resolve-Path -LiteralPath $Dll).Path
-    $work = Join-Path ([System.IO.Path]::GetTempPath()) ('veyra-m11-models-' + [guid]::NewGuid().ToString('N'))
+    $work = Join-Path ([System.IO.Path]::GetTempPath()) ('lumivo-m11-models-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force -Path $work | Out-Null
 
     try {
@@ -486,5 +486,5 @@ if ($missingCount -gt 0) {
 }
 
 Ok ''
-Ok '全部 5 个模型权重准备完成，现在可以直接双击 Veyra.exe 启动！'
+Ok '全部 5 个模型权重准备完成，现在可以直接双击 Lumivo.exe 启动！'
 Finish 0

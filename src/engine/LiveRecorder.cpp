@@ -1,12 +1,12 @@
-#include "veyra/engine/LiveRecorder.h"
-#include "veyra/engine/MicrophoneCapture.h"
-#include "veyra/engine/RecordingGrid.h"
-#include "veyra/engine/ReplayBuffer.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/sink/MfLiveEncoder.h"
-#include "veyra/sink/NvencLiveEncoder.h"
-#include "veyra/sink/RecordingAudioTap.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/LiveRecorder.h"
+#include "lumivo/engine/MicrophoneCapture.h"
+#include "lumivo/engine/RecordingGrid.h"
+#include "lumivo/engine/ReplayBuffer.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/sink/MfLiveEncoder.h"
+#include "lumivo/sink/NvencLiveEncoder.h"
+#include "lumivo/sink/RecordingAudioTap.h"
+#include "lumivo/Log.h"
 
 #include <dxgi1_6.h>
 #include <objbase.h>
@@ -39,7 +39,7 @@ extern "C" {
 #include <libswresample/swresample.h>
 }
 
-namespace veyra::engine {
+namespace lumivo::engine {
 using Microsoft::WRL::ComPtr;
 namespace {
 
@@ -650,7 +650,7 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
 
     void fail(const std::wstring& reason){
         {std::lock_guard lock(textMutex);if(error.empty())error=reason;}
-        if(!failed.exchange(true))veyra::log::error("live-recorder",std::format("segment failed path={} reason={}",name(),utf8(reason)));
+        if(!failed.exchange(true))lumivo::log::error("live-recorder",std::format("segment failed path={} reason={}",name(),utf8(reason)));
         closeJobs();
     }
     void closeJobs(){
@@ -1077,15 +1077,15 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
         bool opened=encoder.open(device.Get(),config,inputs);
         if(!opened&&(config.multipass||config.psychoAq)){
             // The tuning first: a GPU that refuses two-pass or AQ still records with the rest.
-            veyra::log::warn("live-recorder",std::format("encoder tuning refused ({}); encoding without two-pass and AQ",utf8(encoder.lastError())));
+            lumivo::log::warn("live-recorder",std::format("encoder tuning refused ({}); encoding without two-pass and AQ",utf8(encoder.lastError())));
             encoder.close();
             config.multipass=0;config.psychoAq=false;
             opened=encoder.open(device.Get(),config,inputs);
         }
         if(!opened){fail(L"NVENC 无法开始录制："+encoder.lastError());return;}
-        if(multipass||psychoAq)veyra::log::info("live-recorder",std::format("encoder tuning multipass={} psychoAq={} applied={}",multipass,psychoAq,config.multipass||config.psychoAq));
+        if(multipass||psychoAq)lumivo::log::info("live-recorder",std::format("encoder tuning multipass={} psychoAq={} applied={}",multipass,psychoAq,config.multipass||config.psychoAq));
         publishHeaders(encoder.headers(),encoder.describe());
-        veyra::log::info("live-recorder",std::format("encoder ready {} path={}",utf8(encoder.describe()),name()));
+        lumivo::log::info("live-recorder",std::format("encoder ready {} path={}",utf8(encoder.describe()),name()));
         if(cfr){
             encodeCfr([&](unsigned index,int64_t ptsUs){
                 const auto& slot=slots[index];
@@ -1159,11 +1159,11 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
                 if(!initHeaders.empty()){
                     publishHeaders(std::move(initHeaders),encoder->liveDescription());
                     headersPublished=true;
-                    veyra::log::info("live-recorder",std::format("encoder ready {} path={}",utf8(encoder->liveDescription()),name()));
+                    lumivo::log::info("live-recorder",std::format("encoder ready {} path={}",utf8(encoder->liveDescription()),name()));
                 }else{
                     {std::lock_guard lock(textMutex);encoderName=encoder->liveDescription();}
                     encoderReady=true;
-                    veyra::log::info("live-recorder",std::format("encoder ready (deferred headers) {} path={}",utf8(encoder->liveDescription()),name()));
+                    lumivo::log::info("live-recorder",std::format("encoder ready (deferred headers) {} path={}",utf8(encoder->liveDescription()),name()));
                 }
                 HANDLE event=CreateEventW(nullptr,FALSE,FALSE,nullptr);
                 auto encode=[&](unsigned index,int64_t ptsUs){
@@ -1235,9 +1235,9 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
             if(!track.open())return false;
             ++trackCount;return true;
         };
-        if(sound&&microphone&&!microphoneTrack)return add(&soundLane,&micLane,"Veyra sound + microphone");
-        if(sound&&!add(&soundLane,nullptr,"Veyra sound"))return false;
-        if(microphone&&!add(&micLane,nullptr,"Veyra microphone"))return false;
+        if(sound&&microphone&&!microphoneTrack)return add(&soundLane,&micLane,"Lumivo sound + microphone");
+        if(sound&&!add(&soundLane,nullptr,"Lumivo sound"))return false;
+        if(microphone&&!add(&micLane,nullptr,"Lumivo microphone"))return false;
         return true;
     }
     void openSound(){
@@ -1246,7 +1246,7 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
             audio=false;trackCount=0;
             for(auto& track:tracks)track.release();
             setNote(L"没有可用的 AAC 编码器，本次录制不含声音");
-            veyra::log::warn("live-recorder","AAC encoder unavailable; recording without sound");
+            lumivo::log::warn("live-recorder","AAC encoder unavailable; recording without sound");
         }
     }
     bool openFile(const std::vector<uint8_t>& extradata,const std::wstring& destination,int64_t originUs){
@@ -1283,7 +1283,7 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
         if(rc<0){fail(L"无法写入录制文件头："+avError(rc));return false;}
         file.headerWritten=true;
         {std::lock_guard lock(textMutex);currentPath=destination;}
-        veyra::log::info("live-recorder",std::format("file open path={} extent={}x{} codec={} hdr={} fps={} cfr={} bitrateMbps={} audio={} sound={} microphone={} tracks={}",
+        lumivo::log::info("live-recorder",std::format("file open path={} extent={}x{} codec={} hdr={} fps={} cfr={} bitrateMbps={} audio={} sound={} microphone={} tracks={}",
             utf8(destination),width,height,hevc?"HEVC":"H264",hdrMode,fps,int(cfr),bitrateMbps,audio.load(),sound,microphone?(microphoneTrack?"track":"mixed"):"off",trackCount));
         return true;
     }
@@ -1301,15 +1301,15 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
                 std::wstring reason;
                 const bool indexed=indexRecording(path,reason);
                 const auto ms=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-began).count();
-                if(indexed)veyra::log::info("live-recorder",std::format("part indexed path={} ms={}",utf8(path),ms));
-                else veyra::log::warn("live-recorder",std::format("part left fragmented path={} ms={} reason={}",utf8(path),ms,utf8(reason)));
+                if(indexed)lumivo::log::info("live-recorder",std::format("part indexed path={} ms={}",utf8(path),ms));
+                else lumivo::log::warn("live-recorder",std::format("part left fragmented path={} ms={} reason={}",utf8(path),ms,utf8(reason)));
                 --indexing;
             });
         }else if(!out.frames&&out.headerWritten){
             std::error_code code;
             std::filesystem::remove(out.path,code);
         }
-        veyra::log::info("live-recorder",std::format("part closed path={} originUs={} frames={} bytes={} ok={}",
+        lumivo::log::info("live-recorder",std::format("part closed path={} originUs={} frames={} bytes={} ok={}",
             utf8(out.path),out.originUs,out.frames,at,ok));
         return ok;
     }
@@ -1340,7 +1340,7 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
         std::vector<ReplayBuffer::AudioFormat> sounds;
         for(unsigned i=0;i<trackCount;++i)sounds.push_back({tracks[i].parameters,tracks[i].name});
         replay->setFormat(std::move(format),std::move(sounds));
-        veyra::log::info("live-recorder",std::format("replay buffer open extent={}x{} codec={} hdr={} fps={} bitrateMbps={} keepSeconds={:.0f} sound={} microphone={} tracks={}",
+        lumivo::log::info("live-recorder",std::format("replay buffer open extent={}x{} codec={} hdr={} fps={} bitrateMbps={} keepSeconds={:.0f} sound={} microphone={} tracks={}",
             width,height,hevc?"HEVC":"H264",hdrMode,fps,bitrateMbps,double(replay->keepUs())/1e6,sound,microphone?(microphoneTrack?"track":"mixed"):"off",trackCount));
         return true;
     }
@@ -1359,7 +1359,7 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
         file.lastDts=out->dts;
         const int rc=av_interleaved_write_frame(file.mux,out);
         av_packet_free(&out);
-        if(rc<0){veyra::log::error("live-recorder",std::format("video write failed rc={}",rc));return false;}
+        if(rc<0){lumivo::log::error("live-recorder",std::format("video write failed rc={}",rc));return false;}
         ++file.frames;
         file.payloadBytes+=packet.data.size();
         ++videoWritten;writtenUs=packet.ptsUs;
@@ -1371,7 +1371,7 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
         auto& out=previousFile.mux&&packet->pts<start?previousFile:file;
         const int64_t origin=av_rescale_q(out.originUs,AVRational{1,1000000},sampleBase);
         if(out.originUs&&packet->pts<origin){
-            veyra::log::warn("live-recorder","late AAC packet arrived after its recording part closed");
+            lumivo::log::warn("live-recorder","late AAC packet arrived after its recording part closed");
             return true;
         }
         const auto* stream=out.mux->streams[index+1];
@@ -1451,7 +1451,7 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
             if(videoWritten.load())end=cfr?pictureEnd(writtenUs.load()):std::max(end,writtenUs.load()+frameUs);
             if(ok&&audio&&videoWritten.load())ok=processAudio(true,end);
             replay->finish(std::max<int64_t>(end,0));
-            veyra::log::info("live-recorder",std::format("replay buffer closed videoFrames={} seconds={:.2f} audioGaps={} audioOverflow={} microphoneGaps={} microphoneOverflow={} dropped={} ok={}",
+            lumivo::log::info("live-recorder",std::format("replay buffer closed videoFrames={} seconds={:.2f} audioGaps={} audioOverflow={} microphoneGaps={} microphoneOverflow={} dropped={} ok={}",
                 videoWritten.load(),double(std::max<int64_t>(end,0))/1e6,soundLane.gaps.load(),soundLane.overflow.load(),micLane.gaps.load(),micLane.overflow.load(),dropped.load(),ok));
         }else if(file.headerWritten||previousFile.headerWritten){
             int64_t end=endUs.load();
@@ -1465,7 +1465,7 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink {
             if(!videoWritten.load()){
                 setNote(L"没有录到画面，未保存文件");
             }
-            veyra::log::info("live-recorder",std::format("file closed path={} videoFrames={} seconds={:.2f} originUs={} audio={} audioGaps={} audioOverflow={} microphoneGaps={} microphoneOverflow={} dropped={} ok={} cfr={} fps={} cfrRepeated={} cfrDropped={}",
+            lumivo::log::info("live-recorder",std::format("file closed path={} videoFrames={} seconds={:.2f} originUs={} audio={} audioGaps={} audioOverflow={} microphoneGaps={} microphoneOverflow={} dropped={} ok={} cfr={} fps={} cfrRepeated={} cfrDropped={}",
                 utf8(path),videoWritten.load(),double(end)/1e6,t0Us.load(),audio.load(),soundLane.gaps.load(),soundLane.overflow.load(),micLane.gaps.load(),micLane.overflow.load(),dropped.load(),ok,int(cfr),fps,cfrRepeated.load(),cfrDropped.load()));
         }
         releaseMux();
@@ -1526,11 +1526,11 @@ struct LiveRecorder::State {
             if(replayMode){
                 // The buffer stays armed; the next picture tries again a little later.
                 retryAfterUs=sink::recordingClockUs()+kReplayRetryUs;
-                veyra::log::warn("live-recorder",std::format("replay buffer stopped on error, retrying in 5 s: {}",utf8(error)));
+                lumivo::log::warn("live-recorder",std::format("replay buffer stopped on error, retrying in 5 s: {}",utf8(error)));
             }else{
                 armed=false;
                 if(firstFrameUs)lastSeconds=double(sink::recordingClockUs()-firstFrameUs)/1e6;
-                veyra::log::warn("live-recorder",std::format("recording stopped on error: {}",utf8(error)));
+                lumivo::log::warn("live-recorder",std::format("recording stopped on error: {}",utf8(error)));
             }
             retire(current,{});current.reset();
         }
@@ -1591,7 +1591,7 @@ bool LiveRecorder::start(const RecordingSettings& settings,std::wstring& error){
         if(s.current){s.retire(s.current,{});s.current.reset();}
         if(!s.armed){s.failed=false;s.error.clear();s.note.clear();s.framesBase=s.droppedBase=0;++s.started;}
         s.armed=true;s.nextDueUs=0;s.retryAfterUs=0;
-        veyra::log::info("live-recorder",std::format("replay buffer armed keepSeconds={} memoryCapMiB={} bitrateMbps={} hevc={} fpsLimit={} audio={} microphone={}",
+        lumivo::log::info("live-recorder",std::format("replay buffer armed keepSeconds={} memoryCapMiB={} bitrateMbps={} hevc={} fpsLimit={} audio={} microphone={}",
             s.settings.replaySeconds,(s.settings.replayMemoryBytes?s.settings.replayMemoryBytes:defaultReplayMemory())>>20,settings.bitrateMbps,settings.hevc,settings.fpsLimit,settings.audio,
             settings.microphone?(settings.microphoneTrack?"track":"mixed"):"off"));
         return true;
@@ -1608,8 +1608,8 @@ bool LiveRecorder::start(const RecordingSettings& settings,std::wstring& error){
     }
     s.settings=settings;s.armed=true;s.failed=false;s.error.clear();s.note.clear();s.encoder.clear();
     s.framesBase=s.droppedBase=0;s.files=0;s.firstFrameUs=0;s.nextDueUs=0;s.lastSeconds=0;s.audioTrack=false;
-    s.baseName=L"Veyra-"+fileStamp();s.nextNumber=1;++s.started;
-    veyra::log::info("live-recorder",std::format("armed directory={} bitrateMbps={} hevc={} fpsLimit={} audio={} microphone={}",
+    s.baseName=L"Lumivo-"+fileStamp();s.nextNumber=1;++s.started;
+    lumivo::log::info("live-recorder",std::format("armed directory={} bitrateMbps={} hevc={} fpsLimit={} audio={} microphone={}",
         utf8(settings.directory),settings.bitrateMbps,settings.hevc,settings.fpsLimit,settings.audio,
         settings.microphone?(settings.microphoneTrack?"track":"mixed"):"off"));
     return true;
@@ -1626,7 +1626,7 @@ void LiveRecorder::stop(const std::wstring& note){
     else if(!note.empty())s.note=note;
     // A replay buffer turned off lets go of its memory (a save in progress keeps its clip).
     if(s.replayMode)s.frozen.reset();
-    veyra::log::info("live-recorder",std::format("{} requested note={}",s.replayMode?"replay buffer stop":"stop",utf8(note)));
+    lumivo::log::info("live-recorder",std::format("{} requested note={}",s.replayMode?"replay buffer stop":"stop",utf8(note)));
 }
 
 bool LiveRecorder::active() const{return s_->armed.load(std::memory_order_acquire);}
@@ -1687,9 +1687,9 @@ bool LiveRecorder::saveReplay(const std::wstring& directory,std::wstring& error)
         error=L"录制目录所在磁盘剩余空间不足，无法保存回放";return false;
     }
     auto job=std::make_shared<ReplaySave>();
-    job->path=uniqueFile(directory,L"Veyra-Replay-"+fileStamp());
+    job->path=uniqueFile(directory,L"Lumivo-Replay-"+fileStamp());
     const int64_t request=sink::recordingClockUs();
-    veyra::log::info("live-recorder",std::format("replay save requested path={} buffered={:.2f}s bytes={}",utf8(job->path),buffer->coverage().seconds,buffer->coverage().bytes));
+    lumivo::log::info("live-recorder",std::format("replay save requested path={} buffered={:.2f}s bytes={}",utf8(job->path),buffer->coverage().seconds,buffer->coverage().bytes));
     try{
         job->thread=std::thread([job,buffer,request]{
             // The sound reaches the buffer a little after the picture (the
@@ -1702,7 +1702,7 @@ bool LiveRecorder::saveReplay(const std::wstring& directory,std::wstring& error)
             const bool ok=writeReplayFile(job->path,clip,reason);
             const double seconds=double(clip.endUs-clip.startUs)/1e6;
             size_t sounds=0;for(const auto& track:clip.audioPackets)sounds+=track.size();
-            veyra::log::info("live-recorder",std::format("replay saved ok={} path={} seconds={:.3f} originUs={} clipStartUs={} videoPackets={} audioPackets={} tracks={} bytes={} writeMs={} error={} cfr={} fps={} cfrRepeated={} cfrDropped={}",
+            lumivo::log::info("live-recorder",std::format("replay saved ok={} path={} seconds={:.3f} originUs={} clipStartUs={} videoPackets={} audioPackets={} tracks={} bytes={} writeMs={} error={} cfr={} fps={} cfrRepeated={} cfrDropped={}",
                 ok,utf8(job->path),seconds,clip.originUs,clip.startUs,clip.videoPackets.size(),sounds,clip.audio.size(),clip.bytes,
                 std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-began).count(),utf8(reason),
                 int(clip.video.cfr),clip.video.fps,clip.cfrRepeated,clip.cfrDropped));
@@ -1737,7 +1737,7 @@ void LiveRecorder::waitIdle(uint32_t timeoutMs){
             if(std::chrono::steady_clock::now()>=deadline){
                 // A stuck encoder must not hang the exit: leave its threads running.
                 for(auto& segment:s_->finishing){
-                    veyra::log::error("live-recorder",std::format("segment not finished at exit path={}",segment->name()));
+                    lumivo::log::error("live-recorder",std::format("segment not finished at exit path={}",segment->name()));
                     if(segment->encoderThread.joinable())segment->encoderThread.detach();
                     if(segment->writerThread.joinable())segment->writerThread.detach();
                     // Intentionally process-lifetime storage: a static vector
@@ -1748,7 +1748,7 @@ void LiveRecorder::waitIdle(uint32_t timeoutMs){
                 s_->finishing.clear();
                 if(s_->save){
                     // The save keeps its own state and buffer alive.
-                    veyra::log::error("live-recorder","replay save not finished at exit");
+                    lumivo::log::error("live-recorder","replay save not finished at exit");
                     if(s_->save->thread.joinable())s_->save->thread.detach();
                     s_->save.reset();
                 }
@@ -1788,7 +1788,7 @@ bool LiveRecorder::record(ID3D12GraphicsCommandList* list,const Frame& frame){
             s.armed=false;s.failed=true;s.error=L"录制文件仍在保存，已停止录制以避免积压";
             s.retire(s.current,{});s.current.reset();return false;
         }
-        veyra::log::info("live-recorder",std::format("picture changed {}x{} hdr={} -> {}x{} hdr={}; continuing in a new {}",
+        lumivo::log::info("live-recorder",std::format("picture changed {}x{} hdr={} -> {}x{} hdr={}; continuing in a new {}",
             s.current->sourceWidth,s.current->sourceHeight,s.current->hdrMode,frame.width,frame.height,frame.hdrMode,s.replayMode?"replay buffer":"file"));
         s.retire(s.current,s.replayMode?std::wstring{}:L"画面尺寸或 HDR 模式变化，已接着写入新文件");s.current.reset();
     }
@@ -1800,13 +1800,13 @@ bool LiveRecorder::record(ID3D12GraphicsCommandList* list,const Frame& frame){
         auto fail=[&](const std::wstring& reason){
             s.failed=true;s.error=reason;
             if(s.replayMode)s.retryAfterUs=now+kReplayRetryUs;else s.armed=false;
-            veyra::log::error("live-recorder",std::format("cannot {}: {}",s.replayMode?"buffer replay":"record",utf8(reason)));
+            lumivo::log::error("live-recorder",std::format("cannot {}: {}",s.replayMode?"buffer replay":"record",utf8(reason)));
             return false;
         };
         auto segment=std::make_shared<Segment>();
         if(FAILED(frame.texture->GetDevice(IID_PPV_ARGS(&segment->device))))return fail(L"无法获取当前显卡");
         segment->vendor=adapterVendor(segment->device.Get());
-        segment->nvenc=segment->vendor==0x10DE&&GetEnvironmentVariableW(L"VEYRA_TEST_FORCE_MF_ENCODER",nullptr,0)==0;
+        segment->nvenc=segment->vendor==0x10DE&&GetEnvironmentVariableW(L"LUMIVO_TEST_FORCE_MF_ENCODER",nullptr,0)==0;
         if(frame.hdrMode&&!segment->nvenc)return fail(L"HDR 画面录制需要 NVIDIA 显卡（HEVC 10bit）；请关闭 HDR 输出后再录制");
         if(frame.width<16||frame.height<16)
             return fail(std::format(L"当前画面尺寸 {}×{} 无法录制",frame.width,frame.height));
@@ -1842,7 +1842,7 @@ bool LiveRecorder::record(ID3D12GraphicsCommandList* list,const Frame& frame){
         s.current=segment;++s.files;++s.nextNumber;s.audioTrack=segment->audio;
         if(segment->sound)sink::addRecordingAudioSink(segment);
         if(segment->microphone)attachMicrophone(segment,s.settings.microphoneId);
-        veyra::log::info("live-recorder",std::format("{} {} path={} extent={}x{} source={}x{} hdr={} codec={} fps={} bitrateMbps={} encoder={} audio={} microphone={}",
+        lumivo::log::info("live-recorder",std::format("{} {} path={} extent={}x{} source={}x{} hdr={} codec={} fps={} bitrateMbps={} encoder={} audio={} microphone={}",
             s.replayMode?"replay buffer":"file",s.files,segment->name(),segment->width,segment->height,segment->sourceWidth,segment->sourceHeight,
             segment->hdrMode,segment->hevc?"HEVC":"H264",segment->fps,segment->bitrateMbps,
             segment->nvenc?"NVENC":"MediaFoundation",segment->sound,segment->microphone?(segment->microphoneTrack?"track":"mixed"):"off"));
@@ -1863,4 +1863,4 @@ void LiveRecorder::discarded(){
     if(s_->pendingCapture){s_->pendingCapture->discardPending();s_->pendingCapture.reset();}
 }
 
-} // namespace veyra::engine
+} // namespace lumivo::engine

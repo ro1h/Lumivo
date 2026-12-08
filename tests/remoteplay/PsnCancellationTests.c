@@ -9,7 +9,7 @@ static void notification_free(void *pointer);
 // A guarded allocation makes a read after notification ownership transfer fail.
 #define chiaki_mutex_unlock scheduled_mutex_unlock
 #define free notification_free
-#include VEYRA_CHIAKI_HOLEPUNCH_SOURCE
+#include LUMIVO_CHIAKI_HOLEPUNCH_SOURCE
 #undef chiaki_mutex_unlock
 #undef free
 #include <chiaki/remote/rudp.h>

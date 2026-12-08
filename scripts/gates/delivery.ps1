@@ -55,10 +55,10 @@ try{
     $ffprobe=(Get-Command ffprobe -ErrorAction Stop).Source
     $clip1080=(Resolve-Path -LiteralPath (Join-Path $FixtureRoot 'test_av_1080p.mp4')).Path
     $clip4k=(Resolve-Path -LiteralPath (Join-Path $FixtureRoot 'test_av_4k.mp4')).Path
-    Run quality1080 "$bin/veyra_quality_probe.exe" @('--input',$clip1080,'--native','--guidance','motion','--frames','60','--diag','--json-file',"$qualityDir/quality1080.json",'--dump',"$qualityDir/enhanced.png") 45
+    Run quality1080 "$bin/lumivo_quality_probe.exe" @('--input',$clip1080,'--native','--guidance','motion','--frames','60','--diag','--json-file',"$qualityDir/quality1080.json",'--dump',"$qualityDir/enhanced.png") 45
     $q=Get-Content "$dir/quality1080.json" -Raw|ConvertFrom-Json
     Check core-correct ($q.failures -eq 0 -and $q.processedFrames -eq 60 -and $q.nrEvaluateCount -eq 60 -and $q.nrMotionFrames -gt 0 -and $q.nvofExecuteCount -gt 0 -and $q.nonZeroMotionCount -gt 0 -and $q.diagnosticsEnabled -and $q.d3dDiagErrors -eq 0 -and $q.normalPathReadbackCount -eq 0) 'actual NR/NVOF/motion/GBV/diagnostic PNG'
-    Run quality4k "$bin/veyra_quality_probe.exe" @('--input',$clip4k,'--native','--guidance','motion','--frames','12','--json-file',"$qualityDir/quality4k.json",'--dump',"$qualityDir/enhanced4k.png")
+    Run quality4k "$bin/lumivo_quality_probe.exe" @('--input',$clip4k,'--native','--guidance','motion','--frames','12','--json-file',"$qualityDir/quality4k.json",'--dump',"$qualityDir/enhanced4k.png")
     $q4=Get-Content "$dir/quality4k.json" -Raw|ConvertFrom-Json
     Check native4k ($q4.failures -eq 0 -and $q4.sourceExtent.width -eq 3840 -and $q4.workingExtent.width -eq 3840 -and $q4.nrEvaluateCount -eq 12) 'native4K correctness only; not a realtime60 claim'
     Run player $PlayerExe @($clip4k,'--nr','--realtime','--fg','--smoke-seconds','6') 20
@@ -94,7 +94,7 @@ try{
     # Compressed capture payload decoder: the exact backend the capture worker
     # uses, driven with local H.264/HEVC elementary streams. Exits 0 with an
     # explicit SKIP when the git-ignored local corpus is absent.
-    Run capture-decode "$bin/veyra_capture_compressed_tests.exe" @() 30
+    Run capture-decode "$bin/lumivo_capture_compressed_tests.exe" @() 30
     $decodeLog=Get-Content "$dir/capture-decode.stdout.log" -Raw
     Check capture-decode-result (($decodeLog -match 'ALL PASS') -or ($decodeLog -match 'SKIP')) 'hardware+software decode parity for H.264/HEVC, or an explicit skip'
     Check test-budget ($timer.Elapsed.TotalSeconds -lt 300) "$($timer.Elapsed.TotalSeconds)s; short validation is not endurance proof"

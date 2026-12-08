@@ -4,13 +4,13 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/ui/EffectAvailability.h"
-#include "veyra/pipeline/AmdNrProvider.h"
-#include "veyra/pipeline/Rdna3NrProtocol.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/ui/EffectAvailability.h"
+#include "lumivo/pipeline/AmdNrProvider.h"
+#include "lumivo/pipeline/Rdna3NrProtocol.h"
 #include <filesystem>
 #include <iostream>
-using namespace veyra::ui;
+using namespace lumivo::ui;
 int main() {
     unsigned checks=0, failures=0;
     const EffectGpu devices[] = {{0,false,false,false,false},{0x10DE,true,true,false,false},
@@ -26,7 +26,7 @@ int main() {
         }
     }
     auto verify=[&](bool ok){++checks;if(!ok)++failures;};
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     verify(amdNrProvider(0x1002,L"AMD Radeon RX 7900 XTX")==AmdNrProvider::RedDukeRdna3);
     verify(amdNrProvider(0x1002,L"amd radeon rx7800 xt")==AmdNrProvider::RedDukeRdna3);
     verify(amdNrProvider(0x1002,L"AMD Radeon RX 7600M")==AmdNrProvider::RedDukeRdna3);
@@ -64,18 +64,18 @@ int main() {
     EffectGpu nvidiaWin10{};nvidiaWin10.vendor=0x10DE;nvidiaWin10.rtx=true;nvidiaWin10.blackwell=true;nvidiaWin10.win11=false;nvidiaWin10.fsr4Win10Unlocked=true;
     verify(!hardwareSupports(HardwareEffect::Fsr4,nvidiaWin10));
     // PE export reader for Agility SDK D3D12Core.dll (#210).
-    verify(!veyra::gfx::readD3D12SdkVersionFromPe(L"C:\\nonexistent_veyra_agility_dir\\D3D12Core.dll").has_value());
-    verify(!veyra::gfx::readD3D12SdkVersionFromPe(L"").has_value());
+    verify(!lumivo::gfx::readD3D12SdkVersionFromPe(L"C:\\nonexistent_lumivo_agility_dir\\D3D12Core.dll").has_value());
+    verify(!lumivo::gfx::readD3D12SdkVersionFromPe(L"").has_value());
     {
         std::error_code ec;
         const std::filesystem::path systemD3d12Core(L"C:\\Windows\\System32\\D3D12Core.dll");
         if (std::filesystem::is_regular_file(systemD3d12Core, ec)) {
-            const auto sdkVersion = veyra::gfx::readD3D12SdkVersionFromPe(systemD3d12Core);
+            const auto sdkVersion = lumivo::gfx::readD3D12SdkVersionFromPe(systemD3d12Core);
             verify(sdkVersion.has_value() && *sdkVersion > 0);
         }
         const std::filesystem::path systemKernel32(L"C:\\Windows\\System32\\kernel32.dll");
         if (std::filesystem::is_regular_file(systemKernel32, ec)) {
-            verify(!veyra::gfx::readD3D12SdkVersionFromPe(systemKernel32).has_value());
+            verify(!lumivo::gfx::readD3D12SdkVersionFromPe(systemKernel32).has_value());
         }
     }
     EffectGpu ampereGpu{};ampereGpu.vendor=0x10DE;ampereGpu.rtx=true;ampereGpu.ampere=true;

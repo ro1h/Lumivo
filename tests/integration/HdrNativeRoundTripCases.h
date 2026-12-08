@@ -3,15 +3,15 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include "veyra/source/CaptureMediaType.h"
+#include "lumivo/source/CaptureMediaType.h"
 
 namespace hdrRoundTrip {
 inline double pq(double nits){const double p=std::pow(std::max(nits,0.0)/10000,2610.0/16384);return std::pow((3424.0/4096+2413.0/128*p)/(1+2392.0/128*p),2523.0/32);}
 inline double nits(double code){const double p=std::pow(std::clamp(code,0.0,1.0),32.0/2523);return 10000*std::pow(std::max(p-3424.0/4096,0.0)/(2413.0/128-2392.0/128*p),16384.0/2610);}
 inline double hlgEncode(double scene){return scene<=1.0/12?std::sqrt(3*scene):.17883277*std::log(12*scene-.28466892)+.55991073;}
 inline double hlgDecode(double code){code=std::clamp(code,0.0,1.0);return code<=.5?code*code/3:(std::exp((code-.55991073)/.17883277)+.28466892)/12;}
-inline bool read(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring,ID3D12Resource* tex,std::vector<float>& rgb){
-    using namespace veyra;if(!tex)return false;auto d=tex->GetDesc();
+inline bool read(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring,ID3D12Resource* tex,std::vector<float>& rgb){
+    using namespace lumivo;if(!tex)return false;auto d=tex->GetDesc();
     if(d.Format!=DXGI_FORMAT_R16G16B16A16_FLOAT&&d.Format!=DXGI_FORMAT_R10G10B10A2_UNORM)return false;
     D3D12_PLACED_SUBRESOURCE_FOOTPRINT fp{};UINT64 bytes;ctx.device()->GetCopyableFootprints(&d,0,1,0,&fp,nullptr,nullptr,&bytes);
     D3D12_HEAP_PROPERTIES hp{};hp.Type=D3D12_HEAP_TYPE_READBACK;D3D12_RESOURCE_DESC bd{};bd.Dimension=D3D12_RESOURCE_DIMENSION_BUFFER;bd.Width=bytes;bd.Height=1;bd.DepthOrArraySize=bd.MipLevels=1;bd.SampleDesc.Count=1;bd.Layout=D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
@@ -27,8 +27,8 @@ inline bool read(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing
     }
     D3D12_RANGE none{};buffer->Unmap(0,&none);return true;
 }
-inline int run(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring){
-    using namespace veyra;int failures=0;
+inline int run(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring){
+    using namespace lumivo;int failures=0;
     constexpr std::array<std::array<double,3>,16> patches={{{0,0,0},{.005,.005,.005},{.1,.1,.1},{1,1,1},{10,10,10},{80,80,80},{100,100,100},{203,203,203},{400,400,400},{1000,1000,1000},{4000,4000,4000},{10000,10000,10000},{1000,0,0},{0,1000,0},{0,0,1000},{400,100,20}}};
     for(bool hlg:{false,true})for(bool packed:{false,true})for(bool planar:{false,true})for(bool full:{false,true}){
         AVFrame* f=av_frame_alloc();f->width=64;f->height=16;f->format=planar?AV_PIX_FMT_YUV420P10LE:AV_PIX_FMT_P010;

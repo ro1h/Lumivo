@@ -1,14 +1,14 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
-#ifdef VEYRA_HAS_NGX_CORE_CACHE
-#include "veyra/ngx/NgxCoreCache.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
+#ifdef LUMIVO_HAS_NGX_CORE_CACHE
+#include "lumivo/ngx/NgxCoreCache.h"
 #endif
 #include <dxgi1_4.h>
 #include <d3d12sdklayers.h>
@@ -25,7 +25,7 @@ namespace {
 double nowMs(){return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();}
 }
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;
+    using namespace lumivo;
     if(argc!=4)return 2; // media, output, nr|sr|layers|sizes
     const std::wstring group=argv[3];
     if(group!=L"nr"&&group!=L"sr"&&group!=L"layers"&&group!=L"sizes")return 2;
@@ -39,7 +39,7 @@ int wmain(int argc,wchar_t** argv){
     Microsoft::WRL::ComPtr<IDXGIFactory4> factory;Microsoft::WRL::ComPtr<IDXGIAdapter3> adapter;
     if(FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))||FAILED(factory->EnumAdapterByLuid(ctx.device()->GetAdapterLuid(),IID_PPV_ARGS(&adapter))))return 2;
     auto usage=[&](){DXGI_QUERY_VIDEO_MEMORY_INFO info{};return SUCCEEDED(adapter->QueryVideoMemoryInfo(0,DXGI_MEMORY_SEGMENT_GROUP_LOCAL,&info))?info.CurrentUsage:UINT64_MAX;};
-#ifdef VEYRA_HAS_NGX_CORE_CACHE
+#ifdef LUMIVO_HAS_NGX_CORE_CACHE
     ngx::NgxCoreCache coreCache;
     pipeline::EnhanceGraph graph(ctx,ring,&coreCache);
 #else
@@ -86,7 +86,7 @@ int wmain(int argc,wchar_t** argv){
         std::cout<<"CYCLE i="<<i<<" createMs="<<created-destroyed<<" destroyMs="<<releaseEnd-releaseStart<<" pass="<<pass<<std::endl;
     }
     ring.drainQueue();graph.shutdown();media.close();
-#ifdef VEYRA_HAS_NGX_CORE_CACHE
+#ifdef LUMIVO_HAS_NGX_CORE_CACHE
     if(!coreCache.close("test-final-close"))pass=false;
 #endif
     Microsoft::WRL::ComPtr<ID3D12InfoQueue> debug;unsigned errors=0;

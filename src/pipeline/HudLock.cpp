@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 DosukaSOL and the PushFPS contributors (https://github.com/DosukaSOL/PushFPS).
-// Ported into Veyra on 2026-11-19 from PushFPS src/pipeline/PushHudLock.cpp (commit 3be641ca) and adapted: renamed and wired
-// into Veyra's settings, engine and interface.
-#include "veyra/pipeline/HudLock.h"
+// Ported into Lumivo on 2026-11-19 from PushFPS src/pipeline/PushHudLock.cpp (commit 3be641ca) and adapted: renamed and wired
+// into Lumivo's settings, engine and interface.
+#include "lumivo/pipeline/HudLock.h"
 #include <bit>
 #include <format>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 // x: RGB stillness [0..1], y: live edge contrast, z: signed translucent bar stillness [-1..1], w: motion-witnessed HUD proof [0..1]
 constexpr DXGI_FORMAT kStateFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
@@ -59,7 +59,7 @@ bool HudLock::initialize(ID3D12Device* device, uint32_t width, uint32_t height, 
         }
         if (!dynamicActive()) {
             dynamicMask_.Reset();
-            veyra::log::warn("hud-lock", "dynamic HUD mask unavailable");
+            lumivo::log::warn("hud-lock", "dynamic HUD mask unavailable");
         }
     }
     if (!staticLock_ && !dynamicActive()) return false;
@@ -89,7 +89,7 @@ bool HudLock::initialize(ID3D12Device* device, uint32_t width, uint32_t height, 
                     else { input_[0].Reset(); input_[1].Reset(); }
                 }
             }
-            if (!prepareFgInput_) veyra::log::warn("hud-lock", "pre-FG HUD inpaint unavailable; running compose-only");
+            if (!prepareFgInput_) lumivo::log::warn("hud-lock", "pre-FG HUD inpaint unavailable; running compose-only");
         }
     }
 
@@ -98,7 +98,7 @@ bool HudLock::initialize(ID3D12Device* device, uint32_t width, uint32_t height, 
             !compose_.loadShader("HudLockCompose.dxil", cs) ||
             !compose_.create(device, cs, kMaxGenerated * 2 * kComposeStride, 7, 1, kConstants)) return false;
     }
-    veyra::log::info("hud-lock", std::format("created {} inPlace=1", describe()));
+    lumivo::log::info("hud-lock", std::format("created {} inPlace=1", describe()));
     return true;
 }
 

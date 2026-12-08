@@ -3,25 +3,25 @@
 // diagnostic harness, not a second implementation: features stay disabled so
 // the run only exercises decode -> ingress -> encode -> mux -> verify.
 //
-//   veyra_export_probe <input> <output> [--hevc] [--max-frames N]
+//   lumivo_export_probe <input> <output> [--hevc] [--max-frames N]
 //                         [--trim-start seconds] [--trim-end seconds]
 //                         [--audio-stream index] [--rate-control cbr|vbr|cq]
 //                         [--bitrate-mbps N]
 //
 // Exit codes: 0 completed, 1 export refused/failed, 2 bad arguments.
-#include "veyra/engine/VideoExportJob.h"
+#include "lumivo/engine/VideoExportJob.h"
 
 #include <atomic>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
-#include "veyra/sink/VideoEncoder.h"
+#include "lumivo/sink/VideoEncoder.h"
 
 int wmain(int argc, wchar_t** argv)
 {
     if (argc < 3) {
-        std::fwprintf(stderr, L"usage: veyra_export_probe <input> <output> [--hevc] [--video-hdr] [--dlss-fg] [--protect-crosshair] [--max-frames N] [--trim-start seconds] [--trim-end seconds] [--audio-stream index] [--rate-control cbr|vbr|cq] [--bitrate-mbps N]\n");
+        std::fwprintf(stderr, L"usage: lumivo_export_probe <input> <output> [--hevc] [--video-hdr] [--dlss-fg] [--protect-crosshair] [--max-frames N] [--trim-start seconds] [--trim-end seconds] [--audio-stream index] [--rate-control cbr|vbr|cq] [--bitrate-mbps N]\n");
         return 2;
     }
     const std::wstring input = argv[1];
@@ -30,7 +30,7 @@ int wmain(int argc, wchar_t** argv)
     unsigned maxFrames = 0;
     double trimStart = 0.0, trimEnd = 0.0;
     int audioStream = -1;
-    auto rateControl = veyra::sink::ExportRateControl::Cq;
+    auto rateControl = lumivo::sink::ExportRateControl::Cq;
     unsigned bitrateMbps = 0;
     for (int i = 3; i < argc; ++i) {
         const std::wstring arg = argv[i];
@@ -52,9 +52,9 @@ int wmain(int argc, wchar_t** argv)
             audioStream = int(std::wcstol(argv[++i], nullptr, 10));
         } else if (arg == L"--rate-control" && i + 1 < argc) {
             const std::wstring value = argv[++i];
-            if (value == L"cbr") rateControl = veyra::sink::ExportRateControl::Cbr;
-            else if (value == L"vbr") rateControl = veyra::sink::ExportRateControl::Vbr;
-            else if (value == L"cq") rateControl = veyra::sink::ExportRateControl::Cq;
+            if (value == L"cbr") rateControl = lumivo::sink::ExportRateControl::Cbr;
+            else if (value == L"vbr") rateControl = lumivo::sink::ExportRateControl::Vbr;
+            else if (value == L"cq") rateControl = lumivo::sink::ExportRateControl::Cq;
             else {
                 std::fwprintf(stderr, L"invalid rate control: %ls\n", value.c_str());
                 return 2;
@@ -71,22 +71,22 @@ int wmain(int argc, wchar_t** argv)
         }
     }
 
-    veyra::engine::EnhancementSettings settings;
+    lumivo::engine::EnhancementSettings settings;
     settings.videoHdr.enabled = videoHdr;
     if (dlssFg) settings.multiplier = 2;
-    if (protectCrosshair) settings.hudProtect = veyra::engine::HudProtectMode::Center;
-    auto options = veyra::engine::PlayerOptions::from(settings);
+    if (protectCrosshair) settings.hudProtect = lumivo::engine::HudProtectMode::Center;
+    auto options = lumivo::engine::PlayerOptions::from(settings);
     options.exportStartSeconds = trimStart;
     options.exportEndSeconds = trimEnd;
     options.audioStreamIndex = audioStream;
     options.exportRateControl = rateControl;
     options.settings.exportBitrateMbps = bitrateMbps;
-    if (rateControl != veyra::sink::ExportRateControl::Cq && bitrateMbps == 0) {
+    if (rateControl != lumivo::sink::ExportRateControl::Cq && bitrateMbps == 0) {
         std::fwprintf(stderr, L"CBR/VBR require --bitrate-mbps N\n");
         return 2;
     }
     std::atomic<bool> cancel{false};
-    const bool ok = veyra::engine::exportVideo(input, output, options, hevc, cancel,
+    const bool ok = lumivo::engine::exportVideo(input, output, options, hevc, cancel,
         [](double progress, const std::wstring& message) {
             std::wprintf(L"[%5.1f%%] %ls\n", progress * 100.0, message.c_str());
             std::fflush(stdout);

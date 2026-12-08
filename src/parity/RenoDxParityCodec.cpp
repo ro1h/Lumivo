@@ -1,9 +1,9 @@
-#include "veyra/parity/RenoDxParityCodec.h"
+#include "lumivo/parity/RenoDxParityCodec.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace veyra::parity {
+namespace lumivo::parity {
 
 namespace {
 
@@ -190,4 +190,4 @@ RgbF parityDecode(const RgbF& originalLinear, const RgbF& proxyLinear,
     };
 }
 
-} // namespace veyra::parity
+} // namespace lumivo::parity

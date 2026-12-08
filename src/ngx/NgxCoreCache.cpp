@@ -1,9 +1,9 @@
-#include "veyra/ngx/NgxCoreCache.h"
-#include "veyra/Log.h"
+#include "lumivo/ngx/NgxCoreCache.h"
+#include "lumivo/Log.h"
 #include <format>
 #include <utility>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 NgxCoreCache::~NgxCoreCache() { (void)close(); }
 
 bool NgxCoreCache::close(const char* reason) {

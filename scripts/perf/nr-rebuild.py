@@ -10,15 +10,15 @@ import subprocess
 import sys
 import time
 
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py')
 matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];assert all(x.replace('-','').isalnum() for x in (variant,label))
 app=BASE/'tests'/TASK/(label+'-app');assert not app.exists()
-package=BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable'
+package=BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable'
 shutil.copytree(package,app,copy_function=matrix.copy_dependency)
 build_variant=variant.removesuffix('-off')
-exe=app/'veyra_nr_rebuild_benchmark.exe';shutil.copy2(BASE/'build'/TASK/build_variant/exe.name,exe)
+exe=app/'lumivo_nr_rebuild_benchmark.exe';shutil.copy2(BASE/'build'/TASK/build_variant/exe.name,exe)
 results=[]
 def percentile(values,p):
     values=sorted(values);at=(len(values)-1)*p/100;low=int(at);high=min(low+1,len(values)-1)
@@ -29,10 +29,10 @@ for group in groups:
     for repeat in range(1,4):
         name=f'{label}-{group}-r{repeat}';out=BASE/'logs'/TASK/name;tmp=BASE/'tmp'/TASK/name
         out.mkdir(parents=True,exist_ok=False);tmp.mkdir(parents=True,exist_ok=False)
-        env=os.environ.copy();env.update(TEMP=str(tmp),TMP=str(tmp),VEYRA_VERBOSE_FRAME_LOGS='1')
+        env=os.environ.copy();env.update(TEMP=str(tmp),TMP=str(tmp),LUMIVO_VERBOSE_FRAME_LOGS='1')
         for key in tuple(env):
-            if key.upper().startswith('VEYRA_') and key!='VEYRA_VERBOSE_FRAME_LOGS':env.pop(key)
-        if variant.endswith('off'):env['VEYRA_TEST_DISABLE_NGX_CORE_REUSE']='1'
+            if key.upper().startswith('LUMIVO_') and key!='LUMIVO_VERBOSE_FRAME_LOGS':env.pop(key)
+        if variant.endswith('off'):env['LUMIVO_TEST_DISABLE_NGX_CORE_REUSE']='1'
         cmd=[str(exe),str(matrix.SOURCES['M1']),str(out),group]
         print('START',name,flush=True);gpu_before=matrix.gpu_query();start=time.monotonic();meters=[]
         with (out/'console.log').open('xb') as log:

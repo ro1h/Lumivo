@@ -1,6 +1,6 @@
-// veyra_quality_probe - headless quality-core runner (Playbook R3.3).
-// Links the product libraries ONLY (veyra_pipeline EnhanceGraph +
-// veyra_sources MediaFileSource): no window, no swapchain, no audio. Runs
+// lumivo_quality_probe - headless quality-core runner (Playbook R3.3).
+// Links the product libraries ONLY (lumivo_pipeline EnhanceGraph +
+// lumivo_sources MediaFileSource): no window, no swapchain, no audio. Runs
 // the deterministic corpus (or a single looping input) through the real GPU
 // chain and emits the R1.1 phase5-gate JSON contract. Guidance statistics
 // (non-zero motion, confidence percentiles) come from a small diagnostic
@@ -22,28 +22,28 @@
 #include <thread>
 #include <vector>
 
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
 
 #include "../nr_harness/harness_util.h"
 
 namespace {
 
-using veyra::Status;
-using veyra::gfx::ComPtr;
+using lumivo::Status;
+using lumivo::gfx::ComPtr;
 
 int g_failures = 0;
 
 void noteFail(const std::string& msg)
 {
     ++g_failures;
-    veyra::log::error("quality", msg);
+    lumivo::log::error("quality", msg);
 }
 
 struct GuidanceStats {
@@ -54,9 +54,9 @@ struct GuidanceStats {
 
 // Diagnostic readback of a strided sample from the flow (RG16F) and
 // confidence (R8) textures. Runs on ring slot 3; waits on the slot fence.
-bool sampleGuidanceStats(veyra::gfx::D3D12DeviceContext& ctx,
-                         veyra::gfx::CommandSlotRing& ring,
-                         veyra::pipeline::EnhanceGraph& graph,
+bool sampleGuidanceStats(lumivo::gfx::D3D12DeviceContext& ctx,
+                         lumivo::gfx::CommandSlotRing& ring,
+                         lumivo::pipeline::EnhanceGraph& graph,
                          GuidanceStats& stats)
 {
     Status st = Status::Ok;
@@ -66,7 +66,7 @@ bool sampleGuidanceStats(veyra::gfx::D3D12DeviceContext& ctx,
        flow.Width!=confidence.Width||flow.Height!=confidence.Height||flow.Width>16384||
        flow.Format!=DXGI_FORMAT_R16G16_FLOAT||confidence.Format!=DXGI_FORMAT_R8_UNORM)return false;
     const auto width=uint32_t(flow.Width),height=flow.Height;
-    veyra::log::info("quality",std::format("guidance sample source-space={}x{} (actual resources)",width,height));
+    lumivo::log::info("quality",std::format("guidance sample source-space={}x{} (actual resources)",width,height));
     // Sample a strided 64x36 window to keep the staging copy small.
     constexpr uint32_t kCols = 64, kRows = 36;
     if (width < kCols || height < kRows) return false;
@@ -169,13 +169,13 @@ bool sampleGuidanceStats(veyra::gfx::D3D12DeviceContext& ctx,
         line += std::format(" | conf[0..7]:");
         const uint8_t* c0 = mapped + flowPitch * kRows;
         for (int i = 0; i < 8; ++i) line += std::format(" {:02X}", c0[i]);
-        veyra::log::info("quality", line);
+        lumivo::log::info("quality", line);
     }
     staging->Unmap(0, nullptr);
     return true;
 }
 
-uint64_t queryVramBudgetHeadroomMiB(veyra::gfx::D3D12DeviceContext& ctx)
+uint64_t queryVramBudgetHeadroomMiB(lumivo::gfx::D3D12DeviceContext& ctx)
 {
     // Adapter query via the device LUID.
     ComPtr<IDXGIFactory4> factory;
@@ -201,9 +201,9 @@ double percentile(std::vector<double> v, double q)
 
 std::string sha256FileUpper(const std::wstring& path)
 {
-    veyra::FileIdentity ident;
-    veyra::IdentityError err = veyra::IdentityError::None;
-    if (!veyra::computeFileIdentity(path, ident, err)) return {};
+    lumivo::FileIdentity ident;
+    lumivo::IdentityError err = lumivo::IdentityError::None;
+    if (!lumivo::computeFileIdentity(path, ident, err)) return {};
     return ident.sha256Upper;
 }
 
@@ -284,7 +284,7 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "--corpus or --input required\n");
         return 2;
     }
-    if (!logPath.empty()) (void)veyra::Logger::instance().openFile(widen(logPath));
+    if (!logPath.empty()) (void)lumivo::Logger::instance().openFile(widen(logPath));
 
     // Build the run list (single input looping, or every corpus clip).
     struct RunClip { std::wstring path; std::string scenario; uint32_t w, h; };
@@ -316,13 +316,13 @@ int main(int argc, char** argv)
         if (clips.empty()) { noteFail("corpus manifest has no clips"); return 1; }
     }
 
-    veyra::log::info("quality", std::format("clips={} mode={}", clips.size(), guidanceMode));
+    lumivo::log::info("quality", std::format("clips={} mode={}", clips.size(), guidanceMode));
     const auto tStart = std::chrono::steady_clock::now();
     PROCESS_MEMORY_COUNTERS pmcStart{};
     GetProcessMemoryInfo(GetCurrentProcess(), &pmcStart, sizeof(pmcStart));
 
-    veyra::gfx::D3D12DeviceContext ctx;
-    veyra::gfx::DeviceContextDesc ddesc;
+    lumivo::gfx::D3D12DeviceContext ctx;
+    lumivo::gfx::DeviceContextDesc ddesc;
     ddesc.commandSlotCount = 4;
     if(diag){ComPtr<ID3D12Debug> debug;ComPtr<ID3D12Debug1> gbv;
         if(FAILED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug)))||FAILED(debug.As(&gbv)))return 1;
@@ -338,17 +338,17 @@ int main(int argc, char** argv)
         memory.dwLength = sizeof(memory);
         const bool enoughMemory = GlobalMemoryStatusEx(&memory) &&
             memory.ullAvailPhys >= (6ull << 30);  // 6 GiB headroom
-        if(srMode==int(veyra::engine::kVideoSrFsr)){
-            veyra::log::warn("quality-probe","GPU-based validation skipped for the AMD FSR SR configuration (validation layer does not complete the FidelityFX upscale dispatch); debug layer stays on");
+        if(srMode==int(lumivo::engine::kVideoSrFsr)){
+            lumivo::log::warn("quality-probe","GPU-based validation skipped for the AMD FSR SR configuration (validation layer does not complete the FidelityFX upscale dispatch); debug layer stays on");
         }else if(!enoughMemory){
-            veyra::log::warn("quality-probe","GPU-based validation skipped: less than 6 GiB available physical memory (it is the most memory-hungry mode in this tool)");
+            lumivo::log::warn("quality-probe","GPU-based validation skipped: less than 6 GiB available physical memory (it is the most memory-hungry mode in this tool)");
         }else{
             gbv->SetEnableGPUBasedValidation(TRUE);
         }
         ddesc.enableDebugLayer=true;}
     Status st = Status::Ok;
     if (!ctx.initialize(ddesc, st)) { noteFail("device init failed"); return 1; }
-    veyra::gfx::CommandSlotRing ring;
+    lumivo::gfx::CommandSlotRing ring;
     if (!ring.initialize(ctx.device(), ctx.directQueue(), ctx.fence(), ctx.fenceEvent(), 4, st)) {
         noteFail("ring init failed");
         return 1;
@@ -359,7 +359,7 @@ int main(int argc, char** argv)
         + (native ? ";workExtent=native;nrPerFrame=1;fg=0;nvofStandalone=" : ";workExtent=3840x2160;nrPerFrame=1;fg=0;nvofStandalone=")
         + (guidanceMode == "motion" || guidanceMode == "motion-depth" || guidanceMode == "auto" ? "1" : "0")
         + (legacyMotion?";motionValidation=0;":";motionValidation=3;");
-    const std::string configHash = veyra::sha256Hex(
+    const std::string configHash = lumivo::sha256Hex(
         reinterpret_cast<const uint8_t*>(configText.data()), configText.size());
 
     // Hashes.
@@ -390,15 +390,15 @@ int main(int argc, char** argv)
     const bool nvofOn = guidanceMode == "motion" || guidanceMode == "motion-depth" || guidanceMode == "auto";
 
     for (const RunClip& clip : clips) {
-        veyra::source::MediaFileSource source;
-        veyra::source::SourceOpenDesc od;
+        lumivo::source::MediaFileSource source;
+        lumivo::source::SourceOpenDesc od;
         od.path = clip.path;
         od.preferHardwareDecode = false;
         if (!source.open(od)) { noteFail("source open failed"); continue; }
         const uint32_t srcW = source.info().width, srcH = source.info().height;
         if (firstSourceW == 0) { firstSourceW = srcW; firstSourceH = srcH; }
 
-        veyra::pipeline::EnhanceGraphDesc gd{};gd.validateMotion=!legacyMotion;
+        lumivo::pipeline::EnhanceGraphDesc gd{};gd.validateMotion=!legacyMotion;
         gd.sourceWidth = srcW;
         gd.sourceHeight = srcH;
         gd.workWidth = native ? srcW : 3840; gd.workHeight = native ? srcH : 2160;
@@ -411,40 +411,40 @@ int main(int argc, char** argv)
         gd.runtimeAbsPath = runtimeDir;
         gd.stageMark = [&](const char*) {}; // per-stage timing handled below
 
-        veyra::pipeline::EnhanceGraph graph(ctx, ring);
+        lumivo::pipeline::EnhanceGraph graph(ctx, ring);
         if (!graph.initialize(gd)) { noteFail("graph init failed"); continue; }
         if (!graph.createViews()) { noteFail("graph views failed"); continue; }
 
         uint64_t framesThisClip = 0;
         const auto clipStart = std::chrono::steady_clock::now();
         bool resetNext = true;
-        veyra::pipeline::EnhanceGraph::FrameOutputs lastOut;
+        lumivo::pipeline::EnhanceGraph::FrameOutputs lastOut;
         for (;;) {
             if (durationSeconds > 0) {
                 const double elapsed = std::chrono::duration<double>(
                     std::chrono::steady_clock::now() - clipStart).count();
                 if (elapsed >= durationSeconds) break;
             }
-            veyra::pipeline::FramePacket pkt;
+            lumivo::pipeline::FramePacket pkt;
             const AVFrame* frame = nullptr;
             const auto rs = source.read(pkt, &frame);
-            if (rs == veyra::source::SourceReadStatus::Eos) {
+            if (rs == lumivo::source::SourceReadStatus::Eos) {
                 if (durationSeconds > 0) {
-                    if (!source.seek(veyra::pipeline::Rational{0, 1})) { noteFail("loop seek failed"); break; }
+                    if (!source.seek(lumivo::pipeline::Rational{0, 1})) { noteFail("loop seek failed"); break; }
                     ++resetSeek;
                     resetNext = true;
                     continue;
                 }
                 break;
             }
-            if (rs != veyra::source::SourceReadStatus::Frame || frame == nullptr) {
+            if (rs != lumivo::source::SourceReadStatus::Frame || frame == nullptr) {
                 noteFail("source read error");
                 break;
             }
             ++sourceFrames;
             const double ptsMs = 1000.0 * pkt.pts.toDouble();
             const auto mark0 = std::chrono::steady_clock::now();
-            veyra::pipeline::EnhanceGraph::FrameOutputs out;
+            lumivo::pipeline::EnhanceGraph::FrameOutputs out;
             if (!graph.process(frame, ptsMs, resetNext, out)) {
                 noteFail("graph process failed");
                 break;
@@ -462,15 +462,15 @@ int main(int argc, char** argv)
             // Sample guidance statistics every 60th frame.
             if (nvofOn && framesThisClip % 60 == 0) {
                 if (!sampleGuidanceStats(ctx, ring, graph, stats)) {
-                    veyra::log::warn("quality", "guidance stats sample failed");
+                    lumivo::log::warn("quality", "guidance stats sample failed");
                 }
             }
             if (durationSeconds == 0 && framesThisClip >= static_cast<uint64_t>(maxFrames)) break; // safety
         }
         if (!dumpPath.empty() && framesThisClip > 0) {
-            veyra::sink::RgbaImage image;
-            if (!veyra::sink::readRgba8(ctx, ring, graph.videoFrameResource(lastOut.videoSlot), image) ||
-                !veyra::sink::saveImage(widen(dumpPath), image)) noteFail("diagnostic image write failed");
+            lumivo::sink::RgbaImage image;
+            if (!lumivo::sink::readRgba8(ctx, ring, graph.videoFrameResource(lastOut.videoSlot), image) ||
+                !lumivo::sink::saveImage(widen(dumpPath), image)) noteFail("diagnostic image write failed");
         }
         aggNr += graph.metrics().nrEvaluateCount;
         aggNrMotion += graph.metrics().nrMotionFrames;
@@ -487,7 +487,7 @@ int main(int argc, char** argv)
 
     uint64_t diagErrors=0;
     if(diag){ComPtr<ID3D12InfoQueue> iq;if(FAILED(ctx.device()->QueryInterface(IID_PPV_ARGS(&iq))))noteFail("InfoQueue missing");
-        else for(UINT64 i=0;i<iq->GetNumStoredMessages();++i){SIZE_T size=0;iq->GetMessage(i,nullptr,&size);std::vector<uint8_t> bytes(size);auto* msg=reinterpret_cast<D3D12_MESSAGE*>(bytes.data());if(FAILED(iq->GetMessage(i,msg,&size))){noteFail("InfoQueue retrieval failed");break;}if(msg->Severity<=D3D12_MESSAGE_SEVERITY_ERROR){++diagErrors;veyra::log::error("d3d",msg->pDescription);}}
+        else for(UINT64 i=0;i<iq->GetNumStoredMessages();++i){SIZE_T size=0;iq->GetMessage(i,nullptr,&size);std::vector<uint8_t> bytes(size);auto* msg=reinterpret_cast<D3D12_MESSAGE*>(bytes.data());if(FAILED(iq->GetMessage(i,msg,&size))){noteFail("InfoQueue retrieval failed");break;}if(msg->Severity<=D3D12_MESSAGE_SEVERITY_ERROR){++diagErrors;lumivo::log::error("d3d",msg->pDescription);}}
         if(diagErrors)noteFail("D3D12 validation errors");
     }
     PROCESS_MEMORY_COUNTERS pmcEnd{};
@@ -504,8 +504,8 @@ int main(int argc, char** argv)
 
     std::string j;
     j += "{\n";
-    j += "  \"probe\": \"veyra_quality_probe\",\n";
-    j += std::format("  \"runId\": \"{}\",\n", veyra::harness::util::jsonEscape(runId));
+    j += "  \"probe\": \"lumivo_quality_probe\",\n";
+    j += std::format("  \"runId\": \"{}\",\n", lumivo::harness::util::jsonEscape(runId));
     j += std::format("  \"guidanceMode\": \"{}\",\n", guidanceMode);
     j += std::format("  \"motionValidation\": {},\n", legacyMotion ? 0 : 3);
     j += std::format("  \"exeHash\": \"{}\",\n", exeHash.empty() ? "unavailable" : exeHash);
@@ -556,11 +556,11 @@ int main(int argc, char** argv)
     j += "}\n";
 
     if (!jsonPath.empty()) {
-        (void)veyra::harness::util::writeTextFileUtf8(
+        (void)lumivo::harness::util::writeTextFileUtf8(
             widen(jsonPath), j);
     }
     std::printf("%s", j.c_str());
-    veyra::Logger::instance().flush();
+    lumivo::Logger::instance().flush();
 
     ring.shutdown();
     ctx.shutdown();

@@ -6,18 +6,18 @@
 // Since 2026-11-08 double SR also takes DLSS SR and FSR in either pass; a DLSS SR /
 // FSR second pass gets its own version again (v36, library v19 / session v14 in
 // a .dual-sr-any sidecar).
-#include "veyra/engine/BackendRecovery.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/PresetStore.h"
-#include "veyra/engine/PresetLibrary.h"
+#include "lumivo/engine/BackendRecovery.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/PresetStore.h"
+#include "lumivo/engine/PresetLibrary.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <map>
 #include <memory>
-using namespace veyra::engine;
-using veyra::pipeline::SrTarget;using veyra::pipeline::SrPrescale;using veyra::pipeline::SrOutput;
+using namespace lumivo::engine;
+using lumivo::pipeline::SrTarget;using lumivo::pipeline::SrPrescale;using lumivo::pipeline::SrOutput;
 namespace {
 unsigned checks=0,failures=0;
 void check(bool ok,const char* why){++checks;if(!ok){++failures;std::cout<<"FAIL "<<why<<'\n';}}
@@ -33,10 +33,10 @@ std::map<std::wstring,std::string> files(const std::filesystem::path& base){
 bool kept(const std::map<std::wstring,std::string>& before,const std::map<std::wstring,std::string>& after){
     return std::all_of(before.begin(),before.end(),[&](const auto& f){const auto it=after.find(f.first);return it!=after.end()&&it->second==f.second;});
 }
-veyra::pipeline::EnhanceGraphDesc describe(const EnhancementSettings& s,uint32_t width,uint32_t height,veyra::pipeline::ResolutionPlan* plan=nullptr,
+lumivo::pipeline::EnhanceGraphDesc describe(const EnhancementSettings& s,uint32_t width,uint32_t height,lumivo::pipeline::ResolutionPlan* plan=nullptr,
                                            bool nvidia=true,bool still=false){
     StageRequest request;request.sr=s.sr;request.width=width;request.height=height;request.nvidiaAdapter=nvidia;request.stillImage=still;
-    veyra::pipeline::EnhanceGraphDesc desc;const auto p=describeStages(request,s,desc);
+    lumivo::pipeline::EnhanceGraphDesc desc;const auto p=describeStages(request,s,desc);
     if(plan)*plan=p;
     return desc;
 }
@@ -61,7 +61,7 @@ int wmain(int argc,wchar_t** argv){
         s.sr=true;s.srTarget=SrTarget::Uhd4K;
         StageRequest request;
         request.width=1280;request.height=720;request.sr=true;
-        veyra::pipeline::EnhanceGraphDesc desc;
+        lumivo::pipeline::EnhanceGraphDesc desc;
         for(uint32_t quality:{kVideoSrNis,kVideoSrAmf10,kVideoSrAmf11}){
             s.videoSrQuality=quality;
             check(!temporalVideoSr(quality),"spatial SR never requests temporal guidance");
@@ -173,7 +173,7 @@ int wmain(int argc,wchar_t** argv){
     // UHD Deblur Ultra admission follows the executed pass and each adapter's
     // timing budget, including intermediate evaluation sizes.
     {
-        using veyra::pipeline::EnhanceGraphDesc;
+        using lumivo::pipeline::EnhanceGraphDesc;
         constexpr uint32_t nvidia = 0x10de, rtx5070 = 0x2f04;
         constexpr auto ultra = videoSrQualityFor(VideoSrFamily::Deblur, 4);
         constexpr auto medium = videoSrQualityFor(VideoSrFamily::Deblur, 2);
@@ -280,7 +280,7 @@ int wmain(int argc,wchar_t** argv){
         EnhancementSettings xess;xess.sr=true;xess.videoSrQuality=kVideoSrXess;
         xess.srTarget=SrTarget::Uhd4K;
         StageRequest request;request.sr=true;request.width=1280;request.height=720;request.nvidiaAdapter=false;
-        veyra::pipeline::EnhanceGraphDesc desc;
+        lumivo::pipeline::EnhanceGraphDesc desc;
         check(describeStages(request,xess,desc).srApplied&&desc.enableSr,"XeSS runs on a non-NVIDIA video adapter");
         request.liveSource=true;
         check(!describeStages(request,xess,desc).srApplied&&!desc.enableSr&&desc.fixedExecutionPlanError.empty(),
@@ -301,7 +301,7 @@ int wmain(int argc,wchar_t** argv){
         check(flat.put(L"older",EnhancementSettings{}),"save a pre-XeSS flat preset");
         const auto flatOld=files(flatPath);
         check(flat.put(L"XeSS",xess)&&flat.put(L"XeSS second",dual)&&
-            kept(flatOld,files(flatPath))&&bytes(sidecar(flatPath,L".xess-sr")).starts_with("VEYRA_PRESETS 40\n"),
+            kept(flatOld,files(flatPath))&&bytes(sidecar(flatPath,L".xess-sr")).starts_with("LUMIVO_PRESETS 40\n"),
             "XeSS flat presets are isolated in v40");
         PresetStore flatReader(flatPath);
         check(flatReader.load()&&flatReader.entries().size()==3&&flatReader.entries()[1].settings==xess&&
@@ -319,7 +319,7 @@ int wmain(int argc,wchar_t** argv){
         check(editor->layout.initialize(editor->nodes).accepted,"initialize the XeSS editor document");
         xessSession->configurations[1].editor=editor;
         check(sessionWriter.save(*xessSession)&&kept(sessionOld,files(sessionPath))&&
-            bytes(sidecar(sessionPath,L".xess-sr")).starts_with("VEYRA_CHAIN_SESSION 22\n"),
+            bytes(sidecar(sessionPath,L".xess-sr")).starts_with("LUMIVO_CHAIN_SESSION 22\n"),
             "XeSS mode state and editor use their own session schema");
         ChainSessionStore sessionReader(sessionPath);
         auto restored=std::make_unique<ChainSession>();
@@ -334,14 +334,14 @@ int wmain(int argc,wchar_t** argv){
         auto draft=std::make_unique<PresetEntry>();draft->name=L"XeSS editor";draft->kind=ChainMode::Node;
         draft->nodeConfiguration=xessSession->configurations[1];draft->chain=draft->nodeConfiguration->chain;
         check(library.put(*entry)&&library.put(*draft)&&kept(libraryOld,files(libraryPath))&&
-            bytes(sidecar(libraryPath,L".xess-sr")).starts_with("VEYRA_PRESET_LIBRARY 27\n"),
+            bytes(sidecar(libraryPath,L".xess-sr")).starts_with("LUMIVO_PRESET_LIBRARY 27\n"),
             "XeSS library entries are isolated from the older library");
         PresetLibrary libraryReader(libraryPath);libraryReader.setIncludeBuiltins(false);
         check(libraryReader.load()&&libraryReader.entries().size()==3&&
             libraryReader.entries()[1]==*entry&&libraryReader.entries()[2]==*draft,
             "XeSS library restores list and editor entries");
         const auto exported=root/L"xess.vpreset";
-        check(library.exportEntry(2,exported)&&bytes(exported).starts_with("VEYRA_PRESET_LIBRARY 27\n"),
+        check(library.exportEntry(2,exported)&&bytes(exported).starts_with("LUMIVO_PRESET_LIBRARY 27\n"),
             "standalone XeSS export declares its version");
         PresetLibrary imported(root/L"xess-imported.library");imported.setIncludeBuiltins(false);
         std::wstring importedName;
@@ -366,7 +366,7 @@ int wmain(int argc,wchar_t** argv){
         check(flat.put(L"neutral",defaults),"save the original-format neutral FSR preset");
         const auto flatOld=files(flatPath);
         check(flat.put(L"sharp",sharp)&&kept(flatOld,files(flatPath))&&
-            bytes(sidecar(flatPath,L".fsr-rcas")).starts_with("VEYRA_PRESETS 41\n"),"RCAS flat presets have their own version and file");
+            bytes(sidecar(flatPath,L".fsr-rcas")).starts_with("LUMIVO_PRESETS 41\n"),"RCAS flat presets have their own version and file");
         PresetStore flatReader(flatPath);
         check(flatReader.load()&&flatReader.entries().size()==2&&flatReader.entries()[0].settings.fsrSrSharpness==0&&
             flatReader.entries()[1].settings.fsrSrSharpness==60,"flat preset retains RCAS on and off values");
@@ -379,9 +379,9 @@ int wmain(int argc,wchar_t** argv){
         const auto libraryOld=files(path);
         entry->name=L"sharp";entry->globals=ChainGlobalSettings::capture(sharp);
         check(library.put(*entry)&&kept(libraryOld,files(path))&&
-            bytes(sidecar(path,L".fsr-rcas")).starts_with("VEYRA_PRESET_LIBRARY 28\n"),"RCAS library preserves the older file");
+            bytes(sidecar(path,L".fsr-rcas")).starts_with("LUMIVO_PRESET_LIBRARY 28\n"),"RCAS library preserves the older file");
         const auto exported=root/L"sharp.vpreset";
-        check(library.exportEntry(1,exported)&&bytes(exported).starts_with("VEYRA_PRESET_LIBRARY 28\n"),"standalone RCAS export is versioned");
+        check(library.exportEntry(1,exported)&&bytes(exported).starts_with("LUMIVO_PRESET_LIBRARY 28\n"),"standalone RCAS export is versioned");
         PresetLibrary imported(root/L"rcas-imported.library");imported.setIncludeBuiltins(false);
         std::wstring importedName;
         check(imported.importFile(exported,importedName)&&imported.entries().size()==1&&
@@ -399,7 +399,7 @@ int wmain(int argc,wchar_t** argv){
         check(editor->layout.initialize(editor->nodes).accepted,"initialize the RCAS node editor");
         session->configurations[1].editor=editor;
         check(writer.save(*session)&&kept(sessionOld,files(sessionPath))&&
-            bytes(sidecar(sessionPath,L".fsr-rcas")).starts_with("VEYRA_CHAIN_SESSION 23\n"),"RCAS session preserves the earlier file");
+            bytes(sidecar(sessionPath,L".fsr-rcas")).starts_with("LUMIVO_CHAIN_SESSION 23\n"),"RCAS session preserves the earlier file");
         ChainSessionStore reader(sessionPath);
         auto restored=std::make_unique<ChainSession>();
         check(reader.load(*restored)&&*restored==*session,"RCAS persists for both list and node editor sessions");
@@ -419,7 +419,7 @@ int wmain(int argc,wchar_t** argv){
         check(flat.put(L"neutral",EnhancementSettings{})&&flat.put(L"XeSS",xess),"flat presets can first select XeSS");
         const auto flatOld=files(flatPath);
         check(flat.put(L"both",both)&&kept(flatOld,files(flatPath))&&
-            bytes(sidecar(flatPath,L".fsr-rcas")).starts_with("VEYRA_PRESETS 41\n"),"combined flat presets preserve the v40 file");
+            bytes(sidecar(flatPath,L".fsr-rcas")).starts_with("LUMIVO_PRESETS 41\n"),"combined flat presets preserve the v40 file");
         PresetStore flatReader(flatPath);
         check(flatReader.load()&&flatReader.entries().size()==3&&flatReader.entries().back().settings==both,
             "combined flat preset restores XeSS plus RCAS");
@@ -432,7 +432,7 @@ int wmain(int argc,wchar_t** argv){
         const auto libraryOld=files(libraryPath);
         entry->name=L"both";entry->globals=ChainGlobalSettings::capture(both);
         check(library.put(*entry)&&kept(libraryOld,files(libraryPath))&&
-            bytes(sidecar(libraryPath,L".fsr-rcas")).starts_with("VEYRA_PRESET_LIBRARY 28\n"),"combined library keeps its v27 counterpart");
+            bytes(sidecar(libraryPath,L".fsr-rcas")).starts_with("LUMIVO_PRESET_LIBRARY 28\n"),"combined library keeps its v27 counterpart");
         PresetLibrary libraryReader(libraryPath);libraryReader.setIncludeBuiltins(false);
         check(libraryReader.load()&&libraryReader.entries().size()==2&&libraryReader.entries().back()==*entry,
             "combined library reloads the XeSS to FSR preset");
@@ -444,7 +444,7 @@ int wmain(int argc,wchar_t** argv){
         const auto sessionOld=files(sessionPath);
         session->configurations[0].fsrSrSharpness=55;
         check(writer.save(*session)&&kept(sessionOld,files(sessionPath))&&
-            bytes(sidecar(sessionPath,L".fsr-rcas")).starts_with("VEYRA_CHAIN_SESSION 23\n"),"combined session preserves v22 and stores both controls");
+            bytes(sidecar(sessionPath,L".fsr-rcas")).starts_with("LUMIVO_CHAIN_SESSION 23\n"),"combined session preserves v22 and stores both controls");
         ChainSessionStore reader(sessionPath);
         auto restored=std::make_unique<ChainSession>();
         check(reader.load(*restored)&&*restored==*session,"combined session restores both settings");
@@ -458,13 +458,13 @@ int wmain(int argc,wchar_t** argv){
     // Settings presets: v35 only when a Video Effects value is stored.
     {
         PresetStore plain(root/L"plain.txt");check(plain.load()&&plain.put(L"plain",EnhancementSettings{}),"plain settings preset");
-        check(!bytes(root/L"plain.txt").starts_with("VEYRA_PRESETS 35"),"settings without new values keep the older version");
+        check(!bytes(root/L"plain.txt").starts_with("LUMIVO_PRESETS 35"),"settings without new values keep the older version");
         EnhancementSettings stdDual;stdDual.sr=true;stdDual.dualSrEnabled=true;stdDual.dualSrQuality=2;stdDual.srPrescale=SrPrescale::P1080;
         PresetStore standardDual(root/L"standard-dual.txt");
-        check(standardDual.load()&&standardDual.put(L"std",stdDual)&&bytes(root/L"standard-dual.txt").starts_with("VEYRA_PRESETS 34"),"standard double SR keeps v34");
+        check(standardDual.load()&&standardDual.put(L"std",stdDual)&&bytes(root/L"standard-dual.txt").starts_with("LUMIVO_PRESETS 34"),"standard double SR keeps v34");
         PresetStore store(root/L"video-ai.txt");
         check(store.load()&&store.put(L"vsr",vsr)&&store.put(L"second",second)&&store.put(L"both",both),"settings presets with new values");
-        check(bytes(root/L"video-ai.txt").starts_with("VEYRA_PRESETS 35"),"a Video Effects value writes v35");
+        check(bytes(root/L"video-ai.txt").starts_with("LUMIVO_PRESETS 35"),"a Video Effects value writes v35");
         PresetStore reader(root/L"video-ai.txt");check(reader.load()&&reader.entries().size()==3,"v35 reload");
         const auto find=[&](const wchar_t* name)->const EnhancementSettings*{
             for(const auto& e:reader.entries())if(e.name==name)return &e.settings;return nullptr;};
@@ -475,14 +475,14 @@ int wmain(int argc,wchar_t** argv){
         // A DLSS SR / FSR second pass: v36, older (v35) readers reject the file whole.
         PresetStore anySr(root/L"any-sr.txt");
         check(anySr.load()&&anySr.put(L"dlss",dlssSecond)&&anySr.put(L"fsr",fsrSecond),"settings presets with DLSS SR / FSR second passes");
-        check(bytes(root/L"any-sr.txt").starts_with("VEYRA_PRESETS 36"),"a DLSS SR / FSR second pass writes v36");
+        check(bytes(root/L"any-sr.txt").starts_with("LUMIVO_PRESETS 36"),"a DLSS SR / FSR second pass writes v36");
         PresetStore anyReader(root/L"any-sr.txt");check(anyReader.load()&&anyReader.entries().size()==2,"v36 reload");
         for(const auto& e:anyReader.entries()){
             const auto& want=e.name==L"dlss"?dlssSecond:fsrSecond;
             check(e.settings.videoSrQuality==want.videoSrQuality&&e.settings.dualSrEnabled&&e.settings.dualSrQuality==want.dualSrQuality&&
                   e.settings.srPrescale==want.srPrescale&&e.settings.dlssSrModel==want.dlssSrModel&&e.settings.srTarget==want.srTarget,"v36 restores both passes");
         }
-        PresetStore mixed(root/L"video-ai.txt");check(mixed.load()&&mixed.put(L"dlss",dlssSecond)&&bytes(root/L"video-ai.txt").starts_with("VEYRA_PRESETS 36"),
+        PresetStore mixed(root/L"video-ai.txt");check(mixed.load()&&mixed.put(L"dlss",dlssSecond)&&bytes(root/L"video-ai.txt").starts_with("LUMIVO_PRESETS 36"),
               "adding a DLSS SR second pass upgrades a v35 store to v36");
         PresetStore mixedReader(root/L"video-ai.txt");check(mixedReader.load()&&mixedReader.entries().size()==4,"v36 keeps the Video Effects entries");
     }
@@ -496,7 +496,7 @@ int wmain(int argc,wchar_t** argv){
             check(old.load()&&old.put(*e),"older library entry");
         }
         const auto before=files(path);
-        check(before.size()==1&&!before.begin()->second.starts_with("VEYRA_PRESET_LIBRARY 18")&&!before.begin()->first.ends_with(L".video-ai"),
+        check(before.size()==1&&!before.begin()->second.starts_with("LUMIVO_PRESET_LIBRARY 18")&&!before.begin()->first.ends_with(L".video-ai"),
               "library without new values keeps an older version and file");
         std::vector<std::unique_ptr<PresetEntry>> saved;
         for(const auto& [name,settings]:{std::pair{L"vsr",&vsr},std::pair{L"second",&second},std::pair{L"both",&both}}){
@@ -507,7 +507,7 @@ int wmain(int argc,wchar_t** argv){
         const auto after=files(path);
         check(kept(before,after),"older library file untouched");
         check(after.size()==before.size()+1&&std::any_of(after.begin(),after.end(),[&](const auto& f){
-            return !before.contains(f.first)&&f.first.ends_with(L".video-ai")&&f.second.starts_with("VEYRA_PRESET_LIBRARY 18");}),
+            return !before.contains(f.first)&&f.first.ends_with(L".video-ai")&&f.second.starts_with("LUMIVO_PRESET_LIBRARY 18");}),
               "library writes v18 to one new .video-ai sidecar");
         PresetLibrary reloaded(path);reloaded.setIncludeBuiltins(false);
         check(reloaded.load()&&reloaded.entries().size()==4,"library reload reads the sidecar");
@@ -539,7 +539,7 @@ int wmain(int argc,wchar_t** argv){
             check(old.load()&&old.put(*e),"library entry with a Video Effects value");
         }
         const auto before=files(path);
-        check(before.size()==1&&before.begin()->first.ends_with(L".video-ai")&&before.begin()->second.starts_with("VEYRA_PRESET_LIBRARY 18"),
+        check(before.size()==1&&before.begin()->first.ends_with(L".video-ai")&&before.begin()->second.starts_with("LUMIVO_PRESET_LIBRARY 18"),
               "a Video Effects library stays v18 in its sidecar");
         std::vector<std::unique_ptr<PresetEntry>> saved;
         for(const auto& [name,settings]:{std::pair{L"dlss",&dlssSecond},std::pair{L"fsr",&fsrSecond}}){
@@ -550,7 +550,7 @@ int wmain(int argc,wchar_t** argv){
         const auto after=files(path);
         check(kept(before,after),"older library files untouched");
         check(after.size()==before.size()+1&&std::any_of(after.begin(),after.end(),[&](const auto& f){
-            return !before.contains(f.first)&&f.first.ends_with(L".dual-sr-any")&&f.second.starts_with("VEYRA_PRESET_LIBRARY 19");}),
+            return !before.contains(f.first)&&f.first.ends_with(L".dual-sr-any")&&f.second.starts_with("LUMIVO_PRESET_LIBRARY 19");}),
               "library writes v19 to one new .dual-sr-any sidecar");
         PresetLibrary reloaded(path);reloaded.setIncludeBuiltins(false);
         check(reloaded.load()&&reloaded.entries().size()==3,"library reload reads the newest sidecar");
@@ -572,7 +572,7 @@ int wmain(int argc,wchar_t** argv){
         session->configurations[1].editor=editor;check(session->valid(),"session valid");
         const auto path=root/L"modes.session";
         ChainSessionStore writer(path);check(writer.save(*session),"session save");
-        check(!std::filesystem::exists(path)&&bytes(sidecar(path)).starts_with("VEYRA_CHAIN_SESSION 13"),"session writes v13 to the .video-ai sidecar only");
+        check(!std::filesystem::exists(path)&&bytes(sidecar(path)).starts_with("LUMIVO_CHAIN_SESSION 13"),"session writes v13 to the .video-ai sidecar only");
         auto restored=std::make_unique<ChainSession>();ChainSessionStore reader(path);
         check(reader.load(*restored)&&*session==*restored,"session restart restores both SR passes");
         auto plain=std::make_unique<ChainSession>(ChainSession::initial(EnhancementSettings{}));
@@ -582,7 +582,7 @@ int wmain(int argc,wchar_t** argv){
         auto anySession=std::make_unique<ChainSession>(ChainSession::initial(dlssSecond));
         const auto anyPath=root/L"any-sr.session";ChainSessionStore anyWriter(anyPath);
         check(anyWriter.save(*anySession)&&!std::filesystem::exists(anyPath)&&!std::filesystem::exists(sidecar(anyPath))&&
-              bytes(sidecar(anyPath,L".dual-sr-any")).starts_with("VEYRA_CHAIN_SESSION 14"),"session writes v14 to the .dual-sr-any sidecar only");
+              bytes(sidecar(anyPath,L".dual-sr-any")).starts_with("LUMIVO_CHAIN_SESSION 14"),"session writes v14 to the .dual-sr-any sidecar only");
         auto anyRestored=std::make_unique<ChainSession>();ChainSessionStore anyReader(anyPath);
         check(anyReader.load(*anyRestored)&&*anySession==*anyRestored,"session restart restores the DLSS SR second pass");
     }
@@ -669,9 +669,9 @@ int wmain(int argc,wchar_t** argv){
         PresetStore flat(flatPath);
         check(flat.load()&&flat.put(L"plain",EnhancementSettings{}),"settings preset without FSR SR version");
         const auto flatOld=files(flatPath);
-        check(!bytes(flatPath).starts_with("VEYRA_PRESETS 45\n"),"default FSR SR version does not bump to v45");
+        check(!bytes(flatPath).starts_with("LUMIVO_PRESETS 45\n"),"default FSR SR version does not bump to v45");
         check(flat.put(L"fsr4",fsrVersion)&&kept(flatOld,files(flatPath))&&
-              bytes(sidecar(flatPath,L".fsr-sr-ver")).starts_with("VEYRA_PRESETS 45\n"),
+              bytes(sidecar(flatPath,L".fsr-sr-ver")).starts_with("LUMIVO_PRESETS 45\n"),
               "an explicit FSR SR version writes v45 to .fsr-sr-ver and keeps the older file intact");
         PresetStore flatReader(flatPath);
         check(flatReader.load()&&flatReader.entries().size()==2&&
@@ -694,7 +694,7 @@ int wmain(int argc,wchar_t** argv){
               "kVideoSrFsr4 = 28 is a valid temporal low-resolution-motion SR ID");
         EnhancementSettings fsr4;fsr4.sr=true;fsr4.videoSrQuality=kVideoSrFsr4;fsr4.srTarget=SrTarget::Uhd4K;
         StageRequest req;req.sr=true;req.width=1280;req.height=720;req.nvidiaAdapter=false;req.amdAdapter=false;
-        veyra::pipeline::EnhanceGraphDesc desc;
+        lumivo::pipeline::EnhanceGraphDesc desc;
         check(describeStages(req,fsr4,desc).srApplied&&desc.enableSr&&desc.videoSrQuality==kVideoSrFsr4,
               "single-pass FSR4 SR plans on an Intel adapter");
         auto dual=fsr4;dual.videoSrQuality=kVideoSrNis;dual.dualSrEnabled=true;dual.dualSrQuality=kVideoSrFsr4;
@@ -710,7 +710,7 @@ int wmain(int argc,wchar_t** argv){
         check(flat.put(L"older",EnhancementSettings{}),"save a pre-FSR4 flat preset");
         const auto flatOld=files(flatPath);
         check(flat.put(L"FSR4",fsr4)&&flat.put(L"FSR4 dual",dual)&&kept(flatOld,files(flatPath))&&
-              bytes(sidecar(flatPath,L".fsr-sr-ver")).starts_with("VEYRA_PRESETS 45\n"),
+              bytes(sidecar(flatPath,L".fsr-sr-ver")).starts_with("LUMIVO_PRESETS 45\n"),
               "kVideoSrFsr4 flat presets upgrade to v45 .fsr-sr-ver while keeping prior files intact");
         PresetStore flatReader(flatPath);
         check(flatReader.load()&&flatReader.entries().size()==3&&flatReader.entries()[1].settings==fsr4&&
@@ -721,11 +721,11 @@ int wmain(int argc,wchar_t** argv){
             PresetStore single(singlePath);
             check(single.put(L"FSR4",fsr4),"write single v45 FSR4 preset");
             auto forged=bytes(sidecar(singlePath,L".fsr-sr-ver"));
-            const auto hdrPos=forged.find("VEYRA_PRESETS 45\n");
+            const auto hdrPos=forged.find("LUMIVO_PRESETS 45\n");
             const auto tailPos=forged.rfind(" 0\n");
             if(hdrPos==0&&tailPos!=std::string::npos){
                 forged.replace(tailPos,3,"\n");
-                forged.replace(0,17,"VEYRA_PRESETS 44\n");
+                forged.replace(0,17,"LUMIVO_PRESETS 44\n");
             }
             {std::ofstream out(root/L"fsr4-forged-v44.txt",std::ios::binary);out<<forged;}
             PresetStore forgedReader(root/L"fsr4-forged-v44.txt");
@@ -744,7 +744,7 @@ int wmain(int argc,wchar_t** argv){
         check(editor->layout.initialize(editor->nodes).accepted,"initialize FSR4 editor document");
         fsr4Session->configurations[1].editor=editor;
         check(sessionWriter.save(*fsr4Session)&&kept(sessionOld,files(sessionPath))&&
-              bytes(sidecar(sessionPath,L".fsr-sr-ver")).starts_with("VEYRA_CHAIN_SESSION 28\n"),
+              bytes(sidecar(sessionPath,L".fsr-sr-ver")).starts_with("LUMIVO_CHAIN_SESSION 28\n"),
               "kVideoSrFsr4 session upgrades to v28 .fsr-sr-ver");
         ChainSessionStore sessionReader(sessionPath);
         auto restoredSession=std::make_unique<ChainSession>();
@@ -760,14 +760,14 @@ int wmain(int argc,wchar_t** argv){
         auto draft=std::make_unique<PresetEntry>();draft->name=L"FSR4 editor";draft->kind=ChainMode::Node;
         draft->nodeConfiguration=fsr4Session->configurations[1];draft->chain=draft->nodeConfiguration->chain;
         check(library.put(*entry)&&library.put(*draft)&&kept(libraryOld,files(libraryPath))&&
-              bytes(sidecar(libraryPath,L".fsr-sr-ver")).starts_with("VEYRA_PRESET_LIBRARY 33\n"),
+              bytes(sidecar(libraryPath,L".fsr-sr-ver")).starts_with("LUMIVO_PRESET_LIBRARY 33\n"),
               "kVideoSrFsr4 library upgrades to v33 .fsr-sr-ver");
         PresetLibrary libraryReader(libraryPath);libraryReader.setIncludeBuiltins(false);
         check(libraryReader.load()&&libraryReader.entries().size()==3&&
               libraryReader.entries()[1]==*entry&&libraryReader.entries()[2]==*draft,
               "kVideoSrFsr4 library restores list and editor entries");
         const auto exported=root/L"fsr4-arc.vpreset";
-        check(library.exportEntry(2,exported)&&bytes(exported).starts_with("VEYRA_PRESET_LIBRARY 33\n"),
+        check(library.exportEntry(2,exported)&&bytes(exported).starts_with("LUMIVO_PRESET_LIBRARY 33\n"),
               "standalone kVideoSrFsr4 export declares v33");
         PresetLibrary imported(root/L"fsr4-arc-imported.library");imported.setIncludeBuiltins(false);
         std::wstring importedName;

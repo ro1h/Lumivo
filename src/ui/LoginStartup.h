@@ -1,12 +1,12 @@
 #pragma once
 
-#include "veyra/base/PortableLayout.h"
+#include "lumivo/base/PortableLayout.h"
 #include <windows.h>
 
-namespace veyra::ui::login_startup {
+namespace lumivo::ui::login_startup {
 
 inline constexpr wchar_t runKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-inline constexpr wchar_t valueName[] = L"Veyra";
+inline constexpr wchar_t valueName[] = L"Lumivo";
 inline constexpr size_t maxCommandLength = 260; // Windows Run key contract
 
 inline std::filesystem::path executableForPlayer(const std::filesystem::path& player) {
@@ -20,7 +20,7 @@ inline std::wstring commandFor(const std::filesystem::path& executable) {
     return L"\"" + path.native() + L"\"";
 }
 
-// Success means the exact command which this copy of Veyra would register.
+// Success means the exact command which this copy of Lumivo would register.
 // A value pointing elsewhere, of another type, or too large is occupied.
 inline LSTATUS entryStatus(HKEY registry, const std::wstring& command) {
     if (command.empty()) return ERROR_INVALID_NAME;
@@ -41,7 +41,7 @@ inline LSTATUS setEnabled(HKEY registry, const std::filesystem::path& executable
     const auto command = commandFor(executable);
     // Serialize toggles from two copies in the same Windows session. A busy
     // toggle can be retried without waiting on the GUI thread.
-    const HANDLE lock = CreateMutexW(nullptr, FALSE, L"Local\\Veyra.LoginStartup");
+    const HANDLE lock = CreateMutexW(nullptr, FALSE, L"Local\\Lumivo.LoginStartup");
     if (!lock) return GetLastError();
     const DWORD wait = WaitForSingleObject(lock, 0);
     if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED) {
@@ -67,4 +67,4 @@ inline LSTATUS setEnabled(HKEY registry, const std::filesystem::path& executable
     return status;
 }
 
-} // namespace veyra::ui::login_startup
+} // namespace lumivo::ui::login_startup

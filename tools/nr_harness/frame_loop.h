@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string>
 
-namespace veyra::harness {
+namespace lumivo::harness {
 
 struct FrameLoopArgs {
     std::wstring runtimeDir;
@@ -22,4 +22,4 @@ struct FrameLoopArgs {
 
 int runFrameLoop(const FrameLoopArgs& args);
 
-} // namespace veyra::harness
+} // namespace lumivo::harness

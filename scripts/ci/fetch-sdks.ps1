@@ -3,7 +3,7 @@
 # own GitHub repository at an exact commit and verified by commit SHA.
 # Nothing proprietary is committed; runtime DLLs are not staged.
 param(
-    [Parameter(Mandatory = $true)][string]$VeyraRoot,
+    [Parameter(Mandatory = $true)][string]$LumivoRoot,
     [Parameter(Mandatory = $true)][string]$WorkRoot,
     [Parameter(Mandatory = $true)][string]$ManifestOut
 )
@@ -49,7 +49,7 @@ foreach ($p in $pins) {
     Get-Pinned $p.Repo $p.Commit $dir
     $src[$p.Repo] = $dir
 }
-$tpl = Join-Path $VeyraRoot 'third_party_local'
+$tpl = Join-Path $LumivoRoot 'third_party_local'
 
 $dlss = Join-Path $tpl 'nvidia/DLSS_SDK_310.9.16'
 Copy-Tree (Join-Path $src['NVIDIA/DLSS'] 'include') (Join-Path $dlss 'include')

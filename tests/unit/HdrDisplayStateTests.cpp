@@ -1,9 +1,9 @@
-#include "veyra/engine/HdrDisplayState.h"
-#include "veyra/engine/EnhancementSettings.h"
+#include "lumivo/engine/HdrDisplayState.h"
+#include "lumivo/engine/EnhancementSettings.h"
 #include <iostream>
 
 int main(){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     HdrDisplayState display;
     EnhancementSettings settings;
     bool ok=!display.update(1,std::nullopt);

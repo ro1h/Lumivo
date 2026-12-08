@@ -1,6 +1,6 @@
-#include "veyra/ui/NetworkHistory.h"
+#include "lumivo/ui/NetworkHistory.h"
 
-#include "veyra/media/NetworkScheme.h"
+#include "lumivo/media/NetworkScheme.h"
 
 #include <windows.h>
 #include <wincrypt.h>
@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 
 constexpr size_t maxAddressUnits = 32 * 1024;
@@ -39,7 +39,7 @@ std::optional<ProtectedNetworkAddress> ProtectedNetworkAddress::protect(std::wst
     DATA_BLOB input{static_cast<DWORD>(address.size() * sizeof(wchar_t)),
                     reinterpret_cast<BYTE*>(const_cast<wchar_t*>(address.data()))};
     ProtectedBlob protectedBytes;
-    if (!CryptProtectData(&input, L"Veyra network playback history", nullptr, nullptr, nullptr,
+    if (!CryptProtectData(&input, L"Lumivo network playback history", nullptr, nullptr, nullptr,
                           CRYPTPROTECT_UI_FORBIDDEN, &protectedBytes.data)) return std::nullopt;
 
     constexpr DWORD format = CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF;

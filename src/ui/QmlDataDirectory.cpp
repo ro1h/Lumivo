@@ -1,16 +1,16 @@
-#include "veyra/ui/QmlDataDirectory.h"
+#include "lumivo/ui/QmlDataDirectory.h"
 
 #include <array>
 #include <fstream>
 #include <string_view>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 
 constexpr std::array<std::wstring_view, 9> kLegacyFiles{
     L"presets.v1", L"user-presets.v1", L"nr-presets.v1", L"last-applied.v1",
     L"ui-session.v1", L"ui-preferences.v1", L"capture-preferences.v1",
-    L"color-looks.v1", L"veyra.ini"
+    L"color-looks.v1", L"lumivo.ini"
 };
 
 bool copyOnce(const std::filesystem::path& source, const std::filesystem::path& target,
@@ -67,7 +67,7 @@ QmlDataMigrationResult prepareQmlDataDirectory(const std::filesystem::path& lega
     temporary += L".migrating";
     {
         std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-        out << "VEYRA_QML_DATA_MIGRATION 1\n";
+        out << "LUMIVO_QML_DATA_MIGRATION 1\n";
         if (!out) { result.error = "Cannot write migration marker"; return result; }
     }
     std::filesystem::rename(temporary, marker, ec);
@@ -76,4 +76,4 @@ QmlDataMigrationResult prepareQmlDataDirectory(const std::filesystem::path& lega
     return result;
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

@@ -14,7 +14,7 @@
 
 #include "MockHost.h"
 
-using namespace veyra::moonlight::mock;
+using namespace lumivo::moonlight::mock;
 
 int main(int argc, char** argv) {
     std::string pinFile, stopFile;

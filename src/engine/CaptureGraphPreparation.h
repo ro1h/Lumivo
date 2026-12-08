@@ -1,11 +1,11 @@
 #pragma once
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include <atomic>
 #include <future>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 // The temporary DXGI surface leaves the normal video HWND available while a
 // different provider or output format creates its final swapchain.
 class CapturePreviewWindow {

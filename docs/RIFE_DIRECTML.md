@@ -7,7 +7,7 @@ only, like VFG and AMD FRC, and offers 2X and 3X.
 
 ## Runtime (not bundled)
 
-The menu entry is available when `runtime/rife` next to `veyra_qml_ui.exe` holds:
+The menu entry is available when `runtime/rife` next to `lumivo_qml_ui.exe` holds:
 
 | file | source |
 |---|---|
@@ -16,7 +16,7 @@ The menu entry is available when `runtime/rife` next to `veyra_qml_ui.exe` holds
 | `rife_v4.26_fp16.onnx`, `rife_v4.22_lite_fp16.onnx` | `tools/rife_models/make_rife_models.py` from vs-mlrt's external-models `rife_v4.26.7z` and `rife_v4.22_lite.7z` |
 
 `DirectML.dll` is loaded from that folder before ONNX Runtime, so the older copy in
-System32 is never used. Building needs only the headers: `VEYRA_ORT_DML_ROOT`
+System32 is never used. Building needs only the headers: `LUMIVO_ORT_DML_ROOT`
 points at the two extracted NuGet packages (`ort/build/native/include`,
 `dml/include`); without them the backend compiles to an unavailable stub.
 
@@ -28,7 +28,7 @@ points at the two extracted NuGet packages (`ort/build/native/include`,
   submission order; ONNX Runtime only records and submits (0.3 ms of CPU per run),
   no CPU fence waits.
 - 2X runs RIFE 4.26; 3X runs 4.22 lite, which leaves room in a 30 fps pair.
-  `VEYRA_TEST_RIFE_MODEL` overrides the model for tests.
+  `LUMIVO_TEST_RIFE_MODEL` overrides the model for tests.
 - Shot changes: a motion-compensated block match on a 128x72 luma picture
   (median best-match error > 0.07). Across a cut the subframes show the new frame.
   The histogram/SAD test of VFG did not separate cuts inside one game location
@@ -43,7 +43,7 @@ generated frame compared with the real frame it replaces (960x540 luma PSNR).
 | | PSNR mean | worst 5 % | top-25 % motion | 50/50 blend frames in motion |
 |---|---|---|---|---|
 | AMD FRC (SUPER profile) | 31.9 | 23.8 | 25.9 | 4.7 % |
-| RIFE 4.26 through Veyra export | 33.4 | 25.8 | 29.3 | 0 % |
+| RIFE 4.26 through Lumivo export | 33.4 | 25.8 | 29.3 | 0 % |
 
 Model choice (same test, fp16 DirectML, one frame at 1920x1088): 4.26 10.5 ms,
 4.22 lite 9.5 ms; 4.22, 4.23, 4.24, 4.25, 4.25 lite/heavy and 4.26 heavy were not

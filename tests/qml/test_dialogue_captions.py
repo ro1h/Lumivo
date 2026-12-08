@@ -47,12 +47,12 @@ def main():
     engine.loadData(b'''import QtQuick
 Window { width:1920; height:1080; visible:true; color:"transparent"
     VideoHudHost { objectName:"host"; anchors.fill:parent; active:true }
-}''', QUrl.fromLocalFile(str(ROOT/'qml/Veyra/DialogueTest.qml')))
+}''', QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/DialogueTest.qml')))
     if not engine.rootObjects():
         raise RuntimeError(warnings)
     window = engine.rootObjects()[0]
     host = window.findChild(QObject, 'host')
-    host.setProperty('source', QUrl.fromLocalFile(str(ROOT/'qml/Veyra/overlay/Hud.qml')))
+    host.setProperty('source', QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/overlay/Hud.qml')))
     settle()
     caption = window.findChild(QQuickItem, 'gameSubCaption')
     block = window.findChild(QQuickItem, 'gameSubTextBlock')

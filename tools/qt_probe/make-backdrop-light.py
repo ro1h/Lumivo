@@ -1,4 +1,4 @@
-# Generates qml/Veyra/backdrop-light.png and backdrop-light-strong.png, the window
+# Generates qml/Lumivo/backdrop-light.png and backdrop-light-strong.png, the window
 # background for the 浅色 (light) palette: a calm, low-glare alabaster/paper radial
 # gradient computed in float with fine triangular dithering so 8-bit displays show
 # zero contour rings. Fixed seed, reproducible.
@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('qml/Veyra')
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('qml/Lumivo')
 W, H = 1280, 800
 
 y, x = np.mgrid[0:H, 0:W].astype(np.float64) + 0.5

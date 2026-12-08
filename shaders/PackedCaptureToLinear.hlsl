@@ -31,7 +31,7 @@ uint wordAt(uint y, uint index) {
 void main(uint3 p : SV_DispatchThreadID) {
     if (p.x >= width || p.y >= height) return;
     float3 rgb;
-#ifdef VEYRA_Y210
+#ifdef LUMIVO_Y210
     // Y0 U Y1 V, in four little-endian words. Ignore the low six padding bits.
     const uint pair = p.x / 2;
     const uint lo = wordAt(p.y, pair * 2);

@@ -11,7 +11,7 @@ from gamesub.fingerprint import Match
 from gamesub.live import Display
 from gamesub.multi import Channel, MultiEngine
 from gamesub.tracker import Timeline
-from gamesub import veyra_worker as worker
+from gamesub import lumivo_worker as worker
 
 
 def display(mode='precision', admission='matched', position=1., stamp=101., token=1):

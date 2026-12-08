@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 TASK = 'perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py')
 matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
@@ -26,13 +26,13 @@ for line in cache.read_text(encoding='utf-8').splitlines():
         continue
     keytype, value = line.split('=', 1)
     key, kind = keytype.split(':', 1)
-    if kind in ('INTERNAL', 'STATIC') or key == 'VEYRA_DISPLAY_VERSION':
+    if kind in ('INTERNAL', 'STATIC') or key == 'LUMIVO_DISPLAY_VERSION':
         continue
-    if key.startswith('VEYRA_') or key in ('CMAKE_PREFIX_PATH', 'CMAKE_MAKE_PROGRAM', 'PROTOC', 'PKG_CONFIG_EXECUTABLE'):
+    if key.startswith('LUMIVO_') or key in ('CMAKE_PREFIX_PATH', 'CMAKE_MAKE_PROGRAM', 'PROTOC', 'PKG_CONFIG_EXECUTABLE'):
         settings.append(f'set({key} [[{value}]] CACHE {kind} "Audited release dependency" FORCE)')
-settings.append(f'set(VEYRA_DISPLAY_VERSION [[2.0.3-perf-{variant}]] CACHE STRING "Local NR performance build" FORCE)')
+settings.append(f'set(LUMIVO_DISPLAY_VERSION [[2.0.3-perf-{variant}]] CACHE STRING "Local NR performance build" FORCE)')
 (TMP / 'dependencies.cmake').write_text('\n'.join(settings), encoding='utf-8')
-targets = sys.argv[3:] or ['veyra_qml_ui']
+targets = sys.argv[3:] or ['lumivo_qml_ui']
 assert all(t.replace('_', '').isalnum() for t in targets)
 cmd = TMP / 'build.cmd'
 cmd.write_text('@echo off\nchcp 65001 >nul\ncall "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat" >nul 2>&1\nif errorlevel 1 exit /b 4\n"%TASK_CMAKE%" --preset x64-release -S "%TASK_ROOT%" -B "%TASK_BUILD%" -C "%TASK_TMP%\\dependencies.cmake"\nif errorlevel 1 exit /b 5\n"%TASK_CMAKE%" --build "%TASK_BUILD%" --parallel 6 --target ' + ' '.join(targets) + '\nexit /b %errorlevel%\n', encoding='ascii')

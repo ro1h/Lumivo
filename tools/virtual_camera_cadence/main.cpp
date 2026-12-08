@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Virtual camera cadence check (2026-11-17). Measures what a DirectShow consumer
-// such as OBS actually receives from the Veyra camera: when each sample arrives
+// such as OBS actually receives from the Lumivo camera: when each sample arrives
 // and which picture it carries.
 //
 //   consume <camera dll|registered> <seconds> <fps> <width> <height> <row> <out-prefix>
@@ -19,7 +19,7 @@
 #include <wrl/client.h>
 #include "virtualcam-guid.h"
 #include "shared-memory-queue.h"
-#include "veyra/engine/CameraGrid.h"
+#include "lumivo/engine/CameraGrid.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -88,7 +88,7 @@ static ComPtr<IBaseFilter> fromDll(const std::wstring& path,HRESULT& hr){
     using Get=HRESULT(WINAPI*)(REFCLSID,REFIID,void**);
     const auto get=reinterpret_cast<Get>(GetProcAddress(module,"DllGetClassObject"));
     if(!get){hr=E_NOINTERFACE;return nullptr;}
-    ComPtr<IClassFactory> factory;hr=get(CLSID_Veyra_VirtualVideo,IID_PPV_ARGS(&factory));if(FAILED(hr))return nullptr;
+    ComPtr<IClassFactory> factory;hr=get(CLSID_Lumivo_VirtualVideo,IID_PPV_ARGS(&factory));if(FAILED(hr))return nullptr;
     ComPtr<IBaseFilter> filter;hr=factory->CreateInstance(nullptr,IID_PPV_ARGS(&filter));return filter;
 }
 static ComPtr<IBaseFilter> registered(HRESULT& hr){
@@ -99,7 +99,7 @@ static ComPtr<IBaseFilter> registered(HRESULT& hr){
         ComPtr<IMoniker> moniker;if(entries->Next(1,&moniker,nullptr)!=S_OK)break;
         ComPtr<IPropertyBag> properties;if(FAILED(moniker->BindToStorage(nullptr,nullptr,IID_PPV_ARGS(&properties))))continue;
         VARIANT name;VariantInit(&name);
-        const bool match=SUCCEEDED(properties->Read(L"FriendlyName",&name,nullptr))&&name.vt==VT_BSTR&&std::wstring(name.bstrVal)==VeyraCameraName;
+        const bool match=SUCCEEDED(properties->Read(L"FriendlyName",&name,nullptr))&&name.vt==VT_BSTR&&std::wstring(name.bstrVal)==LumivoCameraName;
         VariantClear(&name);
         if(match){ComPtr<IBaseFilter> camera;hr=moniker->BindToObject(nullptr,nullptr,IID_PPV_ARGS(&camera));return camera;}
     }
@@ -109,7 +109,7 @@ static int consume(const std::wstring& source,unsigned seconds,unsigned fps,unsi
     std::unique_ptr<video_queue_t, decltype(&video_queue_close)> writer(nullptr, video_queue_close);
     if(reopenPaused){
         const auto tag=L"paused-reopen-"+std::to_wstring(GetCurrentProcessId());
-        SetEnvironmentVariableW(L"VEYRA_TEST_VIRTUALCAM_NAMESPACE",tag.c_str());
+        SetEnvironmentVariableW(L"LUMIVO_TEST_VIRTUALCAM_NAMESPACE",tag.c_str());
         writer.reset(video_queue_create(width,height,166667));
         if(!writer)return failure("fixture queue",E_FAIL);
         std::vector<uint8_t> pixels(size_t(width)*height*3/2,128);
@@ -138,7 +138,7 @@ static int consume(const std::wstring& source,unsigned seconds,unsigned fps,unsi
     if(!selected)return failure("NV12 format",hr);
     ComPtr<IGraphBuilder> graph;ComPtr<IMediaControl> control;ComPtr<IBaseFilter> grabFilter,sink;ComPtr<ISampleGrabber> grab;
     hr=CoCreateInstance(CLSID_FilterGraph,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&graph));if(FAILED(hr))return failure("graph",hr);
-    graph.As(&control);graph->AddFilter(camera.Get(),VeyraCameraName);
+    graph.As(&control);graph->AddFilter(camera.Get(),LumivoCameraName);
     hr=CoCreateInstance(sampleGrabber,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&grabFilter));if(FAILED(hr))return failure("sample grabber",hr);
     grabFilter.As(&grab);AM_MEDIA_TYPE type{};type.majortype=MEDIATYPE_Video;type.subtype=MEDIASUBTYPE_NV12;
     grab->SetMediaType(&type);graph->AddFilter(grabFilter.Get(),L"cadence grabber");
@@ -181,7 +181,7 @@ static int produce(unsigned seconds,double presented,unsigned width,unsigned hei
     std::vector<uint8_t> y(size_t(width)*height,32),uv(size_t(width)*height/2,128);
     uint8_t* planes[]={y.data(),uv.data()};uint32_t pitches[]={width,width};
     std::mt19937 random(20261117);std::uniform_real_distribution<double> jitter(-double(jitterUs),double(jitterUs)),delay(delayMin,delayMax);
-    veyra::engine::CameraGrid grid;
+    lumivo::engine::CameraGrid grid;
     struct Pending{uint64_t due;int64_t stamp;uint64_t index;};std::vector<Pending> pending;
     const uint64_t start=video_queue_now_100ns()+5000000,end=start+uint64_t(seconds)*10000000;
     const double period=1e7/presented;uint64_t index=0,taken=0,written=0,lastWrite=0;

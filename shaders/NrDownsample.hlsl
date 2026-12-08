@@ -7,5 +7,5 @@ cbuffer Dims : register(b0) {
 }
 
 float4 ReadLinear(uint2 p) { return linearTex[p]; }
-#define VEYRA_REDUCE_DERING_SDR 1
+#define LUMIVO_REDUCE_DERING_SDR 1
 #include "Lanczos2Reduce.hlsli"

@@ -1,4 +1,4 @@
-#include "veyra/source/AverMediaAudioSwitch.h"
+#include "lumivo/source/AverMediaAudioSwitch.h"
 #include <windows.h>
 #include <filesystem>
 #include <fstream>
@@ -12,11 +12,11 @@ int wmain(int argc,wchar_t** argv){try{
     const auto dll=root/L"obs-plugins/64bit/avt_device_opener.dll";
     std::filesystem::copy_file(argv[1],dll,std::filesystem::copy_options::overwrite_existing);
     for(auto name:{L"RTICE_SDK_x64.dll",L"RTK_IO_x64.dll"})std::ofstream(root/L"data/obs-plugins/AVerMediaMultichannelAudio"/name).put('\0');
-    SetEnvironmentVariableW(L"VEYRA_AVERMEDIA_COMPONENT",root.c_str());
+    SetEnvironmentVariableW(L"LUMIVO_AVERMEDIA_COMPONENT",root.c_str());
     const auto module=LoadLibraryExW(dll.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);require(module!=nullptr,"load own SDK fixture");
     auto config=reinterpret_cast<void(*)(int,int,int,int,int)>(GetProcAddress(module,"FakeConfigure"));
     auto count=reinterpret_cast<unsigned(*)(unsigned)>(GetProcAddress(module,"FakeCount"));require(config&&count,"fixture control exports");
-    using veyra::source::AverMediaAudioSwitch;AverMediaAudioSwitch audio;
+    using lumivo::source::AverMediaAudioSwitch;AverMediaAudioSwitch audio;
     const std::wstring name=L"Live Gamer Ultra 2.1-Audio",path=L"\\\\?\\usb#vid_07ca&pid_2553&mi_02#5&card&0&0002#{guid}";
     config(-236,0,0,0,1);require(audio.apply(name,path,false),"optional exports do not prevent old component load");
     require(!audio.active()&&count(4)==0,"graph setup defers the monitor while reading and arming");
@@ -50,6 +50,6 @@ int wmain(int argc,wchar_t** argv){try{
         const auto initialized=count(2);audio.stop();require(!audio.status().sdkReady&&!audio.status().passthroughKnown,"stop invalidates SDK/readback state");
         require(audio.apply(name,path)&&count(2)==initialized+1,"stopped object can initialize same card again");
     }
-    audio.stop();SetEnvironmentVariableW(L"VEYRA_AVERMEDIA_COMPONENT",nullptr);FreeLibrary(module);
+    audio.stop();SetEnvironmentVariableW(L"LUMIVO_AVERMEDIA_COMPONENT",nullptr);FreeLibrary(module);
     std::cout<<"PASS "<<checks<<" passthrough ABI checks\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<" after "<<checks<<" checks\n";return 1;}}

@@ -10,11 +10,11 @@
 #include <functional>
 
 #include "MockHost.h"
-#include "veyra/ui/MoonlightModel.h"
+#include "lumivo/ui/MoonlightModel.h"
 
-using namespace veyra;
-using namespace veyra::moonlight::mock;
-using veyra::ui::MoonlightModel;
+using namespace lumivo;
+using namespace lumivo::moonlight::mock;
+using lumivo::ui::MoonlightModel;
 
 namespace {
 
@@ -22,12 +22,12 @@ int g_failures = 0, g_checks = 0;
 void check(bool ok, const char* what) {
     ++g_checks;
     if (!ok) { ++g_failures; std::printf("FAIL %s\n", what); }
-    else if (qEnvironmentVariableIsSet("VEYRA_TEST_VERBOSE")) std::printf("ok   %s\n", what);
+    else if (qEnvironmentVariableIsSet("LUMIVO_TEST_VERBOSE")) std::printf("ok   %s\n", what);
     std::fflush(stdout);
 }
 
 void progress(const char* text) {
-    if (qEnvironmentVariableIsSet("VEYRA_TEST_VERBOSE")) { std::puts(text); std::fflush(stdout); }
+    if (qEnvironmentVariableIsSet("LUMIVO_TEST_VERBOSE")) { std::puts(text); std::fflush(stdout); }
 }
 
 bool waitFor(const std::function<bool()>& condition, int timeoutMs = 15000) {
@@ -50,8 +50,8 @@ int main(int argc, char** argv) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QGuiApplication app(argc, argv);
     QTemporaryDir data;
-    qputenv("VEYRA_MOONLIGHT_DATA", data.path().toLocal8Bit());
-    qputenv("VEYRA_MOONLIGHT_NO_DISCOVERY", "1");
+    qputenv("LUMIVO_MOONLIGHT_DATA", data.path().toLocal8Bit());
+    qputenv("LUMIVO_MOONLIGHT_NO_DISCOVERY", "1");
 
     MockHost host("");
     const QString address = QStringLiteral("127.0.0.1:%1").arg(host.httpPort);

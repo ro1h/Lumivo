@@ -1,4 +1,4 @@
-#include "veyra/engine/PosterFrame.h"
+#include "lumivo/engine/PosterFrame.h"
 
 // FFmpeg headers are C: they must be included inside extern "C", otherwise the
 // linker looks for C++-mangled names and every sws_* symbol goes unresolved.
@@ -11,7 +11,7 @@ extern "C" {
 #include <algorithm>
 #include <cmath>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 // Small RGBA8 preview of one decoded frame for the UI (minimal-mode bar).
 // Uses swscale, so every pixel format the decoder can hand us is covered.
 // Deliberately CPU-only and called once per open: it must never touch the

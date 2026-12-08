@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/gfx/RifeDmlBackend.h"
+#include "lumivo/gfx/RifeDmlBackend.h"
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 
 #include <windows.h>
 #include <wrl/client.h>
@@ -19,13 +19,13 @@
 #include <unordered_map>
 #include <vector>
 
-#ifdef VEYRA_HAS_RIFE_DML
+#ifdef LUMIVO_HAS_RIFE_DML
 #include <DirectML.h>
 #include <onnxruntime_c_api.h>
 #include <dml_provider_factory.h>
 #endif
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 using Microsoft::WRL::ComPtr;
 
 namespace {
@@ -69,7 +69,7 @@ std::filesystem::path findModelFile(const std::string& name) {
 std::string defaultModel(unsigned multiplier) { return multiplier > 2 ? "rife_v4.22_lite" : "rife_v4.26"; }
 std::string selectedModel(unsigned multiplier) {
     wchar_t value[64]{};
-    if (GetEnvironmentVariableW(L"VEYRA_TEST_RIFE_MODEL", value, 64)) {
+    if (GetEnvironmentVariableW(L"LUMIVO_TEST_RIFE_MODEL", value, 64)) {
         std::string name;
         for (const wchar_t* c = value; *c; ++c) name.push_back(char(*c));
         return name;
@@ -98,7 +98,7 @@ std::filesystem::path RifeDmlBackend::runtimeDirectory() {
     return appRuntimeDirectory();
 }
 
-#ifdef VEYRA_HAS_RIFE_DML
+#ifdef LUMIVO_HAS_RIFE_DML
 bool RifeDmlBackend::compiledIn() { return true; }
 namespace {
 struct Runtime {
@@ -133,11 +133,11 @@ Runtime runtime() {
     if (auto* s = r.api->GetExecutionProviderApi("DML", ORT_API_VERSION, reinterpret_cast<const void**>(&r.dml))) {
         r.error = r.api->GetErrorMessage(s); r.api->ReleaseStatus(s); r.api = nullptr; return r;
     }
-    if (auto* s = r.api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "veyra-rife", &r.env)) {
+    if (auto* s = r.api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "lumivo-rife", &r.env)) {
         r.error = r.api->GetErrorMessage(s); r.api->ReleaseStatus(s); r.api = nullptr; return r;
     }
     log::info("rife", std::format("runtime loaded dml={} ort={} ver={}",
-        veyra::runtime::pathUtf8(dmlPath), veyra::runtime::pathUtf8(ortPath), base()->GetVersionString()));
+        lumivo::runtime::pathUtf8(dmlPath), lumivo::runtime::pathUtf8(ortPath), base()->GetVersionString()));
     return r;
 }
 

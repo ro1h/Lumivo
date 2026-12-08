@@ -1,6 +1,6 @@
-#include "veyra/source/DeckLinkCapture.h"
-#include "veyra/source/DeckLinkInputConnection.h"
-#include "veyra/Log.h"
+#include "lumivo/source/DeckLinkCapture.h"
+#include "lumivo/source/DeckLinkInputConnection.h"
+#include "lumivo/Log.h"
 #include <windows.h>
 #include <avrt.h>
 #include <algorithm>
@@ -10,7 +10,7 @@
 #include <mutex>
 #include <optional>
 
-namespace veyra::source::decklink {
+namespace lumivo::source::decklink {
 size_t rowBytes(Pixel p,uint32_t width){
     if(p==Pixel::V210)return ((size_t(width)+5)/6)*16;
     return size_t(width)*(p==Pixel::Uyvy8?2:4);

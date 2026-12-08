@@ -29,15 +29,15 @@ def main():
         raise RuntimeError('Source release requires a clean worktree')
     commit = git('rev-parse', 'HEAD')
     dependencies = {
-        'Veyra-1.4.1-FFmpeg-source.zip': '15a77217bedceb4280fc680d5c0761544170356ca85e871f1558b61c86ee5f02',
-        'Veyra-1.4.1-RemotePlay-source.zip': '272e41bc128c9bd86d7a9a93e4f0150dd92db6b9d00909643336b9e01561f166',
+        'Lumivo-1.4.1-FFmpeg-source.zip': '15a77217bedceb4280fc680d5c0761544170356ca85e871f1558b61c86ee5f02',
+        'Lumivo-1.4.1-RemotePlay-source.zip': '272e41bc128c9bd86d7a9a93e4f0150dd92db6b9d00909643336b9e01561f166',
     }
     for name, expected in dependencies.items():
         if sha256(args.dependency_directory / name) != expected:
             raise RuntimeError(f'Dependency source identity mismatch: {name}')
     args.output.mkdir(parents=True, exist_ok=True)
     args.temp.mkdir(parents=True, exist_ok=True)
-    prefix = f'Veyra-{args.version}-source'
+    prefix = f'Lumivo-{args.version}-source'
     output = args.output / (prefix + '.zip')
     intermediate = args.temp / f'{prefix}-{commit}.zip'
     if output.exists() or intermediate.exists():
@@ -54,7 +54,7 @@ def main():
                 if re.search(r'\.(dll|exe|lib|pdb|obj|onnx|pth|zip|7z)$|(^|/)(runtime_local|third_party_local)/', name, re.I):
                     raise RuntimeError(f'Forbidden source payload: {name}')
                 data = source.read(entry)
-                target = f'{prefix}/veyra/{name}'
+                target = f'{prefix}/lumivo/{name}'
                 dest.writestr(target, data)
                 records.append(dict(path=target, size=len(data), sha256=hashlib.sha256(data).hexdigest()))
         for name, digest in dependencies.items():

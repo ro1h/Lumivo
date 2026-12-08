@@ -1,14 +1,14 @@
 """Normal production exports; no extra load. Decode verification runs after timing."""
 from pathlib import Path
 import importlib.util,json,os,re,shutil,subprocess,sys,time
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label,mode=sys.argv[1:4];groups=sys.argv[4:] or ['none4k','nr','nr2','nrsr4k','sr8k']
 assert mode in ('default','serial','events','async','async-events','interleaved','default-interleaved','all')
 assert all(g in ('none4k','nr','nr2','sr4k','nrsr4k','sr8k','fg2') for g in groups)
 matrix.assert_gpu_tests_idle();app=BASE/'tests'/TASK/(label+'-app');assert not app.exists()
-shutil.copytree(BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
-exe=app/'veyra_nr_export_pipeline_experiment.exe';shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe)
+shutil.copytree(BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
+exe=app/'lumivo_nr_export_pipeline_experiment.exe';shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe)
 folder=BASE/'logs'/TASK/(label+'-summary');folder.mkdir(parents=True,exist_ok=False)
 payload={str(p.relative_to(app)):matrix.digest(p) for p in app.rglob('*') if p.is_file() and p.suffix.lower() in ('.exe','.dll','.qml')}
 (folder/'artifacts.json').write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -23,13 +23,13 @@ for group in groups:
    for p in (out,tmp):p.mkdir(parents=True,exist_ok=False)
    dest=out/'export.mkv';env=os.environ.copy()
    for key in tuple(env):
-    if key.upper().startswith('VEYRA_'):env.pop(key)
+    if key.upper().startswith('LUMIVO_'):env.pop(key)
    env.update(TEMP=str(tmp),TMP=str(tmp))
-   if current=='serial':env['VEYRA_TEST_EXPORT_SERIAL']='1'
-   if current=='events':env['VEYRA_TEST_EXPORT_ASYNC']='0'
-   if current=='async':env['VEYRA_TEST_EXPORT_FENCE_EVENTS']='0'
-   if current in ('async','async-events'):env['VEYRA_TEST_EXPORT_ASYNC']='1'
-   if current in ('events','async-events'):env['VEYRA_TEST_EXPORT_FENCE_EVENTS']='1'
+   if current=='serial':env['LUMIVO_TEST_EXPORT_SERIAL']='1'
+   if current=='events':env['LUMIVO_TEST_EXPORT_ASYNC']='0'
+   if current=='async':env['LUMIVO_TEST_EXPORT_FENCE_EVENTS']='0'
+   if current in ('async','async-events'):env['LUMIVO_TEST_EXPORT_ASYNC']='1'
+   if current in ('events','async-events'):env['LUMIVO_TEST_EXPORT_FENCE_EVENTS']='1'
    command=[str(exe),str(source),str(dest),config,str(frames),str(out)]
    before=matrix.gpu_query();print('START',name,flush=True);start=time.monotonic()
    with (out/'console.log').open('xb') as stream:

@@ -2,17 +2,17 @@
 
 在「设置 → 关于 → 性能诊断」选择 3、5 或 10 分钟，再正常播放或采集。遇到卡顿时按 Ctrl+Alt+M。可以提前结束，分析器会处理已经记录的部分。结束后在录制目录下的「诊断」看到报告文件夹和 ZIP。
 
-报告包含输入和送显帧时间、设置变化、系统负载、手动标记和与当次会话相关的日志。屏幕实际刷新与端到端延迟需要单独测量。诊断包由 Veyra 保存到本机，分析器在本机运行。
+报告包含输入和送显帧时间、设置变化、系统负载、手动标记和与当次会话相关的日志。屏幕实际刷新与端到端延迟需要单独测量。诊断包由 Lumivo 保存到本机，分析器在本机运行。
 
 - `report.html` 用于查看卡顿发生时间、帧间隔和软件能确认的原因。
 - `SUMMARY.md` 和 `report.json` 提供可读摘要和结构化指标。
 - `frames.csv` 和 `raw/` 保留逐帧数据和原始诊断信息。
 
-随程序附带的 `veyra_frame_analyzer.exe` 可以重新分析一个诊断文件夹、ZIP、旧版逐帧 CSV 或播放日志。命令行示例使用当前目录里的文件。
+随程序附带的 `lumivo_frame_analyzer.exe` 可以重新分析一个诊断文件夹、ZIP、旧版逐帧 CSV 或播放日志。命令行示例使用当前目录里的文件。
 
 ```powershell
-.\veyra_frame_analyzer.exe analyze .\Veyra诊断.zip --out .\analysis
-.\veyra_frame_analyzer.exe compare .\baseline.zip .\candidate.zip --out .\comparison
+.\lumivo_frame_analyzer.exe analyze .\Lumivo诊断.zip --out .\analysis
+.\lumivo_frame_analyzer.exe compare .\baseline.zip .\candidate.zip --out .\comparison
 ```
 
 做版本对照时，使用相同的画面、采集格式、补帧档位和显示同步设置。把开始播放时的准备阶段和稳定运行的帧时间分开查看。
@@ -21,11 +21,11 @@
 
 | 文件 | 内容 |
 |---|---|
-| `raw/trace.csv` | 逐帧记录，格式与 [私有逐帧记录](PRIVATE_FRAME_TRACE.md) 相同（`veyra-frame-trace/1`），由流式写入器边记录边写盘，另含用户标记 `Mark`。头部多出 `writer=veyra-diagnostic-stream/2`、`started_utc_ms`（与日志时间对齐）、`finalized`。 |
-| `raw/telemetry.csv` | 每秒一行：系统与 Veyra 的 CPU、Veyra 内存、各 GPU 引擎占用（Windows “GPU Engine” 计数器，分 Veyra 与其他进程，并记下占用最高的其他进程名）、GPU 专用显存、NVIDIA 频率/功耗/温度/降频原因（驱动自带 `nvml.dll`，没有就留空）、界面线程最长间隔，以及引擎每秒统计（提交帧率、1% low、采集帧率、P95 等）。 |
-| `raw/snapshot.json` | 开始时的环境：系统版本、CPU、内存、各显卡与驱动、HAGS（内核驱动报告的实际状态）、显示器（分辨率、刷新率、接口、HDR）、游戏模式与“窗口化游戏优化”、电源计划与电源模式、是否用电池、注入 Veyra 的已知模块、正在运行的已知叠加与录屏软件、其他 Veyra 实例数；Veyra 版本、界面上的设置项、部分播放偏好。 |
+| `raw/trace.csv` | 逐帧记录，格式与 [私有逐帧记录](PRIVATE_FRAME_TRACE.md) 相同（`lumivo-frame-trace/1`），由流式写入器边记录边写盘，另含用户标记 `Mark`。头部多出 `writer=lumivo-diagnostic-stream/2`、`started_utc_ms`（与日志时间对齐）、`finalized`。 |
+| `raw/telemetry.csv` | 每秒一行：系统与 Lumivo 的 CPU、Lumivo 内存、各 GPU 引擎占用（Windows “GPU Engine” 计数器，分 Lumivo 与其他进程，并记下占用最高的其他进程名）、GPU 专用显存、NVIDIA 频率/功耗/温度/降频原因（驱动自带 `nvml.dll`，没有就留空）、界面线程最长间隔，以及引擎每秒统计（提交帧率、1% low、采集帧率、P95 等）。 |
+| `raw/snapshot.json` | 开始时的环境：系统版本、CPU、内存、各显卡与驱动、HAGS（内核驱动报告的实际状态）、显示器（分辨率、刷新率、接口、HDR）、游戏模式与“窗口化游戏优化”、电源计划与电源模式、是否用电池、注入 Lumivo 的已知模块、正在运行的已知叠加与录屏软件、其他 Lumivo 实例数；Lumivo 版本、界面上的设置项、部分播放偏好。 |
 | `raw/events.json` | 标记、记录期间界面设置的变化（名称、前后值、时间）、结束方式、记录条数与丢弃数。 |
-| `raw/veyra-log.txt`、`raw/veyra-log-head.txt` | 记录期间写入的日志，以及本次启动的开头部分。 |
+| `raw/lumivo-log.txt`、`raw/lumivo-log-head.txt` | 记录期间写入的日志，以及本次启动的开头部分。 |
 
 ## 分析方法
 
@@ -45,10 +45,10 @@
 
 | 编号 | 发现 | 主要依据 |
 |---|---|---|
-| R1 | NVIDIA Smooth Motion 作用于 Veyra | 进程里加载了 `NvPresent64.dll`（证据里附每秒 Present 次数与 DXGI 计数，开启时后者约为前者两倍） |
+| R1 | NVIDIA Smooth Motion 作用于 Lumivo | 进程里加载了 `NvPresent64.dll`（证据里附每秒 Present 次数与 DXGI 计数，开启时后者约为前者两倍） |
 | R2 | RTSS、GamePP 注入 | `RTSSHooks64.dll`、`GPP64.dll` 等已加载；卡顿额外时间多在送显调用上时升为严重 |
 | R3 | 驱动可能强制关闭垂直同步 | 固定刷新下送显到上屏中位时间低于 1 ms |
-| R4 | 显示器可变刷新跟随 Veyra | 半数以上秒数可变刷新生效，而 Veyra 的可变刷新开关关着 |
+| R4 | 显示器可变刷新跟随 Lumivo | 半数以上秒数可变刷新生效，而 Lumivo 的可变刷新开关关着 |
 | R5 | 卡顿按固定周期出现（拍频） | 卡顿起点间隔稳定（离散小于 25%），且卡顿主要是节拍、送显或未归因 |
 | R6 | 采集卡送帧不均匀 | 到达间隔标准差大于 1 ms 且 P99 大于 1.3 倍中位 |
 | R7 | 采集卡时钟漂移 | 首尾十分之一时段的“到达减时间戳”变化超过 300 ppm（时间戳连续时才计算） |
@@ -60,7 +60,7 @@
 | R13 | 多次改设置或跳转 | 每分钟一次以上重建，且至少 3 次 |
 | R14 | 画面由系统合成（窗口模式） | 八成以上秒数合成方式为 composed |
 | R15 | 启动或首次开启效果编译很久 | 日志开头的创建或编译耗时超过 5 秒 |
-| R16 | 显存紧张 | Veyra 显存超过预算的 90% |
+| R16 | 显存紧张 | Lumivo 显存超过预算的 90% |
 | R17 | “1% low”读数台阶跳动 | 10 秒窗口 P99 读数波动大，而最慢 1% 平均变化不到一半 |
 | R18 | 卡顿主要发生在 GPU 处理 | 未超补帧预算，但卡顿额外时间一半以上在 GPU 段 |
 | R19 | 长间隔来自片源本身的时间戳（变帧率片源） | 文件片源的时间戳在长间隔处跳变 ≥ 中位的 1.5 倍；这类卡顿归为“片源时间戳不连续”，不参与 R5 周期判断 |

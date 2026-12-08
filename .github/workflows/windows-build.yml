@@ -1,13 +1,20 @@
-name: Windows build (reproducible)
+name: Windows build and release
 
-# Builds veyra_qml_ui.exe and the virtual camera on a clean GitHub-hosted
-# runner. Every dependency is fetched from its upstream source at a pinned
-# commit (see scripts/ci/fetch-sdks.ps1); FFmpeg 9.0.2 is built from source by
-# vcpkg at this repository's builtin-baseline with scripts/ffmpeg/*.patch.
-# Outputs: a portable zip without proprietary runtime DLLs, SHA256SUMS and,
-# outside pull requests, a signed build-provenance attestation so users can
-# check that a download came from this workflow:
-#   gh attestation verify <zip> -R Likely7/Veyra-NRVideo
+# Builds Lumivo on a clean GitHub-hosted runner. Every dependency is fetched
+# from its upstream source at a pinned commit (see scripts/ci/fetch-sdks.ps1);
+# FFmpeg 9.0.2 is built from source by vcpkg at this repository's
+# builtin-baseline with scripts/ffmpeg/*.patch.
+#
+# Outputs (scripts/release/package-windows.py):
+#   Lumivo-v<version>-Windows-x64-Setup.exe     Inno Setup installer
+#   Lumivo-v<version>-Windows-x64-Portable.zip  portable package
+#   SHA256SUMS.txt
+# plus, outside pull requests, a signed build-provenance attestation:
+#   gh attestation verify <file> -R ro1h/Lumivo
+#
+# A v* tag (v0.1.0-alpha, v0.1.0-beta.1, v0.1.0, ...) also creates a DRAFT
+# GitHub release with these files; a tag with a pre-release suffix is marked
+# as a pre-release (Beta channel). A maintainer reviews and publishes the draft.
 
 on:
   workflow_dispatch:
@@ -19,10 +26,14 @@ on:
     paths:
       - '.github/workflows/windows-build.yml'
       - 'scripts/ci/**'
+      - 'scripts/release/**'
+      - 'scripts/installer/**'
   pull_request:
     paths:
       - '.github/workflows/windows-build.yml'
       - 'scripts/ci/**'
+      - 'scripts/release/**'
+      - 'scripts/installer/**'
 
 permissions:
   contents: read
@@ -52,10 +63,27 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Resolve version
+        run: |
+          $core = (Select-String -Path CMakeLists.txt -Pattern 'project\(lumivo VERSION ([0-9]+\.[0-9]+\.[0-9]+)').Matches[0].Groups[1].Value
+          if (-not $core) { throw 'project(VERSION) not found in CMakeLists.txt' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -notmatch '^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$') {
+              throw "Tag $env:GITHUB_REF_NAME is not vX.Y.Z or vX.Y.Z-<pre-release>"
+            }
+            if ($Matches[1] -ne $core) { throw "Tag $env:GITHUB_REF_NAME does not match project(VERSION $core)" }
+            $label = $env:GITHUB_REF_NAME.Substring(1)
+          } else {
+            $label = "$core-ci.$($env:GITHUB_SHA.Substring(0, 7))"
+          }
+          "LUMIVO_VERSION=$core" >> $env:GITHUB_ENV
+          "LUMIVO_LABEL=$label" >> $env:GITHUB_ENV
+          Write-Host "Version $core, label $label"
+
       - name: Stage pinned SDK headers and import libraries
         run: |
           if (Test-Path third_party_local) { throw 'third_party_local must not be tracked in Git' }
-          scripts/ci/fetch-sdks.ps1 -VeyraRoot . -WorkRoot C:\sdk-src -ManifestOut C:\sdk-manifest.json
+          scripts/ci/fetch-sdks.ps1 -LumivoRoot . -WorkRoot C:\sdk-src -ManifestOut C:\sdk-manifest.json
 
       - name: Install Qt ${{ env.QT_VERSION }}
         uses: jurplel/install-qt-action@d325aaf2a8baeeda41ad0b5d39f84a6af9bcf005 # v4.3.0
@@ -124,11 +152,13 @@ jobs:
           # --classic: vcpkg.json in the repo root would otherwise force manifest mode.
           C:\v\vcpkg.exe install --classic --overlay-ports=C:\vcpkg-overlay --clean-after-build `
             'ffmpeg[core,avcodec,avformat,avfilter,swresample,swscale,dav1d,zlib]:x64-windows' `
-            'libass:x64-windows-static'
+            'libass:x64-windows-static' `
+            'openssl:x64-windows'
           $list = C:\v\vcpkg.exe list --classic
           $list | Set-Content -Encoding utf8 C:\vcpkg-list.txt
           $list | Write-Host
           if (-not ($list -match '^ffmpeg:x64-windows')) { throw 'ffmpeg not installed' }
+          if (-not ($list -match '^openssl:x64-windows')) { throw 'openssl not installed' }
 
       - name: Save vcpkg binary cache
         if: steps.vcpkg-cache.outputs.cache-hit != 'true'
@@ -146,89 +176,38 @@ jobs:
       - name: Configure (preset x64-release)
         run: |
           cmake --preset x64-release -B C:\b `
-            -DVEYRA_BUILD_QML_UI=ON `
-            -DVEYRA_ENABLE_EXPERIMENTAL_DLSSNR=ON `
-            "-DVEYRA_DLSS_SDK_ROOT=$((Resolve-Path third_party_local/nvidia/DLSS_SDK_310.9.16).Path)" `
-            -DVEYRA_FFMPEG_ROOT=C:/v/installed/x64-windows `
-            -DVEYRA_LIBASS_ROOT=C:/v/installed/x64-windows-static `
-            -DVEYRA_LIBDOVI_ROOT=C:/dovi `
-            -DVEYRA_CUDA_DRIVER_INCLUDE_DIR=C:/cuda-hdr/nvidia/cuda_runtime/include `
+            -DLUMIVO_BUILD_QML_UI=ON `
+            -DLUMIVO_ENABLE_EXPERIMENTAL_DLSSNR=ON `
+            "-DLUMIVO_DLSS_SDK_ROOT=$((Resolve-Path third_party_local/nvidia/DLSS_SDK_310.9.16).Path)" `
+            -DLUMIVO_FFMPEG_ROOT=C:/v/installed/x64-windows `
+            -DLUMIVO_LIBASS_ROOT=C:/v/installed/x64-windows-static `
+            -DLUMIVO_LIBDOVI_ROOT=C:/dovi `
+            -DLUMIVO_CUDA_DRIVER_INCLUDE_DIR=C:/cuda-hdr/nvidia/cuda_runtime/include `
+            -DOPENSSL_ROOT_DIR=C:/v/installed/x64-windows `
+            "-DLUMIVO_DISPLAY_VERSION=$env:LUMIVO_LABEL" `
             "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
 
-      - name: Build veyra_qml_ui, virtual camera and shaders
+      - name: Build app, launcher, update worker, virtual camera and shaders
         run: |
-          cmake --build C:\b --parallel --target veyra_qml_ui veyra_virtualcam_components
-          $shaders = ninja -C C:\b -t targets all | ForEach-Object { ($_ -split ':')[0] } | Where-Object { $_ -match '^veyra_shader_' } | Sort-Object -Unique
+          cmake --build C:\b --parallel --target lumivo_qml_ui lumivo_virtualcam_components lumivo_portable_launcher lumivo_update_worker
+          $shaders = ninja -C C:\b -t targets all | ForEach-Object { ($_ -split ':')[0] } | Where-Object { $_ -match '^lumivo_shader_' } | Sort-Object -Unique
           if ($shaders) { cmake --build C:\b --parallel --target @shaders }
 
-      - name: Stage portable package
+      - name: Install Inno Setup
         run: |
-          $name = "Veyra-$($env:GITHUB_SHA.Substring(0, 10))-win64-ci-no-gpu-runtimes"
-          $stage = "C:\out\$name"
-          New-Item -ItemType Directory -Force $stage, "$stage\qml", "$stage\licenses" | Out-Null
-          Copy-Item C:\b\veyra_qml_ui.exe $stage
-          Copy-Item C:\b\qml\Veyra "$stage\qml\Veyra" -Recurse
-          $shaderRoot = (Resolve-Path C:\b\shaders).Path
-          Get-ChildItem $shaderRoot -Recurse -Filter *.dxil | ForEach-Object {
-            $dst = Join-Path "$stage\shaders" $_.FullName.Substring($shaderRoot.Length + 1)
-            New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
-            Copy-Item $_.FullName $dst
-          }
-          # 64-bit module + setup in C:\b\virtualcam, 32-bit module from the x86 ExternalProject.
-          New-Item -ItemType Directory -Force "$stage\virtualcam" | Out-Null
-          foreach ($f in 'virtualcam\veyra-virtualcam64.dll', 'virtualcam\veyra-camera-setup.exe', 'virtualcam-x86\virtualcam\veyra-virtualcam32.dll') {
-            Copy-Item (Join-Path C:\b $f) "$stage\virtualcam"
-          }
-          Copy-Item C:\v\installed\x64-windows\bin\*.dll $stage
-          Copy-Item C:\dovi\bin\*.dll $stage
-          $savedPath = $env:PATH
-          try {
-            $env:PATH = "$env:QT_ROOT_DIR\bin;$env:SystemRoot\System32;$env:SystemRoot"
-            # Leave d3dcompiler_47 and DXC to System32: Qt's d3dcompiler_47 is 6.3.9600, without cs_5_1 (#436).
-            & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --qmldir qml --no-translations `
-              --no-system-d3d-compiler --no-system-dxc-compiler `
-              --skip-plugin-types qmltooling,generic "$stage\veyra_qml_ui.exe"
-            if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
-          } finally {
-            $env:PATH = $savedPath
-          }
-          foreach ($forbidden in 'dxcompiler.dll', 'dxil.dll', 'd3dcompiler_47.dll') {
-            if (Test-Path -LiteralPath (Join-Path $stage $forbidden)) {
-              throw "Forbidden third-party/compiler DLL deployed into CI stage: $forbidden"
-            }
-          }
-          $qmlModules = 'qml/QtCore/qmldir', 'qml/QtCore/qtqmlcoreplugin.dll',
-                        'qml/QtQuick/Dialogs/qmldir', 'qml/QtQuick/Dialogs/qtquickdialogsplugin.dll'
-          foreach ($file in $qmlModules) {
-            if (!(Test-Path -LiteralPath (Join-Path $stage $file) -PathType Leaf)) {
-              throw "QML deployment is missing $file"
-            }
-          }
-          Copy-Item "$env:VCToolsRedistDir\x64\Microsoft.VC143.CRT\*.dll" $stage
-          foreach ($f in 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README_EN.md') { Copy-Item $f $stage }
-          @'
-          Veyra Windows CI build for development testing.
-          The official release packages are on the project's GitHub Releases page.
-          DLSS, XeSS and other proprietary GPU runtimes, RIFE models, and optional audio packages are absent.
-          '@ | Set-Content -Encoding utf8 "$stage\CI-BUILD.txt"
-          Copy-Item licenses\* "$stage\licenses" -Recurse
-          Copy-Item C:\v\installed\x64-windows\share\ffmpeg\copyright "$stage\licenses\FFMPEG-COPYRIGHT.txt"
-          Copy-Item C:\v\installed\x64-windows\share\dav1d\copyright "$stage\licenses\DAV1D-COPYRIGHT.txt"
-          Copy-Item C:\v\installed\x64-windows-static\share\libass\copyright "$stage\licenses\LIBASS-COPYRIGHT.txt"
-          Copy-Item (Join-Path $env:DOVI_SOURCE 'LICENSE') "$stage\licenses\LIBDOVI-LICENSE.txt"
-          [ordered]@{
-            commit = $env:GITHUB_SHA; runId = $env:GITHUB_RUN_ID; runner = "$env:ImageOS $env:ImageVersion"
-            msvc = $env:VCToolsVersion; windowsSdk = $env:WindowsSDKVersion; qt = $env:QT_VERSION
-            vcpkgCommit = $env:VCPKG_COMMIT; vcpkgPackages = (Get-Content C:\vcpkg-list.txt)
-            sdks = (Get-Content C:\sdk-manifest.json -Raw | ConvertFrom-Json)
-            notIncluded = 'Proprietary GPU runtimes (runtime/, runtime_local/), BGM, VB-CABLE package'
-          } | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 "$stage\BUILD-INFO.json"
-          Compress-Archive -Path $stage -DestinationPath "C:\out\$name.zip"
-          Get-ChildItem C:\out\*.zip | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName).Hash.ToLowerInvariant(), $_.Name } |
-            Set-Content -Encoding utf8 C:\out\SHA256SUMS.txt
+          choco install innosetup --no-progress -y
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found' }
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+
+      - name: Package installer, portable zip and checksums
+        run: |
+          python scripts/release/package-windows.py --build C:\b `
+            --version $env:LUMIVO_VERSION --label $env:LUMIVO_LABEL `
+            --ffmpeg-root C:\v\installed\x64-windows --dovi-root C:\dovi `
+            --dovi-license (Join-Path $env:DOVI_SOURCE 'LICENSE') `
+            --qt-root $env:QT_ROOT_DIR --iscc $env:ISCC --output C:\out
           Write-Host '--- SHA256SUMS.txt'; Get-Content C:\out\SHA256SUMS.txt | Write-Host
-          Write-Host "veyra_qml_ui.exe  $((Get-FileHash "$stage\veyra_qml_ui.exe").Hash.ToLowerInvariant())"
-          "STAGE=$stage" >> $env:GITHUB_ENV
 
       - name: Microsoft Defender scan
         run: |
@@ -240,8 +219,10 @@ jobs:
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: veyra-windows-ci-no-gpu-runtimes
+          name: lumivo-windows-x64
+          if-no-files-found: error
           path: |
+            C:\out\*.exe
             C:\out\*.zip
             C:\out\SHA256SUMS.txt
 
@@ -250,5 +231,37 @@ jobs:
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: |
+            C:\out\*.exe
             C:\out\*.zip
-            ${{ env.STAGE }}\veyra_qml_ui.exe
+
+  release:
+    # Draft only: a maintainer checks the files and release notes, then publishes.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n lumivo-windows-x64 -D dist
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          label="${TAG#v}"
+          # Release notes: this version's section of CHANGELOG.md.
+          awk -v v="$label" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "CHANGELOG.md has no section for [$label]" >&2; exit 1; fi
+          prerelease=()
+          case "$label" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Lumivo $TAG" --notes-file notes.md "${prerelease[@]}"

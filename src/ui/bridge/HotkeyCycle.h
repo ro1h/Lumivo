@@ -3,7 +3,7 @@
 // Pure functions with no Qt or engine dependency so they test without hardware.
 #include <vector>
 
-namespace veyra::ui::hotkey {
+namespace lumivo::ui::hotkey {
 
 // The next multiplier after `current` in an ascending choice list, wrapping to
 // the first. A stored value the backend no longer offers (6X after the limit
@@ -24,4 +24,4 @@ inline int cycleTarget(int count, int anchor, int step) {
     return ((anchor + step) % count + count) % count;
 }
 
-}  // namespace veyra::ui::hotkey
+}  // namespace lumivo::ui::hotkey

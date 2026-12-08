@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/pipeline/Rdna3NrBackend.h"
-#include "veyra/pipeline/Rdna3NrProtocol.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/pipeline/Rdna3NrBackend.h"
+#include "lumivo/pipeline/Rdna3NrProtocol.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include <thread>
 #include <algorithm>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 using namespace rdna3;
 bool hrFailed(int line,HRESULT hr){if(SUCCEEDED(hr))return false;log::error("amd-nr-rdna3",std::format("parent line={} hr=0x{:08X}",line,unsigned(hr)));return true;}
@@ -117,8 +117,8 @@ bool Rdna3NrBackend::nativeD3d12RuntimeAvailable(const std::filesystem::path& p)
         return std::filesystem::is_directory(path,ec)&&!ec;
     };
     const auto dlssnrDir=p/L"mochi"/L"dlssnr-amd";
-    const bool hasDedicatedWorker=isRegularFile(p/L"veyra_amd_nr_m11_worker.exe");
-    const bool hasMarkedDropInWorker=isRegularFile(p/L"veyra_amd_nr_worker.exe")&&
+    const bool hasDedicatedWorker=isRegularFile(p/L"lumivo_amd_nr_m11_worker.exe");
+    const bool hasMarkedDropInWorker=isRegularFile(p/L"lumivo_amd_nr_worker.exe")&&
                                      isRegularFile(dlssnrDir/L"native-d3d12-worker.marker");
     if(!hasDedicatedWorker&&!hasMarkedDropInWorker)return false;
     const auto rdna3Dir=dlssnrDir/L"aco"/L"rdna3";
@@ -131,7 +131,7 @@ bool Rdna3NrBackend::nativeD3d12RuntimeAvailable(const std::filesystem::path& p)
 bool Rdna3NrBackend::runtimeAvailable(const std::filesystem::path& p){
     if(nativeD3d12RuntimeAvailable(p))return true;
     std::error_code ec;
-    for(const auto* n:{L"veyra_amd_nr_worker.exe",L"nvngx_dlssnr.dll",L"zluda/nvcuda.dll",L"zluda/nvngx.dll",L"zluda/nvapi64.dll",L"zluda/zluda_real.dll",L"kernels/kernels.txt",L"cache/ComputeCache/coverage.txt",L"cache/ComputeCache/zluda2.db"})
+    for(const auto* n:{L"lumivo_amd_nr_worker.exe",L"nvngx_dlssnr.dll",L"zluda/nvcuda.dll",L"zluda/nvngx.dll",L"zluda/nvapi64.dll",L"zluda/zluda_real.dll",L"kernels/kernels.txt",L"cache/ComputeCache/coverage.txt",L"cache/ComputeCache/zluda2.db"})
         if(!std::filesystem::is_regular_file(p/n,ec))return false;
     return true;
 }
@@ -265,7 +265,7 @@ bool Rdna3NrBackend::start(const std::filesystem::path& directory,ID3D12Device* 
     if(hrFailed(__LINE__,device->CreateFence(0,D3D12_FENCE_FLAG_SHARED,IID_PPV_ARGS(&s.producer)))||hrFailed(__LINE__,device->CreateFence(0,D3D12_FENCE_FLAG_SHARED,IID_PPV_ARGS(&s.done))))return s.fail("RDNA3 shared fence creation failed");
     HANDLE readChild=nullptr,writeChild=nullptr;SECURITY_ATTRIBUTES sa{sizeof(sa),nullptr,TRUE};
     static std::atomic<uint64_t> pipeCounter{0};
-    const auto pipeName=std::format(L"\\\\.\\pipe\\veyra-rdna3-{}-{}",GetCurrentProcessId(),++pipeCounter);
+    const auto pipeName=std::format(L"\\\\.\\pipe\\lumivo-rdna3-{}-{}",GetCurrentProcessId(),++pipeCounter);
     s.fromWorker=CreateNamedPipeW(pipeName.c_str(),PIPE_ACCESS_INBOUND|FILE_FLAG_OVERLAPPED|FILE_FLAG_FIRST_PIPE_INSTANCE,
         PIPE_TYPE_BYTE|PIPE_READMODE_BYTE|PIPE_WAIT,1,65536,65536,0,nullptr);
     if(s.fromWorker==INVALID_HANDLE_VALUE)s.fromWorker=nullptr;
@@ -283,10 +283,10 @@ bool Rdna3NrBackend::start(const std::filesystem::path& directory,ID3D12Device* 
     }
     std::error_code exeEc;
     const bool useNativeM11=!test&&nativeD3d12RuntimeAvailable(directory)&&
-                            std::filesystem::is_regular_file(directory/L"veyra_amd_nr_m11_worker.exe",exeEc)&&!exeEc;
-    const auto executable=directory/(test?L"veyra_amd_nr_test_worker.exe":
-                                     useNativeM11?L"veyra_amd_nr_m11_worker.exe":
-                                                  L"veyra_amd_nr_worker.exe");
+                            std::filesystem::is_regular_file(directory/L"lumivo_amd_nr_m11_worker.exe",exeEc)&&!exeEc;
+    const auto executable=directory/(test?L"lumivo_amd_nr_test_worker.exe":
+                                     useNativeM11?L"lumivo_amd_nr_m11_worker.exe":
+                                                  L"lumivo_amd_nr_worker.exe");
     auto command=std::format(L"\"{}\" {} {}",executable.wstring(),uintptr_t(readChild),uintptr_t(writeChild));
     PROCESS_INFORMATION process{};
     const bool created=CreateProcessW(executable.c_str(),command.data(),nullptr,nullptr,TRUE,CREATE_NO_WINDOW|CREATE_SUSPENDED|EXTENDED_STARTUPINFO_PRESENT,nullptr,directory.c_str(),&startup.StartupInfo,&process)!=FALSE;
@@ -365,7 +365,7 @@ bool Rdna3NrBackend::finishPreparation(){
     try{s.monitor=std::jthread([&s]{s.watch();});}
     catch(...){return s.fail("RDNA3 worker monitor could not start");}
     s.opened=true;
-    log::info("amd-nr-rdna3",std::format("{}worker ready pid={} model={} internal={}x{} same-frame GPU interop; Veyra owns history",
+    log::info("amd-nr-rdna3",std::format("{}worker ready pid={} model={} internal={}x{} same-frame GPU interop; Lumivo owns history",
         s.contractTest?"CONTRACT TEST (not inference) ":"",GetProcessId(s.process),s.smallModel?"Small":"Original",s.w,s.h));
     return true;
 }

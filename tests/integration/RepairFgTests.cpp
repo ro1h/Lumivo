@@ -1,9 +1,9 @@
 // Synthetic pixels only. Diagnostic readback is intentionally outside all
 // player/capture/export paths. The actual product EnhanceGraph is under test.
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <cmath>
 #include <algorithm>
 #include <memory>
@@ -17,7 +17,7 @@ extern "C" {
 #include <libavutil/pixfmt.h>
 }
 namespace {
-uint64_t hash(const veyra::sink::RgbaImage& im){uint64_t v=14695981039346656037ull;for(auto b:im.pixels){v^=b;v*=1099511628211ull;}return v;}
+uint64_t hash(const lumivo::sink::RgbaImage& im){uint64_t v=14695981039346656037ull;for(auto b:im.pixels){v^=b;v*=1099511628211ull;}return v;}
 double latticeValue(unsigned x,unsigned y){
     uint32_t value=x*0x9e3779b9u+y*0x85ebca6bu;
     value^=value>>16;value*=0x7feb352du;value^=value>>15;
@@ -51,8 +51,8 @@ bool hudPixel(unsigned x,unsigned y,uint8_t& value){
     const bool text=(ly/6)%3==1&&((lx/5)%4)!=3&&lx>=16&&lx<kHudX1-kHudX0-16;
     value=frame||text?uint8_t(20):uint8_t(236);return true;
 }
-double center(const veyra::sink::RgbaImage& im){double total=0,sum=0;for(unsigned y=300;y<780;++y)for(unsigned x=0;x<im.width;++x){const auto v=im.pixels[(size_t(y)*im.width+x)*4];if(v>160){total+=1;sum+=x;}}return total?sum/total:-1;}
-double translation(const veyra::sink::RgbaImage& previous,const veyra::sink::RgbaImage& generated,bool vertical=false){
+double center(const lumivo::sink::RgbaImage& im){double total=0,sum=0;for(unsigned y=300;y<780;++y)for(unsigned x=0;x<im.width;++x){const auto v=im.pixels[(size_t(y)*im.width+x)*4];if(v>160){total+=1;sum+=x;}}return total?sum/total:-1;}
+double translation(const lumivo::sink::RgbaImage& previous,const lumivo::sink::RgbaImage& generated,bool vertical=false){
     double best=1e30,shift=0;
     for(unsigned quarter=0;quarter<=64;++quarter){
         const double dx=quarter*0.25;double error=0;
@@ -68,10 +68,10 @@ double translation(const veyra::sink::RgbaImage& previous,const veyra::sink::Rgb
 }
 }
 // Test-only raw GPU readback. Restore the caller's resource state after copying.
-static bool readTexture(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring,
+static bool readTexture(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring,
                         ID3D12Resource* texture,D3D12_RESOURCE_STATES state,size_t pixelBytes,
                         std::vector<uint8_t>& pixels,const D3D12_BOX* crop=nullptr) {
-    using namespace veyra;
+    using namespace lumivo;
     if(!texture)return false;
     auto desc=texture->GetDesc();
     if(crop){desc.Width=crop->right-crop->left;desc.Height=crop->bottom-crop->top;}
@@ -121,9 +121,9 @@ static bool readTexture(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandS
 }
 
 // SDR reference for the geometric metric. HDR range/color is checked separately.
-static bool readImage(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring,
-                      ID3D12Resource* texture,veyra::sink::RgbaImage& image) {
-    using namespace veyra;
+static bool readImage(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring,
+                      ID3D12Resource* texture,lumivo::sink::RgbaImage& image) {
+    using namespace lumivo;
     const auto desc=texture->GetDesc();
     if(desc.Format!=DXGI_FORMAT_R10G10B10A2_UNORM)return sink::readRgba8(ctx,ring,texture,image);
     if(!readTexture(ctx,ring,texture,D3D12_RESOURCE_STATE_COMMON,4,image.pixels))return false;
@@ -157,10 +157,10 @@ int wmain(int argc,wchar_t** argv){
     if(mode.starts_with("exclusion"))return effectExclusionCases(argc,argv);
     if(mode.starts_with("hud-film"))return hudFilmCases(argc,argv);
     if(mode.starts_with("hud-protect"))return hudProtectCases(argc,argv);
-    using namespace veyra;CoInitializeEx(nullptr,COINIT_MULTITHREADED);
+    using namespace lumivo;CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;pipeline::EnhanceGraph graph(ctx,ring);
     Status st=Status::Ok;gfx::DeviceContextDesc dd;dd.commandSlotCount=6;dd.enableDebugLayer=mode.find("-debug")!=std::string::npos;bool ok=ctx.initialize(dd,st)&&ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),6,st);
-    pipeline::EnhanceGraphDesc gd;gd.sourceWidth=gd.workWidth=1920;gd.sourceHeight=gd.workHeight=1080;gd.enableNr=false;gd.enableSr=false;gd.enableFg=true;gd.runtimeAbsPath=(std::filesystem::path(VEYRA_PROJECT_ROOT)/"runtime_local/nvidia").wstring();
+    pipeline::EnhanceGraphDesc gd;gd.sourceWidth=gd.workWidth=1920;gd.sourceHeight=gd.workHeight=1080;gd.enableNr=false;gd.enableSr=false;gd.enableFg=true;gd.runtimeAbsPath=(std::filesystem::path(LUMIVO_PROJECT_ROOT)/"runtime_local/nvidia").wstring();
     const std::filesystem::path artifacts=argc>2?std::filesystem::path(argv[2]):std::filesystem::path{};
     if(!artifacts.empty())std::filesystem::create_directories(artifacts);
     if(argc>3)gd.runtimeAbsPath=std::filesystem::path(argv[3]).wstring();

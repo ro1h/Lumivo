@@ -1,28 +1,28 @@
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/pipeline/DolbyVisionP5.h"
-#include "veyra/pipeline/HdrToneMap.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/pipeline/DolbyVisionP5.h"
+#include "lumivo/pipeline/HdrToneMap.h"
 // EnhanceGraph implementation - the real GPU chain migrated from
 // tools/player_probe main.cpp (R3.2). Ordering constraints preserved from the
 // injected-layer era evidence: committed resources and NGX/NVOF objects are
 // created BEFORE descriptor views; FG warm-up evaluate precedes views; static
 // views are created last. Per-frame execution uses the shared command slot
 // ring (NR evaluates on a fresh list - snippet constraint).
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/diagnostics/DiagnosticTrace.h"
-#include "veyra/diagnostics/FrameTrace.h"
-#include "veyra/pipeline/Lanczos2Reduce.h"
-#include "veyra/engine/ProtectionCodec.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/diagnostics/DiagnosticTrace.h"
+#include "lumivo/diagnostics/FrameTrace.h"
+#include "lumivo/pipeline/Lanczos2Reduce.h"
+#include "lumivo/engine/ProtectionCodec.h"
 #include "BorderGuard.h"
 #include "FgAntiFlicker.h"
 #include "HudProtect.h"
-#include "veyra/pipeline/Rdna3NrBackend.h"
-#include "veyra/pipeline/AmdNrProvider.h"
-#include "veyra/pipeline/VfgBackend.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/ColorLut.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/diagnostics/CpuStallTrace.h"
+#include "lumivo/pipeline/Rdna3NrBackend.h"
+#include "lumivo/pipeline/AmdNrProvider.h"
+#include "lumivo/pipeline/VfgBackend.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/ColorLut.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/diagnostics/CpuStallTrace.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -34,40 +34,40 @@
 #include <limits>
 #include <thread>
 
-#include "veyra/Log.h"
-#include "veyra/pipeline/CaptureUploadFrame.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/ngx/DlssFgBackend.h"
-#include "veyra/ngx/AnrProvider.h"
-#include "veyra/ngx/FgCompatibilitySession.h"
-#include "veyra/ngx/AdaMfgUnlock.h"
-#include "veyra/ngx/AmpereMfgUnlock.h"
-#include "veyra/ngx/NvapiArchSpoof.h"
-#include "veyra/gfx/FsrSrBackend.h"
-#include "veyra/gfx/XessSrBackend.h"
-#include "veyra/gfx/Fsr4SrBackend.h"
-#include "veyra/gfx/AmfVideoSrBackend.h"
+#include "lumivo/Log.h"
+#include "lumivo/pipeline/CaptureUploadFrame.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/ngx/DlssFgBackend.h"
+#include "lumivo/ngx/AnrProvider.h"
+#include "lumivo/ngx/FgCompatibilitySession.h"
+#include "lumivo/ngx/AdaMfgUnlock.h"
+#include "lumivo/ngx/AmpereMfgUnlock.h"
+#include "lumivo/ngx/NvapiArchSpoof.h"
+#include "lumivo/gfx/FsrSrBackend.h"
+#include "lumivo/gfx/XessSrBackend.h"
+#include "lumivo/gfx/Fsr4SrBackend.h"
+#include "lumivo/gfx/AmfVideoSrBackend.h"
 #include "NisScaler.h"
-#include "veyra/gfx/FsrFgPresenter.h"
-#include "veyra/gfx/AmfFrcBackend.h"
-#include "veyra/gfx/RifeDmlBackend.h"
-#include "veyra/pipeline/VfgAmdDmlBackend.h"
-#include "veyra/ngx/DlssNrParameters.h"
-#include "veyra/ngx/DlssNrRuntimeAdapter.h"
-#include "veyra/ngx/DlssSrBackend.h"
-#include "veyra/ngx/VideoSrBackend.h"
-#include "veyra/pipeline/VfxSrBackend.h"
-#include "veyra/ngx/TrueHdrBackend.h"
-#include "veyra/ngx/NgxCoreHost.h"
-#include "veyra/ngx/DlssgLite.h"
-#include "veyra/ngx/NgxCoreCache.h"
-#include "veyra/ngx/NgxParameters.h"
-#include "veyra/ngx/NvOfSession.h"
-#include "veyra/guidance/AmdOpticalFlow.h"
-#include "veyra/pipeline/AmdFlowPyramid.h"
-#include "veyra/guidance/GpuDisOpticalFlow.h"
+#include "lumivo/gfx/FsrFgPresenter.h"
+#include "lumivo/gfx/AmfFrcBackend.h"
+#include "lumivo/gfx/RifeDmlBackend.h"
+#include "lumivo/pipeline/VfgAmdDmlBackend.h"
+#include "lumivo/ngx/DlssNrParameters.h"
+#include "lumivo/ngx/DlssNrRuntimeAdapter.h"
+#include "lumivo/ngx/DlssSrBackend.h"
+#include "lumivo/ngx/VideoSrBackend.h"
+#include "lumivo/pipeline/VfxSrBackend.h"
+#include "lumivo/ngx/TrueHdrBackend.h"
+#include "lumivo/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/DlssgLite.h"
+#include "lumivo/ngx/NgxCoreCache.h"
+#include "lumivo/ngx/NgxParameters.h"
+#include "lumivo/ngx/NvOfSession.h"
+#include "lumivo/guidance/AmdOpticalFlow.h"
+#include "lumivo/pipeline/AmdFlowPyramid.h"
+#include "lumivo/guidance/GpuDisOpticalFlow.h"
 
 extern "C" {
 #include <libavutil/frame.h>
@@ -76,7 +76,7 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 using diagnostics::GpuStage;
 static_assert(diagnostics::kTimedNrLayers==engine::kMaxNrInstances&&diagnostics::kTimedColorNodes==engine::kMaxColorInstances&&
               diagnostics::kTimedAaNodes==engine::kMaxAntiAliasInstances&&diagnostics::kTimedBeautyNodes==engine::kMaxBeautyInstances,
@@ -93,7 +93,7 @@ float uintBits(uint32_t v) { return std::bit_cast<float>(v); }
 // Under double SR (2026-11-08) each pass picks its own backend, so DLSS SR or FSR
 // may sit beside an RTX Video SR pass.
 std::wstring resolveVsr183Directory(const std::wstring& runtimeAbsPath) {
-    static const bool legacyVfx = GetEnvironmentVariableW(L"VEYRA_TEST_VFX_SR_LEGACY", nullptr, 0) > 0;
+    static const bool legacyVfx = GetEnvironmentVariableW(L"LUMIVO_TEST_VFX_SR_LEGACY", nullptr, 0) > 0;
     if (legacyVfx || runtimeAbsPath.empty()) return {};
     const auto dir = VfgBackend::runtimeDirectory(runtimeAbsPath);
     if (dir.empty()) return {};
@@ -286,7 +286,7 @@ bool EnhanceGraph::createColorResources(){
     colorLutTex_=makeColorLut3D(context_.device(),1);
     colorLutSize_=0;
     if(!colorCurveTex_||!colorHueTex_||!colorLumTex_||!colorLutTex_){
-        veyra::log::error("color-grade",std::format("colour resources unavailable tables={} lut={}",colorCurveTex_?1:0,colorLutTex_?1:0));
+        lumivo::log::error("color-grade",std::format("colour resources unavailable tables={} lut={}",colorCurveTex_?1:0,colorLutTex_?1:0));
         return false;
     }
     colorTableUploads_.resize(ring_->slotCount());
@@ -333,7 +333,7 @@ bool EnhanceGraph::uploadColorTables(ID3D12GraphicsCommandList* list,uint32_t sl
     const float* data[]={colorTables_.curve.data(),colorTables_.hue.data(),colorTables_.lum.data()};
     for(unsigned t=0;t<3;++t){
         void* mapped=nullptr;const HRESULT hr=uploads[t]->Map(0,nullptr,&mapped);
-        if(FAILED(hr)){veyra::log::error("color-grade",std::format("table map slot={} table={} hr=0x{:08X}",slot,t,unsigned(hr)));return false;}
+        if(FAILED(hr)){lumivo::log::error("color-grade",std::format("table map slot={} table={} hr=0x{:08X}",slot,t,unsigned(hr)));return false;}
         std::memcpy(mapped,data[t],size_t(widths[t])*16);uploads[t]->Unmap(0,nullptr);
     }
     auto copyTable=[&](ID3D12Resource* dst,ID3D12Resource* src,UINT width){
@@ -383,7 +383,7 @@ bool EnhanceGraph::uploadColorTables(ID3D12GraphicsCommandList* list,uint32_t sl
             list->CopyTextureRegion(&d,0,0,0,&s,nullptr);
             tracker_.transition(list,colorLutTex_.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         }else{
-            veyra::log::error("color-grade","LUT upload unavailable; refusing to sample uninitialized texture");
+            lumivo::log::error("color-grade","LUT upload unavailable; refusing to sample uninitialized texture");
             return false;
         }
         colorLutUpload_.clear();
@@ -444,9 +444,9 @@ bool EnhanceGraph::createAdditionalColorResources(){
             const engine::ColorLutStore store(runtime::userDataDirectory());
             if(mismatch||!store.resolve(settings.lutNameString(),lut)||!lut.valid()||!instance->setLut(context_.device(),lut.rgb.data(),unsigned(lut.size))){
                 colorLutNotice_+=std::format(L" 调色实例 {} LUT 未加载：{}；其他调色继续。",i+2,mismatch?L"输入空间不匹配":L"资源不可用");
-                veyra::log::warn("color-grade",std::format("instance={} lut rejected mismatch={} name={}",i+1,mismatch,utf8Of(settings.lutNameString())));
+                lumivo::log::warn("color-grade",std::format("instance={} lut rejected mismatch={} name={}",i+1,mismatch,utf8Of(settings.lutNameString())));
             }else{
-                veyra::log::info("color-grade",std::format("instance={} independent LUT size={} name={}",i+1,lut.size,utf8Of(settings.lutNameString())));
+                lumivo::log::info("color-grade",std::format("instance={} independent LUT size={} name={}",i+1,lut.size,utf8Of(settings.lutNameString())));
             }
         }
         ++additionalColorActiveCount_;
@@ -483,7 +483,7 @@ bool EnhanceGraph::createNodeColorResources(){
                 const engine::ColorLutStore store(runtime::userDataDirectory());
                 if(mismatch||!store.resolve(settings.lutNameString(),lut)||!lut.valid()||!instance->setLut(context_.device(),lut.rgb.data(),unsigned(lut.size))){
                     colorLutNotice_+=std::format(L" 调色实例 {} LUT 未加载：{}；其他调色继续。",parameter+1,mismatch?L"输入空间不匹配":L"资源不可用");
-                    veyra::log::warn("color-grade",std::format("node instance={} lut rejected mismatch={} name={}",parameter,mismatch,utf8Of(settings.lutNameString())));
+                    lumivo::log::warn("color-grade",std::format("node instance={} lut rejected mismatch={} name={}",parameter,mismatch,utf8Of(settings.lutNameString())));
                 }
             }
             nodeColorOutputs_[parameter]=makeTexture(context_.device(),pass.width,pass.height,DXGI_FORMAT_R16G16B16A16_FLOAT,true);
@@ -504,7 +504,7 @@ bool EnhanceGraph::createNodeColorResources(){
             if(!createVideoDenoise(pass.width,pass.height))return false;
             pass.output=videoDenoiseOutput_.Get();
         }else{
-            veyra::log::error("graph",std::format("no executor for same-size {} step={}",engine::effectTypeName(pass.type),pass.step));
+            lumivo::log::error("graph",std::format("no executor for same-size {} step={}",engine::effectTypeName(pass.type),pass.step));
             return false;
         }
         if(where==PassSlot::SourcePost)sourcePostPasses_.push_back(pass);
@@ -556,8 +556,8 @@ bool EnhanceGraph::createVideoDenoise(uint32_t width,uint32_t height){
     std::vector<uint8_t> shader;
     const bool ready=videoDenoiseOutput_&&videoDenoisePass_.loadShader("VideoDenoise.dxil",shader)&&
         videoDenoisePass_.create(device,shader,2,1,1);
-    if(ready)veyra::log::info("video-denoise",std::format("bilateral mean {}x{} hdr={}",width,height,desc_.hdrWorking()));
-    else veyra::log::error("video-denoise",std::format("could not create GPU pass {}x{}",width,height));
+    if(ready)lumivo::log::info("video-denoise",std::format("bilateral mean {}x{} hdr={}",width,height,desc_.hdrWorking()));
+    else lumivo::log::error("video-denoise",std::format("could not create GPU pass {}x{}",width,height));
     return ready;
 }
 
@@ -584,7 +584,7 @@ bool EnhanceGraph::createAntiAlias(uint32_t parameter,uint32_t width,uint32_t he
             created=d.zeroMotion&&d.depth&&(sharedMotion||d.adaptedMotion)&&
                 (!desc_.hdrWorking()||createSignedHdrRestore(d.hdr,width,height));
         }
-        veyra::log::info("anti-alias",std::format("instance={} DLAA extent={}x{} hdr={} mode={}{}",parameter,width,height,desc_.hdrWorking(),
+        lumivo::log::info("anti-alias",std::format("instance={} DLAA extent={}x{} hdr={} mode={}{}",parameter,width,height,desc_.hdrWorking(),
             d.copy?"copy":"dlss",created?"":" (texture creation failed)"));
         return created;
     }
@@ -592,8 +592,8 @@ bool EnhanceGraph::createAntiAlias(uint32_t parameter,uint32_t width,uint32_t he
     pass=std::make_unique<AntiAliasPass>();
     antiAliasOutputs_[parameter]=makeTexture(context_.device(),width,height,DXGI_FORMAT_R16G16B16A16_FLOAT,true);
     const bool created=antiAliasOutputs_[parameter]&&pass->initialize(context_.device(),desc_.antiAlias[parameter],width,height);
-    if(created)veyra::log::info("anti-alias",std::format("instance={} {} extent={}x{} hdr={}",parameter,pass->describe(),width,height,desc_.hdrWorking()));
-    else veyra::log::error("anti-alias",std::format("instance={} {} extent={}x{}: creation failed",parameter,pass->describe(),width,height));
+    if(created)lumivo::log::info("anti-alias",std::format("instance={} {} extent={}x{} hdr={}",parameter,pass->describe(),width,height,desc_.hdrWorking()));
+    else lumivo::log::error("anti-alias",std::format("instance={} {} extent={}x{}: creation failed",parameter,pass->describe(),width,height));
     return created;
 }
 
@@ -662,7 +662,7 @@ bool EnhanceGraph::dispatchDlaa(ID3D12GraphicsCommandList* list,const SlotPass& 
     if(!motionValid){motion=d.zeroMotion.Get();++d.motionless;}
     if(!d.motionLogged&&frameFlowValid_){
         d.motionLogged=true;
-        veyra::log::info("anti-alias",std::format("instance={} DLAA motion={} extent={}x{} flow={}x{}",pass.parameter,field,d.width,d.height,nvofW_,nvofH_));
+        lumivo::log::info("anti-alias",std::format("instance={} DLAA motion={} extent={}x{} flow={}x{}",pass.parameter,field,d.width,d.height,nvofW_,nvofH_));
     }
     tracker_.transition(list,d.input,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
     tracker_.transition(list,motion,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
@@ -675,7 +675,7 @@ bool EnhanceGraph::dispatchDlaa(ID3D12GraphicsCommandList* list,const SlotPass& 
     Status st=Status::Ok;
     if(!d.backend->evaluate(list,ngxParams_,ed,st)){
         failedBackend_=engine::FailedBackend::Dlaa;
-        veyra::log::error("anti-alias",std::format("instance={} DLAA evaluate failed",pass.parameter));
+        lumivo::log::error("anti-alias",std::format("instance={} DLAA evaluate failed",pass.parameter));
         return false;
     }
     ++d.evaluations;
@@ -690,8 +690,8 @@ bool EnhanceGraph::createBeauty(uint32_t parameter,uint32_t width,uint32_t heigh
     const bool created=beautyOutputs_[parameter]&&pass->initialize(context_.device(),desc_.beauty[parameter],width,height,srcW_,srcH_);
     if(created){
         beautyNodesActive_=true;
-        veyra::log::info("beauty",std::format("instance={} {} extent={}x{} hdr={}",parameter,pass->describe(),width,height,desc_.hdrWorking()));
-    }else veyra::log::error("beauty",std::format("instance={} extent={}x{}: creation failed",parameter,width,height));
+        lumivo::log::info("beauty",std::format("instance={} {} extent={}x{} hdr={}",parameter,pass->describe(),width,height,desc_.hdrWorking()));
+    }else lumivo::log::error("beauty",std::format("instance={} extent={}x{}: creation failed",parameter,width,height));
     return created;
 }
 
@@ -709,7 +709,7 @@ bool EnhanceGraph::createBeautyShared(){
     faceTracker_=std::make_unique<beauty::FaceTracker>();
     std::string error;
     if(!faceTracker_->initialize(context_.device(),model,ring_->slotCount(),error)){
-        veyra::log::error("beauty-detect",std::format("face detector unavailable ({}); beauty nodes see no faces",error));
+        lumivo::log::error("beauty-detect",std::format("face detector unavailable ({}); beauty nodes see no faces",error));
         faceTracker_.reset();
         if(desc_.beautyRequireDetector)return false;
         beautyNotice_=model.empty()?L"美颜：人脸模型文件缺失，人脸原画保护与人脸区域美颜暂不生效"
@@ -727,7 +727,7 @@ bool EnhanceGraph::createBeautyShared(){
         bd.Width=beauty::FaceMeshGpu::kShapeBytes;
         if(FAILED(context_.device()->CreateCommittedResource(&hp,D3D12_HEAP_FLAG_NONE,&bd,D3D12_RESOURCE_STATE_COMMON,nullptr,IID_PPV_ARGS(&beautyShapesFallback_))))return false;
     }
-    veyra::log::info("beauty",std::format("shared: original={} detector={} mesh={} quality={} faces<={} stability={:.2f}",
+    lumivo::log::info("beauty",std::format("shared: original={} detector={} mesh={} quality={} faces<={} stability={:.2f}",
         colorActive_?"ungraded copy":preGradeRgba_?"pre-grade input":"converted input",faceTracker_?"ready":"unavailable",
         faceTracker_&&faceTracker_->meshReady()?"ready":"unavailable",
         int(desc_.beautyDetection.quality),int(desc_.beautyDetection.maxFaces),desc_.beautyDetection.stability));
@@ -758,7 +758,7 @@ ID3D12Resource* EnhanceGraph::chainSlotViews(const std::vector<SlotPass>& passes
     for(const auto& pass:passes){
         bindSlotPassInput(pass,input);
         input=pass.output;
-        veyra::log::info("node-dispatch",std::format("{} {} step={} parameter={} resource={} input={}x{} output={}x{}",
+        lumivo::log::info("node-dispatch",std::format("{} {} step={} parameter={} resource={} input={}x{} output={}x{}",
             where,engine::effectTypeName(pass.type),pass.step,pass.parameter,pass.resource,pass.width,pass.height,pass.width,pass.height));
     }
     return input;
@@ -791,7 +791,7 @@ bool EnhanceGraph::dispatchSlotPasses(ID3D12GraphicsCommandList* list,const std:
             tracker_.uavBarrier(list,pass.output);
             gpuTimer_.mark(list,GpuStage::VideoDenoise,true);
         }
-        if(log)veyra::log::info("node-dispatch",std::format("recorded {} {} step={} parameter={} resource={}",where,engine::effectTypeName(pass.type),pass.step,pass.parameter,pass.resource));
+        if(log)lumivo::log::info("node-dispatch",std::format("recorded {} {} step={} parameter={} resource={}",where,engine::effectTypeName(pass.type),pass.step,pass.parameter,pass.resource));
     }
     return true;
 }
@@ -803,7 +803,7 @@ bool EnhanceGraph::supersededAt(const char* stage)
     // An NGX core created for this build stays in the device session's cache: the
     // newest settings need it too (R1), and recreating it costs about 2 s.
     if(coreCache_&&coreHost_&&coreHost_->healthy()&&!coreCache_->owns(coreHost_))coreCache_->publish(coreHost_);
-    veyra::log::info("graph",std::format("initialization superseded by a newer settings request at {}; the partial graph is discarded (not a backend failure)",stage));
+    lumivo::log::info("graph",std::format("initialization superseded by a newer settings request at {}; the partial graph is discarded (not a backend failure)",stage));
     return true;
 }
 
@@ -816,17 +816,17 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     driverRequirementNotice_.clear();
     failedBackend_=engine::FailedBackend::Infrastructure;
     if(const auto error=desc.validateFixedExecutionPlan();!error.empty()){
-        veyra::log::error("graph",std::format("execution plan rejected before GPU allocation: {}",error));return false;
+        lumivo::log::error("graph",std::format("execution plan rejected before GPU allocation: {}",error));return false;
     }
     if(desc.fixedExecutionPlan){
         const auto& plan=*desc.fixedExecutionPlan;
-        veyra::log::info("graph",std::format("fixed execution plan accepted: steps={} nr={} output={}x{}; fixed base with node pre-NR/tail Color; mode={}",
+        lumivo::log::info("graph",std::format("fixed execution plan accepted: steps={} nr={} output={}x{}; fixed base with node pre-NR/tail Color; mode={}",
             plan.stepCount,plan.resourceCounts[size_t(engine::EffectType::NrEnhance)],plan.output.width,plan.output.height,
             desc.runtimeNodeOrder?"node":"list"));
         for(uint32_t i=0;i<plan.stepCount;++i){
             const auto& step=plan.steps[i];
             if(step.type==engine::EffectType::NrEnhance)
-                veyra::log::info("graph",std::format("fixed plan NR parameter={} resource={} input={}x{} processing={}x{} output={}x{}",
+                lumivo::log::info("graph",std::format("fixed plan NR parameter={} resource={} input={}x{} processing={}x{} output={}x{}",
                     step.parameterIndex,step.resourceIndex,step.input.width,step.input.height,
                     step.processing.width,step.processing.height,step.output.width,step.output.height));
         }
@@ -846,7 +846,7 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     }
     if(desc.compatibilityPreflight&&!desc.compatibilityPreflight(desc,context_)){
         failedBackend_=engine::FailedBackend::Fg;
-        veyra::log::error("graph","FG compatibility preflight failed; see fg-probe log");return false;
+        lumivo::log::error("graph","FG compatibility preflight failed; see fg-probe log");return false;
     }
     if(desc.fgMotionProbe){
         const auto d=desc.fgMotionProbe->GetDesc();ComPtr<ID3D12Device> device;
@@ -855,15 +855,15 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     if(desc.srMotionProbe){
         const auto d=desc.srMotionProbe->GetDesc();ComPtr<ID3D12Device> device;
         if(!desc.enableSr||desc.noFeatures||desc.noNgx||d.Dimension!=D3D12_RESOURCE_DIMENSION_TEXTURE2D||d.Width!=desc.workWidth||d.Height!=desc.workHeight||d.Format!=DXGI_FORMAT_R16G16_FLOAT||d.DepthOrArraySize!=1||d.MipLevels!=1||d.SampleDesc.Count!=1||(d.Flags&D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE)||FAILED(desc.srMotionProbe->GetDevice(IID_PPV_ARGS(&device)))||device.Get()!=context_.device()){
-            veyra::log::error("graph","invalid diagnostic SR motion resource/feature/device contract");return false;
+            lumivo::log::error("graph","invalid diagnostic SR motion resource/feature/device contract");return false;
         }
-        veyra::log::info("graph","diagnostic SR motion override active; no product entry point enables this");
+        lumivo::log::info("graph","diagnostic SR motion override active; no product entry point enables this");
     }
     desc_ = desc;
     desc_.videoSrQuality=engine::currentVideoSrQuality(desc.videoSrQuality);
     desc_.dualSrQuality=engine::currentVideoSrQuality(desc.dualSrQuality);
     lastSourceColor_={};tracker_={};prevValid_=false;fgHistorySkipped_=false;fgMotionFallbackToZero_=false;hasBaseFlow_=false;cadence_.reset();scene_.reset();sceneLastSourceId_=0;previousLuma_.clear();
-    if(!engine::validVideoSrQuality(desc.videoSrQuality)){veyra::log::error("graph",std::format("invalid video SR quality value={}",desc.videoSrQuality));return false;}
+    if(!engine::validVideoSrQuality(desc.videoSrQuality)){lumivo::log::error("graph",std::format("invalid video SR quality value={}",desc.videoSrQuality));return false;}
     srcW_ = desc.sourceWidth;
     srcH_ = desc.sourceHeight;
     workW_ = desc.workWidth;
@@ -874,32 +874,32 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     nrLayerCount_=desc.nrLayersModel.empty()?1u:uint32_t(desc.nrLayersModel.size());
     if(nrLayerCount_>engine::kMaxNrInstances)nrLayerCount_=engine::kMaxNrInstances;
     if(desc_.nrResidualStack(0)){
-        veyra::log::error("resolution","NR residual stack requires a preceding inference layer");return false;
+        lumivo::log::error("resolution","NR residual stack requires a preceding inference layer");return false;
     }
     if(!desc_.nrLayersExtent.empty()&&desc_.nrLayersExtent.size()!=nrLayerCount_){
-        veyra::log::error("resolution","NR layer extent count mismatch");return false;
+        lumivo::log::error("resolution","NR layer extent count mismatch");return false;
     }
     if(desc_.nrLayersExtent.empty())desc_.nrLayersExtent.assign(nrLayerCount_,Extent{nrW_,nrH_});
     for(size_t i=0;i<desc_.nrLayersExtent.size();++i){
         const auto extent=desc_.nrLayersExtent[i],full=desc_.nrFullExtent(i);
         if(!extent.valid()||extent.width>full.width||extent.height>full.height){
-            veyra::log::error("resolution","invalid NR layer extent");return false;
+            lumivo::log::error("resolution","invalid NR layer extent");return false;
         }
     }
-    if((desc.flowWidth==0)!=(desc.flowHeight==0)){veyra::log::error("resolution","partial flow extent is invalid");return false;}
+    if((desc.flowWidth==0)!=(desc.flowHeight==0)){lumivo::log::error("resolution","partial flow extent is invalid");return false;}
     nvofW_ = desc.flowWidth?desc.flowWidth:srcW_;
     nvofH_ = desc.flowHeight?desc.flowHeight:srcH_;
     if(!Extent{srcW_,srcH_}.valid()||!Extent{workW_,workH_}.valid()){
-        veyra::log::error("resolution","source/output exceeds D3D12 texture dimensions or is empty");return false;
+        lumivo::log::error("resolution","source/output exceeds D3D12 texture dimensions or is empty");return false;
     }
     // NR before SR still reads the source. Double SR or a supersample shrink can
     // produce a smaller work texture, so its output is not the bound for that NR input.
     const auto nrFull=desc_.nrFullExtent(0);
     if(!Extent{nrW_,nrH_}.valid()||nrW_>nrFull.width||nrH_>nrFull.height){
-        veyra::log::error("resolution",std::format("invalid NR extent {}x{} for stage input {}x{}",nrW_,nrH_,nrFull.width,nrFull.height));return false;
+        lumivo::log::error("resolution",std::format("invalid NR extent {}x{} for stage input {}x{}",nrW_,nrH_,nrFull.width,nrFull.height));return false;
     }
-    if(!Extent{nvofW_,nvofH_}.valid()||nvofW_>srcW_||nvofH_>srcH_){veyra::log::error("resolution","invalid source-space flow extent");return false;}
-    if((desc.srInputWidth==0)!=(desc.srInputHeight==0)||(desc.srOutputWidth==0)!=(desc.srOutputHeight==0)){veyra::log::error("resolution","partial SR extent is invalid");return false;}
+    if(!Extent{nvofW_,nvofH_}.valid()||nvofW_>srcW_||nvofH_>srcH_){lumivo::log::error("resolution","invalid source-space flow extent");return false;}
+    if((desc.srInputWidth==0)!=(desc.srInputHeight==0)||(desc.srOutputWidth==0)!=(desc.srOutputHeight==0)){lumivo::log::error("resolution","partial SR extent is invalid");return false;}
     // Display-size reduction writes the working texture independently of SR.
     // Its planned working input must not activate an SR prescale.
     srInW_=!desc.previewDisplayReduced&&desc.srInputWidth?desc.srInputWidth:srcW_;
@@ -907,28 +907,28 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     srOutW_=desc.srOutputWidth?desc.srOutputWidth:workW_;srOutH_=desc.srOutputHeight?desc.srOutputHeight:workH_;
     const bool nativeDeblur=desc.enableSr&&engine::deblurVideoSr(desc.videoSrQuality);
     if(nativeDeblur&&(srInW_!=srcW_||srInH_!=srcH_||srOutW_!=srcW_||srOutH_!=srcH_)){
-        veyra::log::error("resolution","1:1 Deblur requires source-sized SR input and output");return false;
+        lumivo::log::error("resolution","1:1 Deblur requires source-sized SR input and output");return false;
     }
     if(desc.dualSr&&(nativeDeblur||engine::deblurVideoSr(desc.dualSrQuality)||
        !engine::validVideoSrQuality(desc.videoSrQuality)||!engine::validVideoSrQuality(desc.dualSrQuality)||
        !Extent{desc.firstSrWidth,desc.firstSrHeight}.valid()||!srPrescaleActive())){
-        veyra::log::error("dual-sr","invalid independent SR stages or missing reduction");return false;
+        lumivo::log::error("dual-sr","invalid independent SR stages or missing reduction");return false;
     }
     if(!nativeDeblur&&(srPrescaleActive()||srResolveActive())){
         // Staged SR: double SR reduces before its second pass; supersampling
         // enlarges with RTX Video SR and then shrinks into the work extent.
         if(!Extent{srInW_,srInH_}.valid()||!Extent{srOutW_,srOutH_}.valid()||srInW_>(desc.dualSr?desc.firstSrWidth:srcW_)||srInH_>(desc.dualSr?desc.firstSrHeight:srcH_)||
-           srOutW_<workW_||srOutH_<workH_||srOutW_<=srInW_||srOutH_<=srInH_){veyra::log::error("resolution","invalid staged SR extent");return false;}
+           srOutW_<workW_||srOutH_<workH_||srOutW_<=srInW_||srOutH_<=srInH_){lumivo::log::error("resolution","invalid staged SR extent");return false;}
         // Double SR runs any SR backend; the supersample shrink only RTX Video SR.
-        if(!desc.enableSr||(!desc.dualSr&&!engine::rtxVideoSr(desc.videoSrQuality))){veyra::log::error("resolution","supersampled SR runs on RTX Video SR only");return false;}
+        if(!desc.enableSr||(!desc.dualSr&&!engine::rtxVideoSr(desc.videoSrQuality))){lumivo::log::error("resolution","supersampled SR runs on RTX Video SR only");return false;}
     }
     const auto vendor=context_.adapter().vendorId;
     vsr183Directory_ = (vendor == 0x10DE) ? resolveVsr183Directory(desc_.runtimeAbsPath) : std::wstring{};
     vsr183Native_ = !vsr183Directory_.empty();
-    static const bool legacyHdrSr = GetEnvironmentVariableW(L"VEYRA_TEST_HDR_SR_LEGACY", nullptr, 0) > 0;
+    static const bool legacyHdrSr = GetEnvironmentVariableW(L"LUMIVO_TEST_HDR_SR_LEGACY", nullptr, 0) > 0;
     hdrVideoSrPq10_ = desc_.hdrWorking() && vsr183Native_ && !legacyHdrSr;
     if (vsr183Native_ && desc.enableSr && engine::rtxVideoSr(finalVideoSrQuality(desc_))) {
-        veyra::log::info("video-sr", std::format("native D3D12 NGX v1.8.3.0 enabled (zero CUDA interop, hdrPq10={}) dir={}",
+        lumivo::log::info("video-sr", std::format("native D3D12 NGX v1.8.3.0 enabled (zero CUDA interop, hdrPq10={}) dir={}",
             hdrVideoSrPq10_ ? 1 : 0, utf8Of(vsr183Directory_)));
     }
     const bool intelXess=vendor==0x8086&&(xessEnabled()||(desc_.enableSr&&
@@ -947,9 +947,9 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
         nvofH_=std::max(32u,nvofH_/2u);
     }
     diagnostics::DiagnosticEvent initDiagnostic;initDiagnostic.stage="initialize";initDiagnostic.identity={epoch_+1,desc.settingsRevision,0};initDiagnostic.resolution.source={srcW_,srcH_};initDiagnostic.resolution.base=initDiagnostic.resolution.fg=initDiagnostic.resolution.output={workW_,workH_};initDiagnostic.resolution.nr={nrW_,nrH_};initDiagnostic.resolution.flow={nvofW_,nvofH_};initDiagnostic.flowApplied=std::to_string(unsigned(desc.flowQuality));initDiagnostic.runtimeHash="unverified-user-replaceable";Logger::diagnosticContext(initDiagnostic);
-    veyra::log::info("resolution",std::format("source={}x{} base={}x{} nr={}x{} flow={}x{} fg={}x{} output={}x{}",srcW_,srcH_,workW_,workH_,nrW_,nrH_,nvofW_,nvofH_,workW_,workH_,workW_,workH_));
-    veyra::log::info("pipeline-order",desc.splitNrAcrossSr()?"NR(source) -> SR -> NR(work) -> FG (node preview)":desc.nrBeforeSr?"NR -> residual(source) -> SR -> FG (experimental preview)":"SR -> NR -> residual -> FG");
-    if(!desc.videoHdr.valid()||(desc.hdrOutput&&!desc.hdrInput&&!desc.convertVideoHdr())){veyra::log::error("hdr","HDR output requires native HDR input or explicit Video HDR conversion");return false;}
+    lumivo::log::info("resolution",std::format("source={}x{} base={}x{} nr={}x{} flow={}x{} fg={}x{} output={}x{}",srcW_,srcH_,workW_,workH_,nrW_,nrH_,nvofW_,nvofH_,workW_,workH_,workW_,workH_));
+    lumivo::log::info("pipeline-order",desc.splitNrAcrossSr()?"NR(source) -> SR -> NR(work) -> FG (node preview)":desc.nrBeforeSr?"NR -> residual(source) -> SR -> FG (experimental preview)":"SR -> NR -> residual -> FG");
+    if(!desc.videoHdr.valid()||(desc.hdrOutput&&!desc.hdrInput&&!desc.convertVideoHdr())){lumivo::log::error("hdr","HDR output requires native HDR input or explicit Video HDR conversion");return false;}
     const bool videoRestore=(vsr183Native_&&nativeDeblur)||(!desc.stillImage&&engine::ngxVideoSr(desc.videoSrQuality));
     srEnabled_ = desc.enableSr && (srcW_ != workW_ || srcH_ != workH_ || videoRestore || srPrescaleActive() || srResolveActive());
     // Smart SR: a single RTX Video SR (NGX) without the double SR reduction or the
@@ -961,7 +961,7 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     smartSrScaler_=SmartSrScaler::Bilinear;
     smartSrProbeFrames_=smartSrProbeCount_=0;smartSrProbeTarget_={};smartSrProbeStreak_=0;smartSrVerdict_={};smartSrProbeCursor_=0;
     smartSrKeptVotes_=smartSrNoneVotes_=smartSrOtherVotes_=smartSrFlatProbes_=0;
-    if(desc.smartSrBlocked)veyra::log::info("smart-sr","not running: a stage ahead of SR changes the picture (NR, denoise, anti-aliasing or beauty)");
+    if(desc.smartSrBlocked)lumivo::log::info("smart-sr","not running: a stage ahead of SR changes the picture (NR, denoise, anti-aliasing or beauty)");
     // SR has to read the converted source itself (describeStages keeps it so).
     if(srEnabled_&&desc.smartSr&&!desc.dualSr&&!(desc.hdrInput&&!desc.hdrWorking())&&!srPrescaleActive()&&!srResolveActive()&&
        !desc.nrBeforeSr&&!desc.sourcePostActive()&&engine::ngxVideoSr(finalVideoSrQuality(desc_))){
@@ -974,7 +974,7 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
         }
         const auto half=smartSrRenderExtent({srcW_,srcH_},srcH_/2);
         smartSrProbeAxes_.push_back(half.valid()&&half.height*2==srcH_?smartSrInverseAxis(srcW_,half.width,SmartSrScaler::Aligned2x):SmartSrAxis{});
-        veyra::log::info("smart-sr",std::format("auto: {} candidate heights{}, {} rows every {} frames, source={}x{} work={}x{} coding={}; {} until {} equal verdicts",
+        lumivo::log::info("smart-sr",std::format("auto: {} candidate heights{}, {} rows every {} frames, source={}x{} work={}x{} coding={}; {} until {} equal verdicts",
             candidates,smartSrProbeAxes_.back().taps.empty()?"":" and aligned 2x",kSmartSrProbeRows,kSmartSrProbeInterval,srcW_,srcH_,workW_,workH_,desc.hdrInput?"PQ (HDR10)":"sRGB",
             desc.smartSrNativeCopy?"pass-through":"whole-source SR",kSmartSrProbeStreak));
     }
@@ -986,7 +986,7 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
          desc.frameGenerationBackend==engine::FrameGenerationBackend::AmdFrc||desc.frameGenerationBackend==engine::FrameGenerationBackend::Rife||desc.frameGenerationBackend==engine::FrameGenerationBackend::AmdVfg);
     nvofStandalone_ = desc.enableNvofStandalone && !desc.noFeatures;
     wchar_t refine[4]{};
-    const bool refineDisabled=GetEnvironmentVariableW(L"VEYRA_TEST_FLOW_REFINE",refine,4)&&refine[0]==L'0';
+    const bool refineDisabled=GetEnvironmentVariableW(L"LUMIVO_TEST_FLOW_REFINE",refine,4)&&refine[0]==L'0';
     const bool nvidiaFlow=desc_.opticalFlowBackend==engine::OpticalFlowBackend::Nvidia,
         fidelityFlow=desc_.opticalFlowBackend==engine::OpticalFlowBackend::AmdFidelityFx;
     // FG motion refinement (FlowRefine/FlowFill with the occlusion check) for every FG that
@@ -996,9 +996,9 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     // FidelityFX's 8x8 integer vector copied to every pixel of the block; the refined
     // and filled flow follows edges and fills disocclusions. Refine for AMD NR as well
     // (same "Edge Aegis" switch) and adapt every shared consumer (NR, SR) from it.
-    // VEYRA_NR_FLOW_SOURCE=densified keeps the block-copied flow for comparison.
+    // LUMIVO_NR_FLOW_SOURCE=densified keeps the block-copied flow for comparison.
     wchar_t nrFlowSource[16]{};
-    const bool densifiedOnly=GetEnvironmentVariableW(L"VEYRA_NR_FLOW_SOURCE",nrFlowSource,16)&&std::wstring_view(nrFlowSource)==L"densified";
+    const bool densifiedOnly=GetEnvironmentVariableW(L"LUMIVO_NR_FLOW_SOURCE",nrFlowSource,16)&&std::wstring_view(nrFlowSource)==L"densified";
     // Scoped to RDNA4, the hardware these changes were measured on and the only one that
     // runs the lmxxf runtime (RDNA3 routes to RedDuke, which takes no host motion).
     // NVIDIA, Intel and RDNA3 keep upstream's flow: validated block flow for NR/SR/DLAA,
@@ -1008,13 +1008,13 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     amdNrMotionRefine_=amdRdna4Flow_&&nrEnabled_&&lmxxfNr_&&nvofStandalone_&&desc_.fgMotionRefine&&!refineDisabled&&!densifiedOnly;
     if(amdNrMotionRefine_)flowRefine_=true;
     refinedSharedFlow_=amdRdna4Flow_&&flowRefine_&&!densifiedOnly;
-    {wchar_t source[16]{};srDensifiedFlow_=GetEnvironmentVariableW(L"VEYRA_SR_FLOW_SOURCE",source,16)&&std::wstring_view(source)==L"densified";}
+    {wchar_t source[16]{};srDensifiedFlow_=GetEnvironmentVariableW(L"LUMIVO_SR_FLOW_SOURCE",source,16)&&std::wstring_view(source)==L"densified";}
     // sub-pixel Lucas-Kanade on top of the integer FidelityFX vectors
-    // (FlowSubpixel.hlsl). VEYRA_FLOW_SUBPIXEL=0 keeps the integer refined flow.
+    // (FlowSubpixel.hlsl). LUMIVO_FLOW_SUBPIXEL=0 keeps the integer refined flow.
     wchar_t subpixel[4]{};
-    subpixelFlow_=flowRefine_&&amdRdna4Flow_&&!(GetEnvironmentVariableW(L"VEYRA_FLOW_SUBPIXEL",subpixel,4)&&subpixel[0]==L'0');
+    subpixelFlow_=flowRefine_&&amdRdna4Flow_&&!(GetEnvironmentVariableW(L"LUMIVO_FLOW_SUBPIXEL",subpixel,4)&&subpixel[0]==L'0');
     wchar_t consistency[4]{};
-    const bool occlusionCheck=flowRefine_&&!(GetEnvironmentVariableW(L"VEYRA_TEST_FLOW_CONSISTENCY",consistency,4)&&consistency[0]==L'0');
+    const bool occlusionCheck=flowRefine_&&!(GetEnvironmentVariableW(L"LUMIVO_TEST_FLOW_CONSISTENCY",consistency,4)&&consistency[0]==L'0');
     flowConsistency_=occlusionCheck&&nvidiaFlow;
     flowClaims_=occlusionCheck&&fidelityFlow;
     if (!prepareNvofGrid()) { failedBackend_=engine::FailedBackend::OpticalFlow; return false; }
@@ -1140,7 +1140,7 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
         // textures and two presenter composition targets (estimated at work size).
         +(desc_.writesProtectedOutput()?uint64_t(workW_)*workH_*outputBytes*(presentSinkFg()?7u:3u):0);
     if(context_.videoMemoryInfo(budget,usage)){
-        veyra::log::info("memory",std::format("graph lower-bound={}MiB budget={}MiB usage={}MiB; SDK allocations additional",estimate>>20,budget>>20,usage>>20));
+        lumivo::log::info("memory",std::format("graph lower-bound={}MiB budget={}MiB usage={}MiB; SDK allocations additional",estimate>>20,budget>>20,usage>>20));
         // Keep measured WDDM headroom for SDK-owned allocations. There is no
         // resolution cap or silent resize: reject the transaction when its
         // conservative reservation cannot fit, preserving the previous graph.
@@ -1159,14 +1159,14 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
         const uint64_t sdkReserve=stagedReserve+dlaaInstances*(256ull<<20);
         const uint64_t required=estimate+sdkReserve;
         const uint64_t available=budget>usage?budget-usage:0;
-        veyra::log::info("memory",std::format("admission textures={}MiB sdkReserve={}MiB available={}MiB headroom={}%",estimate>>20,sdkReserve>>20,available>>20,stagedSr?20:0));
+        lumivo::log::info("memory",std::format("admission textures={}MiB sdkReserve={}MiB available={}MiB headroom={}%",estimate>>20,sdkReserve>>20,available>>20,stagedSr?20:0));
         const uint64_t limit = stagedSr ? available*4/5 : available;
         if (usage >= budget || required > limit) {
             if (rifeBytes && required - rifeBytes <= limit && usage < budget) {
                 failedBackend_ = engine::FailedBackend::Fg;
-                veyra::log::error("rife",std::format("insufficient adapter budget for {}X: RIFE resources require {} MiB",desc_.fgMultiplier,rifeBytes>>20));
+                lumivo::log::error("rife",std::format("insufficient adapter budget for {}X: RIFE resources require {} MiB",desc_.fgMultiplier,rifeBytes>>20));
             }
-            veyra::log::error("memory","insufficient adapter budget for requested graph and SDK reservation; dimensions unchanged");
+            lumivo::log::error("memory","insufficient adapter budget for requested graph and SDK reservation; dimensions unchanged");
             return false;
         }
     }
@@ -1181,7 +1181,7 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     nv12Buf_.resize(lumaSize_ + chromaSize_);
 
     hasGraphState_=true;
-    if(!gpuTimer_.initialize(context_.device(),ring_->queue()))veyra::log::warn("gpu-timestamp","GPU timing unavailable");
+    if(!gpuTimer_.initialize(context_.device(),ring_->queue()))lumivo::log::warn("gpu-timestamp","GPU timing unavailable");
     if (!initHudProtect()) return false;
     if (!initHudLock()) return false;
     if(desc_.subtitleHold&&(fgEnabled_||presentSinkFg()||desc_.hudAllEffects)){
@@ -1197,7 +1197,7 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
         if(!initNgxFeatures(rdna3StartupCancel)||!coreHost_)return false;
         initialized_=true;failedBackend_=engine::FailedBackend::None;
         if(coreCache_)coreCache_->publish(coreHost_);
-        veyra::log::info("graph","NGX core initialized alone (prewarm); no resources or features");
+        lumivo::log::info("graph","NGX core initialized alone (prewarm); no resources or features");
         return true;
     }
     if (!createResources()) return false;
@@ -1215,9 +1215,9 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     if (!initAmfFrc()) return false;
     if (!initRife()) return false;
     if (supersededAt("after-frame-generation")) return false;
-    if(nrEnabled_&&GetEnvironmentVariableW(L"VEYRA_TEST_NR_INIT_FAILURE",nullptr,0)){
+    if(nrEnabled_&&GetEnvironmentVariableW(L"LUMIVO_TEST_NR_INIT_FAILURE",nullptr,0)){
         failedBackend_=engine::FailedBackend::Nr;
-        veyra::log::error("backend-recovery-test","test-only NR initialization rejection before SDK call; not a hardware failure");return false;
+        lumivo::log::error("backend-recovery-test","test-only NR initialization rejection before SDK call; not a hardware failure");return false;
     }
     if (!initNgxFeatures(rdna3StartupCancel)) return false;
     // A parked session this graph did not take although it runs NR (other model or
@@ -1240,10 +1240,10 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     initialized_ = true;
     failedBackend_=engine::FailedBackend::None;
     if(coreCache_)coreCache_->publish(coreHost_);
-    veyra::log::info("graph", std::format("initialized src={}x{} work={}x{} sr={} nr={} fg={} nvof={}",
+    lumivo::log::info("graph", std::format("initialized src={}x{} work={}x{} sr={} nr={} fg={} nvof={}",
         srcW_, srcH_, workW_, workH_, srEnabled_ ? 1 : 0, nrEnabled_ ? 1 : 0,
         fgEnabled_ ? 1 : 0, (nvof_ && nvof_->initialized()) ? 1 : 0));
-    veyra::log::info("motion-policy",std::format("sr={} nr={} fg={} standalone={} hdrOutput={}",
+    lumivo::log::info("motion-policy",std::format("sr={} nr={} fg={} standalone={} hdrOutput={}",
         desc_.srUsesFlow()?"flow":"zero",desc_.nrUsesFlow()?"flow":"zero",effectiveFgUsesFlow()?"flow":"zero",
         desc_.enableNvofStandalone,hdr10Output()?"HDR10":desc_.hdrOutput?"scRGB":"SDR"));
     return true;
@@ -1259,10 +1259,10 @@ bool EnhanceGraph::createResources()
         D3D12_RESOURCE_DESC bd{};bd.Dimension=D3D12_RESOURCE_DIMENSION_BUFFER;bd.Width=4;bd.Height=1;bd.DepthOrArraySize=1;bd.MipLevels=1;bd.SampleDesc.Count=1;bd.Layout=D3D12_TEXTURE_LAYOUT_ROW_MAJOR;bd.Flags=D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
         D3D12_HEAP_PROPERTIES hp{};hp.Type=D3D12_HEAP_TYPE_DEFAULT;
         HRESULT hr=context_.device()->CreateCommittedResource(&hp,D3D12_HEAP_FLAG_NONE,&bd,D3D12_RESOURCE_STATE_COMMON,nullptr,IID_PPV_ARGS(&fgDisable_[i]));
-        if(FAILED(hr)){veyra::log::error("fg-status",std::format("allocate UAV hr=0x{:X}",unsigned(hr)));return false;}
+        if(FAILED(hr)){lumivo::log::error("fg-status",std::format("allocate UAV hr=0x{:X}",unsigned(hr)));return false;}
         hp.Type=D3D12_HEAP_TYPE_READBACK;bd.Flags=D3D12_RESOURCE_FLAG_NONE;
         hr=context_.device()->CreateCommittedResource(&hp,D3D12_HEAP_FLAG_NONE,&bd,D3D12_RESOURCE_STATE_COPY_DEST,nullptr,IID_PPV_ARGS(&fgDisableReadback_[i]));
-        if(FAILED(hr)){veyra::log::error("fg-status",std::format("allocate readback hr=0x{:X}",unsigned(hr)));return false;}
+        if(FAILED(hr)){lumivo::log::error("fg-status",std::format("allocate readback hr=0x{:X}",unsigned(hr)));return false;}
     }
     // NV12 CPU upload keeps UPLOAD-heap BUFFERS (upload-heap textures are
     // size-limited) with persistent mapping, but the GPU ingestion is now a
@@ -1345,7 +1345,7 @@ bool EnhanceGraph::createResources()
             log::info("fsr-sr",std::format("adapting optical flow {}x{} to render extent {}x{}",nvofW_,nvofH_,extent.width,extent.height));
         }
     }
-    // FSR upscaling needs a render-extent depth; Veyra has no source-resolution
+    // FSR upscaling needs a render-extent depth; Lumivo has no source-resolution
     // depth source, so this is the same explicit constant far depth the
     // frame-generation path uses. It limits disocclusion quality and must not
     // be described as engine-native depth. Double SR DLSS SR passes use it too
@@ -1404,7 +1404,7 @@ bool EnhanceGraph::createResources()
                                         :L"LUT 已禁用：SDR 内容不能使用 PQ 输入空间（改选 Cineon Log 或 sRGB 显示参考）";
                 desc_.color.lutStrength=0.0f;
                 refreshColorTables();
-                veyra::log::warn("color-grade",std::format("lut input space rejected space={} hdrContent={} name bytes={} (grade continues without the lookup)",space,hdrContent?1:0,desc_.color.lutNameString().size()));
+                lumivo::log::warn("color-grade",std::format("lut input space rejected space={} hdrContent={} name bytes={} (grade continues without the lookup)",space,hdrContent?1:0,desc_.color.lutNameString().size()));
             }else{
                 colorLutNotice_.clear();
                 engine::ColorLutData lut;
@@ -1415,15 +1415,15 @@ bool EnhanceGraph::createResources()
                     // different temporaries, so the range constructor computed a
                     // bogus distance and read past both buffers (crash in the LUT
                     // load path, reproduced by the GPU contract test).
-                    veyra::log::info("color-grade",std::format("lut loaded name={} size={}",utf8Of(desc_.color.lutNameString()),lut.size));
+                    lumivo::log::info("color-grade",std::format("lut loaded name={} size={}",utf8Of(desc_.color.lutNameString()),lut.size));
                 }else{
                     desc_.color.lutStrength=0.0f;
                     refreshColorTables();
-                    veyra::log::warn("color-grade","referenced lut unavailable; colour grade continues without it");
+                    lumivo::log::warn("color-grade","referenced lut unavailable; colour grade continues without it");
                 }
             }
         }
-        veyra::log::info("color-grade",std::format("stage enabled tables={}/{}/{} lutInputSpace={} lut={}",
+        lumivo::log::info("color-grade",std::format("stage enabled tables={}/{}/{} lutInputSpace={} lut={}",
             ColorGradeTables::kCurveEntries,ColorGradeTables::kHueEntries,ColorGradeTables::kLumEntries,
             desc_.color.lutInputSpace,desc_.color.hasLut()?1:0));
     }
@@ -1490,14 +1490,14 @@ bool EnhanceGraph::createResources()
         !flowTex_ || !depthTex_ || !genFrame_[0] || !genFrame_[1] ||
         !nrZeroMotion_ || !nrZeroDepth_ || !nvofRawTex_ || !nvofCostTex_ ||
         !nvofInA_ || !nvofInB_ || !confTex_) {
-        veyra::log::error("graph", "resource allocation failed");
+        lumivo::log::error("graph", "resource allocation failed");
         return false;
     }
 
     // Each NR layer must have allocated its own texture set; a partial
     // allocation means a layer would run with another layer's history.
     for (auto& layer : nrInstances_) {
-        if (!layer->outputFull()) { veyra::log::error("graph", "NR layer allocation failed"); return false; }
+        if (!layer->outputFull()) { lumivo::log::error("graph", "NR layer allocation failed"); return false; }
     }
 
     // Persistent mapping of the NV12 upload ring (before any views).
@@ -1509,10 +1509,10 @@ bool EnhanceGraph::createResources()
         }
     }
     if (!uploadsMapped) {
-        veyra::log::error("graph", "NV12 upload persistent map failed");
+        lumivo::log::error("graph", "NV12 upload persistent map failed");
         return false;
     }
-    veyra::log::info("graph", "NV12 upload ring persistently mapped (2 buffer sets)");
+    lumivo::log::info("graph", "NV12 upload ring persistently mapped (2 buffer sets)");
     return true;
 }
 
@@ -1602,7 +1602,7 @@ bool EnhanceGraph::initZeroAndDepthTextures()
                 depth?DXGI_FORMAT_R32_FLOAT:DXGI_FORMAT_R16G16_FLOAT,instance.width,instance.height,pitch);
             dlaaUploads.push_back(std::move(upload));
         }
-        veyra::log::info("anti-alias",std::format("DLAA guidance initialized extent={}x{} depth=0.9 motion=0",instance.width,instance.height));
+        lumivo::log::info("anti-alias",std::format("DLAA guidance initialized extent={}x{} depth=0.9 motion=0",instance.width,instance.height));
     }
     if(fsrSrZeroMotion_){void* data=nullptr;D3D12_RANGE read{0,0};if(FAILED(upFsrSrZeroMotion_->Map(0,&read,&data))||!data)return false;std::memset(data,0,fsrSrDepthPitch_*fsrAuxH_);upFsrSrZeroMotion_->Unmap(0,nullptr);uploadTex(fsrSrZeroMotion_.Get(),upFsrSrZeroMotion_,DXGI_FORMAT_R16G16_FLOAT,fsrAuxW_,fsrAuxH_,fsrSrDepthPitch_);}
     if(fsrSrDepth_!=nullptr&&upFsrSrDepth_!=nullptr){
@@ -1637,7 +1637,7 @@ bool EnhanceGraph::initZeroAndDepthTextures()
     upZeroMotion_.Reset();
     upFsrSrDepth_.Reset();
     upFsrSrZeroMotion_.Reset();
-    veyra::log::info("graph", "depth/zero guidance textures initialized");
+    lumivo::log::info("graph", "depth/zero guidance textures initialized");
     return true;
 }
 
@@ -1647,8 +1647,8 @@ bool EnhanceGraph::borderGuardUsesOwnFastFlow() const
     // and measured faster than SM compute at 4K60 2X (75.09 vs 71.36 fps on RTX 5070).
     // Use direct-queue BorderGuardFastFlow automatically when hardware NVOF is not used
     // (AMD/Intel or non-NVIDIA optical flow backend), or when explicitly requested via env.
-    static const bool forceBorderNvof = GetEnvironmentVariableW(L"VEYRA_TEST_BORDER_GUARD_NVOF", nullptr, 0) > 0;
-    static const bool forceBorderFast = GetEnvironmentVariableW(L"VEYRA_BORDER_GUARD_FAST", nullptr, 0) > 0;
+    static const bool forceBorderNvof = GetEnvironmentVariableW(L"LUMIVO_TEST_BORDER_GUARD_NVOF", nullptr, 0) > 0;
+    static const bool forceBorderFast = GetEnvironmentVariableW(L"LUMIVO_BORDER_GUARD_FAST", nullptr, 0) > 0;
     if (forceBorderNvof) return false;
     const bool hasNvidiaOfa = (context_.adapter().vendorId == 0x10DE) &&
         (desc_.opticalFlowBackend == engine::OpticalFlowBackend::Nvidia);
@@ -1710,7 +1710,7 @@ bool EnhanceGraph::createFgMotionResources()
         }
     }
     if(presentSinkFg()||(fgEnabled_&&desc_.frameGenerationBackend!=engine::FrameGenerationBackend::Vfg&&desc_.frameGenerationBackend!=engine::FrameGenerationBackend::AmdVfg))
-        veyra::log::info("graph",std::format("{} FG motion: {}",presentSinkFg()?"present-sink":"graph",
+        lumivo::log::info("graph",std::format("{} FG motion: {}",presentSinkFg()?"present-sink":"graph",
             amdObjectFlowActive()?(amdPyr_->objectMaskBlurActive()?"AMD object flow (48px masked blur)":"AMD object flow (plain blur)"):
             amdPlaneMotionActive()?(amdPyr_->planeBlurActive()?"AMD plane flow (48px plain blur)":"AMD plane flow"):
             !effectiveFgUsesFlow()?"zero":
@@ -1718,10 +1718,10 @@ bool EnhanceGraph::createFgMotionResources()
             flowClaims_?"refined FidelityFX (FlowRefine+FlowClaim+FlowFill)":!flowRefine_?"validated flow":
             desc_.opticalFlowBackend==engine::OpticalFlowBackend::AmdFidelityFx?"refined FidelityFX (FlowRefine+FlowFill)":"refined NVOF (FlowRefine+FlowFill)"));
     if(nrEnabled_&&lmxxfNr_)
-        veyra::log::info("graph",std::format("AMD NR motion: {}{}",!nvofStandalone_||!desc_.nrUsesFlow()?"none":refinedSharedFlow_?"refined FidelityFX (FlowRefine+FlowClaim+FlowFill)":"densified flow (block vectors)",
+        lumivo::log::info("graph",std::format("AMD NR motion: {}{}",!nvofStandalone_||!desc_.nrUsesFlow()?"none":refinedSharedFlow_?"refined FidelityFX (FlowRefine+FlowClaim+FlowFill)":"densified flow (block vectors)",
             refinedSharedFlow_&&subpixelFlow_?" + sub-pixel LK":""));
     if(srEnabled_&&desc_.srUsesFlow()&&nvofStandalone_)
-        veyra::log::info("graph",std::format("SR motion: {}",refinedSharedFlow_&&!srDensifiedFlow_?(subpixelFlow_?"refined FidelityFX + sub-pixel LK":"refined FidelityFX"):"densified flow (block vectors)"));
+        lumivo::log::info("graph",std::format("SR motion: {}",refinedSharedFlow_&&!srDensifiedFlow_?(subpixelFlow_?"refined FidelityFX + sub-pixel LK":"refined FidelityFX"):"densified flow (block vectors)"));
     return true;
 }
 
@@ -1750,7 +1750,7 @@ bool EnhanceGraph::prepareNvofGrid()
     uint32_t requested = desc_.nvidiaFlowGrid;
     // Keep the existing diagnostic override for the bounded GPU experiments.
     wchar_t overrideGrid[4]{};
-    if (GetEnvironmentVariableW(L"VEYRA_TEST_NVOF_GRID", overrideGrid, 4) == 1) {
+    if (GetEnvironmentVariableW(L"LUMIVO_TEST_NVOF_GRID", overrideGrid, 4) == 1) {
         const auto value = static_cast<uint32_t>(overrideGrid[0] - L'0');
         if (engine::validNvidiaFlowGrid(value)) requested = value;
     }
@@ -1768,7 +1768,7 @@ bool EnhanceGraph::initNvof()
     if(desc_.stillImage){mvecSource_="single-image (no temporal motion)";return true;}
     if (!needsExternalFlow()) {
         mvecSource_="zero motion (no external flow consumer)";
-        veyra::log::info("graph", "optical-flow session skipped: no external motion consumer");
+        lumivo::log::info("graph", "optical-flow session skipped: no external motion consumer");
         return true;
     }
     if(desc_.opticalFlowBackend==engine::OpticalFlowBackend::GpuDis){
@@ -1785,11 +1785,11 @@ bool EnhanceGraph::initNvof()
         mvecSource_="amd-fidelityfx + photometric confidence";
         wchar_t envPyr[4]{}, envPlane[4]{};
         const bool fgWantsFlow=(presentSinkFg()||fgEnabled_)&&desc_.fgUsesFlow();
-        const bool wantPyr=desc_.amdFlowPyramid||(GetEnvironmentVariableW(L"VEYRA_AMD_FLOW_PYRAMID",envPyr,4)>0&&envPyr[0]==L'1');
-        const bool wantPlane=fgWantsFlow||(GetEnvironmentVariableW(L"VEYRA_AMD_FLOW_PLANE",envPlane,4)>0&&envPlane[0]==L'1');
+        const bool wantPyr=desc_.amdFlowPyramid||(GetEnvironmentVariableW(L"LUMIVO_AMD_FLOW_PYRAMID",envPyr,4)>0&&envPyr[0]==L'1');
+        const bool wantPlane=fgWantsFlow||(GetEnvironmentVariableW(L"LUMIVO_AMD_FLOW_PLANE",envPlane,4)>0&&envPlane[0]==L'1');
         const bool wantObject=desc_.amdFlowObject&&(presentSinkFg()||fgEnabled_)&&desc_.fgUsesFlow();
         if(wantObject&&desc_.amdObjectShaderRequired&&!desc_.amdObjectShader)
-            veyra::log::info("amd-object-flow","background shader pending or unavailable; falling back to plain 48px plane flow");
+            lumivo::log::info("amd-object-flow","background shader pending or unavailable; falling back to plain 48px plane flow");
         if(wantObject&&(!desc_.amdObjectShaderRequired||desc_.amdObjectShader)){
             auto object=std::make_unique<AmdFlowPyramid>();
             if(object->initialize(context_.device(),nvofW_,nvofH_,rawW_,rawH_,nvofInA_.Get(),nvofInB_.Get(),amdRawVectors_,true)&&
@@ -1817,12 +1817,12 @@ bool EnhanceGraph::initNvof()
                             ? " + foreground motion (object-8)"
                             : " + foreground motion (object-8, plain 48px blur)")
                         : " + foreground motion (object-8, blur off)";
-                    veyra::log::info("amd-object-flow",std::format("active flow={}x{} work={}x{} xessDepth={} blur={} maskBlur={}",
+                    lumivo::log::info("amd-object-flow",std::format("active flow={}x{} work={}x{} xessDepth={} blur={} maskBlur={}",
                         nvofW_,nvofH_,workW_,workH_,presentSinkFg(),amdPyr_->planeBlurActive(),amdPyr_->objectMaskBlurActive()));
                     return true;
                 }
             }
-            veyra::log::warn("amd-object-flow",std::format("unavailable at {}x{}; trying plain 48px plane flow",nvofW_,nvofH_));
+            lumivo::log::warn("amd-object-flow",std::format("unavailable at {}x{}; trying plain 48px plane flow",nvofW_,nvofH_));
         }
         // Run plain-blur AmdFlowPyramid when explicitly requested OR as graceful fallback
         // while amdFlowObject PSO compiles or when object extent exceeds AmdThinGrow limits.
@@ -1839,13 +1839,13 @@ bool EnhanceGraph::initNvof()
             }else{
                 amdPyr_.reset();
             }
-            veyra::log::info("amd-of",std::format("flow pyramid (phase correlation 1024 + windows 512/256/128/64 + temporal, plane={} blur={}) {}",
+            lumivo::log::info("amd-of",std::format("flow pyramid (phase correlation 1024 + windows 512/256/128/64 + temporal, plane={} blur={}) {}",
                 amdPlaneMotionActive(),amdPyr_&&amdPyr_->planeBlurActive(),amdPyr_?"enabled":"unavailable"));
         }
         if(!amdPlaneMotionActive()&&desc_.fgMotionFallback&&
            !engine::motionUsesFlow(*desc_.fgMotionFallback,desc_.frameGenerationBackend)){
             fgMotionFallbackToZero_=true;
-            veyra::log::warn("amd-of","AMD pyramid unavailable at this extent; keeping saved zero FG motion instead of raw FidelityFX");
+            lumivo::log::warn("amd-of","AMD pyramid unavailable at this extent; keeping saved zero FG motion instead of raw FidelityFX");
         }
         return true;
     }
@@ -1853,7 +1853,7 @@ bool EnhanceGraph::initNvof()
     if (nvofOutFence_ == nullptr) {
         if (FAILED(context_.device()->CreateFence(0, D3D12_FENCE_FLAG_NONE,
                 IID_PPV_ARGS(&nvofOutFence_)))) {
-            veyra::log::error("graph", "NVOF out fence creation failed");
+            lumivo::log::error("graph", "NVOF out fence creation failed");
             return false;
         }
     }
@@ -1872,11 +1872,11 @@ bool EnhanceGraph::initNvof()
     Status st = Status::Ok;
     if (!nvof_->initialize(context_.device(), nvofInA_.Get(), nvofInB_.Get(),
             nvofRawTex_.Get(), nvofCostTex_.Get(), nd, st)) {
-        veyra::log::error("graph", "NVOF init failed");
+        lumivo::log::error("graph", "NVOF init failed");
         return false;
     }
     selectedGrid_ = nvof_->caps().selectedGrid;
-    veyra::log::info("graph", std::format("NVIDIA optical-flow grid requested={} active={} raw={}x{}",
+    lumivo::log::info("graph", std::format("NVIDIA optical-flow grid requested={} active={} raw={}x{}",
         desc_.nvidiaFlowGrid, selectedGrid_, rawW_, rawH_));
     return true;
 }
@@ -1915,23 +1915,23 @@ void EnhanceGraph::applyAdaMfgUnlock()
     const auto& adapter = context_.adapter();
     // Hard architecture gate: 50 series keeps its native multi-frame path and is
     // never patched, and no other architecture is in scope either.
-    // VEYRA_TEST_FORCE_ADA_UNLOCK runs the same patch on a non-Ada host so the
+    // LUMIVO_TEST_FORCE_ADA_UNLOCK runs the same patch on a non-Ada host so the
     // edit itself can be checked without 40-series hardware; never a product path.
     wchar_t forced[2]{};
-    const bool forceOnAnyAdapter=GetEnvironmentVariableW(L"VEYRA_TEST_FORCE_ADA_UNLOCK",forced,2)>0;
+    const bool forceOnAnyAdapter=GetEnvironmentVariableW(L"LUMIVO_TEST_FORCE_ADA_UNLOCK",forced,2)>0;
     if (!forceOnAnyAdapter&&!ngx::AdaMfgUnlock::adapterIsAda(adapter.vendorId, adapter.deviceId)) {
         return;
     }
     wchar_t disabled[2]{};
-    if (GetEnvironmentVariableW(L"VEYRA_DISABLE_ADA_MFG_UNLOCK", disabled, 2) > 0) {
-        veyra::log::warn("ada-mfg", "multi-frame unlock disabled by VEYRA_DISABLE_ADA_MFG_UNLOCK");
+    if (GetEnvironmentVariableW(L"LUMIVO_DISABLE_ADA_MFG_UNLOCK", disabled, 2) > 0) {
+        lumivo::log::warn("ada-mfg", "multi-frame unlock disabled by LUMIVO_DISABLE_ADA_MFG_UNLOCK");
         return;
     }
     const auto modulePath = std::filesystem::path(desc_.runtimeAbsPath) / L"nvngx_dlssg.dll";
 HMODULE module = fgCompatibility_ ? fgCompatibility_->provider() : nullptr;
     if (module == nullptr) {
-        veyra::log::warn("ada-mfg", std::format("DLSS-G runtime could not be opened for the unlock (path={} win32={})",
-                                                veyra::runtime::pathUtf8(modulePath), GetLastError()));
+        lumivo::log::warn("ada-mfg", std::format("DLSS-G runtime could not be opened for the unlock (path={} win32={})",
+                                                lumivo::runtime::pathUtf8(modulePath), GetLastError()));
         return;
     }
     const auto scan = ngx::AdaMfgUnlock::scan(module);
@@ -1941,12 +1941,12 @@ HMODULE module = fgCompatibility_ ? fgCompatibility_->provider() : nullptr;
         scan.descriptorSlots == 0 ||
         scan.ptxBytes != ngx::AdaMfgUnlock::kExpectedPtxBytes ||
         scan.midpointCount != ngx::AdaMfgUnlock::kExpectedMidpoints || !scan.joinLabelUnique) {
-        veyra::log::warn("ada-mfg", std::format("unlock refused: runtime build does not match the audited structure ({})",
+        lumivo::log::warn("ada-mfg", std::format("unlock refused: runtime build does not match the audited structure ({})",
                                                 scan.detail));
         return;
     }
     const auto state = ngx::AdaMfgUnlock::apply(module, true);
-    veyra::log::info("ada-mfg", std::format("adapter deviceId=0x{:04X} unlock applied={} gates={} mfgGate={} descriptors={} kernel={} ({})",
+    lumivo::log::info("ada-mfg", std::format("adapter deviceId=0x{:04X} unlock applied={} gates={} mfgGate={} descriptors={} kernel={} ({})",
                                             adapter.deviceId, state.applied ? 1 : 0, state.archGateSites,
                                             state.mfgGatePatched ? 1 : 0, state.descriptorSlots,
                                             state.kernelPatched ? 1 : 0,
@@ -1964,12 +1964,12 @@ void EnhanceGraph::prepareAmpereFgSpoof()
         return;
     }
     wchar_t disabled[2]{};
-    if (GetEnvironmentVariableW(L"VEYRA_DISABLE_AMPERE_MFG_UNLOCK", disabled, 2) > 0) {
+    if (GetEnvironmentVariableW(L"LUMIVO_DISABLE_AMPERE_MFG_UNLOCK", disabled, 2) > 0) {
         return;
     }
     const auto& adapter = context_.adapter();
     wchar_t forced[2]{};
-    const bool forceOnAnyAdapter = GetEnvironmentVariableW(L"VEYRA_TEST_FORCE_AMPERE_UNLOCK", forced, 2) > 0;
+    const bool forceOnAnyAdapter = GetEnvironmentVariableW(L"LUMIVO_TEST_FORCE_AMPERE_UNLOCK", forced, 2) > 0;
     if (!forceOnAnyAdapter && !ngx::AmpereMfgUnlock::adapterIsAmpere(adapter.vendorId, adapter.deviceId)) {
         return;
     }
@@ -1977,8 +1977,8 @@ void EnhanceGraph::prepareAmpereFgSpoof()
     const auto modulePath = std::filesystem::path(desc_.runtimeAbsPath) / L"nvngx_dlssg.dll";
 HMODULE module = fgCompatibility_ ? fgCompatibility_->provider() : nullptr;
     if (module == nullptr) {
-        veyra::log::warn("ampere-mfg", std::format("DLSS-G runtime could not be preloaded for the architecture spoof (path={} win32={})",
-                                                   veyra::runtime::pathUtf8(modulePath), GetLastError()));
+        lumivo::log::warn("ampere-mfg", std::format("DLSS-G runtime could not be preloaded for the architecture spoof (path={} win32={})",
+                                                   lumivo::runtime::pathUtf8(modulePath), GetLastError()));
         return;
     }
     // Preserve real architecture for DL4RT's hardware-specific network choice.
@@ -1987,18 +1987,18 @@ HMODULE module = fgCompatibility_ ? fgCompatibility_->provider() : nullptr;
     uint32_t spoofArchitecture = 0;
     {
         wchar_t overrideText[16]{};
-        if (GetEnvironmentVariableW(L"VEYRA_TEST_NVAPI_SPOOF_ARCH", overrideText, 16) > 0) {
+        if (GetEnvironmentVariableW(L"LUMIVO_TEST_NVAPI_SPOOF_ARCH", overrideText, 16) > 0) {
             spoofArchitecture = static_cast<uint32_t>(std::wcstoul(overrideText, nullptr, 0));
         }
     }
     if (spoofArchitecture == 0) {
-        veyra::log::info("ampere-mfg", "preserving real NVAPI architecture; applying scoped compatibility policy only");
+        lumivo::log::info("ampere-mfg", "preserving real NVAPI architecture; applying scoped compatibility policy only");
         return;
     }
     ampereSpoofed_ = ngx::NvapiArchSpoof::install(module, spoofArchitecture);
     if (!ampereSpoofed_) {
         const auto state = ngx::NvapiArchSpoof::snapshot();
-        veyra::log::warn("ampere-mfg", std::format("NVAPI architecture spoof unavailable ({}); the arch-gate retarget will be used instead",
+        lumivo::log::warn("ampere-mfg", std::format("NVAPI architecture spoof unavailable ({}); the arch-gate retarget will be used instead",
                                                    std::string(state.detail.begin(), state.detail.end())));
     }
 }
@@ -2008,23 +2008,23 @@ void EnhanceGraph::applyAmpereMfgUnlock()
     const auto& adapter = context_.adapter();
     // Hard architecture gate: only RTX 30 (Ampere GA10x) takes this path. Ada
     // keeps its own unlock and Blackwell keeps its native multi-frame path.
-    // VEYRA_TEST_FORCE_AMPERE_UNLOCK exists so the patch itself can be checked
+    // LUMIVO_TEST_FORCE_AMPERE_UNLOCK exists so the patch itself can be checked
     // on a non-Ampere host; it is not enabled in a product session.
     wchar_t forced[2]{};
-    const bool forceOnAnyAdapter=GetEnvironmentVariableW(L"VEYRA_TEST_FORCE_AMPERE_UNLOCK",forced,2)>0;
+    const bool forceOnAnyAdapter=GetEnvironmentVariableW(L"LUMIVO_TEST_FORCE_AMPERE_UNLOCK",forced,2)>0;
     if (!forceOnAnyAdapter&&!ngx::AmpereMfgUnlock::adapterIsAmpere(adapter.vendorId, adapter.deviceId)) {
         return;
     }
     wchar_t disabled[2]{};
-    if (GetEnvironmentVariableW(L"VEYRA_DISABLE_AMPERE_MFG_UNLOCK", disabled, 2) > 0) {
-        veyra::log::warn("ampere-mfg", "RTX 30 sm_86 unlock disabled by VEYRA_DISABLE_AMPERE_MFG_UNLOCK");
+    if (GetEnvironmentVariableW(L"LUMIVO_DISABLE_AMPERE_MFG_UNLOCK", disabled, 2) > 0) {
+        lumivo::log::warn("ampere-mfg", "RTX 30 sm_86 unlock disabled by LUMIVO_DISABLE_AMPERE_MFG_UNLOCK");
         return;
     }
     const auto modulePath = std::filesystem::path(desc_.runtimeAbsPath) / L"nvngx_dlssg.dll";
 HMODULE module = fgCompatibility_ ? fgCompatibility_->provider() : nullptr;
     if (module == nullptr) {
-        veyra::log::warn("ampere-mfg", std::format("DLSS-G runtime could not be opened for the RTX 30 unlock (path={} win32={})",
-                                                   veyra::runtime::pathUtf8(modulePath), GetLastError()));
+        lumivo::log::warn("ampere-mfg", std::format("DLSS-G runtime could not be opened for the RTX 30 unlock (path={} win32={})",
+                                                   lumivo::runtime::pathUtf8(modulePath), GetLastError()));
         return;
     }
     const auto scan = ngx::AmpereMfgUnlock::scan(module);
@@ -2039,7 +2039,7 @@ HMODULE module = fgCompatibility_ ? fgCompatibility_->provider() : nullptr;
         scan.archGateSites < ngx::AmpereMfgUnlock::kMinArchGateSites ||
         scan.archGateSites > ngx::AmpereMfgUnlock::kMaxArchGateSites ||
         !scan.temporalSlotUnique) {
-        veyra::log::warn("ampere-mfg", std::format("unlock refused: runtime build does not match the audited structure ({})",
+        lumivo::log::warn("ampere-mfg", std::format("unlock refused: runtime build does not match the audited structure ({})",
                                                    scan.detail));
         return;
     }
@@ -2050,7 +2050,7 @@ HMODULE module = fgCompatibility_ ? fgCompatibility_->provider() : nullptr;
     const auto spoofState = ngx::NvapiArchSpoof::snapshot();
     const bool spoofed = ampereSpoofed_ && spoofState.installed;
     const auto state = ngx::AmpereMfgUnlock::apply(module, !spoofed, adapter.luid);
-    veyra::log::info("ampere-mfg", std::format("adapter deviceId=0x{:04X} unlock applied={} spoofed={} reportedArch=0x{:X} runs={} slots={} inventoryFatbins={} inventoryLea={} gates={} ({})",
+    lumivo::log::info("ampere-mfg", std::format("adapter deviceId=0x{:04X} unlock applied={} spoofed={} reportedArch=0x{:X} runs={} slots={} inventoryFatbins={} inventoryLea={} gates={} ({})",
                                                adapter.deviceId, state.applied ? 1 : 0,
                                                spoofed ? 1 : 0, spoofState.reportedArchitecture, state.slotRuns,
                                                state.slotPointers,
@@ -2069,7 +2069,7 @@ bool EnhanceGraph::initSpatialSr()
         }
         if (engine::amdVideoSr(quality)) {
             if (context_.adapter().vendorId != 0x1002) {
-                veyra::log::error("amf-video-sr", "the graph must run on an AMD adapter");
+                lumivo::log::error("amf-video-sr", "the graph must run on an AMD adapter");
                 return false;
             }
             auto* device=context_.device();
@@ -2120,9 +2120,9 @@ bool EnhanceGraph::initFsrSr()
     if (!fsrSrRequested()) return true;
     // The provider generation is chosen at creation time; the inventory and the
     // requested mode are logged by the backend so an artifact report is diagnosable.
-    veyra::log::info("fsr-sr", std::format("requested version={}", uint32_t(desc_.fsrSrVersion)));
+    lumivo::log::info("fsr-sr", std::format("requested version={}", uint32_t(desc_.fsrSrVersion)));
     if (desc_.noFeatures) {
-        veyra::log::warn("fsr-sr", "feature-disabled configuration: AMD FSR upscaling skipped");
+        lumivo::log::warn("fsr-sr", "feature-disabled configuration: AMD FSR upscaling skipped");
         return true;
     }
     // HDR (field report 2026-11-08: an HDR source turned FSR SR off). The
@@ -2145,10 +2145,10 @@ bool EnhanceGraph::initFsrSr()
             // The engine checks fsrSrRequested() && !fsrSrEnabled() after the graph
             // is created and disables the stage with a user-visible warning, so a
             // missing local runtime never blocks basic playback.
-            veyra::log::error("fsr-sr", std::format("AMD FSR upscaling unavailable{}; the engine will disable the stage",pass));
+            lumivo::log::error("fsr-sr", std::format("AMD FSR upscaling unavailable{}; the engine will disable the stage",pass));
             return false;
         }
-        veyra::log::info("fsr-sr", std::format("selected{} render={}x{} output={}x{} provider={} hdr={}",pass,inW,inH,outW,outH,backend->providerVersion(),hdr));
+        lumivo::log::info("fsr-sr", std::format("selected{} render={}x{} output={}x{} provider={} hdr={}",pass,inW,inH,outW,outH,backend->providerVersion(),hdr));
         return true;
     };
     if(finalFsr&&!create(fsrSrBackend_,renderW,renderH,workW_,workH_,desc_.dualSr?" second pass":"")){failedBackend_=engine::FailedBackend::None;return true;}
@@ -2180,7 +2180,7 @@ bool EnhanceGraph::initFsr4Sr()
 {
     if (!fsr4SrRequested()) return true;
     if (desc_.noFeatures) {
-        veyra::log::warn("fsr4-sr", "feature-disabled configuration: FSR4 upscaling skipped");
+        lumivo::log::warn("fsr4-sr", "feature-disabled configuration: FSR4 upscaling skipped");
         return true;
     }
     const bool hdr=desc_.hdrWorking();
@@ -2191,10 +2191,10 @@ bool EnhanceGraph::initFsr4Sr()
         backend=std::make_unique<gfx::Fsr4SrBackend>();
         if(!backend->initialize(context_.device(),inW,inH,outW,outH,hdr)){
             backend.reset();
-            veyra::log::error("fsr4-sr",std::format("FSR4 upscaling unavailable{}; the engine will disable the stage",pass));
+            lumivo::log::error("fsr4-sr",std::format("FSR4 upscaling unavailable{}; the engine will disable the stage",pass));
             return false;
         }
-        veyra::log::info("fsr4-sr",std::format("selected{} render={}x{} output={}x{} provider={} hdr={}",pass,inW,inH,outW,outH,backend->providerVersion(),hdr));
+        lumivo::log::info("fsr4-sr",std::format("selected{} render={}x{} output={}x{} provider={} hdr={}",pass,inW,inH,outW,outH,backend->providerVersion(),hdr));
         return true;
     };
     if(finalF&&!create(fsr4SrBackend_,renderW,renderH,workW_,workH_,desc_.dualSr?" second pass":"")){failedBackend_=engine::FailedBackend::None;return true;}
@@ -2216,7 +2216,7 @@ bool EnhanceGraph::initFsrFg() {
     if(!fsrEnabled()||!fgEnabled_)return true;
     failedBackend_=engine::FailedBackend::Fg;
     if(desc_.fgMultiplier!=2){
-        veyra::log::error("fsr-fg","FSR frame generation requires 2X");return false;
+        lumivo::log::error("fsr-fg","FSR frame generation requires 2X");return false;
     }
     fsrFgBackend_=std::make_unique<gfx::FsrFgPresenter>();
     if(!fsrFgBackend_->initializeIndependent(context_.device(),workW_,workH_,outputFormat(),
@@ -2273,12 +2273,12 @@ bool EnhanceGraph::initBorderGuard() {
     borderGuard_.reset();
     if (!desc_.fgBorderGuard || desc_.stillImage || desc_.noFeatures) return true;
     if (presentSinkFg()) {
-        veyra::log::info("fg-border", "skipped backend=xess reason=\"present-sink FG unsupported\"");
+        lumivo::log::info("fg-border", "skipped backend=xess reason=\"present-sink FG unsupported\"");
         return true;
     }
     if (!fgEnabled_ || !fgCreated()) return true;
     if (amdVfgBackend_) {
-        veyra::log::info("fg-border", "handled natively by DirectML VFG final merge (rim-inset warp); skipping external NVOF splat");
+        lumivo::log::info("fg-border", "handled natively by DirectML VFG final merge (rim-inset warp); skipping external NVOF splat");
         return true;
     }
     const char* backendName = vfgBackend_ ? "vfg" : amdVfgBackend_ ? "amd-vfg" : fsrFgBackend_ ? "fsr" : amfFrc_ ? "amf-frc" : rife_ ? "rife"
@@ -2291,7 +2291,7 @@ bool EnhanceGraph::initBorderGuard() {
                           hdr10Output() ? 2u : desc_.hdrOutput ? 1u : 0u,
                           kGeneratedPoolSlots, backendName, desc_.borderGuardOwnHalfFlow, cutMode,
                           useOwnFast)) {
-        veyra::log::warn("fg-border", "could not allocate border guard passes; frame generation runs without it");
+        lumivo::log::warn("fg-border", "could not allocate border guard passes; frame generation runs without it");
         return true;
     }
     borderGuard_ = std::move(pass);
@@ -2319,7 +2319,7 @@ bool EnhanceGraph::initFgAntiFlicker() {
     fgAntiFlicker_.reset();
     if (!desc_.fgAntiFlicker || desc_.stillImage || desc_.noFeatures) return true;
     if (presentSinkFg()) {
-        veyra::log::info("fg-antiflicker", "skipped backend=xess reason=\"present-sink FG unsupported\"");
+        lumivo::log::info("fg-antiflicker", "skipped backend=xess reason=\"present-sink FG unsupported\"");
         return true;
     }
     if (!fgEnabled_ || !fgCreated()) return true;
@@ -2329,7 +2329,7 @@ bool EnhanceGraph::initFgAntiFlicker() {
     if (!pass->initialize(context_.device(), outputFormat(), workW_, workH_,
                           hdr10Output() ? 2u : desc_.hdrOutput ? 1u : 0u,
                           kGeneratedPoolSlots, backendName)) {
-        veyra::log::warn("fg-antiflicker", "could not allocate anti-flicker passes; frame generation runs without it");
+        lumivo::log::warn("fg-antiflicker", "could not allocate anti-flicker passes; frame generation runs without it");
         return true;
     }
     fgAntiFlicker_ = std::move(pass);
@@ -2357,7 +2357,7 @@ bool EnhanceGraph::initHudLock() {
     if(!pass->initialize(context_.device(),workW_,workH_,outputFormat(),
                          hdr10Output()?2u:desc_.hdrOutput?1u:0u,desc_.hudLock,desc_.dynamicHud,!desc_.hudAllEffects,
                          shared[0]?shared:nullptr,prepareFg)){
-        veyra::log::error("hud-lock",std::format("Live HUD Lock unavailable at {}x{}; frame generation runs without it",workW_,workH_));
+        lumivo::log::error("hud-lock",std::format("Live HUD Lock unavailable at {}x{}; frame generation runs without it",workW_,workH_));
         return true;
     }
     hudLock_=std::move(pass);
@@ -2365,7 +2365,7 @@ bool EnhanceGraph::initHudLock() {
 }
 void EnhanceGraph::composeHudLock(ID3D12GraphicsCommandList* list,unsigned generatedSlot,unsigned heldParity,bool useNewerHud,float t){
     if(!desc_.hudAllEffects&&hudLock_&&!hudLock_->compose(list,tracker_,generatedSlot,heldParity,useNewerHud,t))
-        veyra::log::warn("hud-lock",std::format("compose skipped slot={} held={}",generatedSlot,heldParity));
+        lumivo::log::warn("hud-lock",std::format("compose skipped slot={} held={}",generatedSlot,heldParity));
 }
 
 bool EnhanceGraph::vfgShouldUseDml() const
@@ -2394,10 +2394,10 @@ bool EnhanceGraph::initVfg()
         }
         amdVfgBackend_.reset();
         if(context_.adapter().vendorId!=0x10DEu)return false;
-        veyra::log::warn("vfg","VFG DirectML+HLSL optimized engine unavailable or failed on NVIDIA; falling back to native CUDA VFG");
+        lumivo::log::warn("vfg","VFG DirectML+HLSL optimized engine unavailable or failed on NVIDIA; falling back to native CUDA VFG");
     }
     if(context_.adapter().vendorId!=0x10DEu){
-        veyra::log::error("vfg",std::format("refused native CUDA VFG on non-NVIDIA adapter vendor={}",context_.adapter().vendorIdHex));
+        lumivo::log::error("vfg",std::format("refused native CUDA VFG on non-NVIDIA adapter vendor={}",context_.adapter().vendorIdHex));
         return false;
     }
     vfgBackend_=std::make_unique<VfgBackend>();
@@ -2414,7 +2414,7 @@ bool EnhanceGraph::initAmdVfg()
     if(!fgEnabled_||!amdVfgEnabled())return true;
     failedBackend_=engine::FailedBackend::Fg;
     if(context_.adapter().vendorId!=0x1002u){
-        veyra::log::error("amd-vfg",std::format("refused legacy AmdVfg backend on non-AMD adapter vendor={}",context_.adapter().vendorIdHex));
+        lumivo::log::error("amd-vfg",std::format("refused legacy AmdVfg backend on non-AMD adapter vendor={}",context_.adapter().vendorIdHex));
         return false;
     }
     amdVfgBackend_=std::make_unique<VfgAmdDmlBackend>();
@@ -2429,7 +2429,7 @@ bool EnhanceGraph::initAmfFrc()
 {
     if(!fgEnabled_||!amfFrcEnabled())return true;
     failedBackend_=engine::FailedBackend::Fg;
-    if(desc_.fgMultiplier!=2){veyra::log::error("amf-frc","AMD FRC generates one frame per pair (2X only)");return false;}
+    if(desc_.fgMultiplier!=2){lumivo::log::error("amf-frc","AMD FRC generates one frame per pair (2X only)");return false;}
     // APUs (little dedicated memory) take the downscaled motion search AMD suggests for them.
     const bool lowPower=context_.adapter().dedicatedVideoMemoryBytes<(uint64_t(2)<<30);
     amfFrc_=std::make_unique<gfx::AmfFrcBackend>();
@@ -2478,7 +2478,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
             legacyFgCompatibility,adaNative2x);
         if(dlssgLiteState_==ngx::kDlssgLiteActive)
             dlssgDirectory_=std::filesystem::absolute(ngx::dlssgLiteDirectory(desc_.runtimeAbsPath)).lexically_normal().wstring();
-        veyra::log::info("dlssg-lite",std::format("requested=1 state={} ({}) multiplier={} directory={}",dlssgLiteState_,
+        lumivo::log::info("dlssg-lite",std::format("requested=1 state={} ({}) multiplier={} directory={}",dlssgLiteState_,
             ngx::dlssgLiteStateName(dlssgLiteState_),desc_.fgMultiplier,utf8Of(dlssgDirectory_)));
     }
     if(coreCache_){
@@ -2490,19 +2490,19 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         // backend (VFG, FSR, AMD FRC, RIFE, ANR, XeSS) the core is the same for
         // every multiplier and for FG on/off, so a VFG 3X→4X switch or turning FG
         // on keeps the core (2026-11-30: −1.9…2.7 s per switch with NR/SR on).
-        static const bool legacyKey=GetEnvironmentVariableW(L"VEYRA_TEST_NGX_CORE_KEY_LEGACY",nullptr,0)!=0;
+        static const bool legacyKey=GetEnvironmentVariableW(L"LUMIVO_TEST_NGX_CORE_KEY_LEGACY",nullptr,0)!=0;
         const bool fgInCore=legacyKey||dlssFg;
         key.frameGeneration=fgInCore&&desc_.enableFg;
         key.fgBackend=fgInCore?int(desc_.frameGenerationBackend):0;key.fgMultiplier=fgInCore?desc_.fgMultiplier:1;
         // Compatibility state belongs to the graph that opens it. On entry
         // to a patched DLSS-G graph, prepare() closes any parked plain core.
         const bool enabled=!legacyFgCompatibility&&
-            !GetEnvironmentVariableW(L"VEYRA_TEST_DISABLE_NGX_CORE_REUSE",nullptr,0);
+            !GetEnvironmentVariableW(L"LUMIVO_TEST_DISABLE_NGX_CORE_REUSE",nullptr,0);
         if(!coreCache_->prepare(std::move(key),enabled))return false;
     }
     if(desc_.convertVideoHdr()&&(desc_.noNgx||desc_.noFeatures)){failedBackend_=engine::FailedBackend::VideoHdr;return false;}
     if ((desc_.noNgx && !lmxxfNr_ && !anr) || desc_.noFeatures || (!nrEnabled_&&!srEnabled_&&!fgEnabled_&&!desc_.convertVideoHdr()&&!dlaaRequested())) {
-        veyra::log::info("graph", "NGX core/features skipped by disabled-feature configuration");
+        lumivo::log::info("graph", "NGX core/features skipped by disabled-feature configuration");
         return true;
     }
     // FSR upscaling is a FidelityFX effect: a session whose only feature is
@@ -2510,7 +2510,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
     const bool needNgxCore = (nrEnabled_ && !lmxxfNr_) || (fgEnabled_ && !fsrEnabled() && !vfgBackend_ && !amdVfgBackend_ && !anr && !amfFrc_ && !rife_) || desc_.convertVideoHdr() ||
         (srEnabled_ && (desc_.finalSrQuality()==0 || desc_.firstSrRuns(0) || ngxVideoSrPass(desc_, vsr183Native_))) || dlaaRequested();
     if (!needNgxCore) {
-        veyra::log::info("graph", "NGX core skipped: lmxxf NR / AMD FSR stages use their own runtimes");
+        lumivo::log::info("graph", "NGX core skipped: lmxxf NR / AMD FSR stages use their own runtimes");
     }
     if(needNgxCore){
     // Read the local NGX identity (same loader contract as the probes).
@@ -2531,7 +2531,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         engineVersion = scan("engineVersion");
     }
     if (projectId.empty()) {
-        veyra::log::error("graph", "ngx-local.json missing");
+        lumivo::log::error("graph", "ngx-local.json missing");
         return false;
     }
 
@@ -2574,7 +2574,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
     // One retry after a successful Init whose capability query rejects this
     // GPU. Shutdown1 runs first. State leaves Active, so this cannot call itself.
     auto switchToStockDlssg=[&]()->bool{
-        veyra::log::warn("dlssg-lite","performance runtime rejected; using the standard DLSS-G runtime");
+        lumivo::log::warn("dlssg-lite","performance runtime rejected; using the standard DLSS-G runtime");
         if(coreHost_){coreHost_->shutdown();coreHost_.reset();}
         dlssgDirectory_.clear();
         dlssgLiteState_=ngx::kDlssgLiteRejectedUseStock;
@@ -2585,8 +2585,8 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         const bool initialized=coreHost_->initialize(context_.device(),desc_.runtimeAbsPath.c_str(),
             projectId.c_str(),engineVersion.c_str(),st,{},vsr183Directory_);
         const bool restored=!fgCompatibility_||fgCompatibility_->endInitialization(initialized);
-        if(!initialized||!restored){veyra::log::error("dlssg-lite","standard runtime retry failed");return false;}
-        veyra::log::info("dlssg-lite","standard DLSS-G runtime initialized after the performance runtime was rejected");
+        if(!initialized||!restored){lumivo::log::error("dlssg-lite","standard runtime retry failed");return false;}
+        lumivo::log::info("dlssg-lite","standard DLSS-G runtime initialized after the performance runtime was rejected");
         return true;
     };
     if(!coreHost_){
@@ -2642,7 +2642,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         }
     }
     if (!fgAvailable) {
-        veyra::log::error("graph", "FG capability startup failed; see native results and compatibility stage above");
+        lumivo::log::error("graph", "FG capability startup failed; see native results and compatibility stage above");
         return false;
     }
         // Publish the capability before validating the request so a rejected
@@ -2650,34 +2650,34 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         fgCapsAvailable_ = fgCaps.available;
         fgMultiFrameMax_ = fgCaps.multiFrameCountMax;
         if (ngx::AdaMfgUnlock::applied() && fgMultiFrameMax_ <= 1) {
-            veyra::log::warn("ada-mfg", std::format("provider patch installed, but startup maximum remains {}; inspect provider generation and capability query", fgMultiFrameMax_));
+            lumivo::log::warn("ada-mfg", std::format("provider patch installed, but startup maximum remains {}; inspect provider generation and capability query", fgMultiFrameMax_));
         }
         // Test-only capability override: lets the Ada (40-series) ceiling and the
         // capability-driven UI/recovery paths be exercised on a 50-series host
         // without touching the runtime. Never set by the product UI.
         {
             wchar_t overrideText[16]{};
-            if(GetEnvironmentVariableW(L"VEYRA_TEST_FG_MULTIFRAME_MAX",overrideText,16)>0){
+            if(GetEnvironmentVariableW(L"LUMIVO_TEST_FG_MULTIFRAME_MAX",overrideText,16)>0){
                 const int forced=_wtoi(overrideText);
                 if(forced>=0&&forced<=5){
                     fgMultiFrameMax_=forced;fgCaps.multiFrameCountMax=uint32_t(forced);
-                    veyra::log::warn("capability",std::format("test-only FG MultiFrameCountMax override={}",forced));
+                    lumivo::log::warn("capability",std::format("test-only FG MultiFrameCountMax override={}",forced));
                 }
             }
         }
-        veyra::log::info("graph", std::format("FG capability available={} multiFrameMax={}",
+        lumivo::log::info("graph", std::format("FG capability available={} multiFrameMax={}",
             fgCaps.available, fgCaps.multiFrameCountMax));
         // Test-only research path for the Ada (40-series) MFG unlock: with
-        // VEYRA_TEST_FG_FORCE_MULTIPLIER=1 the reported capability no longer
+        // LUMIVO_TEST_FG_FORCE_MULTIPLIER=1 the reported capability no longer
         // rejects the request, so a 40-series host can show whether the runtime
         // generates real frames (or repeats/black) when the gate is bypassed at
         // the caller. Never reachable from the product UI.
-        const bool forceAboveCapability=GetEnvironmentVariableW(L"VEYRA_TEST_FG_FORCE_MULTIPLIER",nullptr,0)>0;
+        const bool forceAboveCapability=GetEnvironmentVariableW(L"LUMIVO_TEST_FG_FORCE_MULTIPLIER",nullptr,0)>0;
         const bool aboveCapability=desc_.enableFg&&fgCaps.multiFrameCountMax<desc_.fgMultiplier-1;
         if(aboveCapability&&forceAboveCapability){
-            veyra::log::warn("capability",std::format("test-only FG multiplier forced above capability request={} maxGeneratedFrames={}",desc_.fgMultiplier,fgCaps.multiFrameCountMax));
+            lumivo::log::warn("capability",std::format("test-only FG multiplier forced above capability request={} maxGeneratedFrames={}",desc_.fgMultiplier,fgCaps.multiFrameCountMax));
         }
-        if(desc_.enableFg&&(desc_.fgMultiplier<2||desc_.fgMultiplier>6||(aboveCapability&&!forceAboveCapability))){veyra::log::error("graph",std::format("requested MFG multiplier unsupported request={} maxGeneratedFrames={}",desc_.fgMultiplier,fgCaps.multiFrameCountMax));return false;}
+        if(desc_.enableFg&&(desc_.fgMultiplier<2||desc_.fgMultiplier>6||(aboveCapability&&!forceAboveCapability))){lumivo::log::error("graph",std::format("requested MFG multiplier unsupported request={} maxGeneratedFrames={}",desc_.fgMultiplier,fgCaps.multiFrameCountMax));return false;}
     }
 
     if(nrEnabled_ && !lmxxfNr_){
@@ -2687,12 +2687,12 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
     auto nrDirectory=std::filesystem::path(desc_.runtimeAbsPath);
     if(selectedNr==engine::NrRuntime::Ampere)nrDirectory/=L"nr-ampere";
     if(selectedNr==engine::NrRuntime::NvidiaOriginal)nrDirectory/=L"nr-original";
-    veyra::log::info("nr-runtime",std::format("selected={} requestedId={} path={}",engine::nrRuntimeName(selectedNr),int(desc_.nrRuntime),veyra::runtime::pathUtf8(nrDirectory)));
+    lumivo::log::info("nr-runtime",std::format("selected={} requestedId={} path={}",engine::nrRuntimeName(selectedNr),int(desc_.nrRuntime),lumivo::runtime::pathUtf8(nrDirectory)));
     nrAdapter_ = std::make_unique<ngx::DlssNrRuntimeAdapter>();
     if (!nrAdapter_->load(nrDirectory.wstring(), st) ||
         !nrAdapter_->installCallerCompatibility(st) ||
         (selectedNr==engine::NrRuntime::Ampere && !nrAdapter_->installAmpereCompatibility(context_.device(), st))) {
-        veyra::log::error("graph", "NR snippet loader or caller compatibility failed");
+        lumivo::log::error("graph", "NR snippet loader or caller compatibility failed");
         return false;
     }
     // Prepare the LockResource IAT hook before InitExt on Model Lab-capable
@@ -2718,7 +2718,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
             st);
         if (!ok) {
             nrModelLabFailed_ = true;
-            veyra::log::warn("nr-model-lab", std::format("model={} axes={} preparation failed {}", int(model), edits.size(), patchErr));
+            lumivo::log::warn("nr-model-lab", std::format("model={} axes={} preparation failed {}", int(model), edits.size(), patchErr));
             return false;
         }
         nrModelLabInstalled_ |= engine::NrModelLabSettings::modelBit(model);
@@ -2728,7 +2728,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
     if (!nrAdapter_->snippetInitExt(context_.device(), nrDirectory.c_str(), nrResult_, nrSeh_) ||
         nrResult_ != static_cast<uint64_t>(NVSDK_NGX_Result_Success)) {
         nrModelLabFailed_ = nrModelLabInstalled_ != 0;
-        veyra::log::error("graph", std::format("NR snippet init failed 0x{:X}", nrResult_));
+        lumivo::log::error("graph", std::format("NR snippet init failed 0x{:X}", nrResult_));
         return false;
     }
     nrSnippetInitialized_ = true;
@@ -2765,7 +2765,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
                 if(!instance->createResidualStack(context_.device(),fullW,fullH))return false;
                 instance->residualSettings=index<desc_.nrLayersResidual.size()?desc_.nrLayersResidual[index]:desc_.residual;
                 const auto base=desc_.nrResidualStackBase(index);
-                veyra::log::info("nr-stack",std::format("layer={} composite={}x{} baseLayer={} bypass={} strength={}",
+                lumivo::log::info("nr-stack",std::format("layer={} composite={}x{} baseLayer={} bypass={} strength={}",
                     index+1,fullW,fullH,base+1,base==index,stack->strength));
                 nrInstances_.push_back(std::move(instance));
                 continue;
@@ -2785,7 +2785,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
             const bool allocateOutputFull = !lastLayer || stackProtectionNeeded;
             if (!instance->create(context_.device(), extent.width, extent.height, fullW, fullH,
                                   nrZeroMotion_.Get(), nrZeroDepth_.Get(), borrowed, motion, allocateOutputFull)) {
-                veyra::log::error("graph", std::format("NR layer {} texture allocation failed", index + 1));
+                lumivo::log::error("graph", std::format("NR layer {} texture allocation failed", index + 1));
                 return false;
             }
             // Parameters are seeded once, here. Layer 0 mirrors the flat product
@@ -2796,7 +2796,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
             instance->protection = index < desc_.nrLayersProtection.size() ? desc_.nrLayersProtection[index] : desc_.protection;
             instance->temporalEnabled = index < desc_.nrLayersTemporal.size() ? desc_.nrLayersTemporal[index] : desc_.nrTemporal;
             const auto& correction=instance->residualSettings.correction;
-            veyra::log::info("nr-correction",std::format("build layer={} gain={} mode={} temporal={} hdr={} style={} amount={} manual={}/{}/{}/{}/{}/{}/{}/{}/{}",
+            lumivo::log::info("nr-correction",std::format("build layer={} gain={} mode={} temporal={} hdr={} style={} amount={} manual={}/{}/{}/{}/{}/{}/{}/{}/{}",
                 index+1,instance->residualSettings.total,correction.enabled?(correction.automatic?"auto":"manual"):"off",
                 instance->temporalEnabled,desc_.hdrWorking(),instance->model.style,correction.autoAmount,
                 correction.hue,correction.chroma,correction.highlight,correction.compression,correction.stability,
@@ -2833,11 +2833,11 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
                 }
                 if(!nrPreparing_&&!instance->amd->admits(extent.width,extent.height))return false;
             }
-            veyra::log::info("resolution",std::format("NR layer={} internal={}x{} composite={}x{} sharedMotion={}",
+            lumivo::log::info("resolution",std::format("NR layer={} internal={}x{} composite={}x{} sharedMotion={}",
                 index+1,extent.width,extent.height,fullW,fullH,motion!=nullptr));
             nrInstances_.push_back(std::move(instance));
         }
-        veyra::log::info("graph", std::format("NR layers={} extent={}x{}", layers, nrW_, nrH_));
+        lumivo::log::info("graph", std::format("NR layers={} extent={}x{}", layers, nrW_, nrH_));
     }
 
     // NR feature create (8.5 create parameter contract), one handle per layer.
@@ -2855,7 +2855,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         if(engine::vfxVideoSr(finalVideoSrQuality(desc_))){
             vfxSrBackend_=std::make_unique<VfxSrBackend>();
             if(!vfxSrBackend_->initialize(context_,desc_.runtimeAbsPath,srInW_,srInH_,srOutW_,srOutH_,finalVideoSrQuality(desc_)))return false;
-            veyra::log::info("video-sr",std::format("selected quality={} runtime=video-effects input={}x{} output={}x{}{}",finalVideoSrQuality(desc_),srcW_,srcH_,workW_,workH_,
+            lumivo::log::info("video-sr",std::format("selected quality={} runtime=video-effects input={}x{} output={}x{}{}",finalVideoSrQuality(desc_),srcW_,srcH_,workW_,workH_,
                 desc_.dualSr?std::format(" dual reduce={}x{} evaluate={}x{}",srInW_,srInH_,srOutW_,srOutH_):
                 srResolveActive()?std::format(" supersample evaluate={}x{} output={}x{}",srOutW_,srOutH_,workW_,workH_):std::string()));
         }
@@ -2877,19 +2877,19 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         ID3D12GraphicsCommandList* list = ring_->acquire(0, st);
         if (list == nullptr) { failedBackend_=engine::FailedBackend::Infrastructure; return false; }
         failedBackend_=engine::FailedBackend::Sr;
-        if(usesNgxSr(finalVideoSrQuality(desc_))){videoSrBackend_=std::make_unique<ngx::VideoSrBackend>();if(!videoSrBackend_->create(*coreHost_,list,desc_.dualSr?srInW_:0,desc_.dualSr?srInH_:0,desc_.dualSr?srOutW_:0,desc_.dualSr?srOutH_:0))return false;veyra::log::info("video-sr",std::format("selected quality={} runtime={} input={}x{} output={}x{}{}",finalVideoSrQuality(desc_),vsr183Native_?"ngx-d3d12-1.8.3":"ngx-d3d12-1.6",srInW_,srInH_,srOutW_,srOutH_,
+        if(usesNgxSr(finalVideoSrQuality(desc_))){videoSrBackend_=std::make_unique<ngx::VideoSrBackend>();if(!videoSrBackend_->create(*coreHost_,list,desc_.dualSr?srInW_:0,desc_.dualSr?srInH_:0,desc_.dualSr?srOutW_:0,desc_.dualSr?srOutH_:0))return false;lumivo::log::info("video-sr",std::format("selected quality={} runtime={} input={}x{} output={}x{}{}",finalVideoSrQuality(desc_),vsr183Native_?"ngx-d3d12-1.8.3":"ngx-d3d12-1.6",srInW_,srInH_,srOutW_,srOutH_,
         desc_.dualSr?std::format(" dual first={}x{}",desc_.firstSrWidth,desc_.firstSrHeight):
         srResolveActive()?std::format(" resize output={}x{}",workW_,workH_):std::string()));}
         if(desc_.dualSr&&usesNgxSr(desc_.videoSrQuality)){firstVideoSrBackend_=std::make_unique<ngx::VideoSrBackend>();if(!firstVideoSrBackend_->create(*coreHost_,list,srcW_,srcH_,desc_.firstSrWidth,desc_.firstSrHeight)){
                 // A shared create key reuses the final pass's feature; without one there is no fallback.
                 if(!videoSrBackend_||!firstVideoSrBackend_->duplicateCreation())return false;
                 firstVideoSrBackend_.reset();
-                veyra::log::info("dual-sr","SDK create key shared; two ordered evaluations with separate textures");
+                lumivo::log::info("dual-sr","SDK create key shared; two ordered evaluations with separate textures");
             }
-            if(firstVideoSrBackend_&&videoSrBackend_&&firstVideoSrBackend_->identity()==videoSrBackend_->identity()){veyra::log::error("dual-sr","runtime aliased the independent feature handles");return false;}
+            if(firstVideoSrBackend_&&videoSrBackend_&&firstVideoSrBackend_->identity()==videoSrBackend_->identity()){lumivo::log::error("dual-sr","runtime aliased the independent feature handles");return false;}
         }
         if(dlssFinal&&(!srBackend_->create(*coreHost_, list, ngxParams_, sd, st) || !srBackend_->created())) {
-            veyra::log::error("graph", "SR create failed");
+            lumivo::log::error("graph", "SR create failed");
             return false;
         }
         if(dlssFirst){
@@ -2898,7 +2898,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
             first.inputWidth=srcW_;first.inputHeight=srcH_;first.outputWidth=desc_.firstSrWidth;first.outputHeight=desc_.firstSrHeight;
             firstDlssSrBackend_=std::make_unique<ngx::DlssSrBackend>();
             if(!firstDlssSrBackend_->create(*coreHost_,list,ngxParams_,first,st)||!firstDlssSrBackend_->created()){
-                veyra::log::error("dual-sr","first DLSS SR create failed");
+                lumivo::log::error("dual-sr","first DLSS SR create failed");
                 return false;
             }
         }
@@ -2910,7 +2910,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         // At the source size a first Video Effects / DLSS SR / FSR pass is a copy;
         // the standard family restores there too.
         const char* first=desc_.firstSrEnlarges()||engine::rtxVideoSr(desc_.videoSrQuality)?srRuntimeName(desc_.videoSrQuality):"passthrough";
-        veyra::log::info("dual-sr",std::format("passes=2 source={}x{} first={}x{} shrink={}x{} second={}x{} output={}x{} firstQuality={} secondQuality={} firstRuntime={} secondRuntime={}",srcW_,srcH_,desc_.firstSrWidth,desc_.firstSrHeight,srInW_,srInH_,srOutW_,srOutH_,workW_,workH_,desc_.videoSrQuality,desc_.dualSrQuality,
+        lumivo::log::info("dual-sr",std::format("passes=2 source={}x{} first={}x{} shrink={}x{} second={}x{} output={}x{} firstQuality={} secondQuality={} firstRuntime={} secondRuntime={}",srcW_,srcH_,desc_.firstSrWidth,desc_.firstSrHeight,srInW_,srInH_,srOutW_,srOutH_,workW_,workH_,desc_.videoSrQuality,desc_.dualSrQuality,
             first,srRuntimeName(desc_.dualSrQuality)));
     }
 
@@ -2931,10 +2931,10 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         if(!created){
             d.backend.reset();d.copy=true;st=Status::Ok;
             antiAliasNotice_+=std::format(L"抗锯齿实例 {} DLAA 创建失败，画面原样通过。",i+1);
-            veyra::log::error("anti-alias",std::format("instance={} DLAA create failed; the instance passes the picture through",i));
+            lumivo::log::error("anti-alias",std::format("instance={} DLAA create failed; the instance passes the picture through",i));
             continue;
         }
-        veyra::log::info("anti-alias",std::format("instance={} DLAA feature {}x{} model={}",i,d.width,d.height,desc_.dlssSrModel));
+        lumivo::log::info("anti-alias",std::format("instance={} DLAA feature {}x{} model={}",i,d.width,d.height,desc_.dlssSrModel));
     }
 
     // Still images have no temporal pair and must not depend on FG support.
@@ -2951,7 +2951,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         if (list == nullptr) { failedBackend_=engine::FailedBackend::Infrastructure; return false; }
         failedBackend_=engine::FailedBackend::Fg;
         if (!fgBackend_->create(list, ngxParams_, fd, st) || !fgBackend_->created()) {
-            veyra::log::error("graph", std::format("FG create failed 0x{:X}", fgBackend_->createResult()));
+            lumivo::log::error("graph", std::format("FG create failed 0x{:X}", fgBackend_->createResult()));
             return false;
         }
         failedBackend_=engine::FailedBackend::Infrastructure;
@@ -2997,7 +2997,7 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         b[3].Transition.StateAfter = D3D12_RESOURCE_STATE_COMMON;
         wlist->ResourceBarrier(4, b);
         if (!ring_->submitAndSignal(0) || !ring_->waitIdle()) return false;
-        veyra::log::info("graph", std::format("FG warm-up evaluate done ok={} result=0x{:X}",
+        lumivo::log::info("graph", std::format("FG warm-up evaluate done ok={} result=0x{:X}",
             warmOk ? 1 : 0, fgBackend_->createResult()));
     }
     return true;
@@ -3169,7 +3169,7 @@ bool EnhanceGraph::createNrFeature(NrInstance& layer) {
 }
 
 bool EnhanceGraph::createAutoNrPool() {
-    if(GetEnvironmentVariableW(L"VEYRA_TEST_NR_AUTO_POOL_REFUSE",nullptr,0)>0){
+    if(GetEnvironmentVariableW(L"LUMIVO_TEST_NR_AUTO_POOL_REFUSE",nullptr,0)>0){
         failedBackend_=engine::FailedBackend::Nr;log::warn("nr-auto-pool","test-only API refusal; no allocation or pressure injected");return false;
     }
     const auto index=*desc_.nrAutoPoolLayer;
@@ -3245,11 +3245,11 @@ bool EnhanceGraph::createNrHoldPass()
     const auto width=uint32_t(resolved.Width),height=resolved.Height;
     // The base the shader compares against is the same image NR consumed.
     if(!pass->initialize(context_.device(),width,height,residualRgba_.Get(),nrBaseInput())){
-        veyra::log::warn("nr-hold","output stabiliser unavailable; continuing without it");
+        lumivo::log::warn("nr-hold","output stabiliser unavailable; continuing without it");
         return true; // a missing stabiliser must not fail the graph
     }
     nrHoldPass_=std::move(pass);
-    veyra::log::info("nr-hold",std::format("output stabiliser active extent={}x{} strength={:.3f} tolerance={:.3f}",
+    lumivo::log::info("nr-hold",std::format("output stabiliser active extent={}x{} strength={:.3f} tolerance={:.3f}",
         width,height,desc_.nrHoldStrength,desc_.nrHoldTolerance));
     return true;
 }
@@ -3291,7 +3291,7 @@ bool EnhanceGraph::createNrReusePass()
     if(desc_.nrReuse==engine::NrReuseMode::Off||!desc_.nrReusePreview)return true;
     if(auto reason=nrReuseIneligibility();!reason.empty()){
         nrReuseUnavailable_=reason;
-        veyra::log::info("nr-reuse",std::format("requested mode={} inactive reason=\"{}\"",int(desc_.nrReuse),reason));
+        lumivo::log::info("nr-reuse",std::format("requested mode={} inactive reason=\"{}\"",int(desc_.nrReuse),reason));
         return true; // the preview keeps inferring every frame
     }
     std::vector<NrReusePass::MotionTarget> targets{{nrFlow_.Get(),nrW_,nrH_}};
@@ -3303,12 +3303,12 @@ bool EnhanceGraph::createNrReusePass()
     if(!pass->initialize(context_.device(),uint32_t(extent.Width),extent.Height,nvofW_,nvofH_,
                          source,residualRgba_.Get(),flowTex_.Get(),targets)){
         nrReuseUnavailable_="reuse resources unavailable";
-        veyra::log::warn("nr-reuse","resources unavailable; the preview keeps inferring every frame");
+        lumivo::log::warn("nr-reuse","resources unavailable; the preview keeps inferring every frame");
         return true; // never fail the graph for an optional speed-up
     }
     nrReusePass_=std::move(pass);
     nrReuseScheduler_.setLevel(NrReuseScheduler::levelFor(desc_.nrReuse));
-    veyra::log::info("nr-reuse",std::format("active mode={} level={} framesPerReuse={} chain={}x{} flow={}x{} layers={} motionTargets={} bytes={}MiB",
+    lumivo::log::info("nr-reuse",std::format("active mode={} level={} framesPerReuse={} chain={}x{} flow={}x{} layers={} motionTargets={} bytes={}MiB",
         int(desc_.nrReuse),nrReuseScheduler_.level(),NrReuseScheduler::framesPerReuse(nrReuseScheduler_.level()),
         uint32_t(extent.Width),extent.Height,nvofW_,nvofH_,nrInstances_.size(),targets.size(),nrReusePass_->bytes()>>20));
     return true;
@@ -3320,7 +3320,7 @@ void EnhanceGraph::setNrReuseLevel(unsigned level)
     const unsigned previous=nrReuseScheduler_.level();
     nrReuseScheduler_.setLevel(level);
     if(nrReuseScheduler_.level()!=previous)
-        veyra::log::info("nr-reuse",std::format("automatic level={} framesPerReuse={} previous={}",
+        lumivo::log::info("nr-reuse",std::format("automatic level={} framesPerReuse={} previous={}",
             nrReuseScheduler_.level(),NrReuseScheduler::framesPerReuse(nrReuseScheduler_.level()),previous));
 }
 
@@ -3340,7 +3340,7 @@ bool EnhanceGraph::createComputePasses()
            (!downsampleEncodePass_.loadShader("NrDownsampleEncode.dxil",cs)||
             !downsampleEncodePass_.create(context_.device(),cs,3*downsampleLayers,1,2))){
             downsampleEncodePass_={};
-            veyra::log::warn("graph","using separate NR downsample and proxy encode passes");
+            lumivo::log::warn("graph","using separate NR downsample and proxy encode passes");
         }
         // Exact 2:1 specialization (4K->1080p, 1440p->720p): 11.2 KB LDS vs 32.2 KB for 3x SM occupancy.
         if(downsampleEncodePass_.pso&&
@@ -3357,7 +3357,7 @@ bool EnhanceGraph::createComputePasses()
            std::filesystem::is_regular_file(runtime::shaderDirectory()/shaderThreeToTwo,shaderError)){
             if(downsampleEncode3To2Pass_.loadShader(shaderThreeToTwo,cs)&&
                downsampleEncode3To2Pass_.create(context_.device(),cs,3*downsampleLayers,1,2))
-                veyra::log::info("graph","enabled exact 3:2 NR input reducer");
+                lumivo::log::info("graph","enabled exact 3:2 NR input reducer");
             else downsampleEncode3To2Pass_={};
         }
     }
@@ -3375,9 +3375,9 @@ bool EnhanceGraph::createComputePasses()
     // Sets: 0 source flow, 1 NR, 2 work, 3.. NR layers, then the double SR pass motions.
     if(!flowAdaptPass_.loadShader("FlowAdapt.dxil",cs)||!flowAdaptPass_.create(context_.device(),cs,dlaaFlowSet(UINT(dlaa_.size())),1,1))return false;
     {
-        // NrMotionMedian.hlsl; VEYRA_NR_MOTION_MEDIAN=0 hands the raw flow on.
+        // NrMotionMedian.hlsl; LUMIVO_NR_MOTION_MEDIAN=0 hands the raw flow on.
         wchar_t median[4]{};
-        const bool medianOff=GetEnvironmentVariableW(L"VEYRA_NR_MOTION_MEDIAN",median,4)&&median[0]==L'0';
+        const bool medianOff=GetEnvironmentVariableW(L"LUMIVO_NR_MOTION_MEDIAN",median,4)&&median[0]==L'0';
         if(amdRdna4Flow_&&lmxxfNr_&&nvofStandalone_&&!nrInstances_.empty()&&nrInstances_.front()->motion()&&!medianOff){
             // Own byte vector: fgFlowAdaptPass_ below is created from `cs` still holding
             // FlowAdapt; loading the median into it handed FG the median shader.
@@ -3450,7 +3450,7 @@ bool EnhanceGraph::createComputePasses()
     }
     if(firstSrInput_&&desc_.hdrWorking()&&(!firstSrRestorePass_.loadShader("HdrVideoSrRestore.dxil",cs)||!firstSrRestorePass_.create(context_.device(),cs,4,3,1)))return false;
     if (!stager_.initialize(context_.device(), 128)) {
-        veyra::log::error("graph", "descriptor stager init failed");
+        lumivo::log::error("graph", "descriptor stager init failed");
         return false;
     }
     return true;
@@ -3504,12 +3504,12 @@ bool EnhanceGraph::createViews()
     // (2026-09-06): texture SRV/UAV views keep the device alive and NVOF
     // executing (r33b-tu: 599/599 executes, real motion/confidence, 0
     // removals) and eliminate the uninitialized-slot dispatches behind GBV
-    // id=938. VEYRA_VIEWS_OFF preserves the legacy behavior for A/B.
-    const bool viewsOn = GetEnvironmentVariableW(L"VEYRA_VIEWS_OFF", nullptr, 0) == 0;
+    // id=938. LUMIVO_VIEWS_OFF preserves the legacy behavior for A/B.
+    const bool viewsOn = GetEnvironmentVariableW(L"LUMIVO_VIEWS_OFF", nullptr, 0) == 0;
     const bool viewsTex = viewsOn;
     const bool viewsUav = viewsOn;
     if (!viewsOn) {
-        veyra::log::warn("graph", "static views DISABLED (VEYRA_VIEWS_OFF; legacy behavior)");
+        lumivo::log::warn("graph", "static views DISABLED (LUMIVO_VIEWS_OFF; legacy behavior)");
         return true;
     }
     auto cpu = [this](const ComputePass& p, UINT slot) { return cpuHandleOf(p, slot); };
@@ -4009,7 +4009,7 @@ bool EnhanceGraph::uploadElLuma(ID3D12GraphicsCommandList* list, const AVFrame* 
         elLumaW_ = w;
         elLumaH_ = h;
         elLumaPitch_ = dstPitch;
-        veyra::log::info("dovi-el-gpu", std::format("enhancement layer texture {}x{} r16_uint pitch={}", w, h, dstPitch));
+        lumivo::log::info("dovi-el-gpu", std::format("enhancement layer texture {}x{} r16_uint pitch={}", w, h, dstPitch));
     }
     auto& upload = elLumaUpload_[parity & 1u];
     const uint32_t srcPitch = uint32_t(frame->linesize[0]);
@@ -4067,7 +4067,7 @@ bool EnhanceGraph::uploadElChroma(ID3D12GraphicsCommandList* list, const AVFrame
         elChromaW_ = w;
         elChromaH_ = h;
         elChromaPitch_ = dstPitch;
-        veyra::log::info("dovi-el-gpu", std::format("enhancement layer chroma texture {}x{} r16g16_uint pitch={}", w, h, dstPitch));
+        lumivo::log::info("dovi-el-gpu", std::format("enhancement layer chroma texture {}x{} r16g16_uint pitch={}", w, h, dstPitch));
     }
     auto& upload = elChromaUpload_[parity & 1u];
     void* mapped = nullptr;
@@ -4210,7 +4210,7 @@ void EnhanceGraph::composeExclusion(ID3D12GraphicsCommandList* list,unsigned out
     // Outside localized exclusions, HUD masks and subtitle masks, the real output is a
     // plain copy and the generated texture stays untouched. Static/dynamic HUD lock
     // can affect the entire image, and XeSS requires a cleared UI layer outside the masks.
-    static const bool fullFrame=GetEnvironmentVariableW(L"VEYRA_TEST_EXCLUSION_FULL_FRAME",nullptr,0)!=0;
+    static const bool fullFrame=GetEnvironmentVariableW(L"LUMIVO_TEST_EXCLUSION_FULL_FRAME",nullptr,0)!=0;
     bool limited=!fullFrame&&desc_.writesProtectedOutput()&&!ui&&!staticHud&&dynamicCell==0;
     uint32_t x0=0,y0=0,x1=workW_,y1=workH_;
     if(limited){
@@ -4328,7 +4328,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         !colorGradeActive()&&!tailColorActiveCount_&&!preNrColorActiveCount_&&
         !preSrColorActiveCount_&&!interNrColorActiveCount_&&!slotPassesActive()&&!desc_.writesProtectedOutput()&&!subtitleHold_&&desc_.nrHoldStrength==0&&
         (!hardwareSurface||!hardwareSurface->present())&&
-        !GetEnvironmentVariableW(L"VEYRA_TEST_DISABLE_PAUSED_NR_RESIDUAL_REUSE",nullptr,0);
+        !GetEnvironmentVariableW(L"LUMIVO_TEST_DISABLE_PAUSED_NR_RESIDUAL_REUSE",nullptr,0);
     const bool reusePausedNr=pausedEligible&&pausedNrCacheValid_&&pausedNrResidualOnly_&&
         frame==pausedNrFrame_&&sourceFrameId==pausedNrSourceId_&&ptsMs==pausedNrPts_;
     if(pausedResidualRefresh&&realFrameIndex_<3)log::info("paused-nr-cache",std::format("event=eligibility eligible={} valid={} residualOnly={} sameFrame={} sameId={} samePts={} layers={} temporal={} stabilised={} sr={} fg={} color={} hdr={} hold={} applied={}",pausedEligible,pausedNrCacheValid_,pausedNrResidualOnly_,frame==pausedNrFrame_,sourceFrameId==pausedNrSourceId_,ptsMs==pausedNrPts_,nrInstances_.size(),nrInstances_.empty()?false:nrInstances_[0]->temporalEnabled,nrInstances_.empty()?false:nrInstances_[0]->stabilised,srEnabled_,fgEnabled_,colorGradeActive(),desc_.hdrWorking(),desc_.nrHoldStrength,bool(lastAppliedSettings_)));
@@ -4348,14 +4348,14 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     if(diagnosticFlowPerf_!=actualFlowPerf()){diagnosticFlowPerf_=actualFlowPerf();diagnostic.flowApplied=std::to_string(diagnosticFlowPerf_);}
     if(diagnostic.fallbackReason!=mvecSource_)diagnostic.fallbackReason=mvecSource_;
     Logger::diagnosticContext(diagnostic);
-    static const bool graphOff = GetEnvironmentVariableW(L"VEYRA_GRAPH_OFF", nullptr, 0) != 0;
+    static const bool graphOff = GetEnvironmentVariableW(L"LUMIVO_GRAPH_OFF", nullptr, 0) != 0;
     const bool captureWarmup=captureWarmupHeap_!=nullptr;
     if ((!frame&&!captureWarmup)||!initialized_||!std::isfinite(ptsMs)) return false;
     // Reject before CPU plane access, swscale, or command-slot acquisition.
     // Source-side resize handling must rebuild the graph before submitting a
     // new extent; all upload sizes/strides still belong to this graph's extent.
     if (!captureWarmup&&(frame->width <= 0 || frame->height <= 0 || uint32_t(frame->width) != srcW_ || uint32_t(frame->height) != srcH_ || !av_pix_fmt_desc_get(static_cast<AVPixelFormat>(frame->format)))) {
-        veyra::log::error("graph", std::format("frame contract rejected: expected={}x{} actual={}x{} format={}", srcW_, srcH_, frame->width, frame->height, frame->format));
+        lumivo::log::error("graph", std::format("frame contract rejected: expected={}x{} actual={}x{} format={}", srcW_, srcH_, frame->width, frame->height, frame->format));
         return false;
     }
     const auto resolved=captureWarmup?ColorDescription{}:resolveFrameColor(*frame,color?*color:ColorDescription{});
@@ -4365,15 +4365,15 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         log::info("hdr-tone-map",std::format("method=BT2390-luminance sourcePeakNits={} peakSource={} targetPeakNits=203 blackNits=0 gamut=neutral-ray-soft-knee staticPerGraph=1",peak.nits,peak.source));
     }
     if(!captureWarmup&&desc_.hdrInput&&!resolved.isHdrPath()){
-        veyra::log::error("hdr","HDR source transfer changed to SDR; reopen/rebuild required");return false;
+        lumivo::log::error("hdr","HDR source transfer changed to SDR; reopen/rebuild required");return false;
     }
-    if(resolved.matrix==YuvMatrix::BT2020CL){veyra::log::error("graph","BT.2020 constant-luminance requires a dedicated conversion; refusing NCL substitution");return false;}
+    if(resolved.matrix==YuvMatrix::BT2020CL){lumivo::log::error("graph","BT.2020 constant-luminance requires a dedicated conversion; refusing NCL substitution");return false;}
     if(resolved.isHdrPath()&&!resolved.scRgb&&(resolved.matrix!=YuvMatrix::BT2020NCL||resolved.primaries!=ColorPrimaries::BT2020)){
-        veyra::log::error("hdr","Unsupported PQ/HLG colorimetry: requires signaled/fallback BT2020 NCL and BT2020 primaries");return false;
+        lumivo::log::error("hdr","Unsupported PQ/HLG colorimetry: requires signaled/fallback BT2020 NCL and BT2020 primaries");return false;
     }
-    if(!captureWarmup&&(reset||!realFrameIndex_))veyra::log::info("color",std::format("range={} assumed={} matrix={} assumed={} transfer={} assumed={} display709={} preserveSdrCodes={} workingTransfer={}",int(resolved.range),resolved.rangeAssumed,int(resolved.matrix),resolved.matrixAssumed,int(resolved.transfer),resolved.transferAssumed,resolved.displayReferred709,resolved.preserveSdrCodeValues,workingTransferCode(resolved)));
+    if(!captureWarmup&&(reset||!realFrameIndex_))lumivo::log::info("color",std::format("range={} assumed={} matrix={} assumed={} transfer={} assumed={} display709={} preserveSdrCodes={} workingTransfer={}",int(resolved.range),resolved.rangeAssumed,int(resolved.matrix),resolved.matrixAssumed,int(resolved.transfer),resolved.transferAssumed,resolved.displayReferred709,resolved.preserveSdrCodeValues,workingTransferCode(resolved)));
     if(resolved.isHdrPath()&&!resolved.scRgb&&(reset||!realFrameIndex_)){
-        veyra::log::info("hdr-route",std::format("input={} range={} matrix=BT2020-NCL primaries=BT2020 decode={} working={} output={} toneMap={} hdrReferenceWhiteNits=203 hlgReferencePeakNits=1000; SDR workingTransfer field is unused for PQ/HLG",
+        lumivo::log::info("hdr-route",std::format("input={} range={} matrix=BT2020-NCL primaries=BT2020 decode={} working={} output={} toneMap={} hdrReferenceWhiteNits=203 hlgReferencePeakNits=1000; SDR workingTransfer field is unused for PQ/HLG",
             resolved.transfer==TransferFunction::HLG?"HLG":"PQ",resolved.range==ColorRange::Full?"full":"limited",
             resolved.transfer==TransferFunction::HLG?"inverse-OETF+OOTF-gamma1.2":"ST2084-EOTF-absolute-nits",
             desc_.hdrWorking()?"linear-BT709-scRGB-1=80nits":"linear-BT709-SDR-relative",
@@ -4384,20 +4384,20 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     if(resolved.scRgb&&(!gpuRgb||resolved.transfer!=TransferFunction::Linear||resolved.primaries!=ColorPrimaries::BT709||hardwareSurface->texture->GetDesc().Format!=DXGI_FORMAT_R16G16B16A16_FLOAT))return false;
     const bool packedHdr=desc_.packedInput==6||desc_.packedInput==7||desc_.packedInput==8;
     if (resolved.isHdrPath()&&(!desc_.hdrInput||(!resolved.scRgb&&desc_.rgbInput)||desc_.yuy2Input||(desc_.packedInput&&!packedHdr))) {
-        veyra::log::error("graph", "HDR input requires an explicit YUV HDR contract; RGB/YUY2 HDR ingress is unsupported"); return false;
+        lumivo::log::error("graph", "HDR input requires an explicit YUV HDR contract; RGB/YUY2 HDR ingress is unsupported"); return false;
     }
-    if(std::abs(ptsMs)>9e13){veyra::log::error("timeline","PTS outside representable range");return false;}
+    if(std::abs(ptsMs)>9e13){lumivo::log::error("timeline","PTS outside representable range");return false;}
     if(prevValid_&&(std::llround(ptsMs*10000)-std::llround(prevPtsMs_*10000)<4||ptsMs-prevPtsMs_>1000)){
         out.detectedReset=ResetReason::PtsDiscontinuity;
-        reset=true;veyra::log::info("timeline","non-monotonic or discontinuous PTS; atomic history reset");
+        reset=true;lumivo::log::info("timeline","non-monotonic or discontinuous PTS; atomic history reset");
     }
     if (reset) { prevValid_ = false; scene_.reset(); sceneLastSourceId_=0; previousLuma_.clear();cadence_.reset(); }
 
     const uint32_t parity = static_cast<uint32_t>(realFrameIndex_ % 2);
     if(!realLeases_[parity].expired()||!generatedLeases_[parity].expired()){
-        veyra::log::error("frame-pool",std::format("slot={} still leased; refusing overwrite, batch={}",parity,realFrameIndex_+1));return false;
+        lumivo::log::error("frame-pool",std::format("slot={} still leased; refusing overwrite, batch={}",parity,realFrameIndex_+1));return false;
     }
-    for(unsigned i=parity;i<kGeneratedPoolSlots;i+=2)if(!generatedLeases_[i].expired()){veyra::log::error("frame-pool","generated subframe still leased; refusing overwrite");return false;}
+    for(unsigned i=parity;i<kGeneratedPoolSlots;i+=2)if(!generatedLeases_[i].expired()){lumivo::log::error("frame-pool","generated subframe still leased; refusing overwrite");return false;}
     if (graphOff) {
         if (amdPyr_) { amdPyr_->resetHistory(); amdPyrFrames_ = 0; }
         prevPtsMs_ = ptsMs;
@@ -4433,7 +4433,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         event.detail=unsigned(presentWait);
         diagnostics::recordPrivateFrame(event);
     }
-    if(FAILED(presentWait)){veyra::log::error("graph",std::format("presentation handoff wait hr=0x{:X}",unsigned(presentWait)));return false;}
+    if(FAILED(presentWait)){lumivo::log::error("graph",std::format("presentation handoff wait hr=0x{:X}",unsigned(presentWait)));return false;}
     hardwareInputFrames_[parity].reset();
     // Set when this frame's own upload buffer feeds the GPU copy (see
     // CaptureUploadFrame.h); its read fence is recorded on the FIRST submit
@@ -4455,7 +4455,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     ID3D12Resource* nv12Texture = nullptr;
     ID3D12GraphicsCommandList* list = ring_->acquireNext(slot, st);
     cpuTrace.mark("acquire");
-    if (list == nullptr) { veyra::log::error("graph", "ring acquire"); return false; }
+    if (list == nullptr) { lumivo::log::error("graph", "ring acquire"); return false; }
     // The ring handed this slot out after its fence: the face status it carried is ready.
     if(faceTracker_)faceTracker_->collect(slot);
     if(smartSrAuto_)collectSmartSrProbe();
@@ -4473,7 +4473,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         if(previousLuma_.size()==sample.size())for(size_t i=0;i<sample.size();++i)sad+=std::abs(int(sample[i])-int(previousLuma_[i]))/(255.0*sample.size());
         cadence_.observe(ptsMs,sad,previousLuma_.size()==sample.size());
         out.measuredContentRate=cadence_.confirmedRate(desc_.contentRate);
-        if(cadence_.conflicts(desc_.contentRate)&&realFrameIndex_%60==0)veyra::log::warn("cadence","requested content-rate identification conflicts with observed motion; preserving source timestamps");
+        if(cadence_.conflicts(desc_.contentRate)&&realFrameIndex_%60==0)lumivo::log::warn("cadence","requested content-rate identification conflicts with observed motion; preserving source timestamps");
         // This sample once also marked a pair a duplicate (SAD < 0.0001) and
         // discarded its generated frame after it was computed. 64x36 points
         // miss small real changes the whole-picture dedup keeps (PictureCompare.h):
@@ -4487,7 +4487,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         if(analysis.isSceneCut||analysis.isCadenceBreak){
             if(out.detectedReset==ResetReason::None)out.detectedReset=analysis.isSceneCut?ResetReason::SceneCut:ResetReason::CadenceBreak;
             reset=true;prevValid_=false;if(analysis.isSceneCut)++metrics_.sceneCutCount;
-            veyra::log::info("scene",std::format("history boundary frame={} ptsMs={} cutCandidate={} cadenceBreak={} sad={} histogramDistance={}",
+            lumivo::log::info("scene",std::format("history boundary frame={} ptsMs={} cutCandidate={} cadenceBreak={} sad={} histogramDistance={}",
                 realFrameIndex_,ptsMs,analysis.isSceneCut,analysis.isCadenceBreak,analysis.sadScore,analysis.histogramDistance));
         }
         std::swap(previousLuma_,sample);
@@ -4506,7 +4506,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     }else if(desc_.rgbInput||desc_.yuy2Input||desc_.packedInput){
         const bool packed=desc_.packedInput!=0;
         if(packed?frame->format!=packedIngressFormat(desc_.packedInput):(desc_.yuy2Input?frame->format!=AV_PIX_FMT_YUYV422:(frame->format!=AV_PIX_FMT_RGBA&&frame->format!=AV_PIX_FMT_BGRA&&frame->format!=AV_PIX_FMT_RGB0&&frame->format!=AV_PIX_FMT_BGR0))){
-            veyra::log::error("graph",std::format("direct capture input contract mismatch packing={} frameFormat={}",desc_.packedInput,int(frame->format)));return false;
+            lumivo::log::error("graph",std::format("direct capture input contract mismatch packing={} frameFormat={}",desc_.packedInput,int(frame->format)));return false;
         }
         const unsigned ingressRowBytes=packed?packedIngressRowBytes(desc_.packedInput,srcW_):srcW_*(desc_.yuy2Input?2:4);
         if(frame->width!=int(srcW_)||frame->height!=int(srcH_)||!frame->data[0]||std::abs(int64_t(frame->linesize[0]))<int64_t(ingressRowBytes))return false;
@@ -4565,7 +4565,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         if (frame->format == AV_PIX_FMT_D3D12) {
             auto* d3dFrame = reinterpret_cast<AVD3D12VAFrame*>(frame->data[0]);
             if (d3dFrame == nullptr || d3dFrame->texture == nullptr) {
-                veyra::log::error("graph", "null d3d12va frame");
+                lumivo::log::error("graph", "null d3d12va frame");
                 return false;
             }
             nv12Texture = d3dFrame->texture;
@@ -4574,7 +4574,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             waitValue = d3dFrame->sync_ctx.fence_value;
         } else {
             if (hardwareSurface == nullptr || !hardwareSurface->present()) {
-                veyra::log::error("graph", "d3d11va frame has no hardware surface view");
+                lumivo::log::error("graph", "d3d11va frame has no hardware surface view");
                 return false;
             }
             nv12Texture = hardwareSurface->texture;
@@ -4584,7 +4584,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         }
         if (waitFence != nullptr) {
             if (FAILED(ring_->queue()->Wait(waitFence, waitValue))) {
-                veyra::log::error("graph", "nv12 fence wait");
+                lumivo::log::error("graph", "nv12 fence wait");
                 return false;
             }
         }
@@ -4636,7 +4636,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         const auto uploadFormat=desc_.p210Input?AV_PIX_FMT_P210LE:
             desc_.captureBitDepth==16?AV_PIX_FMT_P016:desc_.wideYuvInput()?AV_PIX_FMT_P010:AV_PIX_FMT_NV12;
         if(desc_.p210Input&&frame->format!=uploadFormat){
-            veyra::log::error("graph","P210 graph received a different pixel format");return false;
+            lumivo::log::error("graph","P210 graph received a different pixel format");return false;
         }
         const auto chromaRows=desc_.chromaHeight(srcH_);
         const bool sameLayout=frame->format==uploadFormat;
@@ -4658,7 +4658,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             for(unsigned plane=0;plane<2;++plane){
                 const auto pitch=int64_t(frame->linesize[plane]);
                 if(!frame->data[plane]||uint64_t(pitch<0?-pitch:pitch)<rowBytes[plane]){
-                    veyra::log::error("color","Invalid native YUV plane or row stride");return false;
+                    lumivo::log::error("color","Invalid native YUV plane or row stride");return false;
                 }
             }
             for(unsigned plane=0;plane<2;++plane){
@@ -4675,12 +4675,12 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             static_cast<AVPixelFormat>(frame->format),
             frame->width, frame->height, uploadFormat, SWS_POINT,
             nullptr, nullptr, nullptr);
-        if (nv12Ctx_ == nullptr) { veyra::log::error("graph", "sws"); return false; }
+        if (nv12Ctx_ == nullptr) { lumivo::log::error("graph", "sws"); return false; }
         const int colorSpace=resolved.matrix==YuvMatrix::BT2020NCL?SWS_CS_BT2020:resolved.matrix==YuvMatrix::BT601?SWS_CS_ITU601:SWS_CS_ITU709;
         const int* coefficients=sws_getCoefficients(colorSpace);
         const int full=resolved.range==ColorRange::Full?1:0;
         if(sws_setColorspaceDetails(nv12Ctx_,coefficients,full,coefficients,full,0,1<<16,1<<16)<0)return false;
-        if(sws_scale(nv12Ctx_, frame->data, frame->linesize, 0, frame->height, planes, strides)!=frame->height){veyra::log::error("color","Software plane conversion failed");return false;}
+        if(sws_scale(nv12Ctx_, frame->data, frame->linesize, 0, frame->height, planes, strides)!=frame->height){lumivo::log::error("color","Software plane conversion failed");return false;}
         }
         // Analyze CPU luma, never write-combined upload memory. The high byte
         // of P010/P016 retains the existing 8-bit scene/cadence proxy exactly.
@@ -4766,7 +4766,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         if (doviElFrame_ != nullptr) {
             static unsigned p7Dbg = 0;
             if (++p7Dbg <= 3 || p7Dbg % 200 == 0)
-                veyra::log::info("dovi-el-gpu", std::format("dbg p7Ready={} el={}x{} fmt={}",
+                lumivo::log::info("dovi-el-gpu", std::format("dbg p7Ready={} el={}x{} fmt={}",
                     p7Ready_ ? 1 : 0, doviElFrame_->width, doviElFrame_->height, int(doviElFrame_->format)));
         }
         bool p7Bound = false;
@@ -4774,7 +4774,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             uploadElChroma(list, doviElFrame_, parity) && uploadElCurve(list, parity)) {
             std::memcpy(constants + 12 + kColorGradeConstantCount, p7Params_, sizeof(p7Params_));
             // Custom (P7) diagnostic: dv3.x asks the shader to show the reconstruction gap.
-            static const bool p7Dump = std::getenv("VEYRA_DOVI_P7_DUMP") != nullptr;
+            static const bool p7Dump = std::getenv("LUMIVO_DOVI_P7_DUMP") != nullptr;
             if (p7Dump) constants[12 + kColorGradeConstantCount + 27] = 3.0f;
             D3D12_SHADER_RESOURCE_VIEW_DESC elSrvDesc{};
             elSrvDesc.Format = DXGI_FORMAT_R16_UINT;
@@ -4805,14 +4805,14 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             if (p7Bound && !dvLogged) {
                 dvLogged = true;
                 const float* p7 = constants + 12 + kColorGradeConstantCount;
-                veyra::log::info("dovi-el-gpu", std::format("bound first frame dv6.w={:.1f} dv0.x={:.0f}",
+                lumivo::log::info("dovi-el-gpu", std::format("bound first frame dv6.w={:.1f} dv0.x={:.0f}",
                     p7[27], p7[0]));
             }
             // Only once the layer has actually been bound: an ordinary source never
             // binds it, and logging "bound=0" every frame then wrote 5400+ identical
             // lines per play, burying the rest of the log.
             if (p7Bound && (p7BoundCount <= 3 || (before != p7BoundCount && p7BoundCount % 100 == 0)))
-                veyra::log::info("dovi-el-gpu", std::format("bound={} frames={} ready={} el={}",
+                lumivo::log::info("dovi-el-gpu", std::format("bound={} frames={} ready={} el={}",
                     p7Bound ? 1 : 0, p7BoundCount, p7Ready_ ? 1 : 0, doviElFrame_ ? 1 : 0));
         }
         list->Dispatch((srcW_ + 15) / 16, (srcH_ + 15) / 16, 1);
@@ -4883,7 +4883,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             frameFaces.slot=slot;frameFaces.frameId=sourceFrameId;frameFaces.ptsMs=ptsMs;frameFaces.reset=reset;
             frameFaces.still=desc_.stillImage;
             if(!faceTracker_->record(list,tracker_,frameFaces)){
-                if(!beautyDetectFailureLogged_)veyra::log::error("beauty-detect","face tracking could not be recorded; beauty nodes keep the last faces");
+                if(!beautyDetectFailureLogged_)lumivo::log::error("beauty-detect","face tracking could not be recorded; beauty nodes keep the last faces");
                 beautyDetectFailureLogged_=true;
             }
             gpuTimer_.mark(list,GpuStage::BeautyDetect,true);
@@ -5007,7 +5007,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             // Smart SR descale: rows code and invert into smartSrMid_, columns invert and
             // decode into srPrescaled_. One dispatch per tap phase (SmartSrReduce.hlsl).
             auto descale=[&](const SmartSrAxis& axis,bool vertical,uint32_t across,UINT srv,UINT uav){
-                static const uint32_t legacySmartSrReduce = GetEnvironmentVariableW(L"VEYRA_TEST_SMART_SR_LEGACY", nullptr, 0) > 0 ? 1u : 0u;
+                static const uint32_t legacySmartSrReduce = GetEnvironmentVariableW(L"LUMIVO_TEST_SMART_SR_LEGACY", nullptr, 0) > 0 ? 1u : 0u;
                 for(uint32_t phase=0;phase<axis.q;++phase){
                     std::array<uint32_t,kSmartSrConstants> c{};
                     c[0]=axis.highLength;c[1]=across;c[2]=axis.lowLength;c[3]=vertical;c[4]=phase;c[5]=axis.q;c[6]=axis.p;c[7]=(vertical?2u:1u)|(smartDomain?4u:0u);c[8]=legacySmartSrReduce;
@@ -5209,11 +5209,11 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     // RTX Video SR when it precedes NR (no motion input), and the first NR layer's
     // preparation when its input is ready by then. Same passes, same inputs; only
     // list boundaries move. The Flow stage then starts after that work, so it shows
-    // the part of the flow wait that is not hidden. VEYRA_TEST_NVOF_SERIAL=1 keeps the
+    // the part of the flow wait that is not hidden. LUMIVO_TEST_NVOF_SERIAL=1 keeps the
     // old order. Not with comparison references, NR reuse (its decision needs flow),
     // source-size or pre-NR colour passes, split NR, AMD or GPU-DIS flow (same list),
     // the border-guard-only deferral, or a reset.
-    static const bool nvofSerial=GetEnvironmentVariableW(L"VEYRA_TEST_NVOF_SERIAL",nullptr,0)!=0;
+    static const bool nvofSerial=GetEnvironmentVariableW(L"LUMIVO_TEST_NVOF_SERIAL",nullptr,0)!=0;
     const bool earlySrEligible=srEnabled_&&!desc_.nrBeforeSr&&!desc_.splitNrAcrossSr()&&!mixedDualSr(desc_)&&
         !(nisSr_[1]||amfSr_[1])&&!fsrSrEnabled()&&!xessSrBackend_&&!fsr4SrEnabled()&&(videoSrBackend_||vfxSrBackend_);
     const auto* nrLayer0=nrInstances_.empty()?nullptr:nrInstances_.front().get();
@@ -5278,11 +5278,11 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                         gpuTimer_.mark(list,GpuStage::Flow);
                         if(!submitGraph(slot))return false;
                         if(++metrics_.nvofOverlapFrames==1)
-                            veyra::log::info("nvof-overlap",std::format("active: during the NVOF wait sr={} nrPrep={} (VEYRA_TEST_NVOF_SERIAL=1 restores the serial order)",
+                            lumivo::log::info("nvof-overlap",std::format("active: during the NVOF wait sr={} nrPrep={} (LUMIVO_TEST_NVOF_SERIAL=1 restores the serial order)",
                                 srDoneEarly?"early":"after-flow",nrPrepDoneEarly?"early":"after-flow"));
                     }
                     const HRESULT hr=ring_->queue()->Wait(nvofOutFence_.Get(),value);
-                    if(FAILED(hr)){veyra::log::error("graph",std::format("NVOF output queue wait value={} hr=0x{:X}",value,unsigned(hr)));return false;}
+                    if(FAILED(hr)){lumivo::log::error("graph",std::format("NVOF output queue wait value={} hr=0x{:X}",value,unsigned(hr)));return false;}
                 }
             }
             list=ring_->acquireNext(slot,st);if(!list)return false;
@@ -5331,8 +5331,8 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                     // choice, then disocclusion fill.
                     const UINT rBase = flowSwap ? 6u : 0u;
                     // Flags: 1 NVOF backward output, 2 FidelityFX vectors, 4 FidelityFX warming up.
-                    // H1 (2.2.3 plan): VEYRA_TEST_FLOWREFINE_LEGACY=1 drops the zero/median candidates (A/B).
-                    static const bool legacyFlowRefine=GetEnvironmentVariableW(L"VEYRA_TEST_FLOWREFINE_LEGACY",nullptr,0)>0;
+                    // H1 (2.2.3 plan): LUMIVO_TEST_FLOWREFINE_LEGACY=1 drops the zero/median candidates (A/B).
+                    static const bool legacyFlowRefine=GetEnvironmentVariableW(L"LUMIVO_TEST_FLOWREFINE_LEGACY",nullptr,0)>0;
                     const uint32_t refineFlags=(flowConsistency_?1u:0u)|(amdOf_?2u:0u)|(amdOf_&&!amdOf_->warmedUp()?4u:0u)|(legacyFlowRefine?8u:0u);
                     const float rc[8]={uintBits(rawW_),uintBits(rawH_),uintBits(nvofW_),uintBits(nvofH_),uintBits(selectedGrid_),.004f,uintBits(refineFlags),0};
                     flowRefinePass_.bind(list,rc,gpuHandleOf(flowRefinePass_,rBase).ptr,gpuHandleOf(flowRefinePass_,rBase+5).ptr);
@@ -5504,7 +5504,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     if(srEnabled_&&desc_.srUsesFlow()&&haveFlow){
         // At full flow resolution SR read the densified 8x8 block vectors even when the
         // refined (+sub-pixel) flow existed; the adapted path below already used it.
-        // VEYRA_SR_FLOW_SOURCE=densified restores the block flow for A/B.
+        // LUMIVO_SR_FLOW_SOURCE=densified restores the block flow for A/B.
         if(nvofW_==srcW_&&nvofH_==srcH_)renderSrMotion=refinedSharedFlow_&&fgFlowFilled_&&!srDensifiedFlow_?
             (fgFlowSubpixel_?fgFlowSubpixel_.Get():fgFlowFilled_.Get()):flowTex_.Get();
         else renderSrMotion=firstSrFlow_.Get();
@@ -5534,7 +5534,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             readable({color,motion,fsrSrDepth_.Get()});tracker_.transition(list,target,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             ngx::DlssSrBackend::EvalDesc ed{};
             ed.color=color;ed.output=target;ed.depth=fsrSrDepth_.Get();ed.motionVectors=motion;ed.reset=reset;
-            if(!backend.evaluate(list,ngxParams_,ed,st)){failedBackend_=engine::FailedBackend::Sr;veyra::log::error("dual-sr","DLSS SR evaluate failed");return false;}
+            if(!backend.evaluate(list,ngxParams_,ed,st)){failedBackend_=engine::FailedBackend::Sr;lumivo::log::error("dual-sr","DLSS SR evaluate failed");return false;}
             finishTemporalOutput(list,restore,output);return true;
         };
         auto fsr=[&](gfx::FsrSrBackend& backend,ID3D12Resource* color,ID3D12Resource* motion,ID3D12Resource* output,uint32_t inW,uint32_t inH,uint32_t outW,uint32_t outH)->bool{
@@ -5546,7 +5546,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             // Sharpening an intermediate SR result changes the next pass's input.
             const float sharpness=first?0.0f:desc_.fsrSrSharpness;
             if(!backend.evaluate(list,color,motion,fsrSrDepth_.Get(),target,inW,inH,outW,outH,fsrReset,float(deltaMs),sharpness)){
-                failedBackend_=engine::FailedBackend::Sr;veyra::log::error("dual-sr","FSR evaluate failed");return false;
+                failedBackend_=engine::FailedBackend::Sr;lumivo::log::error("dual-sr","FSR evaluate failed");return false;
             }
             finishTemporalOutput(list,restore,output);
             return true;
@@ -5558,7 +5558,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             const bool fsrReset=reset||(desc_.srUsesFlow()&&motion==fsrSrZeroMotion_.Get());
             readable({color,motion,fsrSrDepth_.Get()});tracker_.transition(list,target,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             if(!backend.evaluate(list,color,motion,fsrSrDepth_.Get(),target,inW,inH,outW,outH,fsrReset,float(deltaMs))){
-                failedBackend_=engine::FailedBackend::Sr;veyra::log::error("dual-sr","FSR4 evaluate failed");return false;
+                failedBackend_=engine::FailedBackend::Sr;lumivo::log::error("dual-sr","FSR4 evaluate failed");return false;
             }
             finishTemporalOutput(list,restore,output);
             return true;
@@ -5578,7 +5578,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                 if(!fsr4(*firstFsr4SrBackend_,input,renderSrMotion?renderSrMotion:zero,firstSrLinear_.Get(),srcW_,srcH_,desc_.firstSrWidth,desc_.firstSrHeight))return false;
             }else if(nisSr_[0]||amfSr_[0]){
                 if(!runSpatialSr(0,input,firstSrLinear_.Get()))return false;
-            }else{failedBackend_=engine::FailedBackend::Sr;veyra::log::error("dual-sr","first SR pass has no backend");return false;}
+            }else{failedBackend_=engine::FailedBackend::Sr;lumivo::log::error("dual-sr","first SR pass has no backend");return false;}
             ++metrics_.srEvaluateCount;
         }
         // 2. Exact-area reduction of the first result.
@@ -5596,13 +5596,13 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                 if(!fsr4(*fsr4SrBackend_,srPrescaled_.Get(),validMotion?secondSrFlow_.Get():zero,workRgba_.Get(),srInW_,srInH_,workW_,workH_))return false;
             }else if(nisSr_[1]||amfSr_[1]){
                 if(!runSpatialSr(1,srPrescaled_.Get(),workRgba_.Get()))return false;
-            }else{failedBackend_=engine::FailedBackend::Sr;veyra::log::error("dual-sr","second SR pass has no backend");return false;}
+            }else{failedBackend_=engine::FailedBackend::Sr;lumivo::log::error("dual-sr","second SR pass has no backend");return false;}
             ++metrics_.srEvaluateCount;
         }
         gpuTimer_.mark(list,GpuStage::Sr,true);
         return true;
     };
-    // Each pass of a mixed double SR has its backend (none under the VEYRA_NO_*
+    // Each pass of a mixed double SR has its backend (none under the LUMIVO_NO_*
     // diagnostics); a bypassed first pass does not need a backend.
     auto dualPassReady=[&](uint32_t quality,bool first)->bool{
         if(first&&!desc_.firstSrEnlarges()&&!engine::ngxVideoSr(quality)&&!engine::deblurVideoSr(quality))return true;
@@ -5692,7 +5692,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         ed.reset = reset;
         if (!srBackend_->evaluate(list, ngxParams_, ed, st)) {
             failedBackend_=engine::FailedBackend::Sr;
-            veyra::log::error("graph", "sr evaluate failed");
+            lumivo::log::error("graph", "sr evaluate failed");
             return false;
         }
         ++metrics_.srEvaluateCount;gpuTimer_.mark(list,GpuStage::Sr,true);
@@ -5911,9 +5911,9 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                 }
                 tracker_.transition(list,layer->finalRgba(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
                 if(reset||!layer->historyValid)
-                    veyra::log::info("amd-nr",std::format("layer={} linear output recorded; shared residual/temporal composite enabled input={}x{} target={}x{}",layerIndex+1,nrW,nrH,sourceW,sourceH));
+                    lumivo::log::info("amd-nr",std::format("layer={} linear output recorded; shared residual/temporal composite enabled input={}x{} target={}x{}",layerIndex+1,nrW,nrH,sourceW,sourceH));
                 if(hdr&&(reset||!layer->historyValid))
-                    veyra::log::info("amd-nr-hdr",std::format("layer={} route=native-HDR->SDR-linear-proxy->AMD-NR->HDR-delta-restore referenceWhiteNits=203 input={}x{}; model inference is SDR, HDR base retained",layerIndex+1,nrW,nrH));
+                    lumivo::log::info("amd-nr-hdr",std::format("layer={} route=native-HDR->SDR-linear-proxy->AMD-NR->HDR-delta-restore referenceWhiteNits=203 input={}x{}; model inference is SDR, HDR base retained",layerIndex+1,nrW,nrH));
                 gpuTimer_.mark(list,GpuStage::Nr,true);
                 gpuTimer_.mark(list,diagnostics::nrLayerStage(unsigned(layerIndex)),true);
                 ++metrics_.nrEvaluateCount;layer->historyValid=true;layer->inputRevision=1;
@@ -5925,9 +5925,9 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
 
             // 4b. Evaluate on a FRESH list: a snippet constraint that the
             // single-layer path also honoured.
-            if (!submitGraph(slot)) { veyra::log::error("graph", "submit before nr"); return false; }
+            if (!submitGraph(slot)) { lumivo::log::error("graph", "submit before nr"); return false; }
             ID3D12GraphicsCommandList* nlist = ring_->acquireNext(slot, st);
-            if (nlist == nullptr) { veyra::log::error("graph", "acquire nr list"); return false; }
+            if (nlist == nullptr) { lumivo::log::error("graph", "acquire nr list"); return false; }
             cpuTrace.mark("nrAcquire");
             list = nlist;
             {
@@ -5976,16 +5976,16 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                 pb.setI32(p::kUICorrection, model.uiCorrection);
                 if (desc_.nrParameterProbe) desc_.nrParameterProbe(layer->parameters(), layer->proxy(), layer->neural(), nrW, nrH);
                 static bool injectedFailureConsumed = false;
-                static const bool testRejectStyle2 = GetEnvironmentVariableW(L"VEYRA_TEST_REJECT_NR_STYLE2", nullptr, 0) != 0;
-                static const bool testNrRuntimeFailure = GetEnvironmentVariableW(L"VEYRA_TEST_NR_RUNTIME_FAILURE", nullptr, 0) != 0;
+                static const bool testRejectStyle2 = GetEnvironmentVariableW(L"LUMIVO_TEST_REJECT_NR_STYLE2", nullptr, 0) != 0;
+                static const bool testNrRuntimeFailure = GetEnvironmentVariableW(L"LUMIVO_TEST_NR_RUNTIME_FAILURE", nullptr, 0) != 0;
                 if (!injectedFailureConsumed && model.style == 2 && testRejectStyle2) {
                     injectedFailureConsumed = true;
-                    veyra::log::error("settings-test", "injected NR execution rejection before NGX; rollback exercise, not a hardware failure");
+                    lumivo::log::error("settings-test", "injected NR execution rejection before NGX; rollback exercise, not a hardware failure");
                     return false;
                 }
                 if (testNrRuntimeFailure) {
                     failedBackend_ = engine::FailedBackend::Nr;
-                    veyra::log::error("backend-recovery-test", "test-only NR runtime rejection before Evaluate; exercises partially recorded command cleanup, not a hardware failure");
+                    lumivo::log::error("backend-recovery-test", "test-only NR runtime rejection before Evaluate; exercises partially recorded command cleanup, not a hardware failure");
                     return false;
                 }
                 gpuTimer_.mark(nlist, GpuStage::Nr);
@@ -5999,7 +5999,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                     er != static_cast<uint64_t>(NVSDK_NGX_Result_Success)) {
                     diagnostic.stage = "NR Evaluate"; diagnostic.ngx = er; diagnostic.seh = es;
                     Logger::diagnosticContext(diagnostic);
-                    veyra::log::error("graph", std::format("NR layer {} evaluate failed 0x{:X} seh={}", layerIndex + 1, er, es));
+                    lumivo::log::error("graph", std::format("NR layer {} evaluate failed 0x{:X} seh={}", layerIndex + 1, er, es));
                     failedBackend_ = engine::FailedBackend::Nr;
                     nrModelLabFailed_ = nrModelLabInstalled_ != 0;
                     return false;
@@ -6012,11 +6012,11 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                         if (reads == 0) {
                             nrModelLabFailed_ = true;
                             failedBackend_ = engine::FailedBackend::Nr;
-                            veyra::log::error("nr-model-lab", "NR evaluated without reading the requested model weights");
+                            lumivo::log::error("nr-model-lab", "NR evaluated without reading the requested model weights");
                             return false;
                         }
                         nrModelLabModels_ |= modelBit;
-                        veyra::log::info("nr-model-lab", std::format("model={} revision={} axes={} resourceReads={}",
+                        lumivo::log::info("nr-model-lab", std::format("model={} revision={} axes={} resourceReads={}",
                             int(*labModel), desc_.settingsRevision, desc_.nrModelLab.active(*labModel).size(), reads));
                     }
                 }
@@ -6203,7 +6203,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         if(!reset&&prevValid_&&useFgFlow)
             fgMotion=hudProtect_->fixMotion(list,tracker_,gpuTimer_,parity,fgMotion);
     }
-    if(hudLock_&&!hudLock_->update(list,tracker_,parity,reset||!prevValid_))veyra::log::warn("hud-lock","update skipped");
+    if(hudLock_&&!hudLock_->update(list,tracker_,parity,reset||!prevValid_))lumivo::log::warn("hud-lock","update skipped");
     if(subtitleHold_)subtitleHold_->update(list,tracker_,parity,reset||!prevValid_);
     if(borderGuard_ && borderGuard_->usesOwnFastFlow()){
         gpuTimer_.mark(list,GpuStage::Flow);
@@ -6243,9 +6243,9 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     out.fgCandidates=fgBackendAvailable?fgMultiplier-1:0;
     bool resetFg=reset||!prevValid_||fgHistorySkipped_;
     const bool historyValid=!resetFg;
-    // VEYRA_TEST_VFG_SKIP_RESETS_HISTORY=1 restores the pre-2026-10-10 rule
+    // LUMIVO_TEST_VFG_SKIP_RESETS_HISTORY=1 restores the pre-2026-10-10 rule
     // (a VFG pair skipped for budget resets history) for same-EXE A/B runs.
-    static const bool vfgSkipResetsHistory=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_SKIP_RESETS_HISTORY",nullptr,0)>0;
+    static const bool vfgSkipResetsHistory=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_SKIP_RESETS_HISTORY",nullptr,0)>0;
     auto decision=fgBackendAvailable?(admitFg?admitFg(out.batch,resetFg):FgDecision::Evaluate):FgDecision::Skip;
     // For VFG a budget seed is a hidden reset Run whose only purpose is to keep
     // history; recording B below keeps it without any Run.
@@ -6340,9 +6340,9 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     // reason for a list after the Run is enqueued, that list ran inside the Run's
     // time slices (D3D12 and CUDA share the 3D engine) and made FgBatch longer. Its
     // result is only read by composeBorderGuard in the first consumer list, so the
-    // queue wait + finish now head that list. VEYRA_TEST_BORDER_NVOF_IN_RUN=1 keeps
+    // queue wait + finish now head that list. LUMIVO_TEST_BORDER_NVOF_IN_RUN=1 keeps
     // the old placement.
-    static const bool borderNvofInRun=GetEnvironmentVariableW(L"VEYRA_TEST_BORDER_NVOF_IN_RUN",nullptr,0)!=0;
+    static const bool borderNvofInRun=GetEnvironmentVariableW(L"LUMIVO_TEST_BORDER_NVOF_IN_RUN",nullptr,0)!=0;
     const bool otherPostOverlap=fgAntiFlicker_||desc_.writesProtectedOutput()||exclusionUi_[parity]!=nullptr;
     const bool borderFlowAfterRun=deferVfgBorderFlow&&!borderNvofInRun&&pendingBorderGuardNvof&&!otherPostOverlap&&runFg&&vfgBackend_&&fgCalls>=1;
     const bool amdVfgBorderFlowAfterRun=deferVfgBorderFlow&&!borderNvofInRun&&pendingBorderGuardNvof&&runFg&&amdVfgBackend_&&amdVfgBackend_->hasPair()&&!resetFg&&fgCalls>=1;
@@ -6357,7 +6357,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         if(vfgPostOverlap){
             if(pendingBorderGuardNvof){
                 const HRESULT hr=ring_->queue()->Wait(nvofOutFence_.Get(),pendingBorderGuardNvofValue);
-                if(FAILED(hr)){veyra::log::error("graph",std::format("deferred NVOF output queue wait value={} hr=0x{:X}",pendingBorderGuardNvofValue,unsigned(hr)));return false;}
+                if(FAILED(hr)){lumivo::log::error("graph",std::format("deferred NVOF output queue wait value={} hr=0x{:X}",pendingBorderGuardNvofValue,unsigned(hr)));return false;}
             }
             list=ring_->acquireNext(slot,st);if(!list)return false;
             if(pendingBorderGuardNvof){finishBorderGuardNvof(list);pendingBorderGuardNvof=false;}
@@ -6373,7 +6373,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             // Non-VFG or skipped-FG pair: drain deferred NVOF so borderFlow history stays fresh.
             if(!submitGraph(slot))return false;
             const HRESULT hr=ring_->queue()->Wait(nvofOutFence_.Get(),pendingBorderGuardNvofValue);
-            if(FAILED(hr)){veyra::log::error("graph",std::format("deferred NVOF output queue wait value={} hr=0x{:X}",pendingBorderGuardNvofValue,unsigned(hr)));return false;}
+            if(FAILED(hr)){lumivo::log::error("graph",std::format("deferred NVOF output queue wait value={} hr=0x{:X}",pendingBorderGuardNvofValue,unsigned(hr)));return false;}
             list=ring_->acquireNext(slot,st);if(!list)return false;
             finishBorderGuardNvof(list);
             pendingBorderGuardNvof=false;
@@ -6400,7 +6400,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             auto* flist=ring_->acquireNext(slot,st);if(!flist)return false;
             tracker_.transition(flist,genFrame_[generatedSlot].Get(),D3D12_RESOURCE_STATE_COPY_DEST);
             const bool copied=amfFrc_->copyOutput(flist,genFrame_[generatedSlot].Get());
-            if(!copied&&!resetFg){veyra::log::error("amf-frc","AMF returned no interpolated frame for this pair");failedBackend_=engine::FailedBackend::Fg;return false;}
+            if(!copied&&!resetFg){lumivo::log::error("amf-frc","AMF returned no interpolated frame for this pair");failedBackend_=engine::FailedBackend::Fg;return false;}
             if(!resetFg&&copied){
                 composeBorderGuard(flist,generatedSlot,parity,sub,outputMultiplier);
                 composeFgAntiFlicker(flist,generatedSlot,parity,sub,outputMultiplier);
@@ -6467,13 +6467,13 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             if(pendingBorderGuardNvof&&amdVfgBorderFlowAfterRun){
                 // After DML VFG Run, ahead of the first consumer's composeBorderGuard (no pre-Run stall).
                 const HRESULT hr=ring_->queue()->Wait(nvofOutFence_.Get(),pendingBorderGuardNvofValue);
-                if(FAILED(hr)){veyra::log::error("graph",std::format("deferred NVOF output queue wait value={} hr=0x{:X}",pendingBorderGuardNvofValue,unsigned(hr)));return false;}
+                if(FAILED(hr)){lumivo::log::error("graph",std::format("deferred NVOF output queue wait value={} hr=0x{:X}",pendingBorderGuardNvofValue,unsigned(hr)));return false;}
             }
             auto* flist=ring_->acquireNext(slot,st);if(!flist)return false;
             if(pendingBorderGuardNvof&&amdVfgBorderFlowAfterRun){
                 finishBorderGuardNvof(flist);pendingBorderGuardNvof=false;
                 if(++metrics_.borderFlowAfterRunFrames==1)
-                    veyra::log::info("border-flow","border-guard flow finish after the DML VFG Run (VEYRA_TEST_BORDER_NVOF_IN_RUN=1 restores the pre-Run wait)");
+                    lumivo::log::info("border-flow","border-guard flow finish after the DML VFG Run (LUMIVO_TEST_BORDER_NVOF_IN_RUN=1 restores the pre-Run wait)");
             }
             tracker_.transition(flist,genFrame_[generatedSlot].Get(),D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             if(!amdVfgBackend_->copyOutput(flist,genFrame_[generatedSlot].Get(),parity,false)){failedBackend_=engine::FailedBackend::Fg;return false;}
@@ -6514,13 +6514,13 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             if(pendingBorderGuardNvof&&borderFlowAfterRun){
                 // G6: after the Run, ahead of the first consumer's composeBorderGuard.
                 const HRESULT hr=ring_->queue()->Wait(nvofOutFence_.Get(),pendingBorderGuardNvofValue);
-                if(FAILED(hr)){veyra::log::error("graph",std::format("deferred NVOF output queue wait value={} hr=0x{:X}",pendingBorderGuardNvofValue,unsigned(hr)));return false;}
+                if(FAILED(hr)){lumivo::log::error("graph",std::format("deferred NVOF output queue wait value={} hr=0x{:X}",pendingBorderGuardNvofValue,unsigned(hr)));return false;}
             }
             auto* flist=ring_->acquireNext(slot,st);if(!flist)return false;
             if(pendingBorderGuardNvof&&borderFlowAfterRun){
                 finishBorderGuardNvof(flist);pendingBorderGuardNvof=false;
                 if(++metrics_.borderFlowAfterRunFrames==1)
-                    veyra::log::info("border-flow",std::format("border-guard flow finish after the VFG Run (VEYRA_TEST_BORDER_NVOF_IN_RUN=1 restores the in-Run list)"));
+                    lumivo::log::info("border-flow",std::format("border-guard flow finish after the VFG Run (LUMIVO_TEST_BORDER_NVOF_IN_RUN=1 restores the in-Run list)"));
             }
             tracker_.transition(flist,genFrame_[generatedSlot].Get(),D3D12_RESOURCE_STATE_COPY_DEST);
             if(!vfgBackend_->copyOutput(flist,genFrame_[generatedSlot].Get(),generatedSlot)){failedBackend_=engine::FailedBackend::Fg;return false;}
@@ -6661,7 +6661,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         // G6 safety net: no consumer list took the deferred finish. Keep the border
         // flow history fresh, as the non-VFG path does.
         const HRESULT hr=ring_->queue()->Wait(nvofOutFence_.Get(),pendingBorderGuardNvofValue);
-        if(FAILED(hr)){veyra::log::error("graph",std::format("deferred NVOF output queue wait value={} hr=0x{:X}",pendingBorderGuardNvofValue,unsigned(hr)));return false;}
+        if(FAILED(hr)){lumivo::log::error("graph",std::format("deferred NVOF output queue wait value={} hr=0x{:X}",pendingBorderGuardNvofValue,unsigned(hr)));return false;}
         list=ring_->acquireNext(slot,st);if(!list)return false;
         finishBorderGuardNvof(list);pendingBorderGuardNvof=false;
         if(!submitGraph(slot))return false;
@@ -6696,7 +6696,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     const uint64_t realReadyFence=(runFg&&fgCreated()&&(!preCopiedFgBackend||realOverlayTouchesVideo))
         ?uploadFences_[parity]:out.videoFenceValue;
     BatchFrame real;real.identity=out.batch.identity;real.pts100ns=out.batch.b100ns;real.lease=std::make_shared<FrameLease>();real.lease->texture=exclusionVideo_[parity]?exclusionVideo_[parity]:videoFrame_[parity];real.lease->sourceReference=sourceReferences_[parity];real.lease->baseReference=baseReferences_[parity];real.lease->slot=parity;real.lease->readyFence=realReadyFence;real.lease->readyFenceObject=out.videoFenceObject;real.lease->referencesValid=retainReferences&&sourceReferences_[parity]&&baseReferences_[parity];realLeases_[parity]=real.lease;out.batch.append(std::move(real));
-    if(veyra::log::verboseFrameLogs())veyra::log::info("frame-batch",std::format("batch={} epoch={} revision={} source={} a={} b={} count={} realSlot={} realFence={} genSlot={} genFence={}",out.batch.batchId,epoch_,out.batch.identity.settingsRevision,out.batch.identity.sourceFrameId,out.batch.a100ns,out.batch.b100ns,out.batch.count,parity,out.videoFenceValue,out.genSlot,out.genFenceValue));
+    if(lumivo::log::verboseFrameLogs())lumivo::log::info("frame-batch",std::format("batch={} epoch={} revision={} source={} a={} b={} count={} realSlot={} realFence={} genSlot={} genFence={}",out.batch.batchId,epoch_,out.batch.identity.settingsRevision,out.batch.identity.sourceFrameId,out.batch.a100ns,out.batch.b100ns,out.batch.count,parity,out.videoFenceValue,out.genSlot,out.genFenceValue));
     if(pausedEligible&&lastAppliedSettings_){
         pausedNrCacheValid_=true;pausedNrFrame_=frame;pausedNrSourceId_=sourceFrameId;pausedNrPts_=ptsMs;
         pausedNrSettings_=lastAppliedSettings_;
@@ -6736,12 +6736,12 @@ bool EnhanceGraph::resolveFrame(FrameOutputs& out,uint32_t index)
     // Readback heaps may stay mapped; the 4-byte status is read directly.
     auto& mapped=fgDisableMapped_[frame.lease->slot];
     if(!mapped){D3D12_RANGE range{0,4};void* data=nullptr;const HRESULT hr=fgDisableReadback_[frame.lease->slot]->Map(0,&range,&data);
-        if(FAILED(hr)){frame.validity=GenerationValidity::Failed;veyra::log::error("fg-status",std::format("Map hr=0x{:X}",unsigned(hr)));return true;}mapped=static_cast<const volatile uint8_t*>(data);}
+        if(FAILED(hr)){frame.validity=GenerationValidity::Failed;lumivo::log::error("fg-status",std::format("Map hr=0x{:X}",unsigned(hr)));return true;}mapped=static_cast<const volatile uint8_t*>(data);}
     const bool disabled=*mapped!=0;
     metrics_.fgProviderDisabled+=disabled;
     frame.validity=disabled?GenerationValidity::Disabled:GenerationValidity::Valid;
     if(disabled)++metrics_.fgDisabledFrames;else ++metrics_.fgGeneratedFrames;
-    if(veyra::log::verboseFrameLogs())veyra::log::info("fg-status",std::format("batch={} frame={} epoch={} revision={} subframe={} fence={} providerDisabled={} valid={}",out.batch.batchId,out.realFrameIndex,out.batch.identity.epoch,out.batch.identity.settingsRevision,frame.subframe,frame.lease->readyFence,disabled,!disabled));
+    if(lumivo::log::verboseFrameLogs())lumivo::log::info("fg-status",std::format("batch={} frame={} epoch={} revision={} subframe={} fence={} providerDisabled={} valid={}",out.batch.batchId,out.realFrameIndex,out.batch.identity.epoch,out.batch.identity.settingsRevision,frame.subframe,frame.lease->readyFence,disabled,!disabled));
     return true;
 }
 
@@ -6928,7 +6928,7 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     // graph rebuild. The change is rare, so it is worth one line: a settings
     // round trip that loses the flag is otherwise invisible.
     if(desc_.doviFollow!=s.doviFollow)
-        veyra::log::info("hdr-dovi",std::format("Dolby Vision follow {} -> {}",desc_.doviFollow?"on":"off",s.doviFollow?"on":"off"));
+        lumivo::log::info("hdr-dovi",std::format("Dolby Vision follow {} -> {}",desc_.doviFollow?"on":"off",s.doviFollow?"on":"off"));
     desc_.doviFollow=s.doviFollow;
     desc_.doviFollowAverage=s.doviFollowAverage;
     if(!(s.color==desc_.color)){
@@ -6964,7 +6964,7 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
             // A manual ratio pins the level; Auto starts from inferring every
             // frame and lets the engine's controller raise it.
             nrReuseScheduler_.setLevel(NrReuseScheduler::levelFor(desc_.nrReuse));
-            veyra::log::info("nr-reuse",std::format("live mode={} level={}",int(desc_.nrReuse),nrReuseScheduler_.level()));
+            lumivo::log::info("nr-reuse",std::format("live mode={} level={}",int(desc_.nrReuse),nrReuseScheduler_.level()));
         }
     }
     // Reset NR reuse and per-layer temporal history only when an upstream stage
@@ -6998,7 +6998,7 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
             layer.residualSettings=nextResidual;
             if(thisModelChanged||thisPostChanged){
                 const auto& correction=layer.residualSettings.correction;
-                veyra::log::info("nr-correction",std::format("live revision={} layer={} gain={} mode={} temporal={} style={} amount={} manual={}/{}/{}/{}/{}/{}/{}/{}/{}",
+                lumivo::log::info("nr-correction",std::format("live revision={} layer={} gain={} mode={} temporal={} style={} amount={} manual={}/{}/{}/{}/{}/{}/{}/{}/{}",
                     s.revision,i+1,layer.residualSettings.total,correction.enabled?(correction.automatic?"auto":"manual"):"off",
                     layer.temporalEnabled,layer.model.style,correction.autoAmount,
                     correction.hue,correction.chroma,correction.highlight,correction.compression,correction.stability,
@@ -7027,7 +7027,7 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     const bool temporalMotion=s.usesNrTemporal();
     desc_.enableNvofStandalone=s.nr&&!desc_.stillImage&&(desc_.nrUsesFlow()||temporalMotion);nvofStandalone_=desc_.enableNvofStandalone;
     setFgEnabled(s.multiplier>1&&!engine::presentSinkFrameGeneration(s.frameGenerationBackend));
-    veyra::log::info("settings",std::format("requested revision={} intensity={} tone={} structure={} skin={} style={} autoMask={} UI={} residual={}/{}/{}/{}/{} multiplier={}",s.revision,s.model.intensity,s.model.tone,s.model.structure,s.model.skin,s.model.style,s.model.autoMask,s.model.uiCorrection,s.residual.total,s.residual.darken,s.residual.brighten,s.residual.color,s.residual.luminance,s.multiplier));
+    lumivo::log::info("settings",std::format("requested revision={} intensity={} tone={} structure={} skin={} style={} autoMask={} UI={} residual={}/{}/{}/{}/{} multiplier={}",s.revision,s.model.intensity,s.model.tone,s.model.structure,s.model.skin,s.model.style,s.model.autoMask,s.model.uiCorrection,s.residual.total,s.residual.darken,s.residual.brighten,s.residual.color,s.residual.luminance,s.multiplier));
     return true;
 }
 bool EnhanceGraph::setNrEnabled(bool on)
@@ -7039,7 +7039,7 @@ bool EnhanceGraph::setNrEnabled(bool on)
     // first, as the NR-preparation handover does.
     if(enabled!=nrEnabled_&&ring_&&!ring_->drainQueue()){
         failedBackend_=engine::FailedBackend::Infrastructure;
-        veyra::log::error("nr","queue drain before NR bypass view change failed; keeping the current views");
+        lumivo::log::error("nr","queue drain before NR bypass view change failed; keeping the current views");
         return false;
     }
     if(nrPreparing_)pendingNrEnabled_=on;
@@ -7131,7 +7131,7 @@ void EnhanceGraph::collectSmartSrProbe(){
     // Field evidence: one line per kSmartSrReportProbes probes, whatever they found.
     const auto report=[&]{
         if(++smartSrProbeCount_%kSmartSrReportProbes)return;
-        veyra::log::info("smart-sr",std::format("probes {}: in use={} kept={} none={} other={} flat={}; last fit={}{} knee x{:.1f} notch x{:.1f}",
+        lumivo::log::info("smart-sr",std::format("probes {}: in use={} kept={} none={} other={} flat={}; last fit={}{} knee x{:.1f} notch x{:.1f}",
             smartSrProbeCount_,smartSrH_,smartSrKeptVotes_,smartSrNoneVotes_,smartSrOtherVotes_,smartSrFlatProbes_,
             smartSrVerdict_.fit,smartSrVerdict_.scaler==SmartSrScaler::Aligned2x?" aligned 2x":"",smartSrVerdict_.knee,smartSrVerdict_.notch));
         smartSrKeptVotes_=smartSrNoneVotes_=smartSrOtherVotes_=smartSrFlatProbes_=0;
@@ -7175,7 +7175,7 @@ void EnhanceGraph::collectSmartSrProbe(){
             }
         }
     }
-    veyra::log::info("smart-sr",std::format("auto: {} (knee x{:.1f} notch x{:.1f}, {} equal probes)",
+    lumivo::log::info("smart-sr",std::format("auto: {} (knee x{:.1f} notch x{:.1f}, {} equal probes)",
         smartSrW_?std::format("render {}x{}{}",smartSrW_,smartSrH_,smartSrScaler_==SmartSrScaler::Aligned2x?" aligned 2x":""):std::string(desc_.smartSrNativeCopy?"pass-through":"whole-source SR"),
         smartSrVerdict_.knee,smartSrVerdict_.notch,smartSrProbeStreak_));
 }
@@ -7191,12 +7191,12 @@ void EnhanceGraph::shutdown()
     if (ring_ && ring_->initialized()) {
         for(unsigned i=0;i<2;++i)if(presentationFences_[i]){
             const HRESULT hr=ring_->queue()->Wait(presentationFences_[i].Get(),presentationValues_[i]);
-            if(FAILED(hr))veyra::log::error("graph",std::format("presentation teardown wait hr=0x{:X}",unsigned(hr)));
+            if(FAILED(hr))lumivo::log::error("graph",std::format("presentation teardown wait hr=0x{:X}",unsigned(hr)));
         }
         queueDrained = ring_->drainQueue();
         deviceAlive = context_.checkDeviceAlive(removedReason);
         if (!queueDrained && deviceAlive) {
-            veyra::log::warn("graph", std::format("shutdown: drainQueue failed on live device (lastFence={}); attempting bounded retry wait",
+            lumivo::log::warn("graph", std::format("shutdown: drainQueue failed on live device (lastFence={}); attempting bounded retry wait",
                 ring_->lastSignaledValue()));
             for (int attempt = 0; attempt < 2 && !queueDrained && deviceAlive; ++attempt) {
                 (void)context_.waitForFenceValue(ring_->lastSignaledValue(), 2000);
@@ -7204,7 +7204,7 @@ void EnhanceGraph::shutdown()
                 deviceAlive = context_.checkDeviceAlive(removedReason);
             }
             if (!queueDrained && deviceAlive) {
-                veyra::log::error("graph", "shutdown: GPU queue still busy after bounded retry wait; deferring in-flight AMD/FSR GPU context teardown (#169)");
+                lumivo::log::error("graph", "shutdown: GPU queue still busy after bounded retry wait; deferring in-flight AMD/FSR GPU context teardown (#169)");
             }
         }
         (void)ring_->discardRecording();
@@ -7299,9 +7299,9 @@ void EnhanceGraph::shutdown()
     // b. release the four registered textures (DLL still loaded);
     // c. shutdown() = nvOFDestroy + FreeLibrary.
     if (nvof_ && nvof_->initialized()) {
-        veyra::Status us = veyra::Status::Ok;
+        lumivo::Status us = lumivo::Status::Ok;
         if (!nvof_->unregisterAll(us)) {
-            veyra::log::error("graph", std::format("nvof unregisterAll failed status={}", static_cast<int>(us)));
+            lumivo::log::error("graph", std::format("nvof unregisterAll failed status={}", static_cast<int>(us)));
         }
     }
     nvofCostTex_.Reset();
@@ -7333,7 +7333,7 @@ void EnhanceGraph::shutdown()
             ++releasedNrParameters;
         }
         if (releasedNrParameters != 0) {
-            veyra::log::info("graph", std::format("NR parameter blocks explicitly destroyed={}", releasedNrParameters));
+            lumivo::log::info("graph", std::format("NR parameter blocks explicitly destroyed={}", releasedNrParameters));
         }
     }
     if (coreHost_ && coreHost_->initialized() && ngxParams_ != nullptr) {
@@ -7347,7 +7347,7 @@ void EnhanceGraph::shutdown()
             uint64_t result = 0;
             uint32_t seh = 0;
             if (!nrAdapter_->snippetShutdown1(context_.device(), result, seh) || result != uint64_t(NVSDK_NGX_Result_Success))
-                veyra::log::error("graph", std::format("NR snippet Shutdown1 failed result=0x{:X} seh=0x{:X}", result, seh));
+                lumivo::log::error("graph", std::format("NR snippet Shutdown1 failed result=0x{:X} seh=0x{:X}", result, seh));
             nrSnippetInitialized_ = false;
         }
         nrAdapter_->restoreCallerCompatibility();
@@ -7473,8 +7473,8 @@ void EnhanceGraph::shutdown()
     nrAdapter_.reset();
     coreHost_.reset();
     gpuTimer_.close();initialized_ = false;hasGraphState_ = false;
-    veyra::log::info("graph", "shutdown complete (ordered)");
+    lumivo::log::info("graph", "shutdown complete (ordered)");
     (void)st;
 }
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

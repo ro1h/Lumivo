@@ -1,0 +1,48 @@
+name: Hardware compatibility report
+description: Tell us how Lumivo runs on your hardware, whether it works or not.
+labels: [hardware-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lumivo has been tested on very few systems. Reports from AMD, Intel and different NVIDIA generations, and from different capture cards, help everyone.
+        Please say which number you measured: submitted FPS is not the same as display FPS or end-to-end latency.
+  - type: input
+    id: version
+    attributes:
+      label: Lumivo version
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and driver version
+    validations:
+      required: true
+  - type: input
+    id: cpu
+    attributes:
+      label: CPU
+  - type: input
+    id: display
+    attributes:
+      label: Display (resolution, refresh rate, HDR, VRR)
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Video file, capture card model, screen capture, stream, ...
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Features tried and results
+      description: Which presets/backends did you use, what worked, what did not, and any numbers you measured (and how).
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic report
+      render: text

@@ -1,6 +1,6 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/engine/VideoExportJob.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/engine/VideoExportJob.h"
+#include "lumivo/Log.h"
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -8,14 +8,14 @@
 #include <thread>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     using Clock=std::chrono::steady_clock;
     if(argc!=4)return 2; // media, output directory, playback/xess/export
     if(FAILED(CoInitializeEx(nullptr,COINIT_MULTITHREADED)))return 2;
     const std::filesystem::path directory=argv[2];
     std::filesystem::create_directories(directory);
-    veyra::Logger::instance().openFile((directory/L"engine.log").wstring());
-    veyra::Logger::instance().setConsoleEnabled(false);
+    lumivo::Logger::instance().openFile((directory/L"engine.log").wstring());
+    lumivo::Logger::instance().setConsoleEnabled(false);
     int failures=0;
     auto check=[&](bool ok,const char* label){std::cout<<(ok?"PASS ":"FAIL ")<<label<<std::endl;failures+=!ok;};
     if(std::wstring_view(argv[3])==L"export"){
@@ -45,9 +45,9 @@ int wmain(int argc,wchar_t** argv){
             const bool xess=std::wstring_view(argv[3])==L"xess";
             EnhancementSettings settings;
             if(xess){settings.multiplier=2;settings.frameGenerationBackend=FrameGenerationBackend::XeSS;}
-            // EngineController reads once per process whether VEYRA_TEST_VIDEO_WORK_MS exists
+            // EngineController reads once per process whether LUMIVO_TEST_VIDEO_WORK_MS exists
             // (2.2.3 deep-perf batch 7); arm it before the first open so later values apply.
-            SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",L"0");
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",L"0");
             engine.open(window,argv[1],PlayerOptions::from(settings));
             check(wait([](const auto& s){return s.frames>=10;}),"first frames");
             check(engine.snapshot().audioTracks.empty(),"fixture has no audio clock");
@@ -59,19 +59,19 @@ int wmain(int argc,wchar_t** argv){
                 check(!after.failed&&speed>.80&&speed<1.20,label);
                 return after;
             };
-            SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",L"60");
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",L"60");
             const auto overloaded=interval(3000,"silent overload keeps wall-clock pace");
             check(overloaded.previewSkipped>0,"expired source opportunities skipped");
             if(xess){
                 check(wait([](const auto& s){return s.xessGenerationSuppressed;},5000),"XeSS suppresses sustained overload");
-                SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",L"10");
+                SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",L"10");
                 const auto before=engine.snapshot();
                 interval(5000,"XeSS moderate-load pace");
                 const auto after=engine.snapshot();
                 std::cout<<"XeSS suppressed="<<after.xessGenerationSuppressed<<" generatedDelta="<<after.generated-before.generated<<std::endl;
                 check(!after.xessGenerationSuppressed&&after.generated>before.generated+30,"XeSS resumes at sustainable load");
             }
-            SetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",nullptr);
+            SetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",nullptr);
             interval(2000,"recovery pace");
             engine.pause(true);check(wait([](const auto& s){return s.transport==TransportState::Paused;}),"pause");
             delay(200);const auto paused=engine.snapshot();delay(400);

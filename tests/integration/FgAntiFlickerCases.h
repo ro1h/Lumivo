@@ -40,13 +40,13 @@ uint32_t afPackRgba8(double r, double g, double b) {
     return (ri & 255u) | ((gi & 255u) << 8u) | ((bi & 255u) << 16u) | (255u << 24u);
 }
 
-bool afUploadTex(veyra::gfx::D3D12DeviceContext& ctx, veyra::gfx::CommandSlotRing& ring,
+bool afUploadTex(lumivo::gfx::D3D12DeviceContext& ctx, lumivo::gfx::CommandSlotRing& ring,
                  ID3D12Resource* dst, uint32_t W, uint32_t H, const std::vector<uint32_t>& pixels) {
     auto desc = dst->GetDesc();
     D3D12_PLACED_SUBRESOURCE_FOOTPRINT fp{};
     UINT64 bytes = 0;
     ctx.device()->GetCopyableFootprints(&desc, 0, 1, 0, &fp, nullptr, nullptr, &bytes);
-    auto up = veyra::pipeline::makeUploadBuffer(ctx.device(), bytes);
+    auto up = lumivo::pipeline::makeUploadBuffer(ctx.device(), bytes);
     if (!up) return false;
     void* mapped = nullptr;
     if (FAILED(up->Map(0, nullptr, &mapped))) return false;
@@ -55,7 +55,7 @@ bool afUploadTex(veyra::gfx::D3D12DeviceContext& ctx, veyra::gfx::CommandSlotRin
                     pixels.data() + size_t(y) * W, size_t(W) * 4u);
     }
     up->Unmap(0, nullptr);
-    veyra::Status st;
+    lumivo::Status st;
     unsigned slot = 0;
     auto* list = ring.acquireNext(slot, st);
     if (!list) return false;
@@ -113,9 +113,9 @@ AfMetrics afMeasure(const std::vector<uint8_t>& raw, uint32_t W, uint32_t H, boo
     return {sumLin / double(size_t(W) * H), lapCnt ? std::sqrt(lapSq / double(lapCnt)) : 0.0};
 }
 
-static bool runAntiFlickerDirectSuite(veyra::gfx::D3D12DeviceContext& ctx, veyra::gfx::CommandSlotRing& ring,
+static bool runAntiFlickerDirectSuite(lumivo::gfx::D3D12DeviceContext& ctx, lumivo::gfx::CommandSlotRing& ring,
                                       bool hdr10) {
-    using namespace veyra;
+    using namespace lumivo;
     constexpr uint32_t W = 256, H = 256;
     const DXGI_FORMAT fmt = hdr10 ? DXGI_FORMAT_R10G10B10A2_UNORM : DXGI_FORMAT_R8G8B8A8_UNORM;
     const unsigned mode = hdr10 ? 2u : 0u;
@@ -275,9 +275,9 @@ static bool runAntiFlickerDirectSuite(veyra::gfx::D3D12DeviceContext& ctx, veyra
 }
 
 // End-to-end real EnhanceGraph + VFG High 2X A/B on raw RGBA/P010 clip frames.
-// Usage: veyra_repair_fg_tests antiflicker-clip <rawFile> <W> <H> <frames> <hdr|sdr> <runtimeDir> [dumpDir]
+// Usage: lumivo_repair_fg_tests antiflicker-clip <rawFile> <W> <H> <frames> <hdr|sdr> <runtimeDir> [dumpDir]
 static int antiFlickerClipCase(int argc, wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     using diagnostics::GpuStage;
     if (argc < 7) {
         std::cout << "usage: antiflicker-clip <rawFile> <W> <H> <frames> <hdr|sdr> <runtimeDir> [dumpDir]\n";
@@ -435,7 +435,7 @@ static int antiFlickerClipCase(int argc, wchar_t** argv) {
 }
 
 static int antiFlickerCases(int argc, wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     const std::wstring mode = argc > 1 ? argv[1] : L"antiflicker";
     if (mode == L"antiflicker-clip") return antiFlickerClipCase(argc, argv);
 

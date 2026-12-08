@@ -1,6 +1,6 @@
-#include "veyra/ngx/NrModelWeights.h"
+#include "lumivo/ngx/NrModelWeights.h"
 
-#include "veyra/FileIdentity.h"
+#include "lumivo/FileIdentity.h"
 
 #include <DirectXPackedVector.h>
 
@@ -12,7 +12,7 @@
 #include <exception>
 #include <string_view>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 namespace {
 
 using DirectX::PackedVector::XMConvertFloatToHalf;
@@ -68,7 +68,7 @@ static_assert(kAxes[167].id == 436 && kAxes[168].id == 437);
 const StockLayout* stockLayout(std::span<const uint8_t> stock)
 {
     for (const auto& layout : kKnownLayouts) {
-        if (stock.size() == layout.bytes && veyra::sha256Hex(stock.data(), stock.size()) == layout.sha256)
+        if (stock.size() == layout.bytes && lumivo::sha256Hex(stock.data(), stock.size()) == layout.sha256)
             return &layout;
     }
     return nullptr;
@@ -476,4 +476,4 @@ bool applyNrModelWeightDelta(uint8_t* dst, std::span<const uint8_t> stock,
     return true;
 }
 
-}  // namespace veyra::ngx
+}  // namespace lumivo::ngx

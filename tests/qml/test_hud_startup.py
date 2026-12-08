@@ -12,10 +12,10 @@ app = QGuiApplication([])
 engine = QQmlApplicationEngine()
 bridge = Bridge()
 bridge.caption = {}
-engine.rootContext().setContextProperty('veyra', bridge)
+engine.rootContext().setContextProperty('lumivo', bridge)
 warnings = []
 engine.warnings.connect(lambda rows: warnings.extend(str(row) for row in rows))
-source = (ROOT / 'qml/Veyra/Main.qml').read_text(encoding='utf-8')
+source = (ROOT / 'qml/Lumivo/Main.qml').read_text(encoding='utf-8')
 start = source.index('    readonly property var gameSubHudState:')
 end = source.index('    // Where the picture sits', start)
 harness = '''import QtQuick
@@ -28,7 +28,7 @@ Window {
     QtObject { id:toast; function show(message, persistent) { root.loadNotice=message } }
     Item { id:videoHost; objectName:"videoHost"; width:920; height:540 }
 ''' + source[start:end] + '\n}'
-engine.loadData(harness.encode(), QUrl.fromLocalFile(str(ROOT / 'qml/Veyra/StartupTest.qml')))
+engine.loadData(harness.encode(), QUrl.fromLocalFile(str(ROOT / 'qml/Lumivo/StartupTest.qml')))
 assert engine.rootObjects(), warnings
 owner = engine.rootObjects()[0]
 video_host = owner.findChild(QQuickItem, 'videoHost')

@@ -1,7 +1,7 @@
 #include "NrExperimentalFixture.h"
 #include "NrWeightAxisSweep.h"
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
 #include <d3d12sdklayers.h>
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@
 
 namespace {
 
-using WeightModel = veyra::ngx::DlssNrRuntimeAdapter::WeightModel;
+using WeightModel = lumivo::ngx::DlssNrRuntimeAdapter::WeightModel;
 using WeightBlob = std::shared_ptr<const std::vector<uint8_t>>;
 enum class WeightCase { Stock, Neutral, Edited };
 
@@ -150,10 +150,10 @@ int probeWeights(const std::wstring& runtime, const std::filesystem::path& outpu
     WeightModel model, int32_t preset, const std::filesystem::path& resource)
 {
     std::filesystem::create_directories(output);
-    veyra::Logger::instance().openFile((output / L"engine.log").wstring());
+    lumivo::Logger::instance().openFile((output / L"engine.log").wstring());
     const auto edited = readWeightBlob(resource);
     if (!edited) return 2;
-    const auto identity = veyra::sha256Hex(edited->data(), edited->size());
+    const auto identity = lumivo::sha256Hex(edited->data(), edited->size());
     std::printf("RESOURCE replacementBytes=%zu sha256=%s\n", edited->size(), identity.c_str());
     const auto stock = captureWeights(runtime, output, "stock", model, preset, WeightCase::Stock, edited);
     if (stock.empty()) return 1;
@@ -263,7 +263,7 @@ int probeSharedWeights(const std::wstring& runtime, const std::filesystem::path&
     const std::filesystem::path& resourceA, const std::filesystem::path& resourceB)
 {
     std::filesystem::create_directories(output);
-    veyra::Logger::instance().openFile((output / L"engine.log").wstring());
+    lumivo::Logger::instance().openFile((output / L"engine.log").wstring());
     const WeightVariants replacements{readWeightBlob(resourceA), readWeightBlob(resourceB)};
     if (!replacements[0] || !replacements[1]) return 2;
     const auto stock = captureSharedWeights(runtime, output, "stock", {});

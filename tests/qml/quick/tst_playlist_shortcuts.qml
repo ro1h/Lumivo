@@ -69,7 +69,7 @@ Item {
         }
         function initTestCase() {
             // The production test runner resolves all QML from its staging tree.
-            root.playlistComponent = Qt.createComponent("../qml/Veyra/PlaylistWindow.qml")
+            root.playlistComponent = Qt.createComponent("../qml/Lumivo/PlaylistWindow.qml")
             compare(root.playlistComponent.status, Component.Ready, root.playlistComponent.errorString())
             root.playlistWindow = root.playlistComponent.createObject(root, {
                 owner: ownerWindow,

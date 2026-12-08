@@ -1,17 +1,17 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/engine/DeadlineWait.h"
-#include "veyra/engine/LiveFgAdmission.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/engine/DeadlineWait.h"
+#include "lumivo/engine/LiveFgAdmission.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
 #include <d3d12sdklayers.h>
 #include <filesystem>
 #include <iostream>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;
+    using namespace lumivo;
     if(argc!=5)return 2;
     if(std::wstring(argv[1])!=L"dlss")return 2;const unsigned multiplier=unsigned(std::stoi(argv[2]));
     if(multiplier<2||multiplier>6)return 2;

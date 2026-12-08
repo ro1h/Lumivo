@@ -12,7 +12,7 @@ import statistics
 import subprocess
 import sys
 import time
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 gdi=ctypes.WinDLL('gdi32',use_last_error=True)
 get=gdi.D3DKMTGetProcessSchedulingPriorityClass;get.argtypes=[wintypes.HANDLE,ctypes.POINTER(ctypes.c_int)];get.restype=wintypes.LONG
@@ -23,8 +23,8 @@ def set_owned(proc,priority):
     return {'pid':proc.pid,'beforeStatus':hex(a&0xffffffff),'beforeClass':before.value,'setStatus':hex(b&0xffffffff),'afterStatus':hex(c&0xffffffff),'afterClass':after.value,'applied':a==b==c==0 and after.value==priority}
 variant,label=sys.argv[1:3];material=sys.argv[3] if len(sys.argv)>3 else 'M1';matrix.assert_gpu_tests_idle()
 app=BASE/'tests'/TASK/(label+'-load-app');assert not app.exists()
-shutil.copytree(BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
-shutil.copy2(BASE/'build'/TASK/variant/'veyra_nr_gpu_competition_load.exe',app/'veyra_nr_gpu_competition_load.exe')
+shutil.copytree(BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
+shutil.copy2(BASE/'build'/TASK/variant/'lumivo_nr_gpu_competition_load.exe',app/'lumivo_nr_gpu_competition_load.exe')
 matrix.stage(variant);results=[]
 # Counterbalanced order avoids using an increasing GPU temperature as a benefit.
 orders=[('normal','high','realtime'),('realtime','normal','high'),('high','realtime','normal')]
@@ -36,9 +36,9 @@ for repeat,order in enumerate(orders,1):
         out.mkdir(parents=True,exist_ok=False);tmp.mkdir(parents=True,exist_ok=False)
         env=os.environ.copy()
         for key in tuple(env):
-            if key.upper().startswith('VEYRA_'):env.pop(key)
+            if key.upper().startswith('LUMIVO_'):env.pop(key)
         env.update(TEMP=str(tmp),TMP=str(tmp))
-        command=[str(app/'veyra_nr_gpu_competition_load.exe'),str(matrix.SOURCES['M1']),str(out),'100']
+        command=[str(app/'lumivo_nr_gpu_competition_load.exe'),str(matrix.SOURCES['M1']),str(out),'100']
         print('LOAD_START',run_label,flush=True);started=time.monotonic()
         with (out/'console.log').open('xb') as console:
             load=subprocess.Popen(command,cwd=app,env=env,stdout=console,stderr=subprocess.STDOUT)
@@ -71,7 +71,7 @@ for repeat,order in enumerate(orders,1):
         ready_utc=int(re.search(r'NR_PERF_READY (\d+)',log).group(1))/1000
         stable=[float(row['completedFps']) for row in rows if ready_utc+10<float(row['wallUtc'])<ready_utc+45];assert len(stable)>15
         result={'label':run_label,'material':material,'priorityRequested':name,'loadPriority':priority,'targetPriority':receipt['gpuPriority'],
-                'loadExeSha256':matrix.digest(app/'veyra_nr_gpu_competition_load.exe'),'targetExeSha256':receipt['exeSha256'],
+                'loadExeSha256':matrix.digest(app/'lumivo_nr_gpu_competition_load.exe'),'targetExeSha256':receipt['exeSha256'],
                 'loadCompletedFpsMedian':statistics.median(stable),'loadCompletedFpsRange':[min(stable),max(stable)],
                 'presentIntervalsMs':{'p50':percentile(intervals,.5),'p95':percentile(intervals,.95),'p99':percentile(intervals,.99),'max':max(intervals),'count':len(intervals)},
                 'targetSummary':receipt['summary'],'loadRawLog':str(out),'targetRawLog':str(target),

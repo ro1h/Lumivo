@@ -7,11 +7,11 @@
 #include <QColor>
 #include <QCoreApplication>
 #include <QDir>
-#include "veyra/ui/VideoOverlayLayout.h"
+#include "lumivo/ui/VideoOverlayLayout.h"
 #include <QDesktopServices>
 #include <QUrl>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 // --- subtitles (P4-c) --------------------------------------------------------
 namespace {
 const wchar_t* const kSubtitleFonts[] = {L"Microsoft YaHei UI", L"SimHei", L"SimSun", L"DengXian", L"Arial", L"Segoe UI"};
@@ -78,7 +78,7 @@ void QmlPlayerBridge::tickSubtitles() {
         if (open != i.subScanOpen) {
             i.subScanOpen = open;
             i.subScanGate->store(open);
-            veyra::log::info("subtitle", std::format("server scan gate {} (buffer {:.1f}s)", open ? "open" : "closed", n.bufferedSeconds));
+            lumivo::log::info("subtitle", std::format("server scan gate {} (buffer {:.1f}s)", open ? "open" : "closed", n.bufferedSeconds));
             if (open && i.subStatus == tr("字幕将在视频缓冲好后读取")) { i.subStatus = tr("正在读取字幕"); changed = true; }
         }
     }
@@ -109,10 +109,10 @@ void QmlPlayerBridge::tickSubtitles() {
             }
             if (result->complete)
                 for (const auto& t : i.subTracks)
-                    veyra::log::info("subtitle", std::format("track name={} codec={} embedded={} cues={} usable={}",
+                    lumivo::log::info("subtitle", std::format("track name={} codec={} embedded={} cues={} usable={}",
                         QString::fromStdWString(t.name).toStdString(), QString::fromStdWString(t.codec).toStdString(),
                         t.embedded ? 1 : 0, t.cues.size(), t.usable() ? 1 : 0));
-            veyra::log::info("subtitle", std::format("tracks={} primary={} secondary={}", i.subTracks.size(), i.subPrimary, i.subSecondary));
+            lumivo::log::info("subtitle", std::format("tracks={} primary={} secondary={}", i.subTracks.size(), i.subPrimary, i.subSecondary));
             changed = true;
         }
     }
@@ -135,7 +135,7 @@ void QmlPlayerBridge::tickSubtitles() {
                 if(i.subAlignTrack>=0)i.subAlignTrack+=added;
                 i.subPrimary=first;i.subPrimaryChosen=true;
                 i.subStatus=tr("已加载外部字幕：%1").arg(file);
-                veyra::log::info("subtitle",std::format("external loaded tracks={} file={}",added,file.toStdString()));
+                lumivo::log::info("subtitle",std::format("external loaded tracks={} file={}",added,file.toStdString()));
             }
             changed=true;
         }
@@ -146,7 +146,7 @@ void QmlPlayerBridge::tickSubtitles() {
         i.subTracks[size_t(i.subAlignTrack)].offsetMs = alignedOffset;
         std::lock_guard lock(i.subAlignMutex);
         i.subStatus = tr("自动对齐：%1（Z/X 可微调）").arg(uiText(i.subAlignDetail));
-        veyra::log::info("subtitle", std::format("auto align applied offsetMs={}", alignedOffset));
+        lumivo::log::info("subtitle", std::format("auto align applied offsetMs={}", alignedOffset));
         changed = true;
     }
     if (i.subAligning.load() != (i.subStatus.startsWith(tr("正在自动对齐")))) changed = true;
@@ -372,7 +372,7 @@ void QmlPlayerBridge::drawSubtitleOverlay() {
             // Positive offsetMs delays subtitles (cue shown at cue.begin + offsetMs/1000),
             // so query the unshifted cue timeline at position - offsetMs/1000.
             const double at = s.position - double(track.offsetMs) / 1000.0;
-#ifdef VEYRA_HAS_LIBASS
+#ifdef LUMIVO_HAS_LIBASS
             if (track.ass) {
                 // ASS/SSA: libass draws the whole script (effects, karaoke,
                 // container fonts). The parsed text only feeds diagnostics.
@@ -420,7 +420,7 @@ void QmlPlayerBridge::drawSubtitleOverlay() {
     for (const auto& line : draw) { if (line.text.empty()) continue; if (!joined.isEmpty()) joined += QStringLiteral(" | "); joined += QString::fromStdWString(line.text); }
     if (joined != i.subText) {
         i.subText = joined;
-        if (!joined.isEmpty()) veyra::log::info("subtitle-overlay", "text=" + joined.toStdString());
+        if (!joined.isEmpty()) lumivo::log::info("subtitle-overlay", "text=" + joined.toStdString());
         emit subtitleTextChanged();
     }
     // Live text is never copied into subtitle diagnostics or the export graph.
@@ -535,7 +535,7 @@ void QmlPlayerBridge::setSubtitlePrimary(int index) {
     if (impl_->subPrimary == index) return;
     impl_->subPrimary = index;
     if (impl_->subSecondary == index) impl_->subSecondary = -1;
-    veyra::log::info("subtitle", std::format("primary={} secondary={}", impl_->subPrimary, impl_->subSecondary));
+    lumivo::log::info("subtitle", std::format("primary={} secondary={}", impl_->subPrimary, impl_->subSecondary));
     emit subtitlesChanged();
 }
 int QmlPlayerBridge::subtitleSecondary() const { return impl_->subSecondary; }
@@ -545,7 +545,7 @@ void QmlPlayerBridge::setSubtitleSecondary(int index) {
     impl_->subSecondaryChosen = true;
     if (impl_->subSecondary == index) return;
     impl_->subSecondary = index;
-    veyra::log::info("subtitle", std::format("primary={} secondary={}", impl_->subPrimary, impl_->subSecondary));
+    lumivo::log::info("subtitle", std::format("primary={} secondary={}", impl_->subPrimary, impl_->subSecondary));
     emit subtitlesChanged();
 }
 int QmlPlayerBridge::subtitleOffsetMs() const {
@@ -560,7 +560,7 @@ void QmlPlayerBridge::setSubtitleOffsetMs(int ms) {
     if (track.offsetMs == ms) return;
     track.offsetMs = ms;
     impl_->subStatus = tr("字幕延时 %1 ms").arg(ms);
-    veyra::log::info("subtitle", std::format("offset track={} offsetMs={}", p, ms));
+    lumivo::log::info("subtitle", std::format("offset track={} offsetMs={}", p, ms));
     emit subtitlesChanged();
 }
 QString QmlPlayerBridge::subtitleStatus() const { return impl_->subStatus; }
@@ -644,8 +644,8 @@ void QmlPlayerBridge::setPreOpenHook(std::function<void()> hook) {
     impl_->preOpen = std::move(hook);
 }
 
-QString QmlPlayerBridge::appName() const { return QStringLiteral("Veyra"); }
-QString QmlPlayerBridge::version() const { return QStringLiteral(VEYRA_DISPLAY_VERSION); }
+QString QmlPlayerBridge::appName() const { return QStringLiteral("Lumivo"); }
+QString QmlPlayerBridge::version() const { return QStringLiteral(LUMIVO_DISPLAY_VERSION); }
 
 // --- audio sync (1.4.4 声音补偿, #12) ------------------------------------------
 int QmlPlayerBridge::audioSyncMode() const { return int(settings().audioSync); }
@@ -656,7 +656,7 @@ void QmlPlayerBridge::setAudioSyncMode(int value) {
     s.audioSync = static_cast<engine::AudioSyncMode>(value);
     if (!impl_->commit(std::move(s))) return;
     impl_->prefs[QStringLiteral("audioSync")] = value;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "sound sync mode not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "sound sync mode not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::audioSyncLive() const {
@@ -668,4 +668,4 @@ double QmlPlayerBridge::audioCompensationMs() const {
 }
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

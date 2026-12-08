@@ -3,7 +3,7 @@
 // trace analyzer contributed by the Magpie author): one host clock for every
 // event, steady-state statistics, and anomalies explained by the stage that
 // took the extra time. Rules R1–R17 encode past field cases (docs/PERF_DIAGNOSTICS.md).
-#include "veyra/diagnostics/FrameAnalysis.h"
+#include "lumivo/diagnostics/FrameAnalysis.h"
 #include "FrameAnalysisInternal.h"
 #include <algorithm>
 #include <array>
@@ -21,7 +21,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace veyra::diagnostics::analysis {
+namespace lumivo::diagnostics::analysis {
 using namespace detail;
 using json::Array;
 using json::Object;
@@ -235,7 +235,7 @@ bool readTrace(const fs::path& path, Trace& trace, std::string& error) {
     trace.dropped = uint64_t(metaNum("dropped"));
     trace.finalized = trace.meta["finalized"] == "1" || (trace.complete && trace.meta.find("finalized") == trace.meta.end());
     trace.termination = trace.meta["termination"];
-    if (trace.meta["schema"] != "veyra-frame-trace/1") { error = "unsupported trace schema '" + trace.meta["schema"] + "'"; return false; }
+    if (trace.meta["schema"] != "lumivo-frame-trace/1") { error = "unsupported trace schema '" + trace.meta["schema"] + "'"; return false; }
     std::stable_sort(trace.events.begin(), trace.events.end(), [](const Ev& a, const Ev& b) { return a.host < b.host; });
     return true;
 }
@@ -356,8 +356,8 @@ Inputs locate(const fs::path& input) {
         if (fs::exists(raw / "telemetry.csv")) in.telemetryFile = raw / "telemetry.csv";
         if (fs::exists(raw / "events.json")) in.eventsFile = raw / "events.json";
         if (fs::exists(raw / "snapshot.json")) in.snapshotFile = raw / "snapshot.json";
-        if (fs::exists(raw / "veyra-log.txt")) in.logFile = raw / "veyra-log.txt";
-        if (fs::exists(raw / "veyra-log-head.txt")) in.logHeadFile = raw / "veyra-log-head.txt";
+        if (fs::exists(raw / "lumivo-log.txt")) in.logFile = raw / "lumivo-log.txt";
+        if (fs::exists(raw / "lumivo-log-head.txt")) in.logHeadFile = raw / "lumivo-log-head.txt";
     } else {
         in.folder = input.parent_path();
         const auto ext = input.extension().string();
@@ -660,7 +660,7 @@ Value outputMetrics(Context& c, Object& summary) {
     double span = c.frames.size() > 1 ? c.frames.back().t - c.frames.front().t : 0;
     const double fps = d.n && d.mean > 0 ? 1000.0 / d.mean : 0;
     o["averageFps"] = round3(fps);
-    // Both readings of "1% low": the P99 interval (what Veyra's interface and
+    // Both readings of "1% low": the P99 interval (what Lumivo's interface and
     // RTSS show) and the average of the slowest 1% of frames.
     std::vector<double> sorted = steady;
     std::sort(sorted.begin(), sorted.end(), std::greater<double>());
@@ -993,8 +993,8 @@ Value perSecond(Context& c, Object& summary) {
         }
         if (const auto it = telemetryRow.find(s); it != telemetryRow.end()) {
             const size_t r = it->second;
-            for (const char* column : {"cpu_total", "cpu_veyra", "gpu_busy_max", "gpu_veyra_max", "gpu_others_max", "gpu_top_other_util",
-                                       "nv_clock_mhz", "nv_power_w", "nv_temp_c", "nv_throttle", "gpu_veyra_dedicated_mib", "ui_gap_ms",
+            for (const char* column : {"cpu_total", "cpu_lumivo", "gpu_busy_max", "gpu_lumivo_max", "gpu_others_max", "gpu_top_other_util",
+                                       "nv_clock_mhz", "nv_power_w", "nv_temp_c", "nv_throttle", "gpu_lumivo_dedicated_mib", "ui_gap_ms",
                                        "submit_fps", "low1_fps", "capture_fps"}) {
                 const double v = c.telemetry.get(r, column);
                 if (std::isfinite(v)) o[column] = round1(v);
@@ -1028,10 +1028,10 @@ Value telemetryMetrics(Context& c) {
     const auto& t = c.telemetry;
     if (t.rows.empty()) return o;
     o["rows"] = t.rows.size();
-    for (const char* column : {"cpu_total", "cpu_veyra", "gpu_busy_max", "gpu_veyra_max", "gpu_others_max", "nv_util", "nv_clock_mhz",
-                               "nv_mem_clock_mhz", "nv_temp_c", "nv_power_w", "nv_power_limit_w", "gpu_veyra_dedicated_mib",
+    for (const char* column : {"cpu_total", "cpu_lumivo", "gpu_busy_max", "gpu_lumivo_max", "gpu_others_max", "nv_util", "nv_clock_mhz",
+                               "nv_mem_clock_mhz", "nv_temp_c", "nv_power_w", "nv_power_limit_w", "gpu_lumivo_dedicated_mib",
                                "gpu_adapter_dedicated_mib", "nv_mem_used_mib", "ui_gap_ms", "submit_fps", "low1_fps", "capture_fps",
-                               "scanout_fps", "scanout_low1_fps", "veyra_private_mib"}) {
+                               "scanout_fps", "scanout_low1_fps", "lumivo_private_mib"}) {
         const bool positiveOnly = std::strcmp(column, "scanout_fps") == 0 || std::strcmp(column, "scanout_low1_fps") == 0;
         std::vector<double> v;
         for (size_t r = 0; r < t.rows.size(); ++r) {
@@ -1667,8 +1667,8 @@ void rules(Context& c, const std::vector<HitchEvent>& events) {
     // R1 Smooth Motion (11-18): the driver doubles presents of this process.
     if (moduleLoaded(c, "NvPresent64.dll")) {
         const double calls = disp["presentCallsPerSecond"]["p50"].number(), dxgi = disp["dxgiPresentsPerSecond"]["p50"].number();
-        Finding f{"R1", "high", "NVIDIA Smooth Motion 正作用于 Veyra", "在 NVIDIA App → 图形 → 程序设置里对 Veyra（veyra_qml_ui.exe）关闭 Smooth Motion。",
-                  "驱动帧生成模块 NvPresent64.dll 已加载到 Veyra 进程" + (calls > 0 ? "；每秒 Present " + fmt(calls, 0) + " 次、DXGI 计数 " + fmt(dxgi, 0) : std::string()),
+        Finding f{"R1", "high", "NVIDIA Smooth Motion 正作用于 Lumivo", "在 NVIDIA App → 图形 → 程序设置里对 Lumivo（lumivo_qml_ui.exe）关闭 Smooth Motion。",
+                  "驱动帧生成模块 NvPresent64.dll 已加载到 Lumivo 进程" + (calls > 0 ? "；每秒 Present " + fmt(calls, 0) + " 次、DXGI 计数 " + fmt(dxgi, 0) : std::string()),
                   "Driver frame generation doubles presents; VFG High then looks like ~30 fps (field 2026-11-18).", 100};
         add(c, f);
     }
@@ -1677,8 +1677,8 @@ void rules(Context& c, const std::vector<HitchEvent>& events) {
                                           std::pair{"GameTracker64.dll", "GamePP（游加加）"}}) {
         if (!moduleLoaded(c, module)) continue;
         const bool hurts = presentShare > 0.3 && hitchesPerMin > 1;
-        Finding f{"R2", hurts ? "high" : "medium", std::string(product) + " 注入了 Veyra",
-                  "关闭它，或在它的设置里把 veyra_qml_ui.exe 加入排除列表。",
+        Finding f{"R2", hurts ? "high" : "medium", std::string(product) + " 注入了 Lumivo",
+                  "关闭它，或在它的设置里把 lumivo_qml_ui.exe 加入排除列表。",
                   std::string(module) + " 已加载" + (hurts ? "；卡顿中 " + fmt(presentShare * 100, 0) + "% 的额外时间花在送显调用上" : std::string()),
                   "Overlay hooks run inside Present; the 2026-11-21 case stalled Present ~60 s.", hurts ? 90.0 : 40.0};
         f.params["product"] = product;
@@ -1688,14 +1688,14 @@ void rules(Context& c, const std::vector<HitchEvent>& events) {
     // R3 Driver forced V-Sync off: immediate flips while unobstructed (11-21).
     const double scanP50 = disp["presentToScanoutP50Ms"]["p50"].number(-1);
     if (scanP50 >= 0 && scanP50 < 1.0 && disp["presentToScanoutP50Ms"]["n"].number() >= 10 && disp["vrrActiveSeconds"].number() == 0)
-        add(c, Finding{"R3", "medium", "驱动可能强制关闭了垂直同步（会撕裂）", "NVIDIA 控制面板 → 管理 3D 设置 → 程序设置：veyra_qml_ui.exe 的“垂直同步”改为“使用 3D 应用程序设置”。",
+        add(c, Finding{"R3", "medium", "驱动可能强制关闭了垂直同步（会撕裂）", "NVIDIA 控制面板 → 管理 3D 设置 → 程序设置：lumivo_qml_ui.exe 的“垂直同步”改为“使用 3D 应用程序设置”。",
                        "送显到上屏的中位时间 " + fmt(scanP50, 2) + " ms（固定刷新下正常应接近一个刷新周期）", "Present-to-scanout P50 < 1 ms at fixed refresh = immediate flips.", 45});
-    // R4 Display VRR follows Veyra although Veyra's own VRR is off (11-06/11-20).
+    // R4 Display VRR follows Lumivo although Lumivo's own VRR is off (11-06/11-20).
     const double vrrSeconds = disp["vrrActiveSeconds"].number(), vrrSampled = disp["vrrSampledSeconds"].number();
-    const bool veyraVrr = c.snapshot["interface"]["variableRefresh"].boolean(false);
-    if (vrrSampled >= 10 && vrrSeconds / vrrSampled > 0.5 && !veyraVrr)
-        add(c, Finding{"R4", hitchesPerMin > 2 ? "medium" : "info", "显示器的可变刷新正在跟随 Veyra",
-                       "若画面闪烁或果冻感：在 NVIDIA 控制面板对 Veyra 设“显示器技术：固定刷新”，或在 Veyra 里开启可变刷新开关让送显匹配。",
+    const bool lumivoVrr = c.snapshot["interface"]["variableRefresh"].boolean(false);
+    if (vrrSampled >= 10 && vrrSeconds / vrrSampled > 0.5 && !lumivoVrr)
+        add(c, Finding{"R4", hitchesPerMin > 2 ? "medium" : "info", "显示器的可变刷新正在跟随 Lumivo",
+                       "若画面闪烁或果冻感：在 NVIDIA 控制面板对 Lumivo 设“显示器技术：固定刷新”，或在 Lumivo 里开启可变刷新开关让送显匹配。",
                        "可变刷新生效 " + fmt(vrrSeconds, 0) + "/" + fmt(vrrSampled, 0) + " 秒", "Driver VRR follows uneven presents; flicker/overdrive cases 11-06, 11-20.", 35});
     // R5 Periodic hitches (beat between output rate and refresh, 11-01).
     if (c.hitchOnsets.size() >= 4) {
@@ -1825,7 +1825,7 @@ void rules(Context& c, const std::vector<HitchEvent>& events) {
     const double vram = lg["vramMiB"]["max"].number(0), budget = lg["vramBudgetMiB"]["p50"].number(0);
     if (budget > 0 && vram > 0.9 * budget)
         add(c, Finding{"R16", "medium", "显存紧张", "降低处理分辨率或补帧档位，关闭同时运行的游戏或其他占显存的程序。",
-                       "Veyra 显存最高 " + fmt(vram, 0) + " MiB，预算 " + fmt(budget, 0) + " MiB", "VRAM over 90% of the budget.", 45});
+                       "Lumivo 显存最高 " + fmt(vram, 0) + " MiB，预算 " + fmt(budget, 0) + " MiB", "VRAM over 90% of the budget.", 45});
     // R17 The interface's 1% low steps while the frame time distribution is stable.
     const double swingP99 = report["summary"]["low1P99Swing"].number(0), swingAvg = report["summary"]["low1AvgSwing"].number(0);
     if (swingP99 > 0.2 && swingAvg < swingP99 * 0.5)
@@ -2013,8 +2013,8 @@ Value settingsChanges(const Context& c) {
 Value environment(const Context& c) {
     Object o;
     const auto& s = c.snapshot["system"];
-    const auto& v = c.snapshot["veyra"];
-    o["veyraVersion"] = v["version"];
+    const auto& v = c.snapshot["lumivo"];
+    o["lumivoVersion"] = v["version"];
     o["os"] = s["os"]["product"].string() + " " + s["os"]["displayVersion"].string() + " (" + s["os"]["build"].string() + ")";
     o["cpu"] = s["cpu"]["name"];
     Array gpus;
@@ -2037,7 +2037,7 @@ Value environment(const Context& c) {
     for (const auto& p : s["processes"]["flagged"].array()) processes.push_back(p["process"].string() + " (" + p["product"].string() + ")");
     o["injectedModules"] = modules;
     o["overlayProcesses"] = processes;
-    o["otherVeyraInstances"] = s["processes"]["otherVeyraInstances"];
+    o["otherLumivoInstances"] = s["processes"]["otherLumivoInstances"];
     o["telemetrySources"] = c.events["trace"]["telemetrySources"];
     return o;
 }
@@ -2122,8 +2122,8 @@ int analyze(const fs::path& input, const fs::path& outDir, const Options& option
                  : c.trace.events.empty() ? 0 : ms(c, c.trace.events.back().host);
 
     Object summary;
-    c.report["schema"] = "veyra-diagnostic-report/1";
-    c.report["analyzer"] = "veyra_frame_analyzer (C++)";
+    c.report["schema"] = "lumivo-diagnostic-report/1";
+    c.report["analyzer"] = "lumivo_frame_analyzer (C++)";
     {
         Object trace;
         trace["file"] = c.trace.file;
@@ -2238,9 +2238,9 @@ int compare(const fs::path& a, const fs::path& b, const fs::path& outDir, const 
         rb = loadReport(b, snapB);
     } catch (const std::exception& ex) { error = ex.what(); return 3; }
     Object out;
-    out["schema"] = "veyra-diagnostic-compare/1";
-    out["a"] = Object{{{"folder", a.filename().string()}, {"version", snapA["veyra"]["version"]}, {"summary", ra["summary"]}}};
-    out["b"] = Object{{{"folder", b.filename().string()}, {"version", snapB["veyra"]["version"]}, {"summary", rb["summary"]}}};
+    out["schema"] = "lumivo-diagnostic-compare/1";
+    out["a"] = Object{{{"folder", a.filename().string()}, {"version", snapA["lumivo"]["version"]}, {"summary", ra["summary"]}}};
+    out["b"] = Object{{{"folder", b.filename().string()}, {"version", snapB["lumivo"]["version"]}, {"summary", rb["summary"]}}};
     Array metrics;
     const auto metric = [&](const char* name, const char* label, const Value& x, const Value& y, bool higherIsBetter) {
         if (!x.isNumber() && !y.isNumber()) return;
@@ -2275,7 +2275,7 @@ int compare(const fs::path& a, const fs::path& b, const fs::path& outDir, const 
     metric("discardedGeneratedShare", "生成帧丢弃比例", ra["frameGeneration"]["discardedGeneratedShare"], rb["frameGeneration"]["discardedGeneratedShare"], false);
     metric("scanoutP50", "送显→上屏 P50 ms", ra["display"]["presentToScanoutP50Ms"]["p50"], rb["display"]["presentToScanoutP50Ms"]["p50"], false);
     metric("cpuTotalMean", "系统 CPU 平均 %", ra["telemetry"]["cpu_total"]["mean"], rb["telemetry"]["cpu_total"]["mean"], false);
-    metric("gpuVeyraMean", "Veyra GPU 占用平均 %", ra["telemetry"]["gpu_veyra_max"]["mean"], rb["telemetry"]["gpu_veyra_max"]["mean"], false);
+    metric("gpuLumivoMean", "Lumivo GPU 占用平均 %", ra["telemetry"]["gpu_lumivo_max"]["mean"], rb["telemetry"]["gpu_lumivo_max"]["mean"], false);
     // Stage P95s present on either side.
     for (const char* group : {"gpuMs", "cpuMs"}) {
         std::set<std::string> stages;
@@ -2289,7 +2289,7 @@ int compare(const fs::path& a, const fs::path& b, const fs::path& outDir, const 
     out["metrics"] = metrics;
     Array settings, prefs, env;
     diffObjects(snapA["interface"], snapB["interface"], "", settings);
-    diffObjects(snapA["veyra"]["preferences"], snapB["veyra"]["preferences"], "", prefs);
+    diffObjects(snapA["lumivo"]["preferences"], snapB["lumivo"]["preferences"], "", prefs);
     diffObjects(ra["environment"], rb["environment"], "", env);
     out["interfaceDifferences"] = settings;
     out["preferenceDifferences"] = prefs;

@@ -7,27 +7,27 @@
 // this machine before EnhanceGraph is restructured: if the runtime refuses a
 // second handle, stacking is off the table and the UI must not offer it.
 //
-// Usage: veyra_nr_probe --runtime-dir <runtime_local\nvidia> [--count N] [--width W] [--height H]
+// Usage: lumivo_nr_probe --runtime-dir <runtime_local\nvidia> [--count N] [--width W] [--height H]
 #include <windows.h>
 
 #include <cstdio>
 #include <string>
 #include <vector>
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/ngx/DlssNrParameters.h"
-#include "veyra/ngx/NgxParameters.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/ngx/DlssNrRuntimeAdapter.h"
-#include "veyra/ngx/NgxCoreHost.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/ngx/DlssNrParameters.h"
+#include "lumivo/ngx/NgxParameters.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/ngx/DlssNrRuntimeAdapter.h"
+#include "lumivo/ngx/NgxCoreHost.h"
 
 #include <fstream>
 #include <iterator>
 
-using namespace veyra;
+using namespace lumivo;
 
 namespace {
 struct Options {

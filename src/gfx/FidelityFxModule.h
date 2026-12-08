@@ -1,7 +1,7 @@
 #pragma once
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
 
 #include <windows.h>
 #include <filesystem>
@@ -9,7 +9,7 @@
 #include <map>
 #include <mutex>
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 
 inline HMODULE loadResidentFidelityFxModule(const std::filesystem::path& path, const char* logTag) {
     // SR and FG share the loader. It can retain provider code addresses after a
@@ -32,4 +32,4 @@ inline HMODULE loadResidentFidelityFxModule(const std::filesystem::path& path, c
     return module;
 }
 
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

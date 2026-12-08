@@ -7,20 +7,20 @@
 //  2) Runtime hard refusal on real NVIDIA GPU (0x10DE) — never mixes with CUDA VFG.
 //  3) Real AMD GPU (0x1002) end-to-end 8-bit SDR & 10-bit HDR10 inference,
 //     3X cached backbone interpolation, centroid progression, and shot-change cut fallback.
-#include "veyra/pipeline/VfgAmdDmlBackend.h"
-#include "veyra/pipeline/VfgBackend.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/engine/DisplayFgBudget.h"
-#include "veyra/engine/ExportFeaturePolicy.h"
-#include "veyra/engine/FrameGenerationSelection.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/PresetLibrary.h"
-#include "veyra/engine/PresetStore.h"
-#include "veyra/ui/EffectAvailability.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/VfgAmdDmlBackend.h"
+#include "lumivo/pipeline/VfgBackend.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/engine/DisplayFgBudget.h"
+#include "lumivo/engine/ExportFeaturePolicy.h"
+#include "lumivo/engine/FrameGenerationSelection.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/PresetLibrary.h"
+#include "lumivo/engine/PresetStore.h"
+#include "lumivo/ui/EffectAvailability.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/Log.h"
 #include "../../src/pipeline/VfgEma32OnnxBuilder.h"
 #include "../../src/pipeline/VfgMediumOnnxBuilder.h"
 
@@ -36,7 +36,7 @@
 #include <string_view>
 #include <vector>
 
-using namespace veyra;
+using namespace lumivo;
 
 namespace {
 
@@ -144,8 +144,8 @@ int wmain(int argc, wchar_t** argv) {
     // 1. Contract & strict separation checks (CPU-only, always run)
     // -------------------------------------------------------------------------
     {
-        using namespace veyra::engine;
-        using namespace veyra::ui;
+        using namespace lumivo::engine;
+        using namespace lumivo::ui;
 
         EffectGpu nv50{}; nv50.vendor = 0x10DE; nv50.rtx = true; nv50.blackwell = true;
         EffectGpu amd7000{}; amd7000.vendor = 0x1002; amd7000.rx7000 = true;
@@ -247,7 +247,7 @@ int wmain(int argc, wchar_t** argv) {
         }
 
         // PresetStore v44 & PresetLibrary v32 / ChainSessionStore v27 round-trip
-        const auto tmpDir = std::filesystem::temp_directory_path() / L"veyra-amd-vfg-contract-test";
+        const auto tmpDir = std::filesystem::temp_directory_path() / L"lumivo-amd-vfg-contract-test";
         std::error_code ec;
         std::filesystem::remove_all(tmpDir, ec);
         std::filesystem::create_directories(tmpDir, ec);
@@ -431,7 +431,7 @@ int wmain(int argc, wchar_t** argv) {
                         for (unsigned x = 0; x < w; ++x) {
                             const unsigned left = w / 3 + p * 36u;
                             const bool box = x >= left && x < left + w / 8 && y >= h / 3 && y < 2 * h / 3;
-                            const bool richScene = (quality == 1u) && !GetEnvironmentVariableW(L"VEYRA_TEST_MED_PLAIN_SCENE", nullptr, 0);
+                            const bool richScene = (quality == 1u) && !GetEnvironmentVariableW(L"LUMIVO_TEST_MED_PLAIN_SCENE", nullptr, 0);
                             // Richer textured scene + moving box so Medium flow/RPB/attention parity is thoroughly stressed
                             const unsigned bgWave = richScene
                                 ? unsigned(24 + 18 * std::sin(double(int(x) - dxMove / 3) * 0.045) * std::cos(double(int(y) - dyMove / 3) * 0.035))
@@ -701,7 +701,7 @@ int wmain(int argc, wchar_t** argv) {
     // -------------------------------------------------------------------------
     // 3. Real AMD adapter (0x1002) end-to-end GPU inference (SDR + HDR10 + 3X + Cut)
     // -------------------------------------------------------------------------
-    if (!GetEnvironmentVariableW(L"VEYRA_TEST_NV_ONLY", nullptr, 0)) {
+    if (!GetEnvironmentVariableW(L"LUMIVO_TEST_NV_ONLY", nullptr, 0)) {
         gfx::D3D12DeviceContext amdCtx;
         Status st = Status::Ok;
         gfx::DeviceContextDesc d{};

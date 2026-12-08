@@ -7,7 +7,7 @@
 +// Fixed numeric fields only; never forward CURL error buffers or URLs.
 +static void psn_ws_error(Session *session, unsigned operation, CURLcode code)
 +{
-+    CHIAKI_LOGI(session->log, "VEYRA_PSN_WS op=%u curl=%u", operation, (unsigned)code);
++    CHIAKI_LOGI(session->log, "LUMIVO_PSN_WS op=%u curl=%u", operation, (unsigned)code);
 +    psn_diagnostic(session, 6, 0);
 +}
 +

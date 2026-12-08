@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// From elefterian's Veyra AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
-// Veyra-AMD flow pyramid, ADVICE-4 3.1-3.3: per-tile affine motion models over the final block field.
+// From elefterian's Lumivo AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
+// Lumivo-AMD flow pyramid, ADVICE-4 3.1-3.3: per-tile affine motion models over the final block field.
 // One group per tile of 16x16 blocks (128 px), one thread per block. Offline reference:
 // tools/proto_plane.py (same steps, same thresholds).
 //   model 1  affine v = P^T [X.y X.x 1] (X = block position in the tile / 16), first fitted to

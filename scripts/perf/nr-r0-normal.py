@@ -3,7 +3,7 @@ from pathlib import Path
 import contextlib, csv, importlib.util, json, re, statistics, sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 TASK = 'perf-nr-20261004'
 spec = importlib.util.spec_from_file_location('matrix', ROOT/'scripts/perf/nr-matrix.py')
 matrix = importlib.util.module_from_spec(spec)
@@ -19,7 +19,7 @@ for name in ('A', variant):
     payload = {p.relative_to(app).as_posix(): matrix.digest(p) for p in app.rglob('*')
                if p.is_file() and p.suffix.lower() in ('.exe', '.dll', '.qml')}
     artifacts[name] = {'stage': str(app), 'payloadSha256': payload}
-assert artifacts['A']['payloadSha256']['veyra_qml_ui.exe'] == 'b7081f0e6045bc791105bc80de364247e169e3522891ef50cf9f62bbbfc10eb4'
+assert artifacts['A']['payloadSha256']['lumivo_qml_ui.exe'] == 'b7081f0e6045bc791105bc80de364247e169e3522891ef50cf9f62bbbfc10eb4'
 for artifact in artifacts.values():
     assert artifact['payloadSha256']['runtime/experimental/nvngx_dlssnr.dll'] == 'f95feb54137ea11979f9b4ec4f00afd84b5c98a5624d3388fbf6a87714a39fcc'
 identity = {'artifacts': artifacts, 'sourceSha256': matrix.digest(matrix.SOURCES['M1']),
@@ -39,7 +39,7 @@ for setting in ('S1', 'S2-720', 'S3', 'S4', 'S5-existing'):
         for mode in order:
             actual_variant = 'A' if mode == 'A' else variant
             name = f'{label}-{setting}-{mode}-r{repeat}'
-            env = {'VEYRA_TEST_GRAPH_DIRECT': '1'} if mode == 'B-direct' else {}
+            env = {'LUMIVO_TEST_GRAPH_DIRECT': '1'} if mode == 'B-direct' else {}
             print('R0_NORMAL_START', name, flush=True)
             with (folder/(name+'-driver.log')).open('x', encoding='utf-8') as stream:
                 with contextlib.redirect_stdout(stream):
@@ -48,7 +48,7 @@ for setting in ('S1', 'S2-720', 'S3', 'S4', 'S5-existing'):
             run_folder = BASE/'logs'/TASK/name
             receipt = json.loads((run_folder/'result.json').read_text(encoding='utf-8'))
             assert receipt['passed'] and receipt['gpuPriority']['applied']
-            assert receipt['exeSha256'] == artifacts[actual_variant]['payloadSha256']['veyra_qml_ui.exe']
+            assert receipt['exeSha256'] == artifacts[actual_variant]['payloadSha256']['lumivo_qml_ui.exe']
             log = (run_folder/'player.log').read_text(encoding='utf-8', errors='replace')
             compute = 'requested=COMPUTE createHr=0x0' in log
             assert compute == (mode == 'B' and setting == 'S4'), (name, 'wrong producer queue')

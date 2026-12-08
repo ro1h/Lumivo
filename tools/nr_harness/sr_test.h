@@ -7,8 +7,8 @@
 
 #include "frame_loop.h"
 
-namespace veyra::harness {
+namespace lumivo::harness {
 
 int runSrTest(const FrameLoopArgs& args);
 
-} // namespace veyra::harness
+} // namespace lumivo::harness

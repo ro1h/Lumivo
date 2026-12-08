@@ -1,5 +1,5 @@
-#include "veyra/ui/UiLanguage.h"
-#include "veyra/Log.h"
+#include "lumivo/ui/UiLanguage.h"
+#include "lumivo/Log.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -17,7 +17,7 @@
 #include <mutex>
 #include <vector>
 
-namespace veyra::ui::i18n {
+namespace lumivo::ui::i18n {
 namespace {
 
 struct Pattern {
@@ -82,7 +82,7 @@ QStringList piecesOf(const QString& translation) {
 std::unique_ptr<CatalogTranslator> load(const QString& code) {
     QFile file(QStringLiteral(":/i18n/catalog.json"));
     if (!file.open(QIODevice::ReadOnly)) {
-        veyra::log::warn("i18n", "catalog resource missing; interface stays in the source language");
+        lumivo::log::warn("i18n", "catalog resource missing; interface stays in the source language");
         return nullptr;
     }
     const auto doc = QJsonDocument::fromJson(file.readAll());
@@ -111,7 +111,7 @@ std::unique_ptr<CatalogTranslator> load(const QString& code) {
     std::stable_sort(t->patterns.begin(), t->patterns.end(), [](const Pattern& a, const Pattern& b) {
         return a.match.pattern().size() > b.match.pattern().size();
     });
-    veyra::log::info("i18n", std::format("catalog {} entries={} patterns={}", code.toStdString(), t->exact.size(), t->patterns.size()));
+    lumivo::log::info("i18n", std::format("catalog {} entries={} patterns={}", code.toStdString(), t->exact.size(), t->patterns.size()));
     return t->exact.isEmpty() ? nullptr : std::move(t);
 }
 
@@ -182,12 +182,12 @@ bool apply(const QString& code) {
     if (active) { QCoreApplication::removeTranslator(active.get()); active.reset(); }
     cache.clear();
     currentCode = QStringLiteral("zh-CN");
-    if (code == QStringLiteral("zh-CN")) { veyra::log::info("i18n", "interface language zh-CN (source)"); return true; }
+    if (code == QStringLiteral("zh-CN")) { lumivo::log::info("i18n", "interface language zh-CN (source)"); return true; }
     active = load(code);
     if (!active) return false;
     QCoreApplication::installTranslator(active.get());
     currentCode = code;
-    veyra::log::info("i18n", std::format("interface language {}", code.toStdString()));
+    lumivo::log::info("i18n", std::format("interface language {}", code.toStdString()));
     return true;
 }
 
@@ -210,4 +210,4 @@ QString text(const std::wstring& source) {
     return text(QString::fromWCharArray(source.c_str(), int(source.size())));
 }
 
-} // namespace veyra::ui::i18n
+} // namespace lumivo::ui::i18n

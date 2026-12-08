@@ -2,7 +2,7 @@
 // 性能诊断: environment snapshot and the once-per-second system sampler.
 // Read-only by design; see PerfDiagnosticsSystem.h.
 #include "PerfDiagnosticsSystem.h"
-#include "veyra/diagnostics/DiagnosticTrace.h"
+#include "lumivo/diagnostics/DiagnosticTrace.h"
 #include <windows.h>
 #include <winternl.h>   // NTSTATUS for d3dkmthk.h
 #include <d3dkmthk.h>
@@ -25,7 +25,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace veyra::ui::perfdiag {
+namespace lumivo::ui::perfdiag {
 namespace {
 using Microsoft::WRL::ComPtr;
 
@@ -202,7 +202,7 @@ QJsonObject graphicsSettings() {
     const wchar_t* prefs = L"Software\\Microsoft\\DirectX\\UserGpuPreferences";
     g["directxUserGlobalSettings"] = regString(HKEY_CURRENT_USER, prefs, L"DirectXUserGlobalSettings");
     const auto exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
-    g["veyraGpuPreference"] = regString(HKEY_CURRENT_USER, prefs, reinterpret_cast<const wchar_t*>(exe.utf16()));
+    g["lumivoGpuPreference"] = regString(HKEY_CURRENT_USER, prefs, reinterpret_cast<const wchar_t*>(exe.utf16()));
     return g;
 }
 
@@ -318,14 +318,14 @@ QJsonObject moduleInfo() {
 QJsonObject processInfo() {
     QJsonObject result;
     QJsonArray flagged;
-    int otherVeyra = 0;
+    int otherLumivo = 0;
     const HANDLE raw = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (raw != INVALID_HANDLE_VALUE) {
         PROCESSENTRY32W process{};
         process.dwSize = sizeof(process);
         std::map<QString, QString> seen;
         for (BOOL found = Process32FirstW(raw, &process); found; found = Process32NextW(raw, &process)) {
-            if (_wcsicmp(process.szExeFile, L"veyra_qml_ui.exe") == 0 && process.th32ProcessID != GetCurrentProcessId()) ++otherVeyra;
+            if (_wcsicmp(process.szExeFile, L"lumivo_qml_ui.exe") == 0 && process.th32ProcessID != GetCurrentProcessId()) ++otherLumivo;
             for (const auto& k : kProcesses)
                 if (matches(process.szExeFile, k)) seen[wide(process.szExeFile)] = QString::fromUtf8(k.product);
         }
@@ -333,7 +333,7 @@ QJsonObject processInfo() {
         for (const auto& [name, product] : seen) flagged.append(QJsonObject{{"process", name}, {"product", product}});
     }
     result["flagged"] = flagged;
-    result["otherVeyraInstances"] = otherVeyra;
+    result["otherLumivoInstances"] = otherLumivo;
     return result;
 }
 
@@ -538,10 +538,10 @@ bool TelemetrySampler::start(const std::filesystem::path& csv) {
     auto& st = *state_;
     st.file = _wfopen(csv.c_str(), L"wb");
     if (!st.file) return false;
-    std::fputs("host,utc_ms,cpu_total,cpu_veyra,mem_load,veyra_private_mib,veyra_ws_mib,"
-               "gpu_busy_max,gpu_3d_total,gpu_compute_total,gpu_veyra_max,gpu_veyra_3d,gpu_veyra_compute,gpu_veyra_copy,"
-               "gpu_veyra_vdec,gpu_veyra_venc,gpu_others_max,gpu_top_other_util,gpu_top_other_name,"
-               "gpu_veyra_dedicated_mib,gpu_adapter_dedicated_mib,"
+    std::fputs("host,utc_ms,cpu_total,cpu_lumivo,mem_load,lumivo_private_mib,lumivo_ws_mib,"
+               "gpu_busy_max,gpu_3d_total,gpu_compute_total,gpu_lumivo_max,gpu_lumivo_3d,gpu_lumivo_compute,gpu_lumivo_copy,"
+               "gpu_lumivo_vdec,gpu_lumivo_venc,gpu_others_max,gpu_top_other_util,gpu_top_other_name,"
+               "gpu_lumivo_dedicated_mib,gpu_adapter_dedicated_mib,"
                "nv_util,nv_mem_util,nv_clock_mhz,nv_mem_clock_mhz,nv_temp_c,nv_power_w,nv_power_limit_w,nv_pstate,nv_throttle,"
                "nv_mem_used_mib,nv_mem_total_mib,ui_gap_ms,running,capture,submit_fps,low1_fps,capture_fps,late_ms,late_p95_ms,"
                "sched_wait_p95_ms,process_cpu_p95_ms,present_cpu_p95_ms,frames,generated,capture_received,capture_dropped,"

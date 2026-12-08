@@ -1,8 +1,8 @@
 // Directed entry into the actual export graph, NVENC and mux. No encoder implementation here.
-#include "veyra/engine/VideoExportJob.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/Log.h"
-#include "veyra/gfx/GpuSchedulingPriority.h"
+#include "lumivo/engine/VideoExportJob.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/Log.h"
+#include "lumivo/gfx/GpuSchedulingPriority.h"
 #include <chrono>
 #include <filesystem>
 #include <format>
@@ -10,7 +10,7 @@
 #include <objbase.h>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;
+    using namespace lumivo;
     if(argc<6||argc>7)return 2;
     const std::wstring group=argv[3];const unsigned frames=std::stoul(argv[4]);
     if(!frames||frames>300)return 2;

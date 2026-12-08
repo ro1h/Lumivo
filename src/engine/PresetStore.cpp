@@ -1,15 +1,15 @@
-#include "veyra/engine/PresetStore.h"
-#include "veyra/engine/AmdVfgSettingsCodec.h"
-#include "veyra/engine/NrCorrectionCodec.h"
-#include "veyra/engine/NrEditingCodec.h"
-#include "veyra/engine/ProtectionCodec.h"
+#include "lumivo/engine/PresetStore.h"
+#include "lumivo/engine/AmdVfgSettingsCodec.h"
+#include "lumivo/engine/NrCorrectionCodec.h"
+#include "lumivo/engine/NrEditingCodec.h"
+#include "lumivo/engine/ProtectionCodec.h"
 #include <windows.h>
 #include <fstream>
 #include <sstream>
 #include <iomanip>
 #include <algorithm>
 #include <limits>
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 // 64 presets may each contain six full-precision grades and UTF-8 LUT names.
 // This is metadata only; retain a finite bound before allocating/parsing it.
@@ -117,7 +117,7 @@ std::string PresetStore::serialize()const{
         for(unsigned i=0;i<p.settings.nrLayerCount;++i)if(p.settings.nrLayers[i].residual.correction.extendedControls())return true;
         return false;});
     // v26 introduces appended resolution IDs; old readers reject this schema.
-    std::ostringstream o;o.imbue(std::locale::classic());o<<std::setprecision(std::numeric_limits<float>::max_digits10)<<"VEYRA_PRESETS "<<(fsrSrVer?45:amdVfg?44:nrEditing?43:smart?42:rcas?41:xessSr?40:newFrameOptions?39:individualModes?38:exclusion?37:anySr?36:videoAi?35:dual?34:srStage?33:nrModel?32:dlss?31:correctionExtended?30:correction?29:vfg?28:rendering?27:higher?26:fsr4?25:hold?24:stack?23:multi?22:21)<<'\n'<<std::quoted(utf8(default_))<<' '<<entries_.size()<<'\n';
+    std::ostringstream o;o.imbue(std::locale::classic());o<<std::setprecision(std::numeric_limits<float>::max_digits10)<<"LUMIVO_PRESETS "<<(fsrSrVer?45:amdVfg?44:nrEditing?43:smart?42:rcas?41:xessSr?40:newFrameOptions?39:individualModes?38:exclusion?37:anySr?36:videoAi?35:dual?34:srStage?33:nrModel?32:dlss?31:correctionExtended?30:correction?29:vfg?28:rendering?27:higher?26:fsr4?25:hold?24:stack?23:multi?22:21)<<'\n'<<std::quoted(utf8(default_))<<' '<<entries_.size()<<'\n';
     for(auto& p:entries_){const auto& s=p.settings;const auto& m=s.model;const auto& r=s.residual;o<<std::quoted(utf8(p.name))<<' '<<m.intensity<<' '<<m.tone<<' '<<m.structure<<' '<<m.skin<<' '<<m.style<<' '<<m.autoMask<<' '<<m.uiCorrection<<' '<<r.total<<' '<<r.darken<<' '<<r.brighten<<' '<<r.color<<' '<<r.luminance<<' '<<s.nr<<' '<<s.sr<<' '<<s.multiplier<<' '<<int(s.nrPolicy)<<' '<<int(s.flow)<<' '<<int(s.content)<<' '<<s.protection.enabled<<' '<<s.protection.featherPixels;for(auto q:s.protection.regions){const auto box=protectionConstants(q);for(float coordinate:box)o<<' '<<coordinate;}o<<' '<<s.videoSrQuality<<' '<<int(s.frameGenerationBackend)<<' '<<int(s.srTarget)<<' '<<int(s.opticalFlowBackend)<<' '<<s.amdFlowHalfResolution<<' '<<int(s.audioSync)<<' '<<s.audioOffsetMs<<' '<<int(s.nrRuntime)<<' '<<s.captureCompatible<<' '<<s.lowLatency<<' '<<s.forceSdrPreview<<' '<<int(s.captureAudio)<<' '<<s.exportBitrateMbps<<' '<<s.captureFlipVertical<<' '<<int(s.captureBuffer)<<' ';
         writeColorSettings(o,s.color,utf8(s.color.lutNameString()),nrEditing);
         o<<' '<<s.videoHdr.enabled<<' '<<s.videoHdr.contrast<<' '<<s.videoHdr.saturation<<' '<<s.videoHdr.middleGray<<' '<<s.videoHdr.peakNits<<' '<<s.nrTemporal;
@@ -169,7 +169,7 @@ std::string PresetStore::serialize()const{
 }
 bool PresetStore::parse(const std::string& data,std::vector<UserPreset>& out,std::wstring& def){
     if(data.size()>kMaxPresetBytes)return false;std::istringstream in(data);in.imbue(std::locale::classic());std::string magic,d;int version=0;size_t count=0;
-    if(!(in>>magic>>version)||magic!="VEYRA_PRESETS"||(version<1||version>45)||!(in>>std::quoted(d)>>count)||count>64)return false;def=wide(d);if(!d.empty()&&def.empty())return false;
+    if(!(in>>magic>>version)||magic!="LUMIVO_PRESETS"||(version<1||version>45)||!(in>>std::quoted(d)>>count)||count>64)return false;def=wide(d);if(!d.empty()&&def.empty())return false;
     for(size_t i=0;i<count;++i){UserPreset p;std::string n;int policy,flow,content,nr,sr;auto& s=p.settings;auto& m=s.model;auto& r=s.residual;
         if(!(in>>std::quoted(n)>>m.intensity>>m.tone>>m.structure>>m.skin>>m.style>>m.autoMask>>m.uiCorrection>>r.total>>r.darken>>r.brighten>>r.color>>r.luminance>>nr>>sr>>s.multiplier>>policy>>flow>>content))return false;
         if(version>=2){int enabled;if(!(in>>enabled>>s.protection.featherPixels)||enabled<0||enabled>1)return false;s.protection.enabled=enabled!=0;
@@ -198,7 +198,7 @@ bool PresetStore::parse(const std::string& data,std::vector<UserPreset>& out,std
         // v16 appends the manual capture vertical flip after the bitrate.
         if(version>=16){int flip;if(!(in>>flip)||flip<0||flip>1)return false;s.captureFlipVertical=flip!=0;}
         // v17 appends the capture video-pin buffer policy.
-        if(version>=17){int buffer;if(!(in>>buffer)||buffer<0||buffer>2)return false;s.captureBuffer=static_cast<veyra::source::CaptureBufferMode>(buffer);}
+        if(version>=17){int buffer;if(!(in>>buffer)||buffer<0||buffer>2)return false;s.captureBuffer=static_cast<lumivo::source::CaptureBufferMode>(buffer);}
         // v18 appends the full colour grade block (see ColorSettings.h).
         if(version>=18){std::string lut;if(!readColorSettings(in,s.color,lut,version,version>=43))return false;if(!lut.empty()&&!s.color.setLutName(wide(lut)))return false;}
         if(version>=20){int enabled;if(!(in>>enabled>>s.videoHdr.contrast>>s.videoHdr.saturation>>s.videoHdr.middleGray>>s.videoHdr.peakNits)||enabled<0||enabled>1)return false;s.videoHdr.enabled=enabled!=0;} if(version>=21){int temporal=0;if(!(in>>temporal)||temporal<0||temporal>1)return false;s.nrTemporal=temporal!=0;}
@@ -292,14 +292,14 @@ bool PresetStore::save(){
     const auto data=serialize();std::vector<UserPreset> check;std::wstring def;if(!parse(data,check,def)){error_=L"预设校验失败";return false;}
     const auto fsrSrVerPath = fsrSrVerPathOf(amdVfgPath_);
     auto destination=path_;
-    if(data.starts_with("VEYRA_PRESETS 45\n"))destination=fsrSrVerPath;
-    else if(destination!=fsrSrVerPath&&data.starts_with("VEYRA_PRESETS 44\n"))destination=amdVfgPath_;
-    else if(destination!=fsrSrVerPath&&destination!=amdVfgPath_&&data.starts_with("VEYRA_PRESETS 43\n"))destination=nrEditingPath_;
+    if(data.starts_with("LUMIVO_PRESETS 45\n"))destination=fsrSrVerPath;
+    else if(destination!=fsrSrVerPath&&data.starts_with("LUMIVO_PRESETS 44\n"))destination=amdVfgPath_;
+    else if(destination!=fsrSrVerPath&&destination!=amdVfgPath_&&data.starts_with("LUMIVO_PRESETS 43\n"))destination=nrEditingPath_;
     else if(destination!=fsrSrVerPath&&destination!=amdVfgPath_&&destination!=nrEditingPath_){
-        if(data.starts_with("VEYRA_PRESETS 42\n"))destination=smartSrPath_;
+        if(data.starts_with("LUMIVO_PRESETS 42\n"))destination=smartSrPath_;
         else if(destination!=smartSrPath_){
-            if(data.starts_with("VEYRA_PRESETS 41\n"))destination=fsrRcasPath_;
-            else if(destination!=fsrRcasPath_&&data.starts_with("VEYRA_PRESETS 40\n"))destination=xessSrPath_;
+            if(data.starts_with("LUMIVO_PRESETS 41\n"))destination=fsrRcasPath_;
+            else if(destination!=fsrRcasPath_&&data.starts_with("LUMIVO_PRESETS 40\n"))destination=xessSrPath_;
         }
     }
     std::error_code ec;std::filesystem::create_directories(destination.parent_path(),ec);if(ec){error_=L"无法创建预设目录";return false;}

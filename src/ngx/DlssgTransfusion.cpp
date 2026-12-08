@@ -12,14 +12,14 @@
 //   image_kernels.h    SourceHash, VectorizeBlendStores
 //   cu_module_hook.h   Replacement, Hook
 //   network_optimizer.h  rules, CreateVariants, HookFunction, HookLaunch
-// Veyra changes (see DlssgTransfusion.h): recorded writes with verified
+// Lumivo changes (see DlssgTransfusion.h): recorded writes with verified
 // rollback, NvAPI through the provider's GetProcAddress import slot, kernels
-// from runtime files, logging through veyra::log, Turing/Vulkan/Streamline/HUD
+// from runtime files, logging through lumivo::log, Turing/Vulkan/Streamline/HUD
 // and the scatter/input-motion experiments removed.
-#include "veyra/ngx/DlssgTransfusion.h"
+#include "lumivo/ngx/DlssgTransfusion.h"
 
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
 #include "compat/RestoreMemory.h"
 #include "transfusion/quality_fix.h"
 
@@ -39,7 +39,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 namespace {
 
 constexpr const char* kTag = "dlssg-tf";
@@ -1475,11 +1475,11 @@ bool DlssgTransfusion::moduleIsKnown(const std::wstring& path) {
 DlssgTransfusion::Options DlssgTransfusion::defaultOptions(const std::wstring& kernelDirectory) {
     Options options;
     options.kernelDirectory = kernelDirectory;
-    options.blackwellKernels = !env(L"VEYRA_DLSSG_TF_DISABLE_BLACKWELL");
-    options.qualityValidWarp = !env(L"VEYRA_DLSSG_TF_DISABLE_QUALITY");
-    options.optimizedKernels = !env(L"VEYRA_DLSSG_TF_DISABLE_OPTIMIZED");
+    options.blackwellKernels = !env(L"LUMIVO_DLSSG_TF_DISABLE_BLACKWELL");
+    options.qualityValidWarp = !env(L"LUMIVO_DLSSG_TF_DISABLE_QUALITY");
+    options.optimizedKernels = !env(L"LUMIVO_DLSSG_TF_DISABLE_OPTIMIZED");
     wchar_t policy[32]{};
-    if (GetEnvironmentVariableW(L"VEYRA_DLSSG_TF_QUALITY_POLICY", policy, 32) > 0 && std::wstring(policy) == L"transfusion")
+    if (GetEnvironmentVariableW(L"LUMIVO_DLSSG_TF_QUALITY_POLICY", policy, 32) > 0 && std::wstring(policy) == L"transfusion")
         options.explainedWarp = false;
     return options;
 }
@@ -1595,4 +1595,4 @@ bool DlssgTransfusion::applied() {
     return global().active.load(std::memory_order_acquire);
 }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

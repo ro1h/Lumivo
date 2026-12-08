@@ -1,7 +1,7 @@
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/Log.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/Log.h"
 #include <wincodec.h>
 #include <wrl/client.h>
 #include <algorithm>
@@ -14,7 +14,7 @@
 #include <cmath>
 #include <format>
 #include <utility>
-namespace veyra::sink {
+namespace lumivo::sink {
 using Microsoft::WRL::ComPtr;
 namespace {
 unsigned imageBytesPerPixel(DXGI_FORMAT format) {
@@ -446,7 +446,7 @@ bool saveImage(const std::wstring& path,const RgbaImage& img,bool jpeg,ImageAlph
         for(size_t i=0;i<size_t(rows)*img.width;++i){bgr[i*channels]=pixels[i*4+2];bgr[i*channels+1]=pixels[i*4+1];bgr[i*channels+2]=pixels[i*4];if(!bgrOnly)bgr[i*4+3]=pixels[i*4+3];}
         if(FAILED(frame->WritePixels(rows,stride,stride*rows,bgr.data())))return false;
         static LONG saveFaultInjected=0;
-        if(GetEnvironmentVariableW(L"VEYRA_TEST_LARGE_IMAGE_SAVE_THROW",nullptr,0)&&InterlockedCompareExchange(&saveFaultInjected,1,0)==0)throw std::bad_alloc();
+        if(GetEnvironmentVariableW(L"LUMIVO_TEST_LARGE_IMAGE_SAVE_THROW",nullptr,0)&&InterlockedCompareExchange(&saveFaultInjected,1,0)==0)throw std::bad_alloc();
         row+=rows;
     }
     if(FAILED(frame->Commit())||FAILED(enc->Commit()))return false;

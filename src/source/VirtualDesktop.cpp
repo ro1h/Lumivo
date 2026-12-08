@@ -1,4 +1,4 @@
-#include "veyra/source/VirtualDesktop.h"
+#include "lumivo/source/VirtualDesktop.h"
 #include <windows.h>
 #include <dwmapi.h>
 #include <objbase.h>
@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace veyra::source::vdesk {
+namespace lumivo::source::vdesk {
 using Microsoft::WRL::ComPtr;
 namespace {
 // Explorer keeps the desktop order here (Windows 10 and 11): VirtualDesktopIDs is the

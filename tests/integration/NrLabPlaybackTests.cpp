@@ -1,6 +1,6 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/Log.h"
-#include "veyra/ui/QmlPlayerBridge.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/Log.h"
+#include "lumivo/ui/QmlPlayerBridge.h"
 
 #include <QApplication>
 #include <QDir>
@@ -13,7 +13,7 @@
 #include <thread>
 
 using namespace std::chrono_literals;
-using veyra::engine::TransportState;
+using lumivo::engine::TransportState;
 
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -21,19 +21,19 @@ int main(int argc, char** argv) {
     const bool colorMatrix=args.size()==4&&args[3]==QStringLiteral("--color-order");
     if((args.size()!=3&&!colorMatrix)||!QDir().mkpath(args[2]))return 2;
     const auto output=std::filesystem::path(args[2].toStdWString());
-    veyra::Logger::instance().openFile((output/L"preview-engine.log").wstring());
-    veyra::Logger::instance().setConsoleEnabled(false);
-    const auto window=CreateWindowExW(0,L"STATIC",L"Veyra NR playback test",WS_POPUP,
+    lumivo::Logger::instance().openFile((output/L"preview-engine.log").wstring());
+    lumivo::Logger::instance().setConsoleEnabled(false);
+    const auto window=CreateWindowExW(0,L"STATIC",L"Lumivo NR playback test",WS_POPUP,
         0,0,960,540,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(!window)return 2;
     int failures=0;
     {
-        veyra::engine::EngineController engine;
+        lumivo::engine::EngineController engine;
         const auto profile=output/L"profile";
         std::filesystem::create_directories(profile);
-        veyra::ui::QmlPlayerBridge bridge(engine,profile);
+        lumivo::ui::QmlPlayerBridge bridge(engine,profile);
         if(!bridge.setPreference(QStringLiteral("screenshotDir"),args[2]))return 2;
-        QObject::connect(&bridge,&veyra::ui::QmlPlayerBridge::notice,[](const QString& message,bool error){
+        QObject::connect(&bridge,&lumivo::ui::QmlPlayerBridge::notice,[](const QString& message,bool error){
             if(error)std::cerr<<message.toUtf8().constData()<<'\n';
         });
         bridge.attachVideoWindow(qulonglong(reinterpret_cast<uintptr_t>(window)));
@@ -111,14 +111,14 @@ int main(int argc, char** argv) {
                 }
             }
         }else if(capture){
-            using namespace veyra::engine;
+            using namespace lumivo::engine;
             EnhancementSettings settings;
             settings.nr=true;
-            settings.nrPolicy=veyra::pipeline::NrSizePolicy::P720;
+            settings.nrPolicy=lumivo::pipeline::NrSizePolicy::P720;
             settings.residual.fineTune.enabled=true;
             settings.residual.fineTune.maxBrighten=.2f;
             settings.nrModelLab.set(445,.95f,1);
-            settings.nrModelLab.setEnabled(veyra::ngx::NrWeightModel::B,true);
+            settings.nrModelLab.setEnabled(lumivo::ngx::NrWeightModel::B,true);
             engine.open(window,args[1].toStdWString(),PlayerOptions::from(settings));
             // The source-rate requirement has its own direct driver test. This
             // smoke checks the enhancement and settings transaction on real input.
@@ -128,12 +128,12 @@ int main(int argc, char** argv) {
                 std::cout<<"CAPTURE_LAB frames="<<first.frames<<" evaluations="<<first.nrEvaluated<<" fps="<<first.fps
                     <<" flow="<<first.metrics.resolution.flow.width<<'x'<<first.metrics.resolution.flow.height<<std::endl;
                 auto stock=first.applied;
-                stock.nrModelLab.setEnabled(veyra::ngx::NrWeightModel::B,false);
+                stock.nrModelLab.setEnabled(lumivo::ngx::NrWeightModel::B,false);
                 check(engine.requestSettings(stock)&&wait([&](const auto& s){return s.capture&&!s.applying&&s.nrActive&&
                     s.nrModelLabModels==0&&s.frames>first.frames+8;}),"capture continues with B stock after a live weight change");
             }
         }else if(QFileInfo(args[1]).suffix().compare(QStringLiteral("png"),Qt::CaseInsensitive)==0){
-            using namespace veyra::engine;
+            using namespace lumivo::engine;
             const QImage source(args[1]);
             if(!check(!source.isNull(),"load the still-image fixture"))return 1;
             const bool tiled=quint64(source.width())*source.height()>16777216;
@@ -141,7 +141,7 @@ int main(int argc, char** argv) {
             settings.nr=true;
             settings.nrMotion=MotionSource::Zero;
             settings.nrModelLab.set(445,.82f,1);
-            settings.nrModelLab.setEnabled(veyra::ngx::NrWeightModel::B,true);
+            settings.nrModelLab.setEnabled(lumivo::ngx::NrWeightModel::B,true);
             settings.color.enabled=true;
             const ChainRuntimeOrder beforeNr{{EffectType::Color,EffectType::NrEnhance,EffectType::FrameGeneration},3};
             const ChainRuntimeOrder afterNr{{EffectType::NrEnhance,EffectType::Color,EffectType::FrameGeneration},3};

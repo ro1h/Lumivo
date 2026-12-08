@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Product-library VFG test. Pixel readback and final CPU waits are diagnostic
 // only; production uses the same GPU handoff and leased textures without them.
-#include "veyra/pipeline/VfgBackend.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/VfgBackend.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/Log.h"
 #include <d3d12sdklayers.h>
 #include <array>
 #include <cmath>
@@ -17,7 +17,7 @@
 #include <vector>
 #include <algorithm>
 #include <string_view>
-using namespace veyra;
+using namespace lumivo;
 void transition(ID3D12GraphicsCommandList* l,ID3D12Resource* r,D3D12_RESOURCE_STATES a,D3D12_RESOURCE_STATES b){
     D3D12_RESOURCE_BARRIER x{};x.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;x.Transition={r,D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,a,b};l->ResourceBarrier(1,&x);
 }
@@ -27,7 +27,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> makeReadback(ID3D12Device* device,uint64_
     Microsoft::WRL::ComPtr<ID3D12Resource> buffer;if(FAILED(device->CreateCommittedResource(&heap,D3D12_HEAP_FLAG_NONE,&desc,D3D12_RESOURCE_STATE_COPY_DEST,nullptr,IID_PPV_ARGS(&buffer))))return {};return buffer;
 }
 int wmain(int argc,wchar_t** argv){
-    if(argc<2){std::puts("usage: veyra_vfg_gpu_tests <runtime dir> [width height [async]]");return 2;}
+    if(argc<2){std::puts("usage: lumivo_vfg_gpu_tests <runtime dir> [width height [async]]");return 2;}
     const unsigned w=argc>2?unsigned(_wtoi(argv[2])):1280,h=argc>3?unsigned(_wtoi(argv[3])):720;
     if(!w||!h||w>3840||h>2160)return 2;
     const bool asynchronous=argc>4&&std::wstring_view(argv[4])==L"async";
@@ -237,7 +237,7 @@ int wmain(int argc,wchar_t** argv){
             check(!vfg.generate(1,8,8,false)&&!vfg.generate(2,1,2,false)&&!vfg.generate(0,1,9,false),"invalid slot/multiplier rejected");
             // Hard cut A -> checkerboard with ShotChange unset: every subframe must
             // show B (GPU pair test + predicated copy, or the SDK's own detection
-            // under VEYRA_TEST_VFG_AUTO_SHOT_CHANGE=1). Then cut back, and a normal
+            // under LUMIVO_TEST_VFG_AUTO_SHOT_CHANGE=1). Then cut back, and a normal
             // pair must interpolate again (the predicate is per pair).
             const auto capturePair=[&](ID3D12Resource* a,ID3D12Resource* b,CaptureMode mode=CaptureMode::ComparePair){
                 for(unsigned p=0;p<2;++p){auto* l=ring.acquireNext(slot,st);if(!l)return false;auto* texture=p?b:a;

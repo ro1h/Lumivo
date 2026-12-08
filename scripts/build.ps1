@@ -13,7 +13,7 @@ param(
     [switch]$Clean
 )
 
-# Veyra build wrapper: resolves the MSVC environment on this machine and runs
+# Lumivo build wrapper: resolves the MSVC environment on this machine and runs
 # the tracked CMake presets. Keeps machine-specific paths out of the presets.
 # Writes only under the gitignored out/ directory.
 
@@ -70,38 +70,38 @@ if (-not (Test-Path -LiteralPath (Join-Path $sdkRoot "include\nvsdk_ngx.h") -Pat
     $sdkRoot = Join-Path $Root "third_party_local\nvidia\DLSS_SDK_310.7.0"
 }
 if (Test-Path -LiteralPath (Join-Path $sdkRoot "include\nvsdk_ngx.h") -PathType Leaf) {
-    $configureExtra = ' -DVEYRA_ENABLE_EXPERIMENTAL_DLSSNR=ON -DVEYRA_DLSS_SDK_ROOT="{0}"' -f $sdkRoot
+    $configureExtra = ' -DLUMIVO_ENABLE_EXPERIMENTAL_DLSSNR=ON -DLUMIVO_DLSS_SDK_ROOT="{0}"' -f $sdkRoot
 }
 else {
-    $configureExtra = " -DVEYRA_ENABLE_EXPERIMENTAL_DLSSNR=OFF"
+    $configureExtra = " -DLUMIVO_ENABLE_EXPERIMENTAL_DLSSNR=OFF"
 }
 
-# FFmpeg dependency roots (C:\veyra-deps: the project path contains spaces,
+# FFmpeg dependency roots (C:\lumivo-deps: the project path contains spaces,
 # which FFmpeg's build refuses; see docs/history/loop/JOURNAL.md).
-$ffmpegRoot = if ($FfmpegRoot) { [IO.Path]::GetFullPath($FfmpegRoot) } else { "C:\veyra-deps\installed\x64-windows" }
+$ffmpegRoot = if ($FfmpegRoot) { [IO.Path]::GetFullPath($FfmpegRoot) } else { "C:\lumivo-deps\installed\x64-windows" }
 if (Test-Path -LiteralPath (Join-Path $ffmpegRoot "include\libavformat\avformat.h") -PathType Leaf) {
-    $configureExtra = $configureExtra + (' -DVEYRA_FFMPEG_ROOT="{0}"' -f $ffmpegRoot)
+    $configureExtra = $configureExtra + (' -DLUMIVO_FFMPEG_ROOT="{0}"' -f $ffmpegRoot)
 }
-$clipToolsRoot = "C:\veyra-deps\tools-installed\x64-windows"
+$clipToolsRoot = "C:\lumivo-deps\tools-installed\x64-windows"
 if (Test-Path -LiteralPath (Join-Path $clipToolsRoot "include\libavcodec\avcodec.h") -PathType Leaf) {
-    $configureExtra = $configureExtra + (' -DVEYRA_CLIP_TOOLS_ROOT="{0}"' -f $clipToolsRoot)
+    $configureExtra = $configureExtra + (' -DLUMIVO_CLIP_TOOLS_ROOT="{0}"' -f $clipToolsRoot)
 }
 
 # Remote Play is explicit: no dangling source/backend combination and no
 # silently substituted prebuilt Chiaki library. Shared CMake verifies the pin
 # and complete reviewed patches before compiling the dependency from source.
-$configureExtra += " -DVEYRA_ENABLE_REMOTEPLAY=" + $(if($RemotePlay){"ON"}else{"OFF"})
+$configureExtra += " -DLUMIVO_ENABLE_REMOTEPLAY=" + $(if($RemotePlay){"ON"}else{"OFF"})
 if ($RemotePlay) {
     foreach ($path in @($ChiakiCheckout,$ChiakiStage,$RemotePlayPrefixPath,$ProtocPath,$PkgConfigPath)) {
         if (-not $path -or -not (Test-Path -LiteralPath $path)) { throw "Remote Play requires existing ChiakiCheckout, ChiakiStage, RemotePlayPrefixPath, ProtocPath and PkgConfigPath." }
     }
-    $configureExtra += ' -DVEYRA_RP_CHIAKI_VERIFY_DIR="{0}" -DVEYRA_RP_CHIAKI_SOURCE_DIR="{1}" -DCMAKE_PREFIX_PATH="{2}" -DPROTOC="{3}" -DPKG_CONFIG_EXECUTABLE="{4}"' -f $ChiakiCheckout,$ChiakiStage,$RemotePlayPrefixPath,$ProtocPath,$PkgConfigPath
+    $configureExtra += ' -DLUMIVO_RP_CHIAKI_VERIFY_DIR="{0}" -DLUMIVO_RP_CHIAKI_SOURCE_DIR="{1}" -DCMAKE_PREFIX_PATH="{2}" -DPROTOC="{3}" -DPKG_CONFIG_EXECUTABLE="{4}"' -f $ChiakiCheckout,$ChiakiStage,$RemotePlayPrefixPath,$ProtocPath,$PkgConfigPath
 }
 
 # --- Configure + build inside one vcvars environment, from a temp batch file
 $batchDir = Join-Path $Root "out\build"
 New-Item -ItemType Directory -Force -Path $batchDir | Out-Null
-$batchFile = Join-Path $batchDir ("veyra-build-" + $Preset + ".cmd")
+$batchFile = Join-Path $batchDir ("lumivo-build-" + $Preset + ".cmd")
 
 $batchLines = @(
     '@echo off',
@@ -119,7 +119,7 @@ Set-Content -LiteralPath $batchFile -Value $batchLines -Encoding ASCII
 
 & cmd.exe /c ('"{0}"' -f $batchFile)
 $exitCode = $LASTEXITCODE
-if ($exitCode -eq 0 -and (Test-Path -LiteralPath (Join-Path $buildDir 'veyra_export_probe.exe'))) {
+if ($exitCode -eq 0 -and (Test-Path -LiteralPath (Join-Path $buildDir 'lumivo_export_probe.exe'))) {
     foreach ($name in @('avcodec-63.dll','avformat-63.dll','avutil-61.dll','swresample-7.dll','swscale-10.dll')) {
         Copy-Item -LiteralPath (Join-Path $ffmpegRoot "bin/$name") -Destination $buildDir
     }

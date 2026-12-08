@@ -66,8 +66,8 @@ foreach ($name in $patches) {
 }
 Invoke-Checked "python" @((Join-Path $Root "scripts/remoteplay/verify-chiaki-stage.py"),"--stage",$StageDirectory,"--clean",$ChiakiCheckout)
 $Args = @("-S", (Join-Path $Root "services/remoteplay-probe"), "-B", $BuildDirectory,
-    "-G", $Generator, "-DCMAKE_BUILD_TYPE=Release", "-DVEYRA_RP_BUILD_NATIVE=ON",
-    "-DVEYRA_RP_CHIAKI_SOURCE_DIR=$StageDirectory", "-DVEYRA_RP_CHIAKI_VERIFY_DIR=$ChiakiCheckout",
+    "-G", $Generator, "-DCMAKE_BUILD_TYPE=Release", "-DLUMIVO_RP_BUILD_NATIVE=ON",
+    "-DLUMIVO_RP_CHIAKI_SOURCE_DIR=$StageDirectory", "-DLUMIVO_RP_CHIAKI_VERIFY_DIR=$ChiakiCheckout",
     "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded")
 if ($PrefixPath) { $Args += "-DCMAKE_PREFIX_PATH=$PrefixPath" }
 if ($ToolchainFile) { $Args += "-DCMAKE_TOOLCHAIN_FILE=$ToolchainFile" }
@@ -80,6 +80,6 @@ if ($PkgConfigPath) {
     $Args += "-DPKG_CONFIG_EXECUTABLE=$PkgConfigPath"
 }
 Invoke-Checked "cmake" $Args
-Invoke-Checked "cmake" @("--build", $BuildDirectory, "--config", "Release", "--parallel", "2", "--target", "veyra_remoteplay_native_probe", "veyra_remoteplay_udp_buffer_tests")
+Invoke-Checked "cmake" @("--build", $BuildDirectory, "--config", "Release", "--parallel", "2", "--target", "lumivo_remoteplay_native_probe", "lumivo_remoteplay_udp_buffer_tests")
 Invoke-Checked "ctest" @("--test-dir", $BuildDirectory, "-C", "Release", "-L", "native-core", "--output-on-failure", "--timeout", "30")
 Write-Host "Native initialization gate completed. PS5 connection, decoder and GPU are still NOT tested by this probe."

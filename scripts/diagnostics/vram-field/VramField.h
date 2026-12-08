@@ -1,7 +1,7 @@
 #pragma once
 // Diagnostic-only instrumentation. No SDK hooks, resource references, GPU work
 // or waits. Only resources created at the explicitly replaced call sites count.
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 #include <dxgi1_6.h>
 #include <atomic>
 #include <condition_variable>
@@ -45,7 +45,7 @@ struct State {
     std::thread worker;
     State() {
         wchar_t dir[32768]{};
-        const auto n=GetEnvironmentVariableW(L"VEYRA_VRAM_DIAGNOSTIC_DIR",dir,32768);
+        const auto n=GetEnvironmentVariableW(L"LUMIVO_VRAM_DIAGNOSTIC_DIR",dir,32768);
         if(!n||n>=32768)return;
         const std::filesystem::path path(dir);
         samples.open(path/L"dxgi-memory.csv",std::ios::binary);
@@ -169,7 +169,7 @@ inline void track(ID3D12Device* device,ID3D12Resource* resource,unsigned group){
         else ++ledger->attachFailures;}
     token->Release();s.event(SUCCEEDED(hr)?"resource-create":"resource-track-failed",resource,item.id,group,item.bytes,uint32_t(hr));
 }
-inline auto graphTexture(ID3D12Device* d,uint32_t w,uint32_t h,DXGI_FORMAT f,bool u){auto r=veyra::pipeline::makeTexture(d,w,h,f,u);track(d,r.Get(),0);return r;}
-inline auto nrTexture(ID3D12Device* d,uint32_t w,uint32_t h,DXGI_FORMAT f,bool u){auto r=veyra::pipeline::makeTexture(d,w,h,f,u);track(d,r.Get(),1);return r;}
-inline auto graphUpload(ID3D12Device* d,uint64_t bytes){auto r=veyra::pipeline::makeUploadBuffer(d,bytes);track(d,r.Get(),2);return r;}
+inline auto graphTexture(ID3D12Device* d,uint32_t w,uint32_t h,DXGI_FORMAT f,bool u){auto r=lumivo::pipeline::makeTexture(d,w,h,f,u);track(d,r.Get(),0);return r;}
+inline auto nrTexture(ID3D12Device* d,uint32_t w,uint32_t h,DXGI_FORMAT f,bool u){auto r=lumivo::pipeline::makeTexture(d,w,h,f,u);track(d,r.Get(),1);return r;}
+inline auto graphUpload(ID3D12Device* d,uint64_t bytes){auto r=lumivo::pipeline::makeUploadBuffer(d,bytes);track(d,r.Get(),2);return r;}
 }

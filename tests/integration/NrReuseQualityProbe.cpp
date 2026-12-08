@@ -10,14 +10,14 @@
 //
 // Offline only: the readbacks and CPU waits exist in this executable, never in
 // playback. usage: <video> <out-dir> <frames> <dump-frame>
-#include "veyra/engine/EffectChain.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/Log.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/source/MediaFileSource.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/Log.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/source/MediaFileSource.h"
 #include <DirectXPackedVector.h>
 #include <algorithm>
 #include <cmath>
@@ -28,7 +28,7 @@
 #include <vector>
 
 namespace {
-using namespace veyra;
+using namespace lumivo;
 // Full-frame RGBA16F readback; the texture is returned to NON_PIXEL_SHADER_RESOURCE,
 // the state the graph's own tracker expects it in.
 bool readback(gfx::D3D12DeviceContext& ctx, gfx::CommandSlotRing& ring, ID3D12Resource* texture,

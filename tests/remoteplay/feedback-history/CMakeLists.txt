@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(veyra_feedback_history_regression C)
+project(lumivo_feedback_history_regression C)
 
 set(CHIAKI_SOURCE "" CACHE PATH "Pinned clean or patched Chiaki source")
 option(LEGACY_CHIAKI "Test the original history API as a negative control" OFF)

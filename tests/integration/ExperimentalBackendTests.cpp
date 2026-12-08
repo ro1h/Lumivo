@@ -1,10 +1,10 @@
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/gfx/XessPacing.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/gfx/XessPacing.h"
 #include <d3d12sdklayers.h>
 #include <wrl/client.h>
 #include <algorithm>
@@ -18,7 +18,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-using namespace veyra;
+using namespace lumivo;
 
 namespace {
 
@@ -201,8 +201,8 @@ int wmain(int argc,wchar_t** argv){
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     std::filesystem::create_directories(argv[2]);
     Logger::instance().openFile((std::filesystem::path(argv[2])/"engine.log").wstring());
-    SetEnvironmentVariableW(L"VEYRA_VERBOSE_FRAME_LOGS",soak?nullptr:L"1");
-    HWND window=CreateWindowExW(0,L"STATIC",L"Veyra experimental backend test",WS_POPUP,0,0,960,540,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_VERBOSE_FRAME_LOGS",soak?nullptr:L"1");
+    HWND window=CreateWindowExW(0,L"STATIC",L"Lumivo experimental backend test",WS_POPUP,0,0,960,540,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(!window)return 1;
     ShowWindow(window,SW_SHOWNOACTIVATE);
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status st;

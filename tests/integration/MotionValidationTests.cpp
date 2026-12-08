@@ -1,12 +1,12 @@
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include <d3d12sdklayers.h>
 #include <bit>
 #include <cmath>
 #include <cstring>
 #include <iostream>
-using namespace veyra;using namespace veyra::pipeline;
+using namespace lumivo;using namespace lumivo::pipeline;
 float half(uint16_t v){int e=(v>>10)&31;float n=e?std::ldexp(1.f+(v&1023)/1024.f,e-15):std::ldexp(float(v&1023),-24);return v&32768?-n:n;}
 int run(bool vertical){
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status st;gfx::DeviceContextDesc dd;dd.enableDebugLayer=true;

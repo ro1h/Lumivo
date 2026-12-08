@@ -6,21 +6,21 @@ import os
 import shutil
 import subprocess
 import sys
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];matrix.assert_gpu_tests_idle()
 app=BASE/'tests'/TASK/(label+'-app');assert not app.exists()
-shutil.copytree(BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
-exe=app/'veyra_paused_present_experiment.exe';shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe);results=[];reference=None
+shutil.copytree(BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
+exe=app/'lumivo_paused_present_experiment.exe';shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe);results=[];reference=None
 for mode in ('enabled','off'):
     for repeat in range(1,4):
         matrix.assert_gpu_tests_idle();name=f'{label}-{mode}-r{repeat}';out=BASE/'logs'/TASK/name;tmp=BASE/'tmp'/TASK/name
         out.mkdir(parents=True,exist_ok=False);tmp.mkdir(parents=True,exist_ok=False)
         env=os.environ.copy()
         for key in tuple(env):
-            if key.upper().startswith('VEYRA_'):env.pop(key)
+            if key.upper().startswith('LUMIVO_'):env.pop(key)
         env.update(TEMP=str(tmp),TMP=str(tmp))
-        if mode=='off':env['VEYRA_TEST_DISABLE_PAUSED_PRESENT_REUSE']='1'
+        if mode=='off':env['LUMIVO_TEST_DISABLE_PAUSED_PRESENT_REUSE']='1'
         print('START',name,flush=True)
         with (out/'console.log').open('xb') as log:
             proc=subprocess.run([str(exe),str(matrix.SOURCES['M1']),str(out)],cwd=app,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=280)

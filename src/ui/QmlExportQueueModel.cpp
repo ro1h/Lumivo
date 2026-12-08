@@ -1,8 +1,8 @@
-#include "veyra/ui/QmlExportQueueModel.h"
+#include "lumivo/ui/QmlExportQueueModel.h"
 #include <QFileInfo>
-#include "veyra/ui/UiLanguage.h"
+#include "lumivo/ui/UiLanguage.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 QmlExportQueueModel::QmlExportQueueModel(engine::ExportJobManager& worker,QObject* parent):QAbstractListModel(parent),queue_(worker){}
 int QmlExportQueueModel::rowCount(const QModelIndex& parent)const{return parent.isValid()?0:int(queue_.items().size());}
 QHash<int,QByteArray> QmlExportQueueModel::roleNames()const{return {{ItemId,"itemId"},{Name,"name"},{Input,"input"},{Output,"output"},{State,"state"},{Progress,"progress"},{Note,"note"},{Duration,"duration"},{Current,"current"},{Locked,"locked"},{Inspecting,"inspecting"}};}
@@ -17,7 +17,7 @@ QVariant QmlExportQueueModel::data(const QModelIndex& index,int role)const{
     case Output:return QString::fromStdWString(item.output);
     case State:switch(item.state){case S::Ready:return "ready";case S::Queued:return "queued";case S::Running:return "running";case S::Done:return "done";case S::Failed:return "failed";case S::Cancelled:return "cancelled";}break;
     case Progress:return item.progress;
-    case Note:return veyra::ui::i18n::text(item.note);
+    case Note:return lumivo::ui::i18n::text(item.note);
     case Duration:return item.info.duration;
     case Current:return item.id==selected_;
     case Locked:return item.state==S::Running;

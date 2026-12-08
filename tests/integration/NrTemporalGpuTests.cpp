@@ -1,7 +1,7 @@
-#include "veyra/pipeline/NrTemporalPass.h"
-#include "veyra/pipeline/NrInstance.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/NrTemporalPass.h"
+#include "lumivo/pipeline/NrInstance.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include <DirectXPackedVector.h>
 #include <cmath>
 #include <iostream>
@@ -11,7 +11,7 @@
 #include <d3d12sdklayers.h>
 
 int main() {
-    using namespace veyra;
+    using namespace lumivo;
     using namespace pipeline;
     using namespace DirectX::PackedVector;
     gfx::D3D12DeviceContext ctx;

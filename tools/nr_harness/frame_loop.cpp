@@ -13,20 +13,20 @@
 #include <fstream>
 #include <vector>
 
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/ngx/DlssNrParameters.h"
-#include "veyra/ngx/DlssNrRuntimeAdapter.h"
-#include "veyra/ngx/NgxCoreHost.h"
-#include "veyra/ngx/NgxParameters.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/ngx/DlssNrParameters.h"
+#include "lumivo/ngx/DlssNrRuntimeAdapter.h"
+#include "lumivo/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/NgxParameters.h"
 
 #include "harness_util.h"
 
-namespace veyra::harness {
+namespace lumivo::harness {
 
 namespace {
 
@@ -103,7 +103,7 @@ int runFrameLoop(const FrameLoopArgs& args)
     bool timestampsNonZero = false;
     double gpuAvgMs = 0.0;
 
-#if defined(VEYRA_D3D12_DEBUG)
+#if defined(LUMIVO_D3D12_DEBUG)
     constexpr bool kDebugLayerByBuild = true;
 #else
     constexpr bool kDebugLayerByBuild = false;
@@ -124,7 +124,7 @@ int runFrameLoop(const FrameLoopArgs& args)
     bool infoQueueActive = false;
     uint64_t infoQueueStored = 0;
     uint64_t infoQueueErrors = 0;
-#if defined(VEYRA_D3D12_DEBUG)
+#if defined(LUMIVO_D3D12_DEBUG)
     if (SUCCEEDED(context.device()->QueryInterface(IID_PPV_ARGS(&infoQueue)))) {
         infoQueue->SetMuteDebugOutput(false);
         infoQueue->ClearStoredMessages();
@@ -319,7 +319,7 @@ int runFrameLoop(const FrameLoopArgs& args)
             goto teardown_fail;
         }
 
-        const std::string shaderPath8 = VEYRA_SHADER_DIR "/GenerateTestPattern.dxil";
+        const std::string shaderPath8 = LUMIVO_SHADER_DIR "/GenerateTestPattern.dxil";
         HANDLE shaderFile = CreateFileA(shaderPath8.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
             OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (shaderFile == INVALID_HANDLE_VALUE) {
@@ -878,7 +878,7 @@ int runFrameLoop(const FrameLoopArgs& args)
         }
         std::string json;
         json += "{\n";
-        json += "  \"probe\": \"veyra_nr_harness\",\n";
+        json += "  \"probe\": \"lumivo_nr_harness\",\n";
         json += std::format("  \"runId\": \"{}\",\n", jsonEscape(narrowText(args.runId)));
         json += std::format("  \"exeSha256\": \"{}\",\n", jsonEscape(exeSha));
         json += std::format("  \"osBuild\": \"{}\",\n", jsonEscape(osBuildString()));
@@ -929,4 +929,4 @@ teardown_fail:
     return 11;
 }
 
-} // namespace veyra::harness
+} // namespace lumivo::harness

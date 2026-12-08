@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)][ValidateSet('qml')][string]$UiTarget,
-  [ValidateSet('veyra_qml_ui', 'veyra_qml_data_tests', 'veyra_qml_easing_tests', 'veyra_qml_quick_tests')][string[]]$Targets = @(),
+  [ValidateSet('lumivo_qml_ui', 'lumivo_qml_data_tests', 'lumivo_qml_easing_tests', 'lumivo_qml_quick_tests')][string[]]$Targets = @(),
   [string]$Out = '',
   [string]$Log = '',
   [string]$Temp = ''
@@ -10,7 +10,7 @@ param(
 # A migration build is explicitly one UI contract. Reusing a cache configured
 # for the other contract can produce a valid executable with the wrong entry.
 $projectDirectoryName = [string]([char]0x9879) + [string]([char]0x76ee)
-$artifactRoot = Join-Path (Join-Path 'E:\' $projectDirectoryName) 'Veyra'
+$artifactRoot = Join-Path (Join-Path 'E:\' $projectDirectoryName) 'Lumivo'
 $runId = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '-' + ([Guid]::NewGuid().ToString('N').Substring(0, 8))
 if ([string]::IsNullOrWhiteSpace($Out)) {
   $Out = Join-Path $artifactRoot ("build\ui-qml-migration-20260927\" + $runId + "\" + $UiTarget)
@@ -47,12 +47,12 @@ if (Test-Path -LiteralPath $logFull) { throw "Build log already exists; refusing
 [IO.Directory]::CreateDirectory((Split-Path -Parent $tempFull)) | Out-Null
 Assert-NewDirectory $tempFull 'Build TEMP'
 [IO.Directory]::CreateDirectory((Split-Path -Parent $logFull)) | Out-Null
-$env:VEYRA_OUT = $outFull
-$env:VEYRA_TMP = $tempFull
+$env:LUMIVO_OUT = $outFull
+$env:LUMIVO_TMP = $tempFull
 $env:TEMP = $tempFull
 $env:TMP = $tempFull
-$env:VEYRA_UI_TARGET = $UiTarget
-$env:VEYRA_QT_DIR = Join-Path $artifactRoot 'deps\qt\6.8.3\msvc2022_64'
+$env:LUMIVO_UI_TARGET = $UiTarget
+$env:LUMIVO_QT_DIR = Join-Path $artifactRoot 'deps\qt\6.8.3\msvc2022_64'
 $cmd = Join-Path $PSScriptRoot 'build-ui-migration.cmd'
 $targetArgs = if ($Targets.Count -gt 0) { ' ' + ($Targets -join ' ') } else { '' }
 & cmd.exe /d /c "`"$cmd`"$targetArgs > `"$logFull`" 2>&1"

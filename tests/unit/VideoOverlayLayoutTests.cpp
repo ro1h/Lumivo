@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/ui/VideoOverlayLayout.h"
+#include "lumivo/ui/VideoOverlayLayout.h"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
 
-using namespace veyra;
+using namespace lumivo;
 static int checks = 0;
 void check(bool ok, const char* message) {
     if (!ok) throw std::runtime_error(message);

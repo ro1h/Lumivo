@@ -1,5 +1,5 @@
-#include "veyra/engine/EngineWatchdog.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/engine/EngineWatchdog.h"
+#include "lumivo/RuntimePaths.h"
 
 #include <windows.h>
 #include <vector>
@@ -14,10 +14,10 @@
 #include <mutex>
 #include <thread>
 
-#include "veyra/Log.h"
-#include "veyra/gfx/PresentationHooks.h"
+#include "lumivo/Log.h"
+#include "lumivo/gfx/PresentationHooks.h"
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 // Long enough for graph rebuilds and runtime/model loading inside one loop
 // iteration; a healthy loop beats every few milliseconds.
@@ -124,7 +124,7 @@ std::string describe(uintptr_t pc) {
     wchar_t path[MAX_PATH]{};
     GetModuleFileNameW(module, path, MAX_PATH);
     const uintptr_t rva = pc - reinterpret_cast<uintptr_t>(module);
-    std::string text = std::format("module={} rva=0x{:X}", veyra::runtime::pathUtf8(std::filesystem::path(path).filename()), rva);
+    std::string text = std::format("module={} rva=0x{:X}", lumivo::runtime::pathUtf8(std::filesystem::path(path).filename()), rva);
     char name[128]{}; uintptr_t offset = 0;
     if (nearestExport(reinterpret_cast<const uint8_t*>(module), rva, name, sizeof(name), &offset))
         text += std::format(" near={}+0x{:X}", name, offset);
@@ -148,7 +148,7 @@ bool writeDump(const char* category, bool captureDriver) {
     if (!write) { log::error(category, "minidump unavailable (dbghelp)"); return false; }
     SYSTEMTIME st{};
     GetLocalTime(&st);
-    auto name = std::format(L"veyra-hang-{:04}{:02}{:02}-{:02}{:02}{:02}-{}", st.wYear, st.wMonth, st.wDay,
+    auto name = std::format(L"lumivo-hang-{:04}{:02}{:02}-{:02}{:02}{:02}-{}", st.wYear, st.wMonth, st.wDay,
                             st.wHour, st.wMinute, st.wSecond, GetCurrentProcessId());
     if (captureDriver) name += L"-capture-" + std::to_wstring(++g_captureDumpSerial);
     const auto path = std::filesystem::path(directory) / (name + L".dmp");
@@ -164,7 +164,7 @@ bool writeDump(const char* category, bool captureDriver) {
     LARGE_INTEGER bytes{};
     GetFileSizeEx(file, &bytes);
     CloseHandle(file);
-    log::error(category, std::format("minidump written={} file={} bytes={}", ok != FALSE, veyra::runtime::pathUtf8(path.filename()), bytes.QuadPart));
+    log::error(category, std::format("minidump written={} file={} bytes={}", ok != FALSE, lumivo::runtime::pathUtf8(path.filename()), bytes.QuadPart));
     if (!ok) DeleteFileW(path.c_str());
     return ok != FALSE;
 }

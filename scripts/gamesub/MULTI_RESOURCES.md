@@ -1,6 +1,6 @@
 # Multiple subtitle resources
 
-The sidecar accepts `--resources GameSub/resources.json --language zh-Hans veyra-worker`. GameSubController selects this manifest when present and retains legacy single-library selection otherwise. See resources.example.json for the combined player manifest with one police_unified entry.
+The sidecar accepts `--resources GameSub/resources.json --language zh-Hans lumivo-worker`. GameSubController selects this manifest when present and retains legacy single-library selection otherwise. See resources.example.json for the combined player manifest with one police_unified entry.
 
 Each resource owns its library connection, tracker, presentation state and one pending window. Compatible PCM/landmarks share a window cache; specialized target enhancement remains local. Same-source duplicates are suppressed without comparing scores across algorithms. The event includes channels[] plus newline-composed legacy source/translation fields; the existing single subtitle region remains in use.
 
@@ -30,7 +30,7 @@ VASR Config accepts npc_mode (precision or completion) and npc_mode_revision (no
 
 ## Native audio and per-channel enhancement (2026-12-04)
 
-The worker keeps `ready.protocol=1` for shipped hosts and advertises `audio_protocols:[1,2]`. A new host selects PCM protocol 2 in Config with `sample_rate`, `channels`, `channel_mask` (WAVE speaker mask) and `sample_format:"f32le"`. The current Veyra tap supplies 48 kHz interleaved float PCM before output gain/mute. GameSubController sends these samples without its ASR downmix when protocol 2 is advertised. Older workers retain the existing 16 kHz mono transfer; ordinary ASR continues to use that original path.
+The worker keeps `ready.protocol=1` for shipped hosts and advertises `audio_protocols:[1,2]`. A new host selects PCM protocol 2 in Config with `sample_rate`, `channels`, `channel_mask` (WAVE speaker mask) and `sample_format:"f32le"`. The current Lumivo tap supplies 48 kHz interleaved float PCM before output gain/mute. GameSubController sends these samples without its ASR downmix when protocol 2 is advertised. Older workers retain the existing 16 kHz mono transfer; ordinary ASR continues to use that original path.
 
 Protocol 2 supports 1–8 channels, up to 16,384 payload bytes per frame. Frame counts, scheduling, warmup and retained history use PCM frames at the declared sample rate, not the number of interleaved floats. Credits still refund consumed bytes independently of matching, with the host retaining 128 ms of format-dependent credit. RESET, gaps and format changes invalidate in-flight recognition. Speaker masks and original timestamps travel with the capture window; legacy resources derive the previous front/center-weighted mono mix. Protocol-2 query endpoints stay on the sample-count interval grid after slow queries: skipped windows do not move the grid of later STFT windows.
 
@@ -66,7 +66,7 @@ The three exact completed DB files are frozen outside source under r4/data-input
 
 ## Windows r4 audio runtime assembly
 
-The private r4 build includes Numba0.68.1 and llvmlite0.50.0 for the police backend, keeping donor NumPy2.5.5. Opus1.6.1 is built from the exact SHA512-pinned source already identified by the retained Veyra Opus license record, with DRED/OSCE disabled and static CRT. opus.dll is installed beside embedded Python and resolved by absolute path; system libopus remains available for development. These are audio-recognition dependencies. The only enhancement runtime remains the five original NVIDIA VFG DLLs. This build does not run additional matching/playback tests.
+The private r4 build includes Numba0.68.1 and llvmlite0.50.0 for the police backend, keeping donor NumPy2.5.5. Opus1.6.1 is built from the exact SHA512-pinned source already identified by the retained Lumivo Opus license record, with DRED/OSCE disabled and static CRT. opus.dll is installed beside embedded Python and resolved by absolute path; system libopus remains available for development. These are audio-recognition dependencies. The only enhancement runtime remains the five original NVIDIA VFG DLLs. This build does not run additional matching/playback tests.
 
 
 ## Shared 2.2.2 and 2.2.3 source features (2026-12-05)
@@ -84,16 +84,16 @@ Use `stage_runtime.py --resources SOURCE.json` to assemble the player with resou
 
 ### Optional compact download with first-launch preparation
 
-For a fresh portable root with the matching Veyra launcher, add `--compact-resources` to
+For a fresh portable root with the matching Lumivo launcher, add `--compact-resources` to
 `stage_runtime.py --resources SOURCE.json`. When preparing a wheel cache for this
 layout, use `--prepare --compact-resources` together. The packaging host with
 NumPy and zstandard encodes the source files, and the portable runtime carries
 the decoder. The flag is optional; existing flat resource packs still start as
-before. Always launch this layout with the root `Veyra.exe`.
+before. Always launch this layout with the root `Lumivo.exe`.
 
 The ZIP carries one lossless index for each eligible police/NPC group and
 compressed copies of the supported police SQLite files. On first launch, under
-the existing installation lock, Veyra restores both indexes and the original
+the existing installation lock, Lumivo restores both indexes and the original
 SQLite bytes, verifies SHA-256, and activates the unchanged resources.json.
 The launcher does not start the player until preparation has finished. On a
 failure, the player can still open. A subsequent launch can retry; use a fresh

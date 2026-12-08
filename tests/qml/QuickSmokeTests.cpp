@@ -1,5 +1,5 @@
 // G1.6: component smoke tests through Qt Quick Test (tests/qml/quick/tst_*.qml).
-// The test source and Veyra module are resolved from the executable's staging
+// The test source and Lumivo module are resolved from the executable's staging
 // directory. This prevents a staging run from silently reading the source tree.
 #include <QCoreApplication>
 #include <QDir>
@@ -43,7 +43,7 @@ class Setup : public QObject {
 public slots:
     void qmlEngineAvailable(QQmlEngine* engine) {
         engine->rootContext()->setContextProperty(QStringLiteral("testWindowKeys"), new ActiveWindowKeys(engine));
-        engine->rootContext()->setContextProperty(QStringLiteral("exportTestOutputDirectory"),qEnvironmentVariable("VEYRA_EXPORT_TEST_ARTIFACTS"));
+        engine->rootContext()->setContextProperty(QStringLiteral("exportTestOutputDirectory"),qEnvironmentVariable("LUMIVO_EXPORT_TEST_ARTIFACTS"));
         engine->addImportPath(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("qml")));
         // The registered inline NR card has the engine's creation context,
         // not the fixture item's lexical context. Supply its explicit UI-only
@@ -271,25 +271,25 @@ QtObject {
         auto* model = snapshot.create(engine->rootContext());
         if (!model) qFatal("Cannot create explicit component snapshot: %s", qPrintable(snapshot.errorString()));
         model->setParent(engine);
-        engine->rootContext()->setContextProperty(QStringLiteral("veyra"), model);
+        engine->rootContext()->setContextProperty(QStringLiteral("lumivo"), model);
         qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
-            QStringLiteral("qml/Veyra/NrLayerEditor.qml"))), "VeyraTest", 1, 0, "NrLayerEditor");
+            QStringLiteral("qml/Lumivo/NrLayerEditor.qml"))), "LumivoTest", 1, 0, "NrLayerEditor");
         // ProPage is private to the production shell's directory, not exported
-        // by Veyra/qmldir. Register it only here to test its real inline controls.
+        // by Lumivo/qmldir. Register it only here to test its real inline controls.
         qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
-            QStringLiteral("qml/Veyra/ProPage.qml"))), "VeyraTest", 1, 0, "ProPage");
+            QStringLiteral("qml/Lumivo/ProPage.qml"))), "LumivoTest", 1, 0, "ProPage");
         qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
-            QStringLiteral("qml/Veyra/HomePage.qml"))), "VeyraTest", 1, 0, "HomePage");
+            QStringLiteral("qml/Lumivo/HomePage.qml"))), "LumivoTest", 1, 0, "HomePage");
         qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
-            QStringLiteral("qml/Veyra/Ps5SourceDialog.qml"))), "VeyraTest", 1, 0, "Ps5SourceDialog");
+            QStringLiteral("qml/Lumivo/Ps5SourceDialog.qml"))), "LumivoTest", 1, 0, "Ps5SourceDialog");
         qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
-            QStringLiteral("qml/Veyra/ExportPage.qml"))), "VeyraTest", 1, 0, "ExportPage");
+            QStringLiteral("qml/Lumivo/ExportPage.qml"))), "LumivoTest", 1, 0, "ExportPage");
         qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
-            QStringLiteral("qml/Veyra/NvidiaLowLatencyEditor.qml"))), "VeyraTest", 1, 0, "NvidiaLowLatencyEditor");
+            QStringLiteral("qml/Lumivo/NvidiaLowLatencyEditor.qml"))), "LumivoTest", 1, 0, "NvidiaLowLatencyEditor");
         qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
-            QStringLiteral("qml/Veyra/TopDock.qml"))), "VeyraTest", 1, 0, "TopDock");
+            QStringLiteral("qml/Lumivo/TopDock.qml"))), "LumivoTest", 1, 0, "TopDock");
         qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
-            QStringLiteral("qml/Veyra/SrStageEditor.qml"))), "VeyraTest", 1, 0, "SrStageEditor");
+            QStringLiteral("qml/Lumivo/SrStageEditor.qml"))), "LumivoTest", 1, 0, "SrStageEditor");
     }
 };
 
@@ -302,7 +302,7 @@ int main(int argc, char** argv) {
     }
     const QByteArray sourceDirectoryBytes = sourceDirectory.toLocal8Bit();
     Setup setup;
-    return quick_test_main_with_setup(argc, argv, "veyra_qml_quick_tests", sourceDirectoryBytes.constData(), &setup);
+    return quick_test_main_with_setup(argc, argv, "lumivo_qml_quick_tests", sourceDirectoryBytes.constData(), &setup);
 }
 
 #include "QuickSmokeTests.moc"

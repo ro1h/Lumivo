@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // See WebView2Host.h. WebView2 is COM/STA: everything below the public API
 // lives on the dedicated UI thread; commands cross over through PostThreadMessage.
-#include "veyra/xbox/WebView2Host.h"
+#include "lumivo/xbox/WebView2Host.h"
 
 #include <windows.h>
 #include <objbase.h>
@@ -20,13 +20,13 @@
 #include <format>
 #include <utility>
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 using Microsoft::WRL::Callback;
 using Microsoft::WRL::ComPtr;
 using json = nlohmann::json;
 
-namespace veyra::xbox {
+namespace lumivo::xbox {
 namespace {
 
 constexpr UINT kCmdMessage = WM_APP + 0x561;   // 'V''X' — host command wakeup
@@ -56,8 +56,8 @@ std::wstring widen(const std::string& text) {
 std::filesystem::path userDataDirectory() {
     wchar_t buffer[MAX_PATH] = {};
     const DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", buffer, MAX_PATH);
-    if (n > 0 && n < MAX_PATH) return std::filesystem::path(buffer) / L"Veyra" / L"xbox-webview2";
-    return std::filesystem::temp_directory_path() / L"Veyra" / L"xbox-webview2";
+    if (n > 0 && n < MAX_PATH) return std::filesystem::path(buffer) / L"Lumivo" / L"xbox-webview2";
+    return std::filesystem::temp_directory_path() / L"Lumivo" / L"xbox-webview2";
 }
 
 // Strict standard base64 (the player's btoa output). Returns false on any
@@ -90,20 +90,20 @@ bool base64Decode(const std::string& text, std::vector<uint8_t>& out) {
     return true;
 }
 
-// The player bundle, embedded by VeyraXboxWeb.cmake (VeyraXboxWebEmbed.cmake
-// turns resources/xbox-player/veyra-xbox-player.js into a plain byte array).
+// The player bundle, embedded by LumivoXboxWeb.cmake (LumivoXboxWebEmbed.cmake
+// turns resources/xbox-player/lumivo-xbox-player.js into a plain byte array).
 // The host reads it directly; no Qt resource machinery is involved, so any
 // consumer links without Qt.
-extern "C" const unsigned char veyra_xbox_player_js[];
-extern "C" const unsigned long long veyra_xbox_player_js_size;
+extern "C" const unsigned char lumivo_xbox_player_js[];
+extern "C" const unsigned long long lumivo_xbox_player_js_size;
 
 const std::string* findPlayerBundle() {
     static std::string bundle;
     static bool searched = false;
     if (searched) return bundle.empty() ? nullptr : &bundle;
     searched = true;
-    if (veyra_xbox_player_js_size == 0) return nullptr;
-    bundle.assign(reinterpret_cast<const char*>(veyra_xbox_player_js), size_t(veyra_xbox_player_js_size));
+    if (lumivo_xbox_player_js_size == 0) return nullptr;
+    bundle.assign(reinterpret_cast<const char*>(lumivo_xbox_player_js), size_t(lumivo_xbox_player_js_size));
     return &bundle;
 }
 
@@ -111,7 +111,7 @@ std::wstring playerPageHtml() {
     // Dev override: load the bundle straight from disk (the resources/ copy).
     std::string js;
     wchar_t override[MAX_PATH * 2] = {};
-    const DWORD n = GetEnvironmentVariableW(L"VEYRA_XBOX_PLAYER_JS", override, DWORD(std::size(override)));
+    const DWORD n = GetEnvironmentVariableW(L"LUMIVO_XBOX_PLAYER_JS", override, DWORD(std::size(override)));
     if (n > 0 && n < std::size(override)) {
         HANDLE file = CreateFileW(override, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
         if (file != INVALID_HANDLE_VALUE) {
@@ -132,7 +132,7 @@ std::wstring playerPageHtml() {
     for (size_t at = js.find("</script"); at != std::string::npos; at = js.find("</script", at + 8))
         js.replace(at, 8, "<\\/script");
     return widen("<!doctype html><html><head><meta charset=\"utf-8\"></head>"
-                 "<body><div id=\"veyraVideoHolder\"></div><script>" + js + "</script></body></html>");
+                 "<body><div id=\"lumivoVideoHolder\"></div><script>" + js + "</script></body></html>");
 }
 
 std::string candidateToJson(const std::vector<IceCandidate>& candidates) {
@@ -358,7 +358,7 @@ struct WebView2Host::Impl {
 
         const std::wstring html = playerPageHtml();
         if (html.empty()) {
-            fail("player bundle missing: link veyra_xbox_web or set VEYRA_XBOX_PLAYER_JS");
+            fail("player bundle missing: link lumivo_xbox_web or set LUMIVO_XBOX_PLAYER_JS");
             return;
         }
         if (FAILED(webview->NavigateToString(html.c_str()))) fail("NavigateToString failed");
@@ -548,4 +548,4 @@ std::string WebView2Host::startFailureReason() const {
     return failReason_;
 }
 
-} // namespace veyra::xbox
+} // namespace lumivo::xbox

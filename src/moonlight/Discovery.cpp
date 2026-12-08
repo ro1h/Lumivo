@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/moonlight/Discovery.h"
+#include "lumivo/moonlight/Discovery.h"
 
 // windns.h picks the wide record layout under UNICODE; the DNS-SD callbacks deliver wide names.
 #ifndef UNICODE
@@ -16,7 +16,7 @@
 #include <set>
 #include <vector>
 
-namespace veyra::moonlight {
+namespace lumivo::moonlight {
 namespace {
 
 std::string narrow(const wchar_t* text) {
@@ -165,4 +165,4 @@ void Discovery::stop() {
 
 bool Discovery::running() const { return state_ != nullptr; }
 
-} // namespace veyra::moonlight
+} // namespace lumivo::moonlight

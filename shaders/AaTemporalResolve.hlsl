@@ -3,7 +3,7 @@
 // SMAA_4x_NoJitter_Experimental.hlsl in SAOG0721/Magpie d687997 (GPL-3.0).
 // Captured frames cannot be jittered, so this is an approximation of SMAA T2x /
 // 4x: the official subsample-index sets alternate per frame (AaSmaaWeights) and
-// the history is clamped to the current 3x3 neighbourhood. Veyra changes: the
+// the history is clamped to the current 3x3 neighbourhood. Lumivo changes: the
 // colours are linear (the rejection distance is measured on the perceptual
 // transfer of AntiAlias.hlsli), history validity is a root constant set by the
 // pass (reset on seek, scene cut and rebuild) instead of the history alpha, and

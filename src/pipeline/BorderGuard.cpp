@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "BorderGuard.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #include <algorithm>
 #include <bit>
@@ -9,7 +9,7 @@
 #include <cstring>
 #include <format>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 constexpr unsigned kHistoryStride = 3; // 2 SRVs + 1 UAV
 constexpr unsigned kFastLumaStride = 2; // 1 SRV + 1 UAV
@@ -706,4 +706,4 @@ void BorderGuard::maybeLogSummary() {
     period_ = {};
 }
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

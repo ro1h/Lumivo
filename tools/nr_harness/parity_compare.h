@@ -9,8 +9,8 @@
 
 #include "frame_loop.h"
 
-namespace veyra::harness {
+namespace lumivo::harness {
 
 int runParityCompare(const FrameLoopArgs& args);
 
-} // namespace veyra::harness
+} // namespace lumivo::harness

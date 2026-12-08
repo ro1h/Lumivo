@@ -1,12 +1,12 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <bcrypt.h>
 #include <d3d12sdklayers.h>
 #include <filesystem>
@@ -33,7 +33,7 @@ std::string sha256(const std::vector<uint8_t>& pixels){
 }
 }
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;
+    using namespace lumivo;
     if(argc!=4)return 2;
     const std::wstring mode=argv[3];
     if(mode!=L"nr"&&mode!=L"nr-temporal"&&mode!=L"srnr"&&mode!=L"sr"&&mode!=L"off"&&mode!=L"nr-reset"&&mode!=L"srnr-reset")return 2;

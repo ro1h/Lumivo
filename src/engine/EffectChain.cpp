@@ -1,5 +1,5 @@
-#include "veyra/engine/EffectChain.h"
-#include "veyra/engine/ExportFeaturePolicy.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/engine/ExportFeaturePolicy.h"
 
 #include <algorithm>
 #include <cmath>
@@ -7,7 +7,7 @@
 #include <memory>
 #include <optional>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 constexpr std::array<EffectInfo, effectTypeCount> kCatalog{{
     {EffectType::Color, effectTypeName(EffectType::Color), "调色", kMaxColorInstances, true, false, false, false, false},

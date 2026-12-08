@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/remoteplay/ChiakiBackend.h"
+#include "lumivo/remoteplay/ChiakiBackend.h"
 #include <chiaki/session.h>
 #include <chiaki/controller.h>
 #include <iostream>
 int main(){
-    auto init=veyra::remoteplay::initializeChiaki();
+    auto init=lumivo::remoteplay::initializeChiaki();
     if(!init.ok){std::cerr<<init.operation<<" failed code="<<init.code<<'\n';return 1;}
     ChiakiConnectVideoProfile p{};
     chiaki_connect_video_profile_preset(&p,CHIAKI_VIDEO_RESOLUTION_PRESET_1080p,CHIAKI_VIDEO_FPS_PRESET_60);

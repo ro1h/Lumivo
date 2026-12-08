@@ -1,11 +1,11 @@
-#include "veyra/gfx/XessPresenter.h"
-#include "veyra/diagnostics/CpuStallTrace.h"
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/gfx/XessMfgUnlock.h"
-#include "veyra/gfx/XessPacing.h"
+#include "lumivo/gfx/XessPresenter.h"
+#include "lumivo/diagnostics/CpuStallTrace.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/gfx/XessMfgUnlock.h"
+#include "lumivo/gfx/XessPacing.h"
 #include <atomic>
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
 #include <xess_fg/xefg_swapchain_d3d12.h>
 #include <xess_fg/xefg_swapchain_debug.h>
 #include <xell/xell_d3d12.h>
@@ -15,7 +15,7 @@
 
 namespace {
 std::atomic<uint64_t> nextTraceInstance{0};
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
 // Native and modified sessions can share the same module during an adapter switch.
 enum class ProviderMode { Stock, Intel, Unlocked };
 std::mutex providerModeMutex;
@@ -43,9 +43,9 @@ std::string narrowDetail(const std::wstring& value){
 }
 }
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 struct XessPresenter::Impl {
-    const bool testTraceEnabled=GetEnvironmentVariableW(L"VEYRA_TEST_TRACE_XESS",nullptr,0)>0;
+    const bool testTraceEnabled=GetEnvironmentVariableW(L"LUMIVO_TEST_TRACE_XESS",nullptr,0)>0;
     bool traceEnabled() const {return testTraceEnabled||diagnostics::privateFrameTraceActive();}
     const uint64_t traceInstance=++nextTraceInstance;
     pipeline::FrameIdentity traceIdentity{};
@@ -57,7 +57,7 @@ struct XessPresenter::Impl {
     uint64_t generated=0,presented=0;
     uint32_t requestedGenerated=0;   // generated frames requested by the user (0 = 2X stock)
     uint32_t maxInterpolations=1;    // runtime-reported ceiling on the current device
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
     ProviderMode mode=ProviderMode::Stock;
     bool usesLegacyState=false;
     HMODULE fgDll=nullptr,llDll=nullptr;
@@ -132,10 +132,10 @@ bool XessPresenter::initialize(ID3D12Device* device,ID3D12CommandQueue* queue,ID
     return prepare(device,fgMultiplier,lowLatencySleep,false,adapterVendorId)&&bindSwapChain(queue,factory,window,desc,swapchain);
 }
 bool XessPresenter::prepare(ID3D12Device* device,uint32_t fgMultiplier,bool lowLatencySleep,bool buildPipelines,uint32_t adapterVendorId){
-    if(GetEnvironmentVariableW(L"VEYRA_TEST_XESS_INIT_FAILURE",nullptr,0)){
+    if(GetEnvironmentVariableW(L"LUMIVO_TEST_XESS_INIT_FAILURE",nullptr,0)){
         log::warn("xess-fg","test-only initialization rejection; runtime not loaded");return false;
     }
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
     auto& p=*p_;const auto root=runtime::localDataDirectory()/"intel"/"experimental";
     if(!adapterVendorId)adapterVendorId=renderVendor(device);
     const bool intel=adapterVendorId==0x8086;
@@ -160,7 +160,7 @@ bool XessPresenter::prepare(ID3D12Device* device,uint32_t fgMultiplier,bool lowL
     auto load=[&](const wchar_t* name){auto path=std::filesystem::absolute(root/name);
         auto module=LoadLibraryExW(path.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_APPLICATION_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
         if(module){HMODULE pinned=nullptr;GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_PIN,reinterpret_cast<LPCWSTR>(module),&pinned);}
-        log::info("xess-fg",std::format("load {} result={} win32={}",veyra::runtime::pathUtf8(path),module!=nullptr,module?0:GetLastError()));return module;};
+        log::info("xess-fg",std::format("load {} result={} win32={}",lumivo::runtime::pathUtf8(path),module!=nullptr,module?0:GetLastError()));return module;};
     p.llDll=load(L"libxell.dll");if(!p.llDll)return false;
     p.fgDll=load(L"libxess_fg.dll");if(!p.fgDll)return false;
 #define LOAD(module,name) p.name##Fn=reinterpret_cast<decltype(p.name##Fn)>(GetProcAddress(p.module,#name));if(!p.name##Fn){log::error("xess-fg","missing export " #name);return false;}
@@ -189,7 +189,7 @@ bool XessPresenter::prepare(ID3D12Device* device,uint32_t fgMultiplier,bool lowL
     if(p.mode==ProviderMode::Unlocked){
         const auto unlock=XessMfgUnlock::apply(p.fgDll,p.requestedGenerated);
         p.maxInterpolations=unlock.maxInterpolations;
-        veyra::log::info("xess-mfg",std::format("unlock requestedGenerated={} applied={} identityVerified={} recognisedBuild={}",
+        lumivo::log::info("xess-mfg",std::format("unlock requestedGenerated={} applied={} identityVerified={} recognisedBuild={}",
             p.requestedGenerated,unlock.applied,unlock.identityVerified,unlock.recognisedBuild));
         log::info("xess-mfg",std::format("unlock detail={}",narrowDetail(unlock.detail)));
         if(!unlock.applied){
@@ -198,13 +198,13 @@ bool XessPresenter::prepare(ID3D12Device* device,uint32_t fgMultiplier,bool lowL
         }
         // Above 2X the provider presents a burst of generated frames back to
         // back; hand its intermediate frames to its own frame scheduler.
-        if(GetEnvironmentVariableW(L"VEYRA_DISABLE_XESS_PACING",nullptr,0)==0){
+        if(GetEnvironmentVariableW(L"LUMIVO_DISABLE_XESS_PACING",nullptr,0)==0){
             const auto pacing=XessPacing::install(p.fgDll,p.requestedGenerated);
             log::info("xess-pacing",std::format("install requestedGenerated={} installed={} structureVerified={} detail={}",
                 p.requestedGenerated,pacing.installed,pacing.structureVerified,
                 narrowDetail(pacing.detail)));
         }else{
-            log::warn("xess-pacing","disabled by VEYRA_DISABLE_XESS_PACING (diagnostic only)");
+            log::warn("xess-pacing","disabled by LUMIVO_DISABLE_XESS_PACING (diagnostic only)");
         }
     }
     if(!p.check(p.xellD3D12CreateContextFn(device,&p.ll),"XeLL create",true)||!p.check(p.xefgSwapChainD3D12CreateContextFn(device,&p.fg),"Create",true))return false;
@@ -243,13 +243,13 @@ bool XessPresenter::prepare(ID3D12Device* device,uint32_t fgMultiplier,bool lowL
 }
 bool XessPresenter::bindSwapChain(ID3D12CommandQueue* queue,IDXGIFactory2* factory,HWND window,
                                   const DXGI_SWAP_CHAIN_DESC1& desc,IDXGISwapChain3** swapchain){
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
     auto& p=*p_;
     if(!p.fg||!p.ll)return false;
     xefg_swapchain_d3d12_init_params_t init{};init.maxInterpolatedFrames=XEFG_SWAPCHAIN_USE_MAX_SUPPORTED_INTERPOLATED_FRAMES;init.uiMode=XEFG_SWAPCHAIN_UI_MODE_AUTO;
     xefg_swapchain_properties_t properties{};
     // The API can wrap a caller-owned native swapchain if one is supplied.
-    // Veyra's sink supplies an empty pointer after releasing the old backend;
+    // Lumivo's sink supplies an empty pointer after releasing the old backend;
     // independent FSR dispatch never creates or retains an HWND swapchain.
     DXGI_SWAP_CHAIN_DESC1 existingDesc{};
     IDXGISwapChain3* existing=swapchain!=nullptr?*swapchain:nullptr;
@@ -267,7 +267,7 @@ bool XessPresenter::bindSwapChain(ID3D12CommandQueue* queue,IDXGIFactory2* facto
     if(p.requestedGenerated>0&&!p.check(p.xefgSwapChainSetNumInterpolatedFramesFn(p.fg,p.requestedGenerated),"SetNumInterpolatedFrames",true))return false;
     // Test-only (frame-generation quality experiments): present only interpolated
     // frames so a screen capture can score them. The product never sets this.
-    if(GetEnvironmentVariableW(L"VEYRA_TEST_XESS_ONLY_INTERPOLATED",nullptr,0)>0){
+    if(GetEnvironmentVariableW(L"LUMIVO_TEST_XESS_ONLY_INTERPOLATED",nullptr,0)>0){
         const auto enableDebug=reinterpret_cast<decltype(&xefgSwapChainEnableDebugFeature)>(GetProcAddress(p.fgDll,"xefgSwapChainEnableDebugFeature"));
         if(!enableDebug||!p.check(enableDebug(p.fg,XEFG_SWAPCHAIN_DEBUG_FEATURE_SHOW_ONLY_INTERPOLATION,1,nullptr),"Debug show-only-interpolation (test)",true))return false;
     }
@@ -278,7 +278,7 @@ bool XessPresenter::bindSwapChain(ID3D12CommandQueue* queue,IDXGIFactory2* facto
 #endif
 }
 uint32_t XessPresenter::beginInput(){
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
     auto& p=*p_;
     // XeLL tracks presentation cycles, not every queued source. Complete each
     // cycle before allocating another ID; the source queue stays asynchronous.
@@ -296,7 +296,7 @@ uint32_t XessPresenter::beginInput(){
 #endif
 }
 bool XessPresenter::beginProcessing(uint32_t frameId){
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
     auto& p=*p_;
     if(!frameId)return false;
     if(!p.cycleOpen||frameId!=p.nextId||p.renderSubmitStarted)return true;
@@ -307,7 +307,7 @@ bool XessPresenter::beginProcessing(uint32_t frameId){
 #endif
 }
 bool XessPresenter::endProcessing(uint32_t frameId){
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
     auto& p=*p_;
     if(!frameId)return false;
     if(!p.cycleOpen||frameId!=p.nextId||p.renderSubmitEnded)return true;
@@ -318,7 +318,7 @@ bool XessPresenter::endProcessing(uint32_t frameId){
 #endif
 }
 bool XessPresenter::beginFrame(uint32_t preparedFrameId,pipeline::FrameIdentity identity){
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
     auto& p=*p_;
     p.id=beginInput();
     p.traceIdentity=identity;p.preparationCycle=preparedFrameId;
@@ -333,7 +333,7 @@ bool XessPresenter::beginFrame(uint32_t preparedFrameId,pipeline::FrameIdentity 
 #endif
 }
 bool XessPresenter::tag(ID3D12GraphicsCommandList* list,ID3D12Resource* color,ID3D12Resource* motion,ID3D12Resource* depth,RECT region,bool enabled,bool reset,float elapsedMs,ID3D12Resource* ui,ID3D12Resource* hudless){
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
     auto& p=*p_;
     if(!p.check(p.xefgSwapChainSetEnabledFn(p.fg,enabled?1:0),"SetEnabled"))return false;
     if(!enabled)return true;
@@ -372,7 +372,7 @@ bool XessPresenter::tag(ID3D12GraphicsCommandList* list,ID3D12Resource* color,ID
 #endif
 }
 bool XessPresenter::beforePresent(){
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
     auto& p=*p_;const bool ok=endProcessing(p.id)&&p.check(p.xefgSwapChainSetPresentIdFn(p.fg,p.id),"SetPresentId")&&p.marker(XELL_PRESENT_START);
     p.presentBegin=ok&&p.traceEnabled()?traceHost():0;return ok;
 #else
@@ -380,7 +380,7 @@ bool XessPresenter::beforePresent(){
 #endif
 }
 bool XessPresenter::afterPresent(){
-#ifdef VEYRA_HAS_XESS
+#ifdef LUMIVO_HAS_XESS
     auto& p=*p_;
     if(p.presentBegin)p.record(diagnostics::TraceKind::XessPresent,p.id,p.presentBegin,traceHost());
     if(!p.marker(XELL_PRESENT_END))return false;

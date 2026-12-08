@@ -5,7 +5,7 @@ import csv
 import io
 import unittest
 
-from veyra_frame_analyzer import NATIVE_COLUMNS, analyze, read_legacy, read_native
+from lumivo_frame_analyzer import NATIVE_COLUMNS, analyze, read_legacy, read_native
 
 
 BASE = 70_000_000
@@ -44,7 +44,7 @@ def example_trace(complete=True, dropped=0):
     event("Present", 3, 2_650_000, epoch=10, presentBeginHost=BASE+2_649_000, presentEndHost=BASE+2_650_000)
     event("ProviderOutput", 0, 2_655_000, session=0, epoch=0, revision=0, ms=1.2)
     result = io.StringIO()
-    result.write(f"# schema=veyra-frame-trace/1\n# pid=42\n# host_ticks_per_second=10000000\n"
+    result.write(f"# schema=lumivo-frame-trace/1\n# pid=42\n# host_ticks_per_second=10000000\n"
                  f"# started_host={BASE}\n# ended_host={BASE+3_000_000}\n# requested_ms=300\n"
                  f"# termination=duration\n# recorded={len(rows)}\n# dropped={dropped}\n# capacity=1000\n")
     writer = csv.DictWriter(result, NATIVE_COLUMNS + ["presentCallHost"], lineterminator="\n")
@@ -99,7 +99,7 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(discarded["anomalies"][0]["reasons"], ["output_deadline_expired"])
 
     def test_legacy_overwrite_and_gpu_stage_map(self):
-        raw = ("Veyra diagnostics\r\nFrame trace: records=2 capacity=8192 overwritten=25\r\n"
+        raw = ("Lumivo diagnostics\r\nFrame trace: records=2 capacity=8192 overwritten=25\r\n"
                "event=Gpu host=5000000 session=1 revision=8 epoch=2 source=42 batch=0 detail=3 ms=1.2\r\n"
                "event=Present host=5001000 session=1 revision=8 epoch=2 source=42 batch=42 detail=1 "
                "presentBeginHost=5000020 presentEndHost=5001000\r\n")

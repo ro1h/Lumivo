@@ -1,6 +1,6 @@
-#include "veyra/ui/PlaylistModel.h"
-#include "veyra/media/NetworkScheme.h"
-#include "veyra/ui/NetworkHistory.h"
+#include "lumivo/ui/PlaylistModel.h"
+#include "lumivo/media/NetworkScheme.h"
+#include "lumivo/ui/NetworkHistory.h"
 #include <QCollator>
 #include <QDateTime>
 #include <QDir>
@@ -26,7 +26,7 @@
 #include <windows.h>
 #endif
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 constexpr int maxEntries = 10000, maxJobs = 16, maxVisited = 100000;
 constexpr qint64 maxStorageSize = 16 * 1024 * 1024;

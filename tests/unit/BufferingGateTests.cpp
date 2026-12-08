@@ -1,8 +1,8 @@
-#include "veyra/engine/BufferingGate.h"
+#include "lumivo/engine/BufferingGate.h"
 
 #include <cstdio>
 
-using veyra::engine::BufferingGate;
+using lumivo::engine::BufferingGate;
 
 namespace {
 int failures = 0;
@@ -15,7 +15,7 @@ void check(bool ok, const char* what) {
 namespace {
 // 单元测试只关心水位与超时的判定，宽限期单独测。
 BufferingGate makeGate() {
-    veyra::engine::BufferingGateLimits limits;
+    lumivo::engine::BufferingGateLimits limits;
     limits.warmupMs = 0;
     return BufferingGate(limits);
 }
@@ -122,7 +122,7 @@ int main() {
     }
     // 阈值可以从外面改：现场按网络调参。
     {
-        veyra::engine::BufferingGateLimits limits;
+        lumivo::engine::BufferingGateLimits limits;
         limits.warmupMs = 0;
         limits.enterPcmMs = 150.0;
         limits.exitPcmMs = 400.0;

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Uses chiaki-ng's AGPL-3.0-only + OpenSSL-exception APIs; retain both licenses.
 // Windows native initialization and source regression evidence: see execution log.
-#include "veyra/remoteplay/ChiakiBackend.h"
-#include "veyra/remoteplay/PsnDiagnostics.h"
-#include "veyra/Log.h"
+#include "lumivo/remoteplay/ChiakiBackend.h"
+#include "lumivo/remoteplay/PsnDiagnostics.h"
+#include "lumivo/Log.h"
 #include <format>
 #include <chiaki/session.h>
 #include <chiaki/remote/holepunch.h>
-#if !defined(CHIAKI_VEYRA_PSN_CANCEL_API) || CHIAKI_VEYRA_PSN_CANCEL_API != 1
+#if !defined(CHIAKI_LUMIVO_PSN_CANCEL_API) || CHIAKI_LUMIVO_PSN_CANCEL_API != 1
 #error The reviewed Chiaki PSN cancellation patch is required
 #endif
-#if !defined(CHIAKI_VEYRA_VIDEO_METADATA_API) || CHIAKI_VEYRA_VIDEO_METADATA_API != 1
+#if !defined(CHIAKI_LUMIVO_VIDEO_METADATA_API) || CHIAKI_LUMIVO_VIDEO_METADATA_API != 1
 #error The reviewed Chiaki video metadata patch is required
 #endif
 #include <chiaki/opusdecoder.h>
@@ -30,7 +30,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <sstream>
-namespace veyra::remoteplay {
+namespace lumivo::remoteplay {
 static_assert(CHIAKI_PSN_ACCOUNT_ID_SIZE == 8);
 static_assert(CHIAKI_SESSION_AUTH_SIZE == 16);
 namespace {
@@ -147,8 +147,8 @@ struct ChiakiBackend::Impl {
         auto& self=*static_cast<Impl*>(user);
         if(message&&level==CHIAKI_LOG_INFO&&self.active.load()){
             const std::string_view text=message;
-            if(text=="VEYRA_STANDBY_SENT")self.standbyResult.store(CHIAKI_ERR_SUCCESS);
-            else if(text=="VEYRA_STANDBY_FAILED")self.standbyResult.store(CHIAKI_ERR_NETWORK);
+            if(text=="LUMIVO_STANDBY_SENT")self.standbyResult.store(CHIAKI_ERR_SUCCESS);
+            else if(text=="LUMIVO_STANDBY_FAILED")self.standbyResult.store(CHIAKI_ERR_NETWORK);
             else if(text=="Ctrl received Login message: success")self.token.loginPinAccepted();
             else if(text=="Sending session request"){
                 self.requestStage.store(static_cast<int>(SessionRequestStage::None));
@@ -235,7 +235,7 @@ struct ChiakiBackend::Impl {
             std::copy_n(event->trigger_effects.left,10,left.begin()+1);
             std::copy_n(event->trigger_effects.right,10,right.begin()+1);
             static const bool logTriggers=[]{
-                const auto* value=std::getenv("VEYRA_TEST_RP_TRIGGER_LOG");
+                const auto* value=std::getenv("LUMIVO_TEST_RP_TRIGGER_LOG");
                 return value&&value[0]!='\0'&&std::string_view(value)!="0";
             }();
             bool logChanged=false;
@@ -308,7 +308,7 @@ struct ChiakiBackend::Impl {
         try{log::info("remoteplay",std::format("event=display-blocked blocked={}",cantDisplay));}catch(...){}
     }
     static bool videoCallback(std::uint8_t* data,std::size_t size,
-        const ChiakiVeyraVideoSampleInfo* info,void* user) noexcept {
+        const ChiakiLumivoVideoSampleInfo* info,void* user) noexcept {
         auto& self=*static_cast<Impl*>(user);
         if(!self.active.load()||!data||!size||!info)return false;
         // Counted and accepted, never rejected: a false return makes Chiaki drop
@@ -321,7 +321,7 @@ struct ChiakiBackend::Impl {
             VideoSample sample;
             sample.generation=self.token.generation();sample.arrival100ns=monotonic100ns();
             sample.codec=self.profile.codec;
-            sample.kind=info->kind==CHIAKI_VEYRA_SAMPLE_FRAME?SampleKind::AccessUnit:SampleKind::CodecConfig;
+            sample.kind=info->kind==CHIAKI_LUMIVO_SAMPLE_FRAME?SampleKind::AccessUnit:SampleKind::CodecConfig;
             if((sample.kind==SampleKind::AccessUnit && !nal.hasPicture) ||
                 (sample.kind==SampleKind::CodecConfig && (!nal.hasConfig || nal.hasPicture))){++self.callbackRejected;return false;}
             if(info->frame_index_valid)sample.wireFrameIndex=info->frame_index;
@@ -394,7 +394,7 @@ BackendResult ChiakiBackend::start(const NativeConnectRequest& request,SessionIn
     s.psnDiagnostics=request.psn;
     // Verbose formatting has per-packet overhead: enable only for explicit diagnostics.
     // Callback above whitelists numeric quality fields and never forwards raw text.
-    const bool qualityTrace=std::getenv("VEYRA_TEST_PS5_QUALITY_TRACE")!=nullptr;
+    const bool qualityTrace=std::getenv("LUMIVO_TEST_PS5_QUALITY_TRACE")!=nullptr;
     // INFO carries fixed PIN/standby acknowledgements for LAN as well as PSN. Raw log
     // text remains filtered by logCallback; no payload/hexdump is forwarded.
     chiaki_log_init(&s.log,CHIAKI_LOG_WARNING|CHIAKI_LOG_ERROR|CHIAKI_LOG_INFO|(qualityTrace?CHIAKI_LOG_VERBOSE:0),Impl::logCallback,&s);
@@ -458,7 +458,7 @@ BackendResult ChiakiBackend::start(const NativeConnectRequest& request,SessionIn
     displaySink.cantdisplay_cb=Impl::displayCallback;
     chiaki_session_ctrl_set_display_sink(&s.session,&displaySink);
     chiaki_session_set_event_cb(&s.session,Impl::eventCallback,&s);
-    chiaki_session_set_veyra_video_sample_cb(&s.session,Impl::videoCallback,&s);
+    chiaki_session_set_lumivo_video_sample_cb(&s.session,Impl::videoCallback,&s);
     s.active=true;
     const auto startCode=chiaki_session_start(&s.session);
     if(startCode!=CHIAKI_ERR_SUCCESS){auto out=s.record(startCode,"chiaki_session_start",true);s.active=false;s.token.failed(out.code);(void)stop();return out;}
@@ -577,7 +577,7 @@ BackendResult ChiakiBackend::submitController(const ControllerState& state){
     c.l2_state=state.l2;c.r2_state=state.r2;c.left_x=state.leftX;c.left_y=state.leftY;c.right_x=state.rightX;c.right_y=state.rightY;
     const auto sent=p_->record(chiaki_session_set_controller_state(&p_->session,&c),"chiaki_session_set_controller_state");
     static const bool traceInput=[]{
-        const auto* value=std::getenv("VEYRA_TEST_RP_INPUT_LOG");
+        const auto* value=std::getenv("LUMIVO_TEST_RP_INPUT_LOG");
         return value&&std::string_view(value)=="1";
     }();
     if(traceInput&&sent.ok){
@@ -640,4 +640,4 @@ NativeSnapshot ChiakiBackend::snapshot()const{
     out.startupRetryAllowed=out.lastQuitReason==CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_IN_USE;
     return out;
 }
-} // namespace veyra::remoteplay
+} // namespace lumivo::remoteplay

@@ -1,4 +1,4 @@
-// Veyra-AMD flow pyramid: final 8x8 block vector (replaces the raw FidelityFX field).
+// Lumivo-AMD flow pyramid: final 8x8 block vector (replaces the raw FidelityFX field).
 // pyr  = best of +-2 px (2 px steps) around the finest pyramid field (bilinear), cost over
 //        16x16 half-res px; then the FidelityFX own vector replaces it when its cost over 32x32
 //        half-res px is below fAmd x pyr's ("pm").

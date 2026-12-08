@@ -5,15 +5,15 @@
 #include <QCollator>
 #include <QRegularExpression>
 #include <regex>
-#include "veyra/pipeline/NrReuse.h"
-#include "veyra/ui/NetworkHistory.h"
+#include "lumivo/pipeline/NrReuse.h"
+#include "lumivo/ui/NetworkHistory.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 // --- playback ---------------------------------------------------------------
 QString QmlPlayerBridge::statusText() const {
     const auto& snapshot = impl_->snapshot;
     if (snapshot.captureDriverWaitMs) {
-        return tr("采集卡驱动响应缓慢（已等待 %1 秒）。可以停止采集或退出 Veyra。")
+        return tr("采集卡驱动响应缓慢（已等待 %1 秒）。可以停止采集或退出 Lumivo。")
             .arg(snapshot.captureDriverWaitMs / 1000);
     }
     return uiText(snapshot.status);
@@ -93,7 +93,7 @@ void QmlPlayerBridge::rotatePictureClockwise() {
     // An in-progress protection selection uses the previous coordinate system.
     beginProtectionDraw(QString());
     tickSubtitles();
-    veyra::log::info("ui-rotation",std::format("session={} clockwise={}",impl_->snapshot.sessionId,previewRotation()));
+    lumivo::log::info("ui-rotation",std::format("session={} clockwise={}",impl_->snapshot.sessionId,previewRotation()));
     emit compareChanged();
 }
 double QmlPlayerBridge::sourceAspect() const {
@@ -225,11 +225,11 @@ QString QmlPlayerBridge::backendWarning() const {
 
 // --- commands ---------------------------------------------------------------
 void QmlPlayerBridge::openFileDialog() {
-    veyra::log::info("qml-file", "openFileDialog entered");
+    lumivo::log::info("qml-file", "openFileDialog entered");
     const QString path = QFileDialog::getOpenFileName(
         nullptr, tr("打开视频或图片"), QString(),
         tr("媒体文件 (*.mp4 *.mkv *.mov *.avi *.webm *.ts *.m2ts *.strm *.jpg *.jpeg *.png *.bmp *.webp);;所有文件 (*)"));
-    veyra::log::info("qml-file", path.isEmpty() ? "openFileDialog cancelled" : "openFileDialog selected file");
+    lumivo::log::info("qml-file", path.isEmpty() ? "openFileDialog cancelled" : "openFileDialog selected file");
     if (!path.isEmpty()) openPath(path);
 }
 int QmlPlayerBridge::thumbnailGeneration() const { return impl_->thumbnailGeneration; }
@@ -337,7 +337,7 @@ void QmlPlayerBridge::tickPlaylist() {
                 impl_->playlist->noteNetworkAddress(*address);
                 emit recentFilesChanged();
             } else {
-                veyra::log::warn("playlist", "network playback address could not be protected");
+                lumivo::log::warn("playlist", "network playback address could not be protected");
             }
         }
         return; // Network playback never triggers local automatic advance.
@@ -432,7 +432,7 @@ void QmlPlayerBridge::openPath(const QString& path, bool startupFullscreen) {
                 : QDir::toNativeSeparators(resolved);
             network = media::networkMediaInput(wideOf(openTarget));
         }
-        veyra::log::info("ui-strm", std::format("resolved strm={} network={}", QFileInfo(path).fileName().toStdString(), network ? 1 : 0));
+        lumivo::log::info("ui-strm", std::format("resolved strm={} network={}", QFileInfo(path).fileName().toStdString(), network ? 1 : 0));
     }
     const std::wstring wide = wideOf(openTarget);
     const bool fromLocalStrm = !sidecarHint.empty();
@@ -512,7 +512,7 @@ bool QmlPlayerBridge::openNetworkAddress(const QString& address){
 
 void QmlPlayerBridge::bringToFront() {
     // Windows 只允许前台进程直接 SetForegroundWindow。点击发生在浏览器里，
-    // Veyra 是后台进程，所以第一次调用会被拒绝（任务栏闪烁）。
+    // Lumivo 是后台进程，所以第一次调用会被拒绝（任务栏闪烁）。
     // 依次尝试：直接调用 -> 挂到前台线程 -> TOPMOST 切换强制改 Z 序。
     for (QWindow* w : QGuiApplication::topLevelWindows()) {
         if (!w->isVisible() || w->flags().testFlag(Qt::Tool)) continue;
@@ -574,7 +574,7 @@ void QmlPlayerBridge::togglePlayPause() {
         const bool pause = s.transport == T::Playing;
         impl_->engine.pause(pause);
         if (pause) suspendGameSub();
-        veyra::log::info("ui-transport", pause ? "live pause" : "live resume");
+        lumivo::log::info("ui-transport", pause ? "live pause" : "live resume");
         emit notice(pause ? tr("已暂停：画面停在当前帧，不再处理新画面；点播放继续") : tr("已继续"), false);
         return;
     }
@@ -588,7 +588,7 @@ void QmlPlayerBridge::togglePlayPause() {
     if (!pause && !restoreNrLabPreview()) return;
     impl_->engine.pause(pause);
     if (pause) suspendGameSub();
-    veyra::log::info("ui-transport", pause ? "pause" : "resume");
+    lumivo::log::info("ui-transport", pause ? "pause" : "resume");
 }
 void QmlPlayerBridge::setPaused(bool pause) {
     const auto& s = impl_->snapshot;
@@ -598,13 +598,13 @@ void QmlPlayerBridge::setPaused(bool pause) {
         if (s.running && s.transport == T::Playing) {
             impl_->engine.pause(true);
             suspendGameSub();
-            veyra::log::info("ui-transport", "pause");
+            lumivo::log::info("ui-transport", "pause");
         }
         return;
     }
     if (s.running && s.transport == T::Paused) {
         impl_->engine.pause(false);
-        veyra::log::info("ui-transport", "resume");
+        lumivo::log::info("ui-transport", "resume");
         return;
     }
     if (!s.running || s.transport == T::Ended) {
@@ -678,12 +678,12 @@ void QmlPlayerBridge::openUrl(const QUrl& url) {
         return;
     }
     // Opened inside the drop, as AppShell's WM_DROPFILES does.
-    veyra::log::info("ui-drop", url.toLocalFile().toStdString());
+    lumivo::log::info("ui-drop", url.toLocalFile().toStdString());
     openPath(QDir::toNativeSeparators(url.toLocalFile()));
 }
 void QmlPlayerBridge::logUi(const QString& channel, const QString& text) {
     const std::string c = channel.toStdString();
-    veyra::log::info(c.c_str(), text.toStdString());
+    lumivo::log::info(c.c_str(), text.toStdString());
 }
 namespace {
 QRegion roundedRectRegion(const QRect& rect, int radius) {
@@ -719,7 +719,7 @@ void QmlPlayerBridge::holdOriginal(bool held) {
     // Releasing the key returns to whatever the 显示 page chose (off or split).
     if (held) impl_->engine.comparison(1, false);
     else impl_->engine.comparison(impl_->compareMode, impl_->compareBase, float(impl_->compareSplit));
-    veyra::log::info("ui-compare", held ? "hold original on" : "hold original off");
+    lumivo::log::info("ui-compare", held ? "hold original on" : "hold original off");
 }
 void QmlPlayerBridge::stepFrame(int direction) {
     // A frame step is a small seek. The engine owns the real frame duration, so
@@ -738,7 +738,7 @@ bool QmlPlayerBridge::takeScreenshot() {
     if (screenshotBusy()) { emit notice(tr("请等待当前图片导出完成"), true); return false; }
     const QString folder = screenshotDirectory();
     if (!QDir().mkpath(folder)) { emit notice(tr("截图目录不可用：%1").arg(folder), true); return false; }
-    const QString name = QStringLiteral("veyra-%1.png")
+    const QString name = QStringLiteral("lumivo-%1.png")
                              .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz")));
     const QString path = QDir(folder).filePath(name);
     uint64_t revision=0;
@@ -751,7 +751,7 @@ bool QmlPlayerBridge::takeScreenshot() {
     impl_->pendingScreenshot=path;
     impl_->pendingScreenshotDeadline=QDateTime::currentMSecsSinceEpoch()+30000;
     impl_->lastScreenshot.clear();
-    veyra::log::info("ui-screenshot", "requested path=" + path.toStdString());
+    lumivo::log::info("ui-screenshot", "requested path=" + path.toStdString());
     emit preferencesChanged();
     return true;
 }
@@ -779,4 +779,4 @@ QString QmlPlayerBridge::networkNotice() const {
 }
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

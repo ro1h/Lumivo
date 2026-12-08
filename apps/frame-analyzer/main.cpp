@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// veyra_frame_analyzer — offline analysis of Veyra 性能诊断 packages.
+// lumivo_frame_analyzer — offline analysis of Lumivo 性能诊断 packages.
 //
-//   veyra_frame_analyzer analyze <folder | trace.csv | veyra-qml.log> [--out <dir>] [--quiet]
+//   lumivo_frame_analyzer analyze <folder | trace.csv | lumivo-qml.log> [--out <dir>] [--quiet]
 //                                [--warmup <seconds>] [--target-fps <fps>]
-//   veyra_frame_analyzer compare <A> <B> [--out <dir>]     (folders or Veyra诊断_*.zip)
+//   lumivo_frame_analyzer compare <A> <B> [--out <dir>]     (folders or Lumivo诊断_*.zip)
 //
 // Reads only the files it is given and writes only into the output folder.
 // Nothing is sent anywhere.
-#include "veyra/diagnostics/FrameAnalysis.h"
+#include "lumivo/diagnostics/FrameAnalysis.h"
 #include "../../src/diagnostics/MiniJson.h"
 #include <windows.h>
 #include <cstdio>
@@ -19,13 +19,13 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-namespace analysis = veyra::diagnostics::analysis;
+namespace analysis = lumivo::diagnostics::analysis;
 
 namespace {
 void usage() {
     std::fputs("usage:\n"
-               "  veyra_frame_analyzer analyze <folder|trace.csv|veyra-qml.log> [--out <dir>] [--quiet] [--warmup <s>] [--target-fps <fps>]\n"
-               "  veyra_frame_analyzer compare <A> <B> [--out <dir>]\n", stderr);
+               "  lumivo_frame_analyzer analyze <folder|trace.csv|lumivo-qml.log> [--out <dir>] [--quiet] [--warmup <s>] [--target-fps <fps>]\n"
+               "  lumivo_frame_analyzer compare <A> <B> [--out <dir>]\n", stderr);
 }
 std::string utf8(const std::wstring& w) {
     if (w.empty()) return {};
@@ -44,7 +44,7 @@ public:
 
     const fs::path& create() {
         const auto root = fs::temp_directory_path();
-        const auto prefix = L"VeyraAnalyze-" + std::to_wstring(GetCurrentProcessId())
+        const auto prefix = L"LumivoAnalyze-" + std::to_wstring(GetCurrentProcessId())
                           + L"-" + std::to_wstring(GetTickCount64()) + L"-";
         for (unsigned n = 0; n < 100; ++n) {
             const auto candidate = root / (prefix + std::to_wstring(n));
@@ -112,7 +112,7 @@ void printSummary(const fs::path& out) {
     std::stringstream text;
     text << in.rdbuf();
     try {
-        const auto report = veyra::diagnostics::json::parse(text.str());
+        const auto report = lumivo::diagnostics::json::parse(text.str());
         std::printf("%s\n", report["summary"]["headline"].string().c_str());
         int k = 0;
         for (const auto& f : report["findings"].array()) {
@@ -158,7 +158,7 @@ int wmain(int argc, wchar_t** argv) {
         }
         if (command == L"compare" && positional.size() == 2) {
             const fs::path a = fs::absolute(positional[0]), b = fs::absolute(positional[1]);
-            if (out.empty()) out = a.parent_path() / L"Veyra诊断对比";
+            if (out.empty()) out = a.parent_path() / L"Lumivo诊断对比";
             fs::create_directories(out);
             ExtractionDirectory scratchA, scratchB;
             const fs::path fa = packageFolder(a, scratchA, error);

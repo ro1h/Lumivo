@@ -13,7 +13,7 @@ index 2a61335..d9e263c 100644
      }
 -    let device_get: unsafe extern "C" fn(*mut i32, i32) -> i32 = std::mem::transmute(device_get);
      let get_luid: unsafe extern "C" fn(*mut i8, *mut u32, i32) -> i32 = std::mem::transmute(get_luid);
-+    // Veyra selects the D3D12 adapter before creating the network's CUDA/HIP
++    // Lumivo selects the D3D12 adapter before creating the network's CUDA/HIP
 +    // context. Ordinal zero may be an iGPU: report the current context's device
 +    // so NGX can match its LUID to the adapter that actually runs the network.
 +    let ctx_get_device = winapi_get_proc(nvcuda, b"cuCtxGetDevice\0");

@@ -1,6 +1,6 @@
-#include "veyra/ui/LocalIpcServer.h"
+#include "lumivo/ui/LocalIpcServer.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #include <QCoreApplication>
 #include <QJsonDocument>
@@ -11,7 +11,7 @@
 #include <format>
 #include <memory>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 namespace {
 constexpr qsizetype kMaxLineBytes = 64 * 1024;
@@ -43,7 +43,7 @@ LocalIpcServer::~LocalIpcServer() {
 QString LocalIpcServer::resolvePipeName(const QString& cliOverride) {
     const QString trimmedCli = cliOverride.trimmed();
     if (!trimmedCli.isEmpty()) return trimmedCli;
-    const QString env = qEnvironmentVariable("VEYRA_IPC_NAME").trimmed();
+    const QString env = qEnvironmentVariable("LUMIVO_IPC_NAME").trimmed();
     if (!env.isEmpty()) return env;
     return QString::fromLatin1(kDefaultPipeName);
 }
@@ -62,19 +62,19 @@ bool LocalIpcServer::listen(const QString& pipeName) {
             probe.connectToServer(name);
             if (probe.waitForConnected(150)) {
                 probe.disconnectFromServer();
-                veyra::log::warn("local-ipc", std::format(
+                lumivo::log::warn("local-ipc", std::format(
                     "pipe '{}' is already active in another instance", name.toStdString()));
                 return false;
             }
             QLocalServer::removeServer(name);
             if (!server_.listen(name)) {
-                veyra::log::warn("local-ipc", std::format(
+                lumivo::log::warn("local-ipc", std::format(
                     "failed to listen on pipe '{}' after stale cleanup: {}",
                     name.toStdString(), server_.errorString().toStdString()));
                 return false;
             }
         } else {
-            veyra::log::warn("local-ipc", std::format(
+            lumivo::log::warn("local-ipc", std::format(
                 "failed to listen on pipe '{}': {}",
                 name.toStdString(), server_.errorString().toStdString()));
             return false;
@@ -82,7 +82,7 @@ bool LocalIpcServer::listen(const QString& pipeName) {
     }
 
     pipeName_ = name;
-    veyra::log::info("local-ipc", std::format("listening on pipe '{}'", pipeName_.toStdString()));
+    lumivo::log::info("local-ipc", std::format("listening on pipe '{}'", pipeName_.toStdString()));
     return true;
 }
 
@@ -199,4 +199,4 @@ bool LocalIpcServer::tryForwardOpen(const QString& pipeName,
     return doc.isObject() && doc.object().value(QStringLiteral("ok")).toBool(false);
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

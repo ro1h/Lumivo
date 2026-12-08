@@ -1,6 +1,6 @@
 #pragma once
-#include "veyra/source/DirectShowCaptureSetup.h"
-#include "veyra/source/CaptureSignalProbe.h"
+#include "lumivo/source/DirectShowCaptureSetup.h"
+#include "lumivo/source/CaptureSignalProbe.h"
 #include <atomic>
 
 namespace blackmagicTest {
@@ -77,7 +77,7 @@ struct Graph final:IFilterGraph {
     HRESULT STDMETHODCALLTYPE SetDefaultSyncSource()override{return S_OK;}
 };
 template<class Check>void run(Check check){
-    using namespace veyra;using namespace veyra::source;
+    using namespace lumivo;using namespace lumivo::source;
     const REGPINMEDIUM a{{0xc0ffee,1,2,{3,4,5,6,7,8,9,10}},7,2};auto b=a;b.dw1=8;
     REGPINMEDIUM standard{};standard.clsMedium=KSMEDIUMSETID_Standard;
     check(dshow::sameMedium(a,a)&&!dshow::sameMedium(a,b),"WDM medium includes hardware instance IDs");

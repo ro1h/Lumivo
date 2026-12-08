@@ -6,7 +6,7 @@
 #include <windows.h>
 #include <shellapi.h>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 constexpr qsizetype packageLimit = 2 * 1024 * 1024;
 constexpr auto packageResource = ":/optional-drivers/VBCABLE_Driver_Pack46.zip";

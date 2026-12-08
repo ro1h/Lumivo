@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <string>
 
-#include "veyra/pipeline/DoviEnhancedCurve.h"
+#include "lumivo/pipeline/DoviEnhancedCurve.h"
 
 namespace {
 
@@ -28,20 +28,20 @@ bool close(double a, double b, double tolerance = 1e-5) {
     return std::fabs(a - b) <= tolerance * scale;
 }
 
-veyra::pipeline::DoviExpansionPlan planFor(double master, double mid, double ceiling) {
-    veyra::pipeline::DoviExpansionInput in;
+lumivo::pipeline::DoviExpansionPlan planFor(double master, double mid, double ceiling) {
+    lumivo::pipeline::DoviExpansionInput in;
     in.sourcePeakNits = master;
     in.sceneAvgNits = mid;
     in.displayPeakNits = ceiling;
     in.valid = true;
-    return veyra::pipeline::buildDoviExpansion(in);
+    return lumivo::pipeline::buildDoviExpansion(in);
 }
 
 }  // namespace
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
 
     // ---- 1) a dark scene has no headroom worth using ----
     {

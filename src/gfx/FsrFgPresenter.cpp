@@ -1,8 +1,8 @@
-#include "veyra/gfx/FsrFgPresenter.h"
+#include "lumivo/gfx/FsrFgPresenter.h"
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
 
 #include <algorithm>
 #include <atomic>
@@ -14,22 +14,22 @@
 #include <string>
 #include <vector>
 
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
 #include "FidelityFxModule.h"
 #include <ffx_api_loader.h>
 #include <ffx_framegeneration.h>
 #include <dx12/ffx_api_framegeneration_dx12.h>
 #endif
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
 namespace {
 
 // Opt-in Windows 10 experimental FSR 4 ML unlock (#210): AMD's frame-generation
 // DLL checks RtlGetVersion via GetProcAddress for a Windows 11 build (>= 22000).
 // Patch only that provider DLL's GetProcAddress IAT slot when explicitly opted
-// in on Windows 10 (never on Windows 11; disabled by VEYRA_NO_WIN11_SHIM=1).
+// in on Windows 10 (never on Windows 11; disabled by LUMIVO_NO_WIN11_SHIM=1).
 using RtlGetVersionFn = LONG(WINAPI*)(PRTL_OSVERSIONINFOW);
 std::atomic<RtlGetVersionFn> g_realRtlGetVersion{nullptr};
 
@@ -187,7 +187,7 @@ struct FsrFgPresenter::Impl {
     uint32_t width = 0, height = 0, backBufferFormat = 0;
     bool failed = false, available = false;
     std::string providerVersion;
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     HMODULE loader = nullptr;
     ffxFunctions functions{};
     ffxContext fgContext = nullptr;
@@ -198,7 +198,7 @@ FsrFgPresenter::FsrFgPresenter() : p_(std::make_unique<Impl>()) {}
 
 bool FsrFgPresenter::initializeIndependent(ID3D12Device* device, uint32_t width, uint32_t height,
                                          DXGI_FORMAT format, bool requireMl) {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     auto& p = *p_;
     if (!device || !width || !height || p.fgContext) return false;
     const auto root = std::filesystem::absolute(runtime::localDataDirectory() / "amd" / "fidelityfx");
@@ -209,11 +209,11 @@ bool FsrFgPresenter::initializeIndependent(ID3D12Device* device, uint32_t width,
     p.loader = loadResidentFidelityFxModule(loaderPath, "fsr-fg");
     const auto provider = loadResidentFidelityFxModule(providerPath, "fsr-fg");
     if (!p.loader || !provider) {
-        log::error("fsr-fg", std::format("independent runtime load failed root={}", veyra::runtime::pathUtf8(root)));
+        log::error("fsr-fg", std::format("independent runtime load failed root={}", lumivo::runtime::pathUtf8(root)));
         p.failed = true; return false;
     }
     if (realBuildIsBeforeWin11() && win10Fsr4UnlockOptIn() &&
-        GetEnvironmentVariableW(L"VEYRA_NO_WIN11_SHIM", nullptr, 0) == 0) {
+        GetEnvironmentVariableW(L"LUMIVO_NO_WIN11_SHIM", nullptr, 0) == 0) {
         static std::once_flag shimOnce;
         std::call_once(shimOnce, [provider]() {
             const bool patched = patchGetProcAddressImport(provider);
@@ -313,7 +313,7 @@ bool FsrFgPresenter::initializeIndependent(ID3D12Device* device, uint32_t width,
 bool FsrFgPresenter::generate(ID3D12GraphicsCommandList* list, ID3D12Resource* color,
                             ID3D12Resource* motion, ID3D12Resource* depth, ID3D12Resource* output,
                             bool reset, float elapsedMs) {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     auto& p = *p_;
     if (!p.available || p.failed || !list || !color || !motion || !depth || !output ||
         color == output) return false;
@@ -370,7 +370,7 @@ bool FsrFgPresenter::generate(ID3D12GraphicsCommandList* list, ID3D12Resource* c
 }
 
 void FsrFgPresenter::shutdown() {
-#ifdef VEYRA_HAS_FSR
+#ifdef LUMIVO_HAS_FSR
     auto& p = *p_;
     // The graph owner drains its queue and all texture consumers first.
     // No swapchain context or provider present thread exists on this path.
@@ -387,4 +387,4 @@ uint32_t FsrFgPresenter::maxGeneratedFrames() const { return p_->available ? 1u 
 bool FsrFgPresenter::available() const { return p_->available; }
 bool FsrFgPresenter::failed() const { return p_->failed; }
 const char* FsrFgPresenter::providerVersion() const { return p_->providerVersion.c_str(); }
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

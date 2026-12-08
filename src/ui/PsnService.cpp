@@ -2,8 +2,8 @@
 // Protocol endpoints and client identity adapted from chiaki-ng's PSNAccountID
 // and holepunch.c at 0e16950165f06e5c3291537c2eeba6e852be7120.
 // The combined Chiaki build is AGPL-3.0 with its OpenSSL exception; see notices.
-#include "veyra/ui/PsnService.h"
-#include "veyra/remoteplay/ChiakiBackend.h"
+#include "lumivo/ui/PsnService.h"
+#include "lumivo/remoteplay/ChiakiBackend.h"
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
@@ -24,7 +24,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 constexpr auto tokenUrl="https://auth.api.sonyentertainmentnetwork.com/2.0/oauth/token";
 constexpr auto redirectUrl="https://remoteplay.dl.playstation.net/remoteplay/redirect";
@@ -268,7 +268,7 @@ bool PsnService::saveAccount() {
                   {"account",account_.id},{"expiry",QString::number(account_.expiry)}};
     auto bytes=QJsonDocument(o).toJson(QJsonDocument::Compact);ProtectedBlob encrypted;
     DATA_BLOB input{DWORD(bytes.size()),reinterpret_cast<BYTE*>(bytes.data())};
-    const bool protectedOk=CryptProtectData(&input,L"Veyra PSN login",nullptr,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&encrypted.value)!=FALSE;
+    const bool protectedOk=CryptProtectData(&input,L"Lumivo PSN login",nullptr,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&encrypted.value)!=FALSE;
     wipe(bytes);if(!protectedOk)return false;
     if(!QDir().mkpath(pathString(directory_)))return false;
     QSaveFile file(pathString(directory_/L"psn-account.dat"));file.setDirectWriteFallback(false);

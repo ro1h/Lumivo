@@ -50,15 +50,15 @@ getAddress().then(url => {
 button.addEventListener('click', async () => {
   if (!selectedUrl) return;
   button.disabled = true;
-  showStatus('正在连接 Veyra…', true);
+  showStatus('正在连接 Lumivo…', true);
   try {
     const running = await fetch(endpoint + '/ping', {
       cache: 'no-store',
       signal: AbortSignal.timeout(2000)
     }).then(response => response.ok, () => false);
     if (!running) {
-      showStatus('正在通过协议启动 Veyra…', true);
-      window.location.href = 'veyra://play?url=' + encodeURIComponent(selectedUrl);
+      showStatus('正在通过协议启动 Lumivo…', true);
+      window.location.href = 'lumivo://play?url=' + encodeURIComponent(selectedUrl);
       return;
     }
     const response = await fetch(endpoint + '/play', {
@@ -67,7 +67,7 @@ button.addEventListener('click', async () => {
       body: JSON.stringify({ url: selectedUrl }),
       signal: AbortSignal.timeout(5000)
     });
-    if (!response.ok) throw new Error('Veyra 拒绝了播放请求');
+    if (!response.ok) throw new Error('Lumivo 拒绝了播放请求');
     showStatus('地址已发送', true);
   } catch (error) {
     showStatus(error.message || '发送地址失败', false);

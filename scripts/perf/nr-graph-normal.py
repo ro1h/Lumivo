@@ -9,7 +9,7 @@ import statistics
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 TASK = 'perf-nr-20261004'
 spec = importlib.util.spec_from_file_location('matrix', ROOT/'scripts/perf/nr-matrix.py')
 matrix = importlib.util.module_from_spec(spec)
@@ -41,16 +41,16 @@ for multiplier in (2, 3):
         for mode in order:
             name = f'{label}-{multiplier}X-{mode}-r{repeat}'
             priority = 'high' if mode.endswith('high') else 'normal'
-            test_env = {'VEYRA_TEST_PRESENT_QUEUE_PRIORITY': priority}
+            test_env = {'LUMIVO_TEST_PRESENT_QUEUE_PRIORITY': priority}
             if mode.startswith('compute-'):
-                test_env['VEYRA_TEST_GRAPH_COMPUTE'] = '1'
+                test_env['LUMIVO_TEST_GRAPH_COMPUTE'] = '1'
             print('GRAPH_NORMAL_START', name, flush=True)
             with (folder/(name+'-driver.log')).open('x', encoding='utf-8') as stream:
                 with contextlib.redirect_stdout(stream):
                     matrix.run(variant, 'M1', setting, name, 50, testEnv=test_env, stageLabel=label)
             run_folder = BASE/'logs'/TASK/name
             receipt = json.loads((run_folder/'result.json').read_text(encoding='utf-8'))
-            assert receipt['passed'] and receipt['exeSha256'] == payload['veyra_qml_ui.exe']
+            assert receipt['passed'] and receipt['exeSha256'] == payload['lumivo_qml_ui.exe']
             log = (run_folder/'player.log').read_text(encoding='utf-8', errors='replace')
             actual = [int(v) for v in re.findall(r'actualType=0 actualPriority=(\d+)', log)]
             assert actual and set(actual) == ({100} if priority == 'high' else {0})

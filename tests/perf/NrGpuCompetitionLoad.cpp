@@ -1,11 +1,11 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <d3d12sdklayers.h>
 #include <filesystem>
 #include <fstream>
@@ -17,7 +17,7 @@
 // Bounded competition fixture. All GPU load is the actual product graph;
 // counters describe completed work, never display refresh or a game FPS.
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;using Clock=std::chrono::steady_clock;
+    using namespace lumivo;using Clock=std::chrono::steady_clock;
     if(argc!=4)return 2;const unsigned seconds=std::stoul(argv[3]);
     if(seconds<5||seconds>120)return 2;
     const std::filesystem::path out=argv[2];std::filesystem::create_directories(out);

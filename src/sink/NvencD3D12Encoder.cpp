@@ -1,17 +1,17 @@
-#include "veyra/sink/NvencD3D12Encoder.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/sink/NvencD3D12Encoder.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include <ffnvcodec/nvEncodeAPI.h>
 #include <array>
 #include <bit>
 #include <format>
 #include <algorithm>
-namespace veyra::sink {
+namespace lumivo::sink {
 // Use a complete, pinned ABI. Lowering only open.apiVersion does not make
 // newer structure layouts compatible with an older driver.
 static_assert(NVENCAPI_MAJOR_VERSION==13&&NVENCAPI_MINOR_VERSION==0,"NVENC requires the audited 13.0 ABI headers");
-using namespace veyra::pipeline;
+using namespace lumivo::pipeline;
 struct NvencD3D12Encoder::Impl {
     HMODULE dll=nullptr;void* encoder=nullptr;NV_ENCODE_API_FUNCTION_LIST api{};
     gfx::D3D12DeviceContext* ctx=nullptr;gfx::CommandSlotRing* ring=nullptr;EnhanceGraph* graph=nullptr;
@@ -20,7 +20,7 @@ struct NvencD3D12Encoder::Impl {
     uint32_t bitrateMbps=0;
     uint32_t drainTimeoutMs=10000;
     std::wstring error;
-    bool fail(std::wstring message){error=std::move(message);veyra::log::error("nvenc",std::string(error.begin(),error.end()));return false;}
+    bool fail(std::wstring message){error=std::move(message);lumivo::log::error("nvenc",std::string(error.begin(),error.end()));return false;}
     ComPtr<ID3D12Fence> fence;HANDLE event=nullptr;
     ComputePass convert;StateTracker states;ComPtr<ID3D12Resource> y,uv;
     PacketWriter writer;std::vector<uint8_t> sequence;
@@ -30,7 +30,7 @@ struct NvencD3D12Encoder::Impl {
     bool check(NVENCSTATUS code,const char* op){const char* detail=code!=NV_ENC_SUCCESS&&encoder&&api.nvEncGetLastErrorString?api.nvEncGetLastErrorString(encoder):"";if(!detail)detail="";
         // Success is logged for the first calls only; per-frame encode/lock/unlock
         // at 4X 60 fps produced 720 lines/s (sweep 2026-09-22 E1). Failures always log.
-        if(code!=NV_ENC_SUCCESS||successLogs<24||veyra::log::verboseFrameLogs()){if(code==NV_ENC_SUCCESS)++successLogs;veyra::log::info("nvenc",std::format("{} status={} detail={}",op,int(code),detail));}if(code!=NV_ENC_SUCCESS){const auto text=std::format("{} status={} {}",op,int(code),detail);error.assign(text.begin(),text.end());}return code==NV_ENC_SUCCESS;}
+        if(code!=NV_ENC_SUCCESS||successLogs<24||lumivo::log::verboseFrameLogs()){if(code==NV_ENC_SUCCESS)++successLogs;lumivo::log::info("nvenc",std::format("{} status={} detail={}",op,int(code),detail));}if(code!=NV_ENC_SUCCESS){const auto text=std::format("{} status={} {}",op,int(code),detail);error.assign(text.begin(),text.end());}return code==NV_ENC_SUCCESS;}
     bool drain(Slot& s){
         if(!s.pending)return true;
         if(fence->GetCompletedValue()<s.value){if(FAILED(fence->SetEventOnCompletion(s.value,event))||WaitForSingleObject(event,drainTimeoutMs)!=WAIT_OBJECT_0)return false;}
@@ -70,7 +70,7 @@ bool NvencD3D12Encoder::open(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& 
     p.api.version=NV_ENCODE_API_FUNCTION_LIST_VER;if(!p.check(create(&p.api),"CreateInstance"))return false;
     NV_ENC_OPEN_ENCODE_SESSION_EX_PARAMS open{};open.version=NV_ENC_OPEN_ENCODE_SESSION_EX_PARAMS_VER;open.apiVersion=NVENCAPI_VERSION;open.device=ctx.device();open.deviceType=NV_ENC_DEVICE_TYPE_DIRECTX;
     // Test injection goes through the same error handling as the real status.
-    wchar_t forcedText[8]{};GetEnvironmentVariableW(L"VEYRA_TEST_NVENC_FIRST_OPEN_FAILS",forcedText,8);
+    wchar_t forcedText[8]{};GetEnvironmentVariableW(L"LUMIVO_TEST_NVENC_FIRST_OPEN_FAILS",forcedText,8);
     const int forcedMode=_wtoi(forcedText);
     if(forcedMode>0)log::warn("nvenc","test-only: inject OpenD3D12Session failure");
     const auto opened=forcedMode==1?NV_ENC_ERR_INVALID_VERSION:forcedMode>=2?NV_ENC_ERR_UNSUPPORTED_DEVICE:p.api.nvEncOpenEncodeSessionEx(&open,&p.encoder);
@@ -83,7 +83,7 @@ bool NvencD3D12Encoder::open(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& 
     p.check(p.api.nvEncGetEncodeCaps(p.encoder,codec,&caps,&maxWidth),"WidthMax");
     caps.capsToQuery=NV_ENC_CAPS_HEIGHT_MAX;
     p.check(p.api.nvEncGetEncodeCaps(p.encoder,codec,&caps,&maxHeight),"HeightMax");
-    veyra::log::info("nvenc",std::format("codec={} requested={}x{} maximum={}x{}",hevc?"HEVC":"H264",p.w,p.h,maxWidth,maxHeight));
+    lumivo::log::info("nvenc",std::format("codec={} requested={}x{} maximum={}x{}",hevc?"HEVC":"H264",p.w,p.h,maxWidth,maxHeight));
     if((p.w&1)||(p.h&1)){
         return p.fail(std::format(L"NV12 plane allocation requires even dimensions: {}x{}",p.w,p.h));
     }
@@ -97,7 +97,7 @@ bool NvencD3D12Encoder::open(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& 
     auto& idrPeriod=hevc?preset.presetCfg.encodeCodecConfig.hevcConfig.idrPeriod:preset.presetCfg.encodeCodecConfig.h264Config.idrPeriod;
     const uint32_t presetIdrPeriod=idrPeriod;
     idrPeriod=preset.presetCfg.gopLength;
-    veyra::log::info("nvenc",std::format("random access codec={} presetIdrPeriod={} gopLength={} idrPeriod={}",hevc?"HEVC":"H264",presetIdrPeriod,preset.presetCfg.gopLength,idrPeriod));
+    lumivo::log::info("nvenc",std::format("random access codec={} presetIdrPeriod={} gopLength={} idrPeriod={}",hevc?"HEVC":"H264",presetIdrPeriod,preset.presetCfg.gopLength,idrPeriod));
     if(config.rateControl==ExportRateControl::Cbr){
         const uint32_t bitsPerSecond=p.bitrateMbps*1000000u;
         preset.presetCfg.rcParams.rateControlMode=NV_ENC_PARAMS_RC_CBR;
@@ -105,7 +105,7 @@ bool NvencD3D12Encoder::open(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& 
         preset.presetCfg.rcParams.maxBitRate=bitsPerSecond;
         preset.presetCfg.rcParams.vbvBufferSize=bitsPerSecond/2;
         preset.presetCfg.rcParams.vbvInitialDelay=preset.presetCfg.rcParams.vbvBufferSize;
-        veyra::log::info("nvenc",std::format("rate control CBR target={}Mbps",p.bitrateMbps));
+        lumivo::log::info("nvenc",std::format("rate control CBR target={}Mbps",p.bitrateMbps));
     }else if(config.rateControl==ExportRateControl::Vbr){
         // Explicit user bitrate: VBR with the target as both average and peak,
         // which is what "编码码率" means to users (the VBV cap keeps peaks
@@ -118,7 +118,7 @@ bool NvencD3D12Encoder::open(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& 
         // budget on complex scenes, short enough that the peak stays bounded.
         preset.presetCfg.rcParams.vbvBufferSize=bitsPerSecond/2;
         preset.presetCfg.rcParams.vbvInitialDelay=preset.presetCfg.rcParams.vbvBufferSize;
-        veyra::log::info("nvenc",std::format("rate control VBR target={}Mbps bufferBits={}",p.bitrateMbps,preset.presetCfg.rcParams.vbvBufferSize));
+        lumivo::log::info("nvenc",std::format("rate control VBR target={}Mbps bufferBits={}",p.bitrateMbps,preset.presetCfg.rcParams.vbvBufferSize));
     }else{
         preset.presetCfg.rcParams.rateControlMode=NV_ENC_PARAMS_RC_CONSTQP;
         preset.presetCfg.rcParams.constQP={20,22,22};

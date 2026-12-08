@@ -1,14 +1,14 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/engine/FgCompatibilityProbe.h"
-#include "veyra/Log.h"
-#include "veyra/remoteplay/AimTest.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/engine/FgCompatibilityProbe.h"
+#include "lumivo/Log.h"
+#include "lumivo/remoteplay/AimTest.h"
 #include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <thread>
 
 int wmain(int argc,wchar_t** argv) {
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     using namespace std::chrono_literals;
     wchar_t executable[32768]{};
     if(!GetModuleFileNameW(nullptr,executable,32768))return 2;
@@ -23,7 +23,7 @@ int wmain(int argc,wchar_t** argv) {
     // FSR 4 ML on an adapter whose provider does not offer it (any non-RX 9000,
     // such as this NVIDIA test machine): the engine switches to FSR 3.1 at 2X.
     const bool fsr4Fallback=argc==4&&std::wstring_view(argv[3])==L"fsr4-fallback";
-    // AMD FRC through the engine: "amdfrc" on an AMD adapter (VEYRA_COMPUTE_ADAPTER_LUID
+    // AMD FRC through the engine: "amdfrc" on an AMD adapter (LUMIVO_COMPUTE_ADAPTER_LUID
     // selects it) generates at 2X; "amdfrc-other" on another vendor either generates (an AMD
     // driver's AMF runtime may drive that GPU too) or turns FG off with a notice.
     const bool amdFrc=argc==4&&std::wstring_view(argv[3])==L"amdfrc";
@@ -32,8 +32,8 @@ int wmain(int argc,wchar_t** argv) {
     const HRESULT com=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if(FAILED(com))return 2;
     std::filesystem::create_directories(argv[2]);
-    veyra::Logger::instance().openFile((std::filesystem::path(argv[2])/L"engine.log").wstring());
-    veyra::Logger::instance().setConsoleEnabled(false);
+    lumivo::Logger::instance().openFile((std::filesystem::path(argv[2])/L"engine.log").wstring());
+    lumivo::Logger::instance().setConsoleEnabled(false);
     HWND window=CreateWindowExW(0,L"STATIC",L"FG settings test",WS_POPUP,0,0,960,540,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(!window){CoUninitialize();return 2;}
     int failures=0;
@@ -63,7 +63,7 @@ int wmain(int argc,wchar_t** argv) {
         check(wait([](const auto& s){return s.frames>=12&&!s.fgActive&&s.generated==0;}),"plain playback");
         if(consoleScope&&!failures){
             using Render=EngineController::ConsoleRenderMode;
-            using Test=veyra::remoteplay::AimTest;
+            using Test=lumivo::remoteplay::AimTest;
             PresentationSettings original;
             original.display=DisplaySync::Vsync;
             engine.requestPresentation(original);

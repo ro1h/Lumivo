@@ -1,4 +1,4 @@
-// veyra_scene_analyzer — standalone scene/cadence analysis tool.
+// lumivo_scene_analyzer — standalone scene/cadence analysis tool.
 // Processes a test video clip and reports scene cuts, flashes, duplicates,
 // and cadence breaks. Used by the phase5 gate.
 #include <windows.h>
@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-#include "veyra/core/SceneCadenceAnalyzer.h"
-#include "veyra/Log.h"
+#include "lumivo/core/SceneCadenceAnalyzer.h"
+#include "lumivo/Log.h"
 
 extern "C" {
 #include <libavformat/avformat.h>
@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
         else if (std::strcmp(argv[i], "--run-id") == 0 && i+1 < argc) runId = argv[++i];
     }
 
-    veyra::log::info("scene", std::format("analyzing input={}", input));
+    lumivo::log::info("scene", std::format("analyzing input={}", input));
 
     // Open video
     AVFormatContext* fmt = nullptr;
@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
     SwsContext* sws = sws_getContext(codec->width, codec->height, codec->pix_fmt,
         codec->width, codec->height, AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr, nullptr, nullptr);
 
-    veyra::core::SceneCadenceAnalyzer analyzer;
+    lumivo::core::SceneCadenceAnalyzer analyzer;
 
     AVPacket* pkt = av_packet_alloc();
     AVFrame* frame = av_frame_alloc();
@@ -152,13 +152,13 @@ int main(int argc, char** argv) {
     av_frame_free(&rgba); av_frame_free(&frame); av_packet_free(&pkt);
     sws_freeContext(sws); avcodec_free_context(&codec); avformat_close_input(&fmt);
 
-    veyra::log::info("scene", std::format("analyzed {} frames, cuts={} flashes={} dups={} events={}",
+    lumivo::log::info("scene", std::format("analyzed {} frames, cuts={} flashes={} dups={} events={}",
         frameCount, analyzer.sceneCutCount(), analyzer.flashCount(), analyzer.duplicateCount(), events.size()));
 
     // Write JSON
     if (!jsonFile.empty()) {
         std::string json = "{\n";
-        json += "  \"probe\": \"veyra_scene_analyzer\",\n";
+        json += "  \"probe\": \"lumivo_scene_analyzer\",\n";
         json += std::format("  \"runId\": \"{}\",\n", jsonEscape(runId));
         json += std::format("  \"framesAnalyzed\": {},\n", frameCount);
         json += std::format("  \"sceneCuts\": {},\n", analyzer.sceneCutCount());

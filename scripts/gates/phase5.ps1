@@ -6,18 +6,18 @@ param([Parameter(Mandatory = $true)][string]$Root)
 exit $LASTEXITCODE
 # The original long gate below is retained as historical specification only.
 
-# Veyra Phase 5 gate (R1.1 rewrite, 2026-09-06): product-grade unified guidance
+# Lumivo Phase 5 gate (R1.1 rewrite, 2026-09-06): product-grade unified guidance
 # and quality core. This replaces the invalidated gate that (a) accepted a depth
 # manifest as provider completion, (b) ran a second 1080p endurance in the
 # native-4K slot, (c) shortened 30-minute endurance to 5 minutes, and (d) never
 # proved that a product library executed the GPU chain.
 #
 # Runner contract (implemented by Playbook R3/R4):
-#   veyra_quality_probe.exe --corpus <manifest.json> --guidance <off|zero|motion|motion-depth|auto>
+#   lumivo_quality_probe.exe --corpus <manifest.json> --guidance <off|zero|motion|motion-depth|auto>
 #                           --run-id <id> --log-file <p> --json-file <p>
-#   veyra_quality_probe.exe --input <clip> --duration-seconds <n>
+#   lumivo_quality_probe.exe --input <clip> --duration-seconds <n>
 #                           --run-id <id> --log-file <p> --json-file <p>
-# The runner must link veyra_pipeline/veyra_guidance (shared product graph), not
+# The runner must link lumivo_pipeline/lumivo_guidance (shared product graph), not
 # a private copy of the chain. Every run JSON must carry:
 #   runId, exeHash, inputHash, configHash, runtimeHash
 #   sourceExtent{width,height}, workingExtent{width,height}, outputExtent{width,height}
@@ -53,7 +53,7 @@ function Add-GateCheck {
 }
 function Test-GateEnd {
     if ($script:failures.Count -gt 0) {
-        Write-Host ("VEYRA PHASE 5 GATE FAILED: {0} of {1} checks." -f $script:failures.Count, $script:checkCount)
+        Write-Host ("LUMIVO PHASE 5 GATE FAILED: {0} of {1} checks." -f $script:failures.Count, $script:checkCount)
         Write-Host ("Failed: {0}" -f ($script:failures -join ", "))
         exit 1
     }
@@ -95,25 +95,25 @@ $cmakeText = ""
 if (Test-Path -LiteralPath $cmakePath -PathType Leaf) {
     $cmakeText = Get-Content -Raw -Encoding UTF8 -LiteralPath $cmakePath
 }
-$hasPipelineTarget = ($cmakeText -match "add_library\s*\(\s*veyra_pipeline\b")
-$hasGuidanceTarget = ($cmakeText -match "add_library\s*\(\s*veyra_guidance\b")
-$hasSinksTarget = ($cmakeText -match "add_library\s*\(\s*veyra_sinks\b")
-$hasSourcesTarget = ($cmakeText -match "add_library\s*\(\s*veyra_sources\b")
-$hasRunnerTarget = ($cmakeText -match "veyra_quality_probe\b")
-# Extract the veyra_player_probe target block so link checks stay scoped to
+$hasPipelineTarget = ($cmakeText -match "add_library\s*\(\s*lumivo_pipeline\b")
+$hasGuidanceTarget = ($cmakeText -match "add_library\s*\(\s*lumivo_guidance\b")
+$hasSinksTarget = ($cmakeText -match "add_library\s*\(\s*lumivo_sinks\b")
+$hasSourcesTarget = ($cmakeText -match "add_library\s*\(\s*lumivo_sources\b")
+$hasRunnerTarget = ($cmakeText -match "lumivo_quality_probe\b")
+# Extract the lumivo_player_probe target block so link checks stay scoped to
 # it (a loose whole-file regex would match across unrelated targets).
 $playerBlock = ""
-$playerMatch = [regex]::Match($cmakeText, "(?s)add_executable\(veyra_player_probe.*?(?=\r?\n\s*(?:add_executable|add_library|endif|# ---))")
+$playerMatch = [regex]::Match($cmakeText, "(?s)add_executable\(lumivo_player_probe.*?(?=\r?\n\s*(?:add_executable|add_library|endif|# ---))")
 if ($playerMatch.Success) { $playerBlock = $playerMatch.Value }
-$playerLinksPipeline = ($playerBlock -match "target_link_libraries\s*\(\s*veyra_player_probe.*?veyra_pipeline") -or ($playerBlock -match "veyra_pipeline")
-$playerLinksSinks = ($playerBlock -match "target_link_libraries\s*\(\s*veyra_player_probe.*?veyra_sinks") -or ($playerBlock -match "veyra_sinks")
-Add-GateCheck "product:veyra_pipeline-target" $hasPipelineTarget "CMakeLists add_library(veyra_pipeline ...) present=$hasPipelineTarget"
-Add-GateCheck "product:veyra_guidance-target" $hasGuidanceTarget "CMakeLists add_library(veyra_guidance ...) present=$hasGuidanceTarget"
-Add-GateCheck "product:veyra_sinks-target" $hasSinksTarget "CMakeLists add_library(veyra_sinks ...) present=$hasSinksTarget"
-Add-GateCheck "product:veyra_sources-target" $hasSourcesTarget "CMakeLists add_library(veyra_sources ...) present=$hasSourcesTarget"
-Add-GateCheck "product:quality-runner-target" $hasRunnerTarget "CMakeLists references veyra_quality_probe present=$hasRunnerTarget"
-Add-GateCheck "product:player-links-pipeline" $playerLinksPipeline "player_probe links veyra_pipeline present=$playerLinksPipeline"
-Add-GateCheck "product:player-links-sinks" $playerLinksSinks "player_probe links veyra_sinks present=$playerLinksSinks"
+$playerLinksPipeline = ($playerBlock -match "target_link_libraries\s*\(\s*lumivo_player_probe.*?lumivo_pipeline") -or ($playerBlock -match "lumivo_pipeline")
+$playerLinksSinks = ($playerBlock -match "target_link_libraries\s*\(\s*lumivo_player_probe.*?lumivo_sinks") -or ($playerBlock -match "lumivo_sinks")
+Add-GateCheck "product:lumivo_pipeline-target" $hasPipelineTarget "CMakeLists add_library(lumivo_pipeline ...) present=$hasPipelineTarget"
+Add-GateCheck "product:lumivo_guidance-target" $hasGuidanceTarget "CMakeLists add_library(lumivo_guidance ...) present=$hasGuidanceTarget"
+Add-GateCheck "product:lumivo_sinks-target" $hasSinksTarget "CMakeLists add_library(lumivo_sinks ...) present=$hasSinksTarget"
+Add-GateCheck "product:lumivo_sources-target" $hasSourcesTarget "CMakeLists add_library(lumivo_sources ...) present=$hasSourcesTarget"
+Add-GateCheck "product:quality-runner-target" $hasRunnerTarget "CMakeLists references lumivo_quality_probe present=$hasRunnerTarget"
+Add-GateCheck "product:player-links-pipeline" $playerLinksPipeline "player_probe links lumivo_pipeline present=$playerLinksPipeline"
+Add-GateCheck "product:player-links-sinks" $playerLinksSinks "player_probe links lumivo_sinks present=$playerLinksSinks"
 
 $enhanceGraphSrc = Join-Path $Root "src\pipeline\EnhanceGraph.cpp"
 $enhanceOk = $false
@@ -125,7 +125,7 @@ if (Test-Path -LiteralPath $enhanceGraphSrc -PathType Leaf) {
 Add-GateCheck "product:enhance-graph-submits-gpu" $enhanceOk "src/pipeline/EnhanceGraph.cpp executes command lists + NGX evaluate present=$enhanceOk"
 
 # ---------------------------------------------------------------------------
-# 3. Deterministic corpus (veyra_clip_gen; no dependency on deleted tracked MP4)
+# 3. Deterministic corpus (lumivo_clip_gen; no dependency on deleted tracked MP4)
 # ---------------------------------------------------------------------------
 $corpusManifestPath = Join-Path $Root "loop\local\fixed_clips\corpus-manifest.json"
 $corpusManifestDir = Split-Path -Parent $corpusManifestPath
@@ -178,7 +178,7 @@ Add-GateCheck "corpus:clip-sha256" $corpusHashOk "recomputed SHA256 matches mani
 # ---------------------------------------------------------------------------
 # 4. Quality matrix via the shared product runner
 # ---------------------------------------------------------------------------
-$runnerExe = Join-Path $Root "out\build\x64-release\veyra_quality_probe.exe"
+$runnerExe = Join-Path $Root "out\build\x64-release\lumivo_quality_probe.exe"
 $runnerPresent = (Test-Path -LiteralPath $runnerExe -PathType Leaf)
 Add-GateCheck "quality:runner-exe" $runnerPresent $runnerExe
 
@@ -360,8 +360,8 @@ else {
 # 7. Proprietary paths remain ignored.
 # ---------------------------------------------------------------------------
 $ignoreTargets = @("nvngx_dlssnr.dll", "renodx-dlss5-1.addon64",
-    "runtime_local/.veyra-ignore-probe", "third_party_local/.veyra-ignore-probe",
-    "captures/.veyra-ignore-probe", "logs/.veyra-ignore-probe")
+    "runtime_local/.lumivo-ignore-probe", "third_party_local/.lumivo-ignore-probe",
+    "captures/.lumivo-ignore-probe", "logs/.lumivo-ignore-probe")
 foreach ($target in $ignoreTargets) {
     & git -C $Root check-ignore -q --no-index -- $target
     Add-GateCheck ("git-ignore:{0}" -f $target) ($LASTEXITCODE -eq 0) "exitCode=$LASTEXITCODE"
@@ -369,5 +369,5 @@ foreach ($target in $ignoreTargets) {
 
 Write-Host ("Phase 5 gate run-id {0}; logs: {1}" -f $runId, $logDir)
 Test-GateEnd
-Write-Host ("VEYRA PHASE 5 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
+Write-Host ("LUMIVO PHASE 5 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
 exit 0

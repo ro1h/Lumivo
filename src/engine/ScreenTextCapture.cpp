@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // On-screen text source for live translation (ScreenTextCapture.h). The reading
 // logic in ScreenText.cpp is ported from VI Translator (MIT License).
-#include "veyra/engine/ScreenTextCapture.h"
-#include "veyra/engine/ScreenText.h"
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/engine/ScreenTextCapture.h"
+#include "lumivo/engine/ScreenText.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
 
 #include <wrl/client.h>
 #include <winrt/base.h>
@@ -31,7 +31,7 @@
 #include <thread>
 #include <vector>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr unsigned kSlots=2;
@@ -180,7 +180,7 @@ screentext::Crop toCrop(const uint8_t* data,uint32_t pitch,DXGI_FORMAT format,ui
 }
 
 bool debugEnabled(){
-    static const bool on=[]{wchar_t value[8]{};return GetEnvironmentVariableW(L"VEYRA_SCREEN_TEXT_DEBUG",value,8)>0;}();
+    static const bool on=[]{wchar_t value[8]{};return GetEnvironmentVariableW(L"LUMIVO_SCREEN_TEXT_DEBUG",value,8)>0;}();
     return on;
 }
 
@@ -342,7 +342,7 @@ void ScreenTextCapture::State::run(){
         std::error_code ec;
         debugDir=runtime::logsDirectory()/L"screen-text";
         std::filesystem::create_directories(debugDir,ec);
-        log::info("screen-text",std::format("diagnostics on: words of every read and area images in {}",veyra::runtime::pathUtf8(debugDir)));
+        log::info("screen-text",std::format("diagnostics on: words of every read and area images in {}",lumivo::runtime::pathUtf8(debugDir)));
     }
     while(!shutdown.load()){
         HANDLE events[2]={wake,gpuDone};
@@ -632,4 +632,4 @@ void ScreenTextCapture::discarded(){
     s.pending=-1;
 }
 
-} // namespace veyra::engine
+} // namespace lumivo::engine

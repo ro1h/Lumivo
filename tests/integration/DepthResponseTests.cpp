@@ -1,9 +1,9 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/ngx/NgxParameters.h"
-#include "veyra/ngx/DlssNrParameters.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/ngx/NgxParameters.h"
+#include "lumivo/ngx/DlssNrParameters.h"
 #include <d3d12sdklayers.h>
 #include <algorithm>
 #include <cstring>
@@ -13,7 +13,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-using namespace veyra;
+using namespace lumivo;
 int experiment(bool temporal,const std::filesystem::path& directory){
     constexpr unsigned w=256,h=256;const unsigned count=temporal?12:1;
     std::vector<sink::RgbaImage> finalBaseline,rawBaseline;bool positive=false;
@@ -33,7 +33,7 @@ int experiment(bool temporal,const std::filesystem::path& directory){
         D3D12_TEXTURE_COPY_LOCATION dst{},src{};dst.pResource=depth.Get();dst.Type=D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;src.pResource=up.Get();src.Type=D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;src.PlacedFootprint.Footprint={DXGI_FORMAT_R32_FLOAT,w,h,1,w*4};list->CopyTextureRegion(&dst,0,0,0,&src,nullptr);states.transition(list,depth.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         if(!ring.submitAndSignal(slot)||!ring.drainQueue())return 2;
         pipeline::EnhanceGraph graph(ctx,ring);pipeline::EnhanceGraphDesc gd;gd.sourceWidth=gd.workWidth=w;gd.sourceHeight=gd.workHeight=h;
-        gd.rgbInput=gd.enableNr=true;gd.stillImage=!temporal;gd.enableFg=false;gd.enableNvofStandalone=temporal;gd.runtimeAbsPath=(std::filesystem::path(VEYRA_PROJECT_ROOT)/"runtime_local/nvidia").wstring();
+        gd.rgbInput=gd.enableNr=true;gd.stillImage=!temporal;gd.enableFg=false;gd.enableNvofStandalone=temporal;gd.runtimeAbsPath=(std::filesystem::path(LUMIVO_PROJECT_ROOT)/"runtime_local/nvidia").wstring();
         ID3D12Resource* raw=nullptr;ID3D12Resource* residentDepth=nullptr;bool binding=true;unsigned hookCalls=0;
         gd.nrParameterProbe=[&](NVSDK_NGX_Parameter* p,ID3D12Resource*,ID3D12Resource* output,uint32_t,uint32_t){
             raw=output;++hookCalls;ngx::ParameterBlock pb(p);

@@ -1,11 +1,9 @@
-# Generates qml/Veyra/backdrop-dusk.png and backdrop-dusk-strong.png, the window
+# Generates qml/Lumivo/backdrop-dusk.png and backdrop-dusk-strong.png, the window
 # background of the 日落 (dusk) palette (设置 → 外观 → 界面配色).
 #
-# A twilight sky kept dark enough for the interface on top of it: deep periwinkle
-# indigo at the top, violet in the middle, plum towards the bottom, with a soft
-# peach-coral sunset glow low on the right, a magenta haze low on the left and a
-# faint cool light at the top left. Colours are our own, chosen after sunset skies
-# (periwinkle -> lilac -> pink -> peach); no artwork is used.
+# Lumivo "Midnight": a calm night sky kept dark enough for the interface on top of
+# it: deep navy throughout, a soft blue glow low on the right, a faint violet haze low
+# on the left and a cool light at the top left. Procedural; no artwork is used.
 #
 # Same method as make-backdrop.py: computed in float, one triangular grain dither,
 # fixed seed, so the dark ramps do not band and the files are reproducible. The
@@ -17,20 +15,20 @@ import numpy as np
 from PIL import Image
 
 W, H = 1280, 800
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('qml/Veyra')
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('qml/Lumivo')
 # Colourfulness of the result, keeping each pixel's luma (user, 2026-11-14: a little
 # less saturated than the first version, which was 1.0).
 SATURATION = 0.72
 
 # Vertical sky ramp (position from the top, sRGB).
-SKY = [(0.00, (0x15, 0x16, 0x35)),
-       (0.42, (0x1B, 0x14, 0x35)),
-       (0.78, (0x24, 0x13, 0x32)),
-       (1.00, (0x2A, 0x13, 0x30))]
+SKY = [(0.00, (0x0E, 0x12, 0x22)),
+       (0.42, (0x0E, 0x11, 0x20)),
+       (0.78, (0x10, 0x11, 0x22)),
+       (1.00, (0x12, 0x11, 0x25))]
 # Soft glows: centre (x, y) and radii as fractions of the box, colour, strength.
-GLOWS = [((0.74, 1.04), (0.70, 0.46), (0xFF, 0x8E, 0x6E), 0.21),   # sunset, low right
-         ((0.22, 1.00), (0.62, 0.34), (0xE0, 0x5C, 0xA8), 0.13),   # magenta haze, low left
-         ((0.08, -0.06), (0.70, 0.52), (0x70, 0x88, 0xD8), 0.09)]  # cool sky light, top left
+GLOWS = [((0.74, 1.04), (0.70, 0.46), (0x5B, 0x8C, 0xFF), 0.14),   # blue glow, low right
+         ((0.22, 1.00), (0.62, 0.34), (0x8B, 0x6C, 0xFF), 0.10),   # violet haze, low left
+         ((0.08, -0.06), (0.70, 0.52), (0x70, 0x88, 0xD8), 0.07)]  # cool sky light, top left
 
 
 def render(strength):

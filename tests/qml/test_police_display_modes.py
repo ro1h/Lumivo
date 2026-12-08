@@ -44,11 +44,11 @@ def main():
     app = QGuiApplication([])
     bridge = Bridge()
     engine = QQmlApplicationEngine()
-    engine.rootContext().setContextProperty('veyra', bridge)
+    engine.rootContext().setContextProperty('lumivo', bridge)
     warnings = []
     engine.warnings.connect(lambda ws: warnings.extend(str(w) for w in ws))
     # Load the production row verbatim, without needing the Windows player bridge.
-    settings = (ROOT/'qml/Veyra/SettingsPage.qml').read_text(encoding='utf-8')
+    settings = (ROOT/'qml/Lumivo/SettingsPage.qml').read_text(encoding='utf-8')
     rows = []
     for name in ('gamesub-police-display-row', 'gamesub-police-position-row'):
         start = settings.index('                        VRow {\n                            objectName: "'+name+'"')
@@ -84,12 +84,12 @@ Window {
     Display.Hud {
         objectName:"hud"; x:0; y:160; width:1920; height:1080
         hudState: ({active:true, caption:testWindow.currentCaption, policeStatus:fixtureStatus,
-            policeDisplayMode:Number(veyra.preferences.gameSubPoliceDisplayMode ?? 1),
-            policePosition:Number(veyra.preferences.gameSubPolicePosition ?? 0) === 1 ? "bottomRight" : "topLeft",
+            policeDisplayMode:Number(lumivo.preferences.gameSubPoliceDisplayMode ?? 1),
+            policePosition:Number(lumivo.preferences.gameSubPolicePosition ?? 0) === 1 ? "bottomRight" : "topLeft",
             timeSeconds:101, reducedMotion:true})
     }
 }''' % row
-    engine.loadData(qml.encode(), QUrl.fromLocalFile(str(ROOT/'qml/Veyra/PoliceDisplayModeTest.qml')))
+    engine.loadData(qml.encode(), QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/PoliceDisplayModeTest.qml')))
     if not engine.rootObjects():
         raise AssertionError(warnings)
     win = engine.rootObjects()[0]

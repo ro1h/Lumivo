@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/remoteplay/SessionInbox.h"
+#include "lumivo/remoteplay/SessionInbox.h"
 #include <limits>
 #include <algorithm>
 #include <atomic>
 #include <vector>
-namespace veyra::remoteplay {
+namespace lumivo::remoteplay {
 namespace {
 // A reconnect creates a new inbox whose generation can start again at one.
 // A UI response must identify the native request across all inboxes.
@@ -158,4 +158,4 @@ void SessionInbox::decoderBackend(bool hardware,bool fallback){
     auto& s=*shared_;std::lock_guard lock(s.mutex);s.hardwareDecode=hardware;s.decodeFallback=fallback;s.decodeConfirmed=true;
 }
 void SessionInbox::streamProfile(VideoProfile profile){auto& s=*shared_;std::lock_guard lock(s.mutex);s.requestedProfile=profile;}
-} // namespace veyra::remoteplay
+} // namespace lumivo::remoteplay

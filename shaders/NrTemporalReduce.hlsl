@@ -3,7 +3,7 @@
 // Ported from SAOG0721/Magpie, GPL-3.0, commit
 // 3841698348bfb246623d4acf791984c8b68a577b
 // src/Magpie.Core/DLSSNRTemporalShader.h (DLSSNR_TEMPORAL_REDUCE_SHADER).
-// Veyra: D3D12 Load-based reads, reset via zero weight, post-protection limit.
+// Lumivo: D3D12 Load-based reads, reset via zero weight, post-protection limit.
 //
 // Only the "low-frequency temporal reconstruction" route uses this. It folds a
 // 2x2 block of the exact post-chain difference into one signed observation plus

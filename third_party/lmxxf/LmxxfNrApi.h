@@ -100,7 +100,7 @@ typedef struct LmxxfNrFrameInfo
     uint32_t exposure_state; /* D3D12_RESOURCE_STATES of exposure at RecordInputs */
     float pre_exposure;   /* game pre-exposure; finite and > 0, default 1 */
     float exposure_scale; /* exposure scale; finite and > 0, default 1 */
-    /* VeyraForAMD ABI growth (same negotiation as exposure): optional motion for the runtime's
+    /* LumivoForAMD ABI growth (same negotiation as exposure): optional motion for the runtime's
      * Fast History (DLSS5_TEMPORAL_MODE=1). Without it, history is static (zero motion).
      * Requires LMXXF_NR_FRAME_FLAG_MOTION. A texel's XY times motion_scale_* is the UV offset
      * from the current pixel to the same content in the previous frame (current -> previous).

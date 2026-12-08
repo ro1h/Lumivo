@@ -1,13 +1,13 @@
-#include "veyra/source/CaptureMediaType.h"
-#include "veyra/source/NativeCaptureSink.h"
+#include "lumivo/source/CaptureMediaType.h"
+#include "lumivo/source/NativeCaptureSink.h"
 #include "CaptureFormatCases.h"
 #include "ElgatoHdrCases.h"
 #include "BlackmagicCaptureCases.h"
-#include "veyra/sink/AudioFormat.h"
+#include "lumivo/sink/AudioFormat.h"
 #include <iostream>
 #include <vector>
 #include <atomic>
-using namespace veyra;
+using namespace lumivo;
 using Microsoft::WRL::ComPtr;
 // Minimal upstream peer: the production input pin must validate its direction.
 struct OutputPin final:IPin,IAMBufferNegotiation {

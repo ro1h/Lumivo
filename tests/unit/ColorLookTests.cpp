@@ -1,13 +1,13 @@
 // Named colour looks (T5-b): storage, atomic save, corrupt preservation and the
 // .vpcolor export/import round trip. Pure CPU.
-#include "veyra/engine/ColorLookStore.h"
+#include "lumivo/engine/ColorLookStore.h"
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
 namespace {
-using namespace veyra::engine;
+using namespace lumivo::engine;
 int failures=0;
 void check(bool ok,const std::string& label){
     std::printf("%s %s\n",ok?"PASS":"FAIL",label.c_str());
@@ -45,7 +45,7 @@ int wmain(int argc,wchar_t** argv){
         check(other.entries().size()==1&&other.entries()[0].color==colour,"imported parameters match");
         {
             std::ofstream broken(directory/"broken.vpcolor",std::ios::binary);
-            broken<<"VEYRA_COLOR_LOOK 1\n\"x\" 1 2 3\n";
+            broken<<"LUMIVO_COLOR_LOOK 1\n\"x\" 1 2 3\n";
         }
         std::wstring name;check(!other.importFile(directory/"broken.vpcolor",name)&&!other.error().empty(),"a truncated import is rejected");
         check(store.put(L"日景",sample(),false)&&store.entries().size()==2,"a second look is stored");

@@ -1,4 +1,4 @@
-// Stand-in for veyra_qml_ui.exe in launcher layout tests: records which directory ran
+// Stand-in for lumivo_qml_ui.exe in launcher layout tests: records which directory ran
 // (version-tag.txt next to it) into <root>/player-runs.txt and exits with exit-code.txt.
 #include <windows.h>
 #include <cstdio>

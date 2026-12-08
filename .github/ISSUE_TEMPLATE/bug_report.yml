@@ -1,0 +1,63 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please search existing issues first.
+        The diagnostic report (Settings › About › Diagnostic report) contains no personal data and makes most bugs much easier to fix.
+  - type: input
+    id: version
+    attributes:
+      label: Lumivo version
+      description: Shown in Settings › About, e.g. 0.1.0-alpha.
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - Installer (Setup.exe)
+        - Portable (zip)
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and driver version
+      placeholder: e.g. NVIDIA RTX 4070, driver 576.02
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      placeholder: e.g. Windows 11 24H2
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Select preset ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic report and logs
+      description: Attach the diagnostic report or paste relevant log lines. Remove anything you do not want to share.
+      render: text

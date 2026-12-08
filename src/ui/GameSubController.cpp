@@ -3,11 +3,11 @@
 #include "GameSubDatabase.h"
 #include "GameSubPaths.h"
 #include "GameSubSubtitlePolicy.h"
-#include "veyra/ui/GameSubLayout.h"
+#include "lumivo/ui/GameSubLayout.h"
 #include "AsrAudioTap.h"
 #include "AsrModels.h"
 #include "AsrProtocol.h"
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -25,7 +25,7 @@
 #include <cmath>
 #include <utility>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 constexpr int stopTimeoutMs = 1000;
 constexpr int audioIdleMs = 750;
@@ -172,7 +172,7 @@ struct GameSubController::Impl {
         const auto config = root.absoluteFilePath(QStringLiteral("engine.json"));
         QStringList missing;
         if (QFileInfo::exists(root.filePath(QStringLiteral(".updates/transaction.json"))))
-            missing << q.tr("GameSub 更新尚未恢复，请重启 Veyra");
+            missing << q.tr("GameSub 更新尚未恢复，请重启 Lumivo");
         if (!QFileInfo(python).isFile())
             missing << q.tr("缺少字幕运行时（GameSub/runtime/python.exe）");
         if (!multiResource && database.isEmpty())
@@ -210,7 +210,7 @@ struct GameSubController::Impl {
         } else {
             arguments << QStringLiteral("--db") << database << QStringLiteral("--config") << config;
         }
-        arguments << QStringLiteral("veyra-worker");
+        arguments << QStringLiteral("lumivo-worker");
         process.start(python, arguments);
     }
 
@@ -301,7 +301,7 @@ struct GameSubController::Impl {
     }
 
     void setWaitingStatus() {
-        setStatus(active ? q.tr("正在等待 Veyra 音频…") : q.tr("播放或连接片源后开始匹配"));
+        setStatus(active ? q.tr("正在等待 Lumivo 音频…") : q.tr("播放或连接片源后开始匹配"));
     }
 
     void setCaption(QString original, QString translation, QString id, qint64 untilUs, GameSubSource kind = GameSubSource::Unknown,
@@ -571,7 +571,7 @@ struct GameSubController::Impl {
             if (now - lastPcmAtMs >= idleNoticeMs)
                 setStatus(q.tr("当前片源没有可匹配的 PCM 音频"));
             else if (renderer && !reportsResourceStatus)
-                setStatus(q.tr("正在匹配 Veyra 音频…"));
+                setStatus(q.tr("正在匹配 Lumivo 音频…"));
         }
     }
 

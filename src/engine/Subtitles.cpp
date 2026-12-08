@@ -1,8 +1,8 @@
-#include "veyra/engine/Subtitles.h"
-#include "veyra/engine/SubtitleCacheBudget.h"
-#include "veyra/media/NetworkInput.h"
+#include "lumivo/engine/Subtitles.h"
+#include "lumivo/engine/SubtitleCacheBudget.h"
+#include "lumivo/media/NetworkInput.h"
 #include <cstdlib>
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #include <windows.h>
 
@@ -31,7 +31,7 @@ extern "C" {
 #include <libswresample/swresample.h>
 }
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 constexpr size_t kMaxSubtitleFileBytes=16u*1024u*1024u;
 constexpr size_t kMaxCues=120000;
@@ -473,13 +473,13 @@ std::vector<uint32_t> SubtitleBitmap::pixels()const{
 // opens the file only after playback has its start buffer, every read waits while the gate is false
 // (playback short of data), and reads are paced to a bounded rate. Container demuxers read every
 // block of the file to find subtitle packets, so this is the whole file's worth of traffic.
-// VEYRA_TEST_SLOW_IO=<MB/s>[,<ms per read>] slows it like a slow NAS, as it does for playback.
+// LUMIVO_TEST_SLOW_IO=<MB/s>[,<ms per read>] slows it like a slow NAS, as it does for playback.
 // ---------------------------------------------------------------------------------------------
 namespace {
 constexpr double kServerScanMBps=40.0;
 std::atomic<uint64_t> g_serverScanBytes{0};
 bool serverFilePath(const std::wstring& path){
-    static const bool forced=GetEnvironmentVariableW(L"VEYRA_TEST_FORCE_REMOTE_PATH",nullptr,0)>0;   // tests: a local file stands in for a NAS
+    static const bool forced=GetEnvironmentVariableW(L"LUMIVO_TEST_FORCE_REMOTE_PATH",nullptr,0)>0;   // tests: a local file stands in for a NAS
     return forced||media::remoteMediaPath(path);
 }
 struct ScanAvio {
@@ -500,7 +500,7 @@ struct ScanAvio {
         if(handle==INVALID_HANDLE_VALUE)return false;
         LARGE_INTEGER length{};if(GetFileSizeEx(handle,&length))size=length.QuadPart;
         wchar_t text[64]{};
-        if(const DWORD n=GetEnvironmentVariableW(L"VEYRA_TEST_SLOW_IO",text,64);n>0&&n<64){
+        if(const DWORD n=GetEnvironmentVariableW(L"LUMIVO_TEST_SLOW_IO",text,64);n>0&&n<64){
             wchar_t* end=nullptr;const double slow=std::wcstod(text,&end);
             if(slow>0)mbps=std::min(mbps,slow);
             if(end&&*end==L',')latencyMs=std::max(0,_wtoi(end+1));
@@ -706,7 +706,7 @@ static std::vector<SubtitleTrack> loadDemuxedSubtitleTracks(const std::wstring& 
     if(std::none_of(decoders.begin(),decoders.end(),[](const auto& decoder){return bool(decoder);}))return tracks;
     AVPacket* packet=av_packet_alloc();
     struct PacketCleanup {AVPacket*& packet;~PacketCleanup(){av_packet_free(&packet);}} packetCleanup{packet};
-    const char* cacheSetting=std::getenv("VEYRA_SUBTITLE_CACHE_MB");
+    const char* cacheSetting=std::getenv("LUMIVO_SUBTITLE_CACHE_MB");
     const size_t maxCacheBytes=size_t(subtitleCacheBudgetBytes(cacheSetting?std::string_view(cacheSetting):std::string_view{}));
     log::info("subtitle",std::format("compressed cue cache budgetBytes={} (on demand, not preallocated)",maxCacheBytes));
     size_t cacheBytes=0,totalCues=0;uint64_t packets=0;
@@ -1206,4 +1206,4 @@ SubtitleAlignResult alignSubtitleToAudio(const std::wstring& mediaPath,const Sub
     log::info("subtitle",std::format("auto align media={} cues={} shift={}ms score={:.3f} ok={}",utf8(std::filesystem::path(mediaPath).filename().wstring()),track.cues.size(),result.offsetMs,result.score,result.ok));
     return result;
 }
-} // namespace veyra::engine
+} // namespace lumivo::engine

@@ -10,8 +10,8 @@
 // future edit that widens the spoof scope or flips a version threshold fails
 // here instead of on a user's 30-series card.
 
-#include "veyra/ngx/NrArchitecturePolicy.h"
-#include "veyra/ngx/AmpereMfgUnlock.h"
+#include "lumivo/ngx/NrArchitecturePolicy.h"
+#include "lumivo/ngx/AmpereMfgUnlock.h"
 
 #include <cstdint>
 #include <iostream>
@@ -32,7 +32,7 @@ void check(const char* name, bool ok)
 // real architecture is Ampere -- never for another GPU, never on failure.
 void auditNrArchitectureRewriteScope()
 {
-    using namespace veyra::ngx;
+    using namespace lumivo::ngx;
 
     // A successful Ampere query on the selected adapter is rewritten.
     {
@@ -68,7 +68,7 @@ void auditNrArchitectureRewriteScope()
 // retain the historical rewrite policy.
 void auditAmpereRewriteVersionPolicy()
 {
-    using namespace veyra::ngx;
+    using namespace lumivo::ngx;
 
     auto version = [](uint32_t major, uint32_t minor, uint32_t build) {
         return std::pair<uint32_t, uint32_t>{major << 16 | minor, build << 16};
@@ -118,7 +118,7 @@ void auditAmpereRewriteVersionPolicy()
 // 310.7 unlocks apply only to the audited 310.7 bytes.
 void auditUnlockOwnership()
 {
-    using namespace veyra::ngx;
+    using namespace lumivo::ngx;
 
     check("ampere unlock starts unapplied", !AmpereMfgUnlock::applied());
     // apply() returns a State report, not a bool: a null module must produce a

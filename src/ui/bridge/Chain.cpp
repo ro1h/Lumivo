@@ -1,8 +1,8 @@
 // QML bridge: Chain responsibilities.
 #include "../QmlPlayerBridge_p.h"
-#include "veyra/engine/NrLabRecipe.h"
+#include "lumivo/engine/NrLabRecipe.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 struct FineTuneControl {
     const char* key;
@@ -224,7 +224,7 @@ QString localizeNrLabRecipeError(const std::string& raw) {
     if (sv == "Invalid legacy Model Lab slot") return QmlPlayerBridge::tr("无效的旧版配置槽位编号");
     if (sv == "Model Lab recipe is empty") return QmlPlayerBridge::tr("剪贴板或配方内容为空");
     if (sv == "Unsupported Model Lab recipe version") return QmlPlayerBridge::tr("不支持的权重配方版本");
-    if (sv == "Select the current recipe to import Veyra Model Lab text") return QmlPlayerBridge::tr("导入 Veyra 权重配方请选择当前槽位");
+    if (sv == "Select the current recipe to import Lumivo Model Lab text") return QmlPlayerBridge::tr("导入 Lumivo 权重配方请选择当前槽位");
     if (sv == "Legacy Model Lab recipes require model A") return QmlPlayerBridge::tr("旧版配置仅支持模型 A（关闭性能优先模型）");
     return QString::fromUtf8(raw.data(), qsizetype(raw.size()));
 }
@@ -1287,7 +1287,7 @@ bool QmlPlayerBridge::setAllNrEnabled(bool enabled) {
         const auto error=impl_->validation.message;c=before;impl_->revalidate();
         emit notice(uiText(error),true);emitChainChanged();return false;
     }
-    veyra::log::info("ui-nr",std::format("master switch {} layers={}",enabled?"on":"off",layers.size()));
+    lumivo::log::info("ui-nr",std::format("master switch {} layers={}",enabled?"on":"off",layers.size()));
     emitChainChanged();emit settingsChanged();
     return true;
 }
@@ -1301,7 +1301,7 @@ bool QmlPlayerBridge::setNodeAnchor(const QString& key, double x, double y) {
         QFile file(QString::fromStdWString(impl_->anchorsFile.wstring()));
         if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
             file.write(QJsonDocument(QJsonObject::fromVariantMap(impl_->anchors)).toJson(QJsonDocument::Compact));
-        else veyra::log::warn("ui-node", "node anchor positions not saved");
+        else lumivo::log::warn("ui-node", "node anchor positions not saved");
     }
     emit nodeAnchorsChanged();
     return true;
@@ -1373,7 +1373,7 @@ bool QmlPlayerBridge::applyPresetIndex(int index) {
     }
     if (!validation.accepted) { emit notice(uiText(validation.message), true); return false; }
     if (const auto error = settings.validate(); !error.empty()) {
-        veyra::log::error("qml-preset", error);
+        lumivo::log::error("qml-preset", error);
         emit notice(tr("预设参数无效，已保留原状态"), true); return false;
     }
     // Partial presets do not change the current editing target. Colour-only
@@ -1420,7 +1420,7 @@ bool QmlPlayerBridge::applyPresetIndex(int index) {
         impl_->prefs[QStringLiteral("fgSmooth")] = false;
         prefsDirty = true;
     }
-    if (prefsDirty && !impl_->savePrefs()) veyra::log::warn("ui-prefs", "preset content cadence not saved");
+    if (prefsDirty && !impl_->savePrefs()) lumivo::log::warn("ui-prefs", "preset content cadence not saved");
     if (!impl_->restoringSourcePreset && impl_->prefBool("sourcePresetMemory", false)) {
         const QString kind = sourceKind();
         if (!kind.isEmpty()) {
@@ -1740,4 +1740,4 @@ void QmlPlayerBridge::clearRecentFiles() {
 
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

@@ -1,6 +1,6 @@
-#include "veyra/pipeline/ResetCoordinator.h"
+#include "lumivo/pipeline/ResetCoordinator.h"
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 
 void ResetCoordinator::notifyReset(ResetReason reason) {
     if (reason == ResetReason::None) { return; }
@@ -30,4 +30,4 @@ uint32_t ResetCoordinator::totalResets() const {
     return total;
 }
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

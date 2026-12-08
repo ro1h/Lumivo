@@ -6,8 +6,8 @@ p.add_argument('--root',type=Path,default=Path('.'))
 p.add_argument('--output',type=Path,required=True)
 p.add_argument('--version',required=True)
 a=p.parse_args(); root=a.root.resolve()
-clean=Path('C:/veyra-deps/chiaki-source'); vcpkg=Path('C:/veyra-deps/vcpkg')
-prefix=Path('C:/veyra-deps/remoteplay-installed/x64-windows-static')
+clean=Path('C:/lumivo-deps/chiaki-source'); vcpkg=Path('C:/lumivo-deps/vcpkg')
+prefix=Path('C:/lumivo-deps/remoteplay-installed/x64-windows-static')
 def git(path,*args): return subprocess.check_output(['git','-C',str(path),*args]).decode().strip()
 pin='0e16950165f06e5c3291537c2eeba6e852be7120'
 if git(clean,'rev-parse','HEAD')!=pin or git(clean,'status','--porcelain','--untracked-files=no'): raise RuntimeError('Chiaki pin/clean mismatch')
@@ -36,9 +36,9 @@ with zipfile.ZipFile(a.output,'x',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
   for name in git(repo,'ls-files').splitlines():
    path=repo/name
    if path.is_file(): put(z,path,'chiaki-clean/'+(('' if rel=='.' else rel+'/'))+name)
- tree(z,root/'scripts/remoteplay','veyra/scripts/remoteplay')
- for name in ['cmake/VeyraRemotePlay.cmake','scripts/build.ps1','CMakePresets.json',f'docs/REMOTEPLAY_BUILD_{a.version}.md','docs/BUILD.md','THIRD_PARTY_NOTICES.md']:
-  put(z,root/name,'veyra/'+name)
+ tree(z,root/'scripts/remoteplay','lumivo/scripts/remoteplay')
+ for name in ['cmake/LumivoRemotePlay.cmake','scripts/build.ps1','CMakePresets.json',f'docs/REMOTEPLAY_BUILD_{a.version}.md','docs/BUILD.md','THIRD_PARTY_NOTICES.md']:
+  put(z,root/name,'lumivo/'+name)
  tree(z,root/'licenses/remoteplay','licenses/remoteplay')
  for dep in ['json-c','libevent','miniupnpc','openssl','opus','sdl3']:
   spdx=json.loads((prefix/'share'/dep/'vcpkg.spdx.json').read_text())
@@ -57,13 +57,13 @@ with zipfile.ZipFile(a.output,'x',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
  tree(z,vcpkg/'scripts/cmake','vcpkg-port-scripts/scripts/cmake')
  for name in ['scripts/buildsystems/vcpkg.cmake','triplets/x64-windows-static.cmake','LICENSE.txt']:
   put(z,vcpkg/name,'vcpkg-port-scripts/'+name)
- put(z,Path('C:/veyra-deps/remoteplay-installed/vcpkg/status'),'installed-status.txt')
+ put(z,Path('C:/lumivo-deps/remoteplay-installed/vcpkg/status'),'installed-status.txt')
  ff=root/'third_party_local/amd/FidelityFX-SDK'
  # Open-source FidelityFX source only; never NVIDIA/Intel SDK directories.
  for name in git(ff,'ls-files').splitlines():
   path=ff/name
   if path.is_file():put(z,path,'fidelityfx/'+name)
- z.writestr('README.txt',f'Veyra {a.version} corresponding dependency source. Application source is tag v{a.version} at Likely7/Veyra-NRVideo. See veyra/docs/REMOTEPLAY_BUILD_{a.version}.md. FFmpeg source is a separate asset. No proprietary SDK/runtime, credentials or user data.\n')
+ z.writestr('README.txt',f'Lumivo {a.version} corresponding dependency source. Application source is tag v{a.version} at ro1h/Lumivo. See lumivo/docs/REMOTEPLAY_BUILD_{a.version}.md. FFmpeg source is a separate asset. No proprietary SDK/runtime, credentials or user data.\n')
  z.writestr('source-manifest.json',json.dumps(records,indent=2))
  z.writestr('excluded-development-binaries.json',json.dumps(excluded,indent=2))
 digest=hashlib.sha256(a.output.read_bytes()).hexdigest().upper()

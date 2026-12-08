@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import QtTest
-import VeyraTest 1.0
+import LumivoTest 1.0
 
 Item {
     id: fixture
@@ -27,7 +27,7 @@ Item {
 
         Shortcut {
             sequence: "Space"
-            onActivated: veyra.homeOpenAction = "global"
+            onActivated: lumivo.homeOpenAction = "global"
         }
     }
     TestCase {
@@ -49,10 +49,10 @@ Item {
             verify(capture.activeFocusOnTab && xbox.activeFocusOnTab)
             capture.forceActiveFocus()
             verify(testWindowKeys.press(Qt.Key_Space))
-            compare(veyra.homeOpenAction, "capture")
+            compare(lumivo.homeOpenAction, "capture")
             xbox.forceActiveFocus()
             verify(testWindowKeys.press(Qt.Key_Return))
-            compare(veyra.homeOpenAction, "xbox")
+            compare(lumivo.homeOpenAction, "xbox")
         }
     }
 }

@@ -1,13 +1,13 @@
-#include "veyra/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
 #include "LanczosReference.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/XessSrBackend.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/XessSrBackend.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <DirectXPackedVector.h>
 #include <d3d12sdklayers.h>
 #include <algorithm>
@@ -28,7 +28,7 @@ extern "C" {
 // Matched deterministic frames, actual SDK evaluation and output pixels.
 // Readbacks are restricted to this test; these are not playback timings.
 static int referenceTest(const std::filesystem::path& directory,const std::wstring& path,int seconds,bool moving,bool zeroMotion,int inputHeight,int outputHeight,bool models=false,bool xessOnly=false){
-    using namespace veyra;
+    using namespace lumivo;
     std::filesystem::create_directories(directory);Logger::instance().openFile((directory/L"engine.log").wstring());
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status status;
     if(!ctx.initialize({},status)||!ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),4,status))return 2;
@@ -103,7 +103,7 @@ static int referenceTest(const std::filesystem::path& directory,const std::wstri
 // use. Supersampling: one pass shrunk into the output, against a CPU reference
 // of the same graph's larger result. Readbacks are restricted to this test.
 namespace stage {
-using namespace veyra;
+using namespace lumivo;
 // Copy a texture in a known state to the CPU and restore that state.
 bool read(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,ID3D12Resource* tex,D3D12_RESOURCE_STATES state,unsigned bytesPerPixel,sink::RgbaImage& img){
     if(!tex)return false;
@@ -904,7 +904,7 @@ int fsrRcas(const std::filesystem::path& directory,bool amd,const wchar_t* input
 }
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;
+    using namespace lumivo;
     if(argc<2)return 2;
     const HRESULT com=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if(FAILED(com))return 2;

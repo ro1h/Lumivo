@@ -1,7 +1,7 @@
-#include "veyra/engine/AsyncDisplayQuery.h"
-#include "veyra/engine/DisplayStateService.h"
-#include "veyra/gfx/PresentSink.h"
-#include "veyra/gfx/NvidiaVrr.h"
+#include "lumivo/engine/AsyncDisplayQuery.h"
+#include "lumivo/engine/DisplayStateService.h"
+#include "lumivo/gfx/PresentSink.h"
+#include "lumivo/gfx/NvidiaVrr.h"
 #include <atomic>
 #include <condition_variable>
 #include <future>
@@ -12,7 +12,7 @@
 
 int wmain(int argc,wchar_t** argv){
     using Clock=std::chrono::steady_clock;
-    using veyra::engine::AsyncDisplayQuery;
+    using lumivo::engine::AsyncDisplayQuery;
     // Read-only field probe: no device/queue/swapchain/capture initialization.
     if(argc==3&&std::wstring(argv[1])==L"--probe"){
         const auto requested=std::stoull(argv[2]);
@@ -20,12 +20,12 @@ int wmain(int argc,wchar_t** argv){
         if(!IsWindow(window))return 2;
         for(unsigned i=0;i<8;++i){
             const auto start=Clock::now();
-            const auto hz=veyra::gfx::PresentSink::displayRefreshFps(window);
+            const auto hz=lumivo::gfx::PresentSink::displayRefreshFps(window);
             const auto refresh=Clock::now();
-            const auto vrr=veyra::gfx::queryVrr(window);
+            const auto vrr=lumivo::gfx::queryVrr(window);
             const auto finish=Clock::now();
             std::cout<<"DISPLAY_QUERY_PROBE refreshMs="<<std::chrono::duration<double,std::milli>(refresh-start).count()
-                <<" vrrMs="<<std::chrono::duration<double,std::milli>(finish-refresh).count()<<" hz="<<hz<<" vrrLevel="<<veyra::gfx::vrrLevel(vrr)<<std::endl;
+                <<" vrrMs="<<std::chrono::duration<double,std::milli>(finish-refresh).count()<<" hz="<<hz<<" vrrLevel="<<lumivo::gfx::vrrLevel(vrr)<<std::endl;
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
         return 0;
@@ -57,7 +57,7 @@ int wmain(int argc,wchar_t** argv){
 
     // DisplayStateService (2026-10-25): shared states, queried on events only.
     {
-        using veyra::engine::DisplayState;using veyra::engine::DisplayStateService;
+        using lumivo::engine::DisplayState;using lumivo::engine::DisplayStateService;
         const auto windowA=reinterpret_cast<HWND>(uintptr_t(0x10)),windowB=reinterpret_cast<HWND>(uintptr_t(0x20));
         const auto monitorA=reinterpret_cast<HMONITOR>(uintptr_t(0x1000)),monitorB=reinterpret_cast<HMONITOR>(uintptr_t(0x2000));
         std::atomic<unsigned> calls{0};std::atomic<int> status{0};std::atomic<bool> moved{false},raise{false},missingHdr{false};

@@ -1,5 +1,5 @@
-#include "veyra/source/CaptureFormatSelection.h"
-#include "veyra/source/CaptureFrameIntervals.h"
+#include "lumivo/source/CaptureFormatSelection.h"
+#include "lumivo/source/CaptureFrameIntervals.h"
 #include <array>
 #include <iostream>
 #include <vector>
@@ -23,7 +23,7 @@ struct RateDriver final : IAMVideoControl {
 };
 
 int main(){
-    using namespace veyra::source;
+    using namespace lumivo::source;
     int failures=0;
     auto check=[&](bool ok,const char* name){if(!ok){++failures;std::cerr<<"FAIL "<<name<<'\n';}};
     std::array<CaptureFormat,3> formats{{{7,3840,2160,60,L"",L"4k60-p010"},{2,1920,1080,30,L"",L"1080p30-nv12"},{0,3840,2160,30,L"",L"4k30-p010"}}};

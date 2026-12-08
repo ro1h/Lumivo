@@ -16,22 +16,22 @@ Item {
             const c = JSON.parse(request.responseText)
             if (!probe.configured) {
                 probe.appWindow.title = c.title
-                veyra.muted = true; veyra.lowLatency = false
-                veyra.srEnabled = false; veyra.fgEnabled = false
-                veyra.colorEnabled = false; veyra.videoHdr = false
-                veyra.nrEnabled = true
-                const index = veyra.nrLayers[0].index
-                probe.require(veyra.setNrLayerParameter(index, "runtime", 0), "runtime")
-                probe.require(veyra.setNrLayerParameter(index, "sizePolicy", 1), "native NR")
-                probe.require(veyra.setNrLayerParameter(index, "temporal", 0), "temporal")
-                veyra.openPath(c.media)
+                lumivo.muted = true; lumivo.lowLatency = false
+                lumivo.srEnabled = false; lumivo.fgEnabled = false
+                lumivo.colorEnabled = false; lumivo.videoHdr = false
+                lumivo.nrEnabled = true
+                const index = lumivo.nrLayers[0].index
+                probe.require(lumivo.setNrLayerParameter(index, "runtime", 0), "runtime")
+                probe.require(lumivo.setNrLayerParameter(index, "sizePolicy", 1), "native NR")
+                probe.require(lumivo.setNrLayerParameter(index, "temporal", 0), "temporal")
+                lumivo.openPath(c.media)
                 probe.configured = true
             }
-            probe.require(!veyra.failed, "engine failed")
+            probe.require(!lumivo.failed, "engine failed")
             if (probe.sequence !== c.sequence) {
                 probe.sequence = c.sequence
-                if (c.action === "pause" && !veyra.paused) veyra.togglePlayPause()
-                if (c.action === "resume" && veyra.paused) veyra.togglePlayPause()
+                if (c.action === "pause" && !lumivo.paused) lumivo.togglePlayPause()
+                if (c.action === "resume" && lumivo.paused) lumivo.togglePlayPause()
                 if (c.action === "resize") { probe.appWindow.width = 1000; probe.appWindow.height = 700 }
                 if (c.action === "fullscreen" && !probe.appWindow.fullscreen) probe.appWindow.toggleFullscreen()
                 if (c.action === "windowed" && probe.appWindow.fullscreen) probe.appWindow.toggleFullscreen()
@@ -39,8 +39,8 @@ Item {
                 if (c.action === "quit") { console.log("OBS_UI_PASS"); Qt.quit() }
                 console.log("OBS_UI_ACTION", c.action, probe.sequence)
             }
-            console.log("OBS_UI_SAMPLE", JSON.stringify({position:veyra.position, paused:veyra.paused,
-                nr:veyra.nrActive, failed:veyra.failed, fullscreen:probe.appWindow.fullscreen,
+            console.log("OBS_UI_SAMPLE", JSON.stringify({position:lumivo.position, paused:lumivo.paused,
+                nr:lumivo.nrActive, failed:lumivo.failed, fullscreen:probe.appWindow.fullscreen,
                 width:probe.appWindow.width, height:probe.appWindow.height}))
         }
     }

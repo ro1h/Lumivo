@@ -27,20 +27,20 @@
 #include <utility>
 #include <vector>
 
-#include "veyra/moonlight/Client.h"
-#include "veyra/moonlight/Crypto.h"
-#include "veyra/moonlight/Discovery.h"
-#include "veyra/moonlight/Http.h"
-#include "veyra/moonlight/IdentityStore.h"
-#include "veyra/moonlight/Pairing.h"
-#include "veyra/moonlight/StreamConfig.h"
-#include "veyra/moonlight/InputMap.h"
-#include "veyra/moonlight/InputRouter.h"
-#include "veyra/moonlight/Xml.h"
+#include "lumivo/moonlight/Client.h"
+#include "lumivo/moonlight/Crypto.h"
+#include "lumivo/moonlight/Discovery.h"
+#include "lumivo/moonlight/Http.h"
+#include "lumivo/moonlight/IdentityStore.h"
+#include "lumivo/moonlight/Pairing.h"
+#include "lumivo/moonlight/StreamConfig.h"
+#include "lumivo/moonlight/InputMap.h"
+#include "lumivo/moonlight/InputRouter.h"
+#include "lumivo/moonlight/Xml.h"
 #include "MockHost.h"
 
-using namespace veyra::moonlight;
-using namespace veyra::moonlight::mock;
+using namespace lumivo::moonlight;
+using namespace lumivo::moonlight::mock;
 
 namespace {
 
@@ -162,7 +162,7 @@ void streamConfigTests() {
 void storeTests() {
     wchar_t temp[MAX_PATH];
     GetTempPathW(MAX_PATH, temp);
-    const auto file = std::filesystem::path(temp) / (L"veyra-moonlight-test-" + std::to_wstring(GetCurrentProcessId()) + L".dat");
+    const auto file = std::filesystem::path(temp) / (L"lumivo-moonlight-test-" + std::to_wstring(GetCurrentProcessId()) + L".dat");
     std::filesystem::remove(file);
     bool created = false;
     const Identity first = loadOrCreateIdentity(file, &created);
@@ -375,7 +375,7 @@ void discoveryTests() {
 }
 
 void inputTests() {
-    using veyra::remoteplay::ControllerState;
+    using lumivo::remoteplay::ControllerState;
     {
         ControllerState s;
         s.inputActive = true;

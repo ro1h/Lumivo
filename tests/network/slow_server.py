@@ -196,7 +196,7 @@ def flip_ts(buf, base, ratio, seed):
 
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
-    server_version = 'veyra-test/1'
+    server_version = 'lumivo-test/1'
 
     def log_message(self, fmt, *a):
         pass

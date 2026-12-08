@@ -3,7 +3,7 @@ from pathlib import Path
 import importlib.util, json, os, shutil, subprocess, sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 TASK = 'perf-nr-20261004'
 spec = importlib.util.spec_from_file_location('matrix', ROOT/'scripts/perf/nr-matrix.py')
 matrix = importlib.util.module_from_spec(spec)
@@ -13,14 +13,14 @@ assert label.replace('-', '').isalnum()
 matrix.assert_gpu_tests_idle()
 app = BASE/'tests'/TASK/(label+'-app')
 assert not app.exists()
-shutil.copytree(BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable', app,
+shutil.copytree(BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable', app,
                 copy_function=matrix.copy_dependency, ignore=shutil.ignore_patterns('*.exe', '*.log', '*.dmp'))
 build = BASE/'build'/TASK/variant
-for name in ('veyra_qml_ui', 'veyra_qml_data_tests', 'veyra_qml_easing_tests', 'veyra_qml_quick_tests'):
+for name in ('lumivo_qml_ui', 'lumivo_qml_data_tests', 'lumivo_qml_easing_tests', 'lumivo_qml_quick_tests'):
     shutil.copy2(build/(name+'.exe'), app/(name+'.exe'))
 shutil.copytree(ROOT/'qml', app/'qml', dirs_exist_ok=True)
 shutil.copytree(ROOT/'tests/qml/quick', app/'qml-tests')
-qt = Path('C:/veyra-deps/qt-veyra/6.8.3/msvc2022_64')
+qt = Path('C:/lumivo-deps/qt-lumivo/6.8.3/msvc2022_64')
 for dll in ('Qt6QuickTest.dll', 'Qt6Test.dll'):
     shutil.copy2(qt/'bin'/dll, app/dll)
 shutil.copytree(qt/'qml/QtTest', app/'qml/QtTest', copy_function=matrix.copy_dependency)
@@ -34,11 +34,11 @@ tmp.mkdir(exist_ok=False)
 payload = {p.relative_to(app).as_posix(): matrix.digest(p) for p in app.rglob('*')
            if p.is_file() and p.suffix.lower() in ('.exe', '.dll', '.qml')}
 (logs/'artifacts.json').write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
-env = {k: v for k, v in os.environ.items() if not k.upper().startswith(('VEYRA_', 'QT_QUICK_BACKEND', 'QSG_RHI_BACKEND'))}
+env = {k: v for k, v in os.environ.items() if not k.upper().startswith(('LUMIVO_', 'QT_QUICK_BACKEND', 'QSG_RHI_BACKEND'))}
 env.update(TEMP=str(tmp), TMP=str(tmp))
 command = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
            str(ROOT/'scripts/acceptance/qml-ui-smoke.ps1'), '-Root', str(ROOT), '-UiTarget', 'qml',
-           '-PlayerExe', str(app/'veyra_qml_ui.exe'), '-BuildDirectory', str(build),
+           '-PlayerExe', str(app/'lumivo_qml_ui.exe'), '-BuildDirectory', str(build),
            '-StagingDirectory', str(app), '-OutputDirectory', str(logs), '-TempDirectory', str(tmp),
            '-FixtureRoot', str(fixtures), '-ExitAfterMs', '3500']
 # The desktop's inherited PSModulePath belongs to its bundled PowerShell.

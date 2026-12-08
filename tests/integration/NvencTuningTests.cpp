@@ -6,15 +6,15 @@
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl/client.h>
-#include "veyra/sink/NvencLiveEncoder.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/sink/NvencLiveEncoder.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
 
 using Microsoft::WRL::ComPtr;
-using veyra::sink::NvencLiveEncoder;
+using lumivo::sink::NvencLiveEncoder;
 
 namespace {
 int failures = 0;
@@ -145,7 +145,7 @@ int main() {
     std::vector<ComPtr<ID3D12Resource>> textures, staging;
     std::vector<ID3D12Resource*> inputs;
     for (uint32_t i = 0; i < Inputs; ++i) {
-        auto t = veyra::pipeline::makeTexture(gpu.device.Get(), W, H, DXGI_FORMAT_NV12, false);
+        auto t = lumivo::pipeline::makeTexture(gpu.device.Get(), W, H, DXGI_FORMAT_NV12, false);
         if (!t || !fillNv12(gpu, t.Get(), W, H, i, staging)) { std::printf("FAIL NV12 input %u\n", i); return 1; }
         textures.push_back(t);
         inputs.push_back(t.Get());

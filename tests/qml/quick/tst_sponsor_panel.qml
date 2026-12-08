@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Veyra
+import Lumivo
 
 // 设置 → 赞助作者: every platform card and the Patreon buttons name their page, Patreon comes
 // before the mainland China codes, and the brand tiles and both codes load (SVGs need

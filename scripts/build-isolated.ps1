@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][string]$BuildDirectory,
     [Parameter(Mandatory)][string]$DependencyCache,
     [Parameter(Mandatory)][string]$TempDirectory,
-    [string[]]$Targets=@('veyra'),
+    [string[]]$Targets=@('lumivo'),
     [string]$DisplayVersion,
     [switch]$ConfigureOnly
 )
@@ -32,23 +32,23 @@ try {
     foreach($line in $vcEnvironment){if($line -match '^([^=]+)=(.*)$'){[Environment]::SetEnvironmentVariable($matches[1],$matches[2],'Process')}}
     $cmake=Join-Path $vs 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe'
     $ninja=Join-Path $vs 'Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja/ninja.exe'
-    $argsList=@('-S',$Root,'-B',$BuildDirectory,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release',"-DCMAKE_MAKE_PROGRAM=$ninja",'-DVEYRA_ENABLE_EXPERIMENTAL_DLSSNR=ON','-DVEYRA_ENABLE_REMOTEPLAY=ON')
+    $argsList=@('-S',$Root,'-B',$BuildDirectory,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release',"-DCMAKE_MAKE_PROGRAM=$ninja",'-DLUMIVO_ENABLE_EXPERIMENTAL_DLSSNR=ON','-DLUMIVO_ENABLE_REMOTEPLAY=ON')
     $refreshDependencies=$false
     $rulesPath=Join-Path $BuildDirectory 'CMakeFiles/rules.ninja'
-    $encodingMarker=Join-Path $BuildDirectory 'veyra-utf8-dependencies-v1.txt'
+    $encodingMarker=Join-Path $BuildDirectory 'lumivo-utf8-dependencies-v1.txt'
     if((Test-Path -LiteralPath $rulesPath) -and !(Test-Path -LiteralPath $encodingMarker)){
         $refreshDependencies=$true;$argsList+='--fresh'
         Write-Host 'Refreshing MSVC dependency metadata and removing old objects.'
     }
-    if($DisplayVersion){$argsList+="-DVEYRA_DISPLAY_VERSION=$DisplayVersion"}
+    if($DisplayVersion){$argsList+="-DLUMIVO_DISPLAY_VERSION=$DisplayVersion"}
     foreach($line in $cache){
-        if($line -match '^(VEYRA_[A-Z0-9_]+_ROOT|VEYRA_RP_CHIAKI_SOURCE_DIR|VEYRA_RP_CHIAKI_VERIFY_DIR|CMAKE_PREFIX_PATH|PROTOC|Protobuf_PROTOC_EXECUTABLE|PKG_CONFIG_EXECUTABLE):[^=]+=(.+)$'){
+        if($line -match '^(LUMIVO_[A-Z0-9_]+_ROOT|LUMIVO_RP_CHIAKI_SOURCE_DIR|LUMIVO_RP_CHIAKI_VERIFY_DIR|CMAKE_PREFIX_PATH|PROTOC|Protobuf_PROTOC_EXECUTABLE|PKG_CONFIG_EXECUTABLE):[^=]+=(.+)$'){
             $argsList+="-D$($matches[1])=$($matches[2])"
         }
     }
-    $dlss=($cache | Select-String '^VEYRA_DLSS_SDK_ROOT:PATH=(.+)$').Matches[0].Groups[1].Value
+    $dlss=($cache | Select-String '^LUMIVO_DLSS_SDK_ROOT:PATH=(.+)$').Matches[0].Groups[1].Value
     $nvidia=Split-Path $dlss -Parent
-    $argsList+="-DVEYRA_NVOF_SDK_ROOT=$nvidia/Optical_Flow_SDK_5.0.7"
+    $argsList+="-DLUMIVO_NVOF_SDK_ROOT=$nvidia/Optical_Flow_SDK_5.0.7"
     & $cmake @argsList
     if($LASTEXITCODE){throw "Configure failed: $LASTEXITCODE"}
     if($refreshDependencies){

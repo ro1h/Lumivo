@@ -1,5 +1,5 @@
-#include "veyra/beauty/TfliteLite.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/beauty/TfliteLite.h"
+#include "lumivo/RuntimePaths.h"
 
 #include <algorithm>
 #include <cstring>
@@ -7,7 +7,7 @@
 #include <fstream>
 #include <limits>
 
-namespace veyra::beauty {
+namespace lumivo::beauty {
 namespace {
 // Flatbuffer cursor over the whole file. Every read is bounds checked; a malformed
 // or truncated file turns into a clean error instead of an out-of-range access.
@@ -135,7 +135,7 @@ bool loadTflite(const std::filesystem::path& path, TfliteModel& model, std::stri
 {
     model = {};
     std::ifstream file(path, std::ios::binary);
-    if (!file) { error = "cannot open " + veyra::runtime::pathUtf8(path.filename()); return false; }
+    if (!file) { error = "cannot open " + lumivo::runtime::pathUtf8(path.filename()); return false; }
     std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(file)), {});
     if (bytes.size() < 16 || bytes.size() > (size_t(1) << 30)) { error = "unexpected model file size"; return false; }
     if (std::memcmp(bytes.data() + 4, "TFL3", 4) != 0) { error = "not a TFLite model (identifier)"; return false; }
@@ -240,4 +240,4 @@ bool loadTflite(const std::filesystem::path& path, TfliteModel& model, std::stri
     return true;
 }
 
-} // namespace veyra::beauty
+} // namespace lumivo::beauty

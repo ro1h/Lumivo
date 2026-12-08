@@ -1,4 +1,4 @@
-// veyra_descriptor_present_probe - isolated D3D12 descriptor/Present
+// lumivo_descriptor_present_probe - isolated D3D12 descriptor/Present
 // diagnosis (user directive 2026-09-04 session 3).
 //
 // This probe intentionally contains ONLY: device, queue, swapchain, RTV,
@@ -111,7 +111,7 @@ int main(int argc, char** argv)
         if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug1)))) {
             debug1->EnableDebugLayer();
             logLine("MARKER diag debug-layer-enabled");
-            if (GetEnvironmentVariableW(L"VEYRA_DPP_GBV", nullptr, 0) != 0) {
+            if (GetEnvironmentVariableW(L"LUMIVO_DPP_GBV", nullptr, 0) != 0) {
                 debug1->SetEnableGPUBasedValidation(TRUE);
                 logLine("MARKER diag gpu-based-validation-enabled");
                 debug1->SetEnableSynchronizedCommandQueueValidation(TRUE);
@@ -208,11 +208,11 @@ int main(int argc, char** argv)
     wc.style = CS_OWNDC;
     wc.lpfnWndProc = DefWindowProcW;
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"VeyraDescProbe";
+    wc.lpszClassName = L"LumivoDescProbe";
     RegisterClassExW(&wc);
     RECT rect{ 0, 0, 1280, 720 };
     AdjustWindowRect(&rect, WS_OVERLAPPEDWINDOW, FALSE);
-    HWND hwnd = CreateWindowExW(0, L"VeyraDescProbe", L"Veyra Descriptor Present Probe",
+    HWND hwnd = CreateWindowExW(0, L"LumivoDescProbe", L"Lumivo Descriptor Present Probe",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
         rect.right - rect.left, rect.bottom - rect.top, nullptr, nullptr, wc.hInstance, nullptr);
     ShowWindow(hwnd, SW_SHOWNOACTIVATE);
@@ -383,8 +383,8 @@ int main(int argc, char** argv)
                 rd.Desc_1_1.NumStaticSamplers = 1;
                 rd.Desc_1_1.pStaticSamplers = &samp;
                 // Shaders are compiled at build time; loaded from disk.
-                // (See CMake veyra_shader_present_blit - same shaders.)
-                const std::string shaderDir = VEYRA_SHADER_DIR;
+                // (See CMake lumivo_shader_present_blit - same shaders.)
+                const std::string shaderDir = LUMIVO_SHADER_DIR;
                 auto load = [&](const char* name, std::vector<uint8_t>& out) {
                     const std::string p = shaderDir + "/" + name;
                     HANDLE f = CreateFileA(p.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,

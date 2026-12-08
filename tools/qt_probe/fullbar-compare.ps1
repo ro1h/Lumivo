@@ -3,9 +3,9 @@
 # averages the engine's own [player-timing] P95 fields over the steady part of each
 # run. PresentMon is not on this machine; this compares the engine's present timing.
 param(
-  [string]$App = 'E:\项目\Veyra\tests\ui-qml-migration-20260925\qml-app',
-  [string]$Clip = 'C:\Users\123\Desktop\Veyra DLSS Video Player\loop\local\fixed_clips\test_av_1080p.mp4',
-  [string]$Out = 'E:\项目\Veyra\logs\ui-qml-migration-20260925\goal\g2.5\compare',
+  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
+  [string]$Clip = 'C:\Users\123\Desktop\Lumivo DLSS Video Player\loop\local\fixed_clips\test_av_1080p.mp4',
+  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\goal\g2.5\compare',
   [int]$Seconds = 20,
   [int]$Rounds = 2
 )
@@ -15,8 +15,8 @@ $rows = @()
 for ($round = 1; $round -le $Rounds; $round++) {
   foreach ($mode in 'shown','hidden') {
     $log = Join-Path $Out "$mode-$round.log"
-    $env:VEYRA_LOG_FILE = $log
-    $p = Start-Process -FilePath (Join-Path $App 'veyra_qml_ui.exe') -ArgumentList @('--page','min','--full-bar',$mode,('"' + $Clip + '"')) -PassThru
+    $env:LUMIVO_LOG_FILE = $log
+    $p = Start-Process -FilePath (Join-Path $App 'lumivo_qml_ui.exe') -ArgumentList @('--page','min','--full-bar',$mode,('"' + $Clip + '"')) -PassThru
     Start-Sleep -Seconds $Seconds
     Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 800
@@ -35,6 +35,6 @@ for ($round = 1; $round -le $Rounds; $round++) {
     $rows += [pscustomobject]$row
   }
 }
-Remove-Item Env:VEYRA_LOG_FILE
+Remove-Item Env:LUMIVO_LOG_FILE
 $rows | Format-Table -AutoSize | Out-String -Width 200
 $rows | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Out 'summary.json') -Encoding utf8

@@ -5,29 +5,29 @@
 // would receive is read back and scored against the exact scene motion. There is no window,
 // provider or screen capture, so it can run beside other work; what XeSS makes of the
 // motion stays the job of FgXessBoundaryTests.
-// Each run scores, on the same frames, the previous path (VEYRA_TEST_FLOW_REFINE=0), the
-// photometric-only refinement (VEYRA_TEST_FLOW_CONSISTENCY=0) and the default refinement. Regions (current frame, crop X0..X0+CW as the capture test):
+// Each run scores, on the same frames, the previous path (LUMIVO_TEST_FLOW_REFINE=0), the
+// photometric-only refinement (LUMIVO_TEST_FLOW_CONSISTENCY=0) and the default refinement. Regions (current frame, crop X0..X0+CW as the capture test):
 //   bgBand    background within Band px of a part edge, not uncovered
 //   uncovered background whose previous position was covered by the character
 //   fgBand    character within Band px of a part edge
 //   far       background beyond Band px
-// usage: veyra_xess_motion_quality_tests <outDir> <run|orbit|bars> <speedPx> [tag]
-//        veyra_xess_motion_quality_tests <outDir> perf <frames> [tag]
-//        veyra_xess_motion_quality_tests <outDir> object-flow <amd|default>
+// usage: lumivo_xess_motion_quality_tests <outDir> <run|orbit|bars> <speedPx> [tag]
+//        lumivo_xess_motion_quality_tests <outDir> perf <frames> [tag]
+//        lumivo_xess_motion_quality_tests <outDir> object-flow <amd|default>
 // perf: product extents (3840x2160 source/work, 1920x1080 flow, the run scene upscaled), GPU
 // time of the optical-flow stage (NVOF wait, densify, refinement, adaptation) and of the whole
-// graph per path; median and P95 after 8 warm-up frames. VEYRA_TEST_FLOW_BACKEND=amd times
+// graph per path; median and P95 after 8 warm-up frames. LUMIVO_TEST_FLOW_BACKEND=amd times
 // FidelityFX flow (FlowClaim instead of NVOF's backward output).
-// Knobs (environment) as FgXessBoundaryTests: VEYRA_TEST_FLOW_FULL=1, VEYRA_TEST_FLOW_QUALITY,
-// VEYRA_TEST_FLOW_VALIDATE=0, VEYRA_TEST_FLOW_BACKEND=amd (FidelityFX: 24 frames, the first 9
-// unscored while it warms up), VEYRA_TEST_NVOF_GRID (read by EnhanceGraph).
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+// Knobs (environment) as FgXessBoundaryTests: LUMIVO_TEST_FLOW_FULL=1, LUMIVO_TEST_FLOW_QUALITY,
+// LUMIVO_TEST_FLOW_VALIDATE=0, LUMIVO_TEST_FLOW_BACKEND=amd (FidelityFX: 24 frames, the first 9
+// unscored while it warms up), LUMIVO_TEST_NVOF_GRID (read by EnhanceGraph).
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <DirectXPackedVector.h>
 #include <d3d12sdklayers.h>
 #include <algorithm>
@@ -46,7 +46,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-using namespace veyra;
+using namespace lumivo;
 using Microsoft::WRL::ComPtr;
 namespace {
 constexpr int W=2560,H=1440,FlowW=1280,FlowH=720,Band=40,X0=480,CW=1600;
@@ -194,13 +194,13 @@ int perf(const std::filesystem::path& dir,int frames,const std::string& label){
     if(av_frame_get_buffer(f,32)<0)return 2;
     constexpr const char* kPaths[]={"previous","photometric","refined"};bool ok=true;
     for(int path=0;path<3&&ok;++path){
-        SetEnvironmentVariableW(L"VEYRA_TEST_FLOW_REFINE",path?L"1":L"0");
-        SetEnvironmentVariableW(L"VEYRA_TEST_FLOW_CONSISTENCY",path==1?L"0":nullptr);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_FLOW_REFINE",path?L"1":L"0");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_FLOW_CONSISTENCY",path==1?L"0":nullptr);
         pipeline::EnhanceGraph graph(ctx,ring);pipeline::EnhanceGraphDesc gd;
         gd.sourceWidth=gd.workWidth=PW;gd.sourceHeight=gd.workHeight=PH;gd.flowWidth=PW/2;gd.flowHeight=PH/2;gd.rgbInput=true;
         gd.enableNr=false;gd.enableSr=false;gd.enableFg=true;gd.noNgx=true;gd.fgMultiplier=2;
         gd.frameGenerationBackend=engine::FrameGenerationBackend::XeSS;gd.fgMotion=engine::MotionSource::OpticalFlow;
-        if(wchar_t backend[8]{};GetEnvironmentVariableW(L"VEYRA_TEST_FLOW_BACKEND",backend,8)&&std::wstring(backend)==L"amd")
+        if(wchar_t backend[8]{};GetEnvironmentVariableW(L"LUMIVO_TEST_FLOW_BACKEND",backend,8)&&std::wstring(backend)==L"amd")
             gd.opticalFlowBackend=engine::OpticalFlowBackend::AmdFidelityFx;
         gd.runtimeAbsPath=runtime::localRuntimeDirectory().wstring();
         if(!graph.initialize(gd)||!graph.createViews()){std::cerr<<"graph open failed"<<std::endl;ok=false;break;}
@@ -383,7 +383,7 @@ int wmain(int argc,wchar_t** argv){
     const bool run=sceneName==L"run",bars=sceneName==L"bars";if(!run&&!bars&&sceneName!=L"orbit")return 2;if(speed<1||speed>200)return 2;
     std::filesystem::create_directories(dir);CoInitializeEx(nullptr,COINIT_MULTITHREADED); // WIC image export
     const std::string label=std::format("motion-{}{}{}",bars?"bars":run?"run":"orbit",speed,argc==5?"-"+std::filesystem::path(argv[4]).string():std::string());
-    wchar_t backend[8]{};GetEnvironmentVariableW(L"VEYRA_TEST_FLOW_BACKEND",backend,8);
+    wchar_t backend[8]{};GetEnvironmentVariableW(L"LUMIVO_TEST_FLOW_BACKEND",backend,8);
     const bool fidelity=std::wstring(backend)==L"amd";if(fidelity){N=24;Warmup=9;}
     Logger::instance().openFile((dir/(label+".log")).wstring());
     const Scene scene=makeScene(run,speed,bars);
@@ -399,15 +399,15 @@ int wmain(int argc,wchar_t** argv){
     constexpr const char* kPaths[]={"previous","photometric","refined"};
     for(int path=0;path<3;++path){
         const bool refine=path>0;
-        SetEnvironmentVariableW(L"VEYRA_TEST_FLOW_REFINE",refine?L"1":L"0");
-        SetEnvironmentVariableW(L"VEYRA_TEST_FLOW_CONSISTENCY",path==1?L"0":nullptr);
+        SetEnvironmentVariableW(L"LUMIVO_TEST_FLOW_REFINE",refine?L"1":L"0");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_FLOW_CONSISTENCY",path==1?L"0":nullptr);
         pipeline::EnhanceGraph graph(ctx,ring);pipeline::EnhanceGraphDesc gd;
         gd.sourceWidth=gd.workWidth=W;gd.sourceHeight=gd.workHeight=H;gd.flowWidth=FlowW;gd.flowHeight=FlowH;gd.rgbInput=true;
         gd.enableNr=false;gd.enableSr=false;gd.enableFg=true;gd.noNgx=true;gd.fgMultiplier=2;
         gd.frameGenerationBackend=engine::FrameGenerationBackend::XeSS;gd.fgMotion=engine::MotionSource::OpticalFlow;
-        if(knob(L"VEYRA_TEST_FLOW_FULL")==L"1"){gd.flowWidth=W;gd.flowHeight=H;}
-        if(const auto q=knob(L"VEYRA_TEST_FLOW_QUALITY");!q.empty())gd.flowQuality=engine::FlowQuality(std::clamp(_wtoi(q.c_str()),0,2));
-        if(knob(L"VEYRA_TEST_FLOW_VALIDATE")==L"0")gd.validateMotion=false;
+        if(knob(L"LUMIVO_TEST_FLOW_FULL")==L"1"){gd.flowWidth=W;gd.flowHeight=H;}
+        if(const auto q=knob(L"LUMIVO_TEST_FLOW_QUALITY");!q.empty())gd.flowQuality=engine::FlowQuality(std::clamp(_wtoi(q.c_str()),0,2));
+        if(knob(L"LUMIVO_TEST_FLOW_VALIDATE")==L"0")gd.validateMotion=false;
         if(fidelity)gd.opticalFlowBackend=engine::OpticalFlowBackend::AmdFidelityFx;
         gd.runtimeAbsPath=runtime::localRuntimeDirectory().wstring();
         if(!graph.initialize(gd)||!graph.createViews()){std::cerr<<"graph open failed"<<std::endl;ok=false;break;}

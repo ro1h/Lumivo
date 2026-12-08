@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/xbox/VideoLossRecovery.h"
+#include "lumivo/xbox/VideoLossRecovery.h"
 
 #include <algorithm>
 
-namespace veyra::xbox {
+namespace lumivo::xbox {
 namespace {
 constexpr unsigned kMaxNackRounds = 4;
 constexpr auto kNackInterval = std::chrono::milliseconds(15);
@@ -300,4 +300,4 @@ void VideoLossRecovery::incoming(rtc::message_vector& messages, const rtc::messa
     messages.swap(result);
 }
 
-} // namespace veyra::xbox
+} // namespace lumivo::xbox

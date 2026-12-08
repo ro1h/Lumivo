@@ -1,15 +1,15 @@
 // Standalone checks for GyroToStick pure math and AimCurve::rate inverse.
 // No SDL, console or window.
-#include "veyra/remoteplay/GyroToStick.h"
+#include "lumivo/remoteplay/GyroToStick.h"
 
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 
-using veyra::remoteplay::AimCurve;
-using veyra::remoteplay::ControllerState;
-using veyra::remoteplay::GyroToStick;
+using lumivo::remoteplay::AimCurve;
+using lumivo::remoteplay::ControllerState;
+using lumivo::remoteplay::GyroToStick;
 
 namespace {
 int failures = 0;

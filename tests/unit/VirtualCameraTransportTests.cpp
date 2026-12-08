@@ -105,7 +105,7 @@ static void ordered(){
 }
 static void crash(const wchar_t* exe){
     const auto token=std::to_wstring(GetCurrentProcessId());
-    const auto readyName=L"Local\\VeyraCameraTestReady"+token,openedName=L"Local\\VeyraCameraTestOpened"+token;
+    const auto readyName=L"Local\\LumivoCameraTestReady"+token,openedName=L"Local\\LumivoCameraTestOpened"+token;
     HANDLE ready=CreateEventW(nullptr,TRUE,FALSE,readyName.c_str()),opened=CreateEventW(nullptr,TRUE,FALSE,openedName.c_str());CHECK(ready&&opened);
     std::wstring command=L"\""+std::wstring(exe)+L"\" --crash \""+readyName+L"\" \""+openedName+L"\"";
     STARTUPINFOW startup{sizeof(startup)};PROCESS_INFORMATION process{};
@@ -123,7 +123,7 @@ static void hostile(const std::wstring& token){
     constexpr unsigned w=1280,h=720;
     auto* writer=video_queue_create(w,h,166667);CHECK(writer);
     auto* reader=video_queue_open();CHECK(reader);
-    const std::wstring name=L"Local\\VeyraVirtualCameraVideoV2-"+token;
+    const std::wstring name=L"Local\\LumivoVirtualCameraVideoV2-"+token;
     HANDLE mapping=OpenFileMappingW(FILE_MAP_READ|FILE_MAP_WRITE,FALSE,name.c_str());CHECK(mapping);
     auto* raw=static_cast<uint8_t*>(MapViewOfFile(mapping,FILE_MAP_READ|FILE_MAP_WRITE,0,0,0));CHECK(raw);
     auto* cx=reinterpret_cast<volatile uint32_t*>(raw+40);auto* cy=reinterpret_cast<volatile uint32_t*>(raw+44);
@@ -158,17 +158,17 @@ static int registration(const std::filesystem::path& path){
     CHECK(path.is_absolute()&&!std::filesystem::exists(path));
     HKEY hive=nullptr;
     CHECK(RegLoadAppKeyW(path.c_str(),&hive,KEY_ALL_ACCESS,REG_PROCESS_APPKEY,0)==ERROR_SUCCESS);
-    const auto entry=std::wstring(L"Software\\Classes\\CLSID\\{860BB310-5D01-11D0-BD3B-00A0C911CE86}\\Instance\\")+VeyraCameraClsid;
+    const auto entry=std::wstring(L"Software\\Classes\\CLSID\\{860BB310-5D01-11D0-BD3B-00A0C911CE86}\\Instance\\")+LumivoCameraClsid;
     for(bool x86:{false,true}){
-        using veyra::virtualcam::registeredDeviceEntry;
+        using lumivo::virtualcam::registeredDeviceEntry;
         CHECK(!registeredDeviceEntry(hive,x86));
         const REGSAM view=x86?KEY_WOW64_32KEY:KEY_WOW64_64KEY;
         HKEY key=nullptr;
         CHECK(RegCreateKeyExW(hive,entry.c_str(),0,nullptr,0,KEY_WRITE|view,nullptr,&key,nullptr)==ERROR_SUCCESS);
-        const auto value=reinterpret_cast<const BYTE*>(VeyraCameraClsid);
-        CHECK(RegSetValueExW(key,L"CLSID",0,REG_BINARY,value,sizeof(VeyraCameraClsid))==ERROR_SUCCESS);
+        const auto value=reinterpret_cast<const BYTE*>(LumivoCameraClsid);
+        CHECK(RegSetValueExW(key,L"CLSID",0,REG_BINARY,value,sizeof(LumivoCameraClsid))==ERROR_SUCCESS);
         CHECK(!registeredDeviceEntry(hive,x86));
-        CHECK(RegSetValueExW(key,L"CLSID",0,REG_SZ,value,sizeof(VeyraCameraClsid))==ERROR_SUCCESS);
+        CHECK(RegSetValueExW(key,L"CLSID",0,REG_SZ,value,sizeof(LumivoCameraClsid))==ERROR_SUCCESS);
         CHECK(registeredDeviceEntry(hive,x86));
         CHECK(RegDeleteValueW(key,L"CLSID")==ERROR_SUCCESS);
         RegCloseKey(key);
@@ -190,7 +190,7 @@ int wmain(int argc,wchar_t** argv){
         ExitProcess(0); // Deliberately skip video_queue_close: a real producer crash.
     }
     const auto token=L"transport-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
-    SetEnvironmentVariableW(L"VEYRA_TEST_VIRTUALCAM_NAMESPACE",token.c_str());
+    SetEnvironmentVariableW(L"LUMIVO_TEST_VIRTUALCAM_NAMESPACE",token.c_str());
     CHECK(!video_queue_create(0,0,166667));CHECK(!video_queue_create(3,4,166667));
     CHECK(!video_queue_create(0xffffffff,0xffffffff,166667));CHECK(!video_queue_create(8192,8192,166667));
     padded();readers();ordered();hostile(token);crash(argv[0]);std::printf("PASS checks=%u bits=%zu\n",checks,sizeof(void*)*8);return 0;

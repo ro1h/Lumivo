@@ -1,14 +1,14 @@
-#include "veyra/beauty/FaceTracker.h"
+#include "lumivo/beauty/FaceTracker.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <format>
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
 
-namespace veyra::beauty {
+namespace lumivo::beauty {
 namespace {
 constexpr const wchar_t* kModelNames[] = {L"face_detection_yunet_2023mar.onnx", L"face_detection_yunet_2026may.onnx"};
 constexpr UINT kTrackConstants = 16;
@@ -104,7 +104,7 @@ bool FaceTracker::initialize(ID3D12Device* device, const std::filesystem::path& 
     meshReady_ = meshReady_ && shapesClear_;
     if (!meshReady_) log::warn("beauty-mesh", "face mesh unavailable (" + meshError + "); faces keep the oval from their box");
     log::info("beauty-detect", std::format("face tracker ready: {}; model {}; slots {}", detector_.modelDescription(),
-                                           veyra::runtime::pathUtf8(model.filename()), ringSlots));
+                                           lumivo::runtime::pathUtf8(model.filename()), ringSlots));
     return true;
 }
 
@@ -227,4 +227,4 @@ void FaceTracker::collect(uint32_t slot)
     }
     pending_[slot] = false;
 }
-} // namespace veyra::beauty
+} // namespace lumivo::beauty

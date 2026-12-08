@@ -2,11 +2,11 @@
 // present (its D3D12 header is only distributed behind an NVIDIA developer
 // login). The shared EnhanceGraph still links; NVOF reports itself unavailable
 // at run time and the AMD FidelityFX / DIS flow paths are unaffected.
-#include "veyra/ngx/NvOfSession.h"
+#include "lumivo/ngx/NvOfSession.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 
 NvOfSession::~NvOfSession() { shutdown(); }
 
@@ -38,4 +38,4 @@ bool NvOfSession::unregisterAll(Status& status)
 
 void NvOfSession::shutdown() { initialized_ = false; }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

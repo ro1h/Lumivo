@@ -1,13 +1,13 @@
 #pragma once
 #include "CaptureFormatGpuCases.h"
-#include "veyra/pipeline/CaptureUploadFrame.h"
+#include "lumivo/pipeline/CaptureUploadFrame.h"
 #include <array>
 #include <cmath>
 
 // Independent double-precision color reference and test-only GPU readback.
 // 64-pixel v210 rows end inside a six-pixel group; padding must stay invisible.
-inline int decklinkGpuCases(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring){
-    using namespace veyra;using namespace pipeline;using namespace source;
+inline int decklinkGpuCases(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring){
+    using namespace lumivo;using namespace pipeline;using namespace source;
     int failures=0;
     for(unsigned code:{6u,7u})for(bool full:{false,true})for(unsigned curve:{1u,4u,5u})for(bool upload:{false,true}){
         constexpr unsigned w=64,h=32;const unsigned rowBytes=code==6?((w+5)/6)*16:w*4,stride=rowBytes+128;

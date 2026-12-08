@@ -1,8 +1,8 @@
 // QML bridge: Colour responsibilities.
-#include "veyra/engine/EnhancementSettings.h"
+#include "lumivo/engine/EnhancementSettings.h"
 #include "../QmlPlayerBridge_p.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 // --- colour ------------------------------------------------------------------
 double QmlPlayerBridge::colorExposure() const { return selectedColourSettings().exposure; }
 void QmlPlayerBridge::setColorExposure(double v) {
@@ -379,11 +379,11 @@ bool QmlPlayerBridge::importLut(const QString& path) {
     const engine::ColorLutStore store(runtime::userDataDirectory());
     std::wstring name; std::string error;
     if (!store.importFile(std::filesystem::path(path.toStdWString()), name, error) || name.empty()) {
-        veyra::log::warn("ui-colour", std::format("lut import rejected path={} error={}", path.toStdString(), error));
+        lumivo::log::warn("ui-colour", std::format("lut import rejected path={} error={}", path.toStdString(), error));
         emit notice(tr("LUT 导入失败：%1").arg(uiText(std::string_view(error))), true);
         return false;
     }
-    veyra::log::info("ui-colour", std::format("lut imported name={}", QString::fromStdWString(name).toStdString()));
+    lumivo::log::info("ui-colour", std::format("lut imported name={}", QString::fromStdWString(name).toStdString()));
     emit colourLibraryChanged();
     const bool applied = setColourLut(QString::fromStdWString(name));
     if (applied) emit notice(tr("已导入并使用 LUT：%1").arg(QString::fromStdWString(name)), false);
@@ -408,15 +408,15 @@ bool QmlPlayerBridge::saveColourLook(const QString& name, bool replace) {
     if (trimmed.isEmpty() || trimmed.size() > 48) { emit notice(tr("颜色预设名称需为 1–48 个字符"), true); return false; }
     if (impl_->colourIndex() < 0) { emit notice(tr("处理链中没有调色节点"), true); return false; }
     engine::ColorLookStore store(impl_->dataDir);
-    if (!store.load()) { emit notice(tr("颜色预设库无法读取：%1").arg(veyra::ui::i18n::text(store.error())), true); return false; }
+    if (!store.load()) { emit notice(tr("颜色预设库无法读取：%1").arg(lumivo::ui::i18n::text(store.error())), true); return false; }
     const bool exists = std::any_of(store.entries().begin(), store.entries().end(),
                                     [&](const auto& e) { return e.name == trimmed.toStdWString(); });
     if (exists && !replace) { emit notice(tr("已存在同名颜色预设"), true); return false; }
     auto colour = selectedColourSettings(); colour.enabled = true;
     if (!store.put(trimmed.toStdWString(), colour, replace) || !store.save()) {
-        emit notice(tr("颜色预设保存失败：%1").arg(veyra::ui::i18n::text(store.error())), true); return false;
+        emit notice(tr("颜色预设保存失败：%1").arg(lumivo::ui::i18n::text(store.error())), true); return false;
     }
-    veyra::log::info("ui-colour", std::format("look saved name={} layer={}", trimmed.toStdString(), impl_->colourIndex()));
+    lumivo::log::info("ui-colour", std::format("look saved name={} layer={}", trimmed.toStdString(), impl_->colourIndex()));
     emit colourLibraryChanged();
     emit notice(tr("已保存颜色预设：%1").arg(trimmed), false);
     return true;
@@ -437,7 +437,7 @@ bool QmlPlayerBridge::applyColourLook(int index) {
         }
     }
     const bool ok = commitColour(colour);
-    veyra::log::info("ui-colour", std::format("look applied index={} layer={} ok={}", index, impl_->colourIndex(), ok));
+    lumivo::log::info("ui-colour", std::format("look applied index={} layer={} ok={}", index, impl_->colourIndex(), ok));
     return ok;
 }
 bool QmlPlayerBridge::deleteColourLook(int index) {
@@ -450,14 +450,14 @@ bool QmlPlayerBridge::deleteColourLook(int index) {
 }
 void QmlPlayerBridge::importColourLookDialog() {
     const QString path = QFileDialog::getOpenFileName(nullptr, tr("导入颜色预设"), QString(),
-                                                      tr("Veyra 颜色预设 (*.vpcolor);;所有文件 (*.*)"));
+                                                      tr("Lumivo 颜色预设 (*.vpcolor);;所有文件 (*.*)"));
     if (!path.isEmpty()) importColourLook(path);
 }
 bool QmlPlayerBridge::importColourLook(const QString& path) {
     engine::ColorLookStore store(impl_->dataDir);
     std::wstring name;
     if (!store.load() || !store.importFile(std::filesystem::path(path.toStdWString()), name)) {
-        emit notice(tr("导入颜色预设失败：%1").arg(veyra::ui::i18n::text(store.error())), true); return false;
+        emit notice(tr("导入颜色预设失败：%1").arg(lumivo::ui::i18n::text(store.error())), true); return false;
     }
     emit colourLibraryChanged();
     emit notice(tr("已导入颜色预设：%1").arg(QString::fromStdWString(name)), false);
@@ -465,13 +465,13 @@ bool QmlPlayerBridge::importColourLook(const QString& path) {
 }
 void QmlPlayerBridge::exportColourLookDialog(int index) {
     const QString path = QFileDialog::getSaveFileName(nullptr, tr("导出颜色预设"), QString(),
-                                                      tr("Veyra 颜色预设 (*.vpcolor)"));
+                                                      tr("Lumivo 颜色预设 (*.vpcolor)"));
     if (!path.isEmpty()) exportColourLook(index, path);
 }
 bool QmlPlayerBridge::exportColourLook(int index, const QString& path) {
     engine::ColorLookStore store(impl_->dataDir);
     if (!store.load() || index < 0 || !store.exportFile(size_t(index), std::filesystem::path(path.toStdWString()))) {
-        emit notice(tr("导出颜色预设失败：%1").arg(veyra::ui::i18n::text(store.error())), true); return false;
+        emit notice(tr("导出颜色预设失败：%1").arg(lumivo::ui::i18n::text(store.error())), true); return false;
     }
     emit notice(tr("已导出颜色预设"), false);
     return true;
@@ -486,7 +486,7 @@ void QmlPlayerBridge::setDoviFollow(bool on){
     // even for a source that has no stored per-film profile yet.
     auto& i=*impl_;
     i.prefs[QStringLiteral("doviFollow")]=on;
-    if(!i.savePrefs())veyra::log::warn("ui-prefs","dolby vision follow flag not saved");
+    if(!i.savePrefs())lumivo::log::warn("ui-prefs","dolby vision follow flag not saved");
     commitHdrTuning(std::move(s));
 }
 
@@ -498,7 +498,7 @@ void QmlPlayerBridge::setDoviP7Compose(bool on){
     // a restart and applies before the next file is opened.
     auto& i=*impl_;
     i.prefs[QStringLiteral("doviP7Compose")]=on;
-    if(!i.savePrefs())veyra::log::warn("ui-prefs","dolby vision p7 compose flag not saved");
+    if(!i.savePrefs())lumivo::log::warn("ui-prefs","dolby vision p7 compose flag not saved");
     commitHdrTuning(std::move(s));
     // Custom: the enhancement layer is enabled when the source opens (the
     // descriptor is fixed then), so toggling during playback cannot change the
@@ -517,9 +517,9 @@ void QmlPlayerBridge::setDoviFollowAverage(bool on){
     // A viewing preference beside the follow flag: kept across restarts the same way.
     auto& i=*impl_;
     i.prefs[QStringLiteral("doviFollowAverage")]=on;
-    if(!i.savePrefs())veyra::log::warn("ui-prefs","dolby vision follow-average flag not saved");
+    if(!i.savePrefs())lumivo::log::warn("ui-prefs","dolby vision follow-average flag not saved");
     commitHdrTuning(std::move(s));}
 // Danmaku rides the same per-frame tick as the subtitle overlay: it reads the
 // engine's own position, so pause, seek and speed changes need no extra wiring.
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

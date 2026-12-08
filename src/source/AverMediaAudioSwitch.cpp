@@ -1,6 +1,6 @@
-#include "veyra/source/AverMediaAudioSwitch.h"
+#include "lumivo/source/AverMediaAudioSwitch.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #include <windows.h>
 #include <setupapi.h>
@@ -14,7 +14,7 @@
 
 #pragma comment(lib, "setupapi.lib")
 
-namespace veyra::source {
+namespace lumivo::source {
 namespace {
 
 bool containsCaseInsensitive(std::wstring_view haystack, std::wstring_view needle) {
@@ -58,7 +58,7 @@ std::wstring syntheticInterfacePath(const std::wstring& instanceId) {
 // ---------------------------------------------------------------------------
 // ABI mirror of the component's public headers (GPLv2, shipped in
 // AVerMedia-Technologies-Inc/obs-MultichannelAudio). Only the layout matters:
-// both the component and Veyra are built with the MSVC x64 toolchain, so these
+// both the component and Lumivo are built with the MSVC x64 toolchain, so these
 // are plain aggregates with the same member order.
 // ---------------------------------------------------------------------------
 struct VendorDeviceOpenerParam {
@@ -128,7 +128,7 @@ void vendorLogSink(const char* format, char* args) noexcept {
     } catch (...) {
         return;
     }
-    veyra::log::info("capture-audio-vendor", std::string("vendor: ") + buffer);
+    lumivo::log::info("capture-audio-vendor", std::string("vendor: ") + buffer);
 }
 
 using SetVendorLogHandler = void (*)(void (*)(const char*, char*));
@@ -144,8 +144,8 @@ constexpr const char* kExportOpenerSetLogHandler =
 void vendorOpenerLog(int level, const char* message) noexcept {
     if (message == nullptr) return;
     try {
-        if (level == 1) veyra::log::warn("capture-audio-vendor", std::string("vendor: ") + message);
-        else veyra::log::info("capture-audio-vendor", std::string("vendor: ") + message);
+        if (level == 1) lumivo::log::warn("capture-audio-vendor", std::string("vendor: ") + message);
+        else lumivo::log::info("capture-audio-vendor", std::string("vendor: ") + message);
     } catch (...) {
     }
 }
@@ -381,7 +381,7 @@ struct AverMediaAudioSwitch::Impl {
             return false;
         }
         // Do this before anything else calls into the component: from here on
-        // its own diagnostics land in the Veyra log instead of a console the
+        // its own diagnostics land in the Lumivo log instead of a console the
         // GUI process does not have.
         installLogSinks();
         return true;
@@ -393,10 +393,10 @@ AverMediaAudioSwitch::~AverMediaAudioSwitch() { stop(); }
 
 std::wstring AverMediaAudioSwitch::locateComponentRoot() {
     // Diagnostic override: a user whose component lives outside the OBS default
-    // layout can point Veyra at the folder that owns obs-plugins\64bit. The
+    // layout can point Lumivo at the folder that owns obs-plugins\64bit. The
     // layout is still validated, so a bad value is ignored rather than loaded.
     wchar_t overrideBuffer[32768] = {};
-    const DWORD overrideLength = GetEnvironmentVariableW(L"VEYRA_AVERMEDIA_COMPONENT", overrideBuffer, 32768);
+    const DWORD overrideLength = GetEnvironmentVariableW(L"LUMIVO_AVERMEDIA_COMPONENT", overrideBuffer, 32768);
     if (overrideLength > 0 && overrideLength < 32768) {
         const std::wstring candidate(overrideBuffer);
         if (looksLikeComponent(candidate)) return candidate;
@@ -766,4 +766,4 @@ const AverMediaSwitchStatus& AverMediaAudioSwitch::status() const {
     return p_->status;
 }
 
-} // namespace veyra::source
+} // namespace lumivo::source

@@ -1,7 +1,7 @@
-#include "veyra/engine/TiledImageProcessor.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
+#include "lumivo/engine/TiledImageProcessor.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -10,7 +10,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-namespace veyra::engine {
+namespace lumivo::engine {
 bool TiledImageProcessor::process(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,
     const sink::RgbaImage& input,sink::RgbaImage& output,const Request& request,
     const std::atomic<bool>& cancel,Stats& stats,const std::function<void(uint32_t,uint32_t)>& progress) {
@@ -76,7 +76,7 @@ bool TiledImageProcessor::process(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotR
     sink::RgbaImage result;result.width=input.width;result.height=input.height;
     std::vector<float> weights;
     try{result.pixels.resize(size_t(pixels)*4);weights.resize(size_t(pixels));}
-    catch(const std::bad_alloc&){veyra::log::error("image-tiles","insufficient host memory for full-resolution image");return false;}
+    catch(const std::bad_alloc&){lumivo::log::error("image-tiles","insufficient host memory for full-resolution image");return false;}
     for(uint32_t row=0;row<countY;++row)for(uint32_t col=0;col<countX;++col){
         if(cancel)return false;
         const int64_t originX=int64_t(col)*coreW,originY=int64_t(row)*coreH;
@@ -127,7 +127,7 @@ bool TiledImageProcessor::process(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotR
         if(progress)progress(stats.tiles,total);
     }
     if(cancel||!ring.drainQueue())return false;
-    veyra::log::info("image-tiles",std::format("full={}x{} gpuTile={}x{} tiles={} NR={} contextHalo={} overlap={} resetEachTile=1",input.width,input.height,tileW,tileH,stats.tiles,stats.nrEvaluations,halo,overlap));
+    lumivo::log::info("image-tiles",std::format("full={}x{} gpuTile={}x{} tiles={} NR={} contextHalo={} overlap={} resetEachTile=1",input.width,input.height,tileW,tileH,stats.tiles,stats.nrEvaluations,halo,overlap));
     output=std::move(result);return true;
 }
 }

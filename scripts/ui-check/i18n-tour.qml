@@ -1,5 +1,5 @@
     // ---- every page and dialog in one interface language, for layout review ----
-    Timer { interval: 150; running: true; repeat: true; onTriggered: veyra.logUi("uitest-tick", "") }
+    Timer { interval: 150; running: true; repeat: true; onTriggered: lumivo.logUi("uitest-tick", "") }
     Timer {
         interval: 900; running: true; repeat: true
         property int ticks: 0
@@ -24,15 +24,15 @@
             if (step >= plan.length) return
             const a = plan[step++]
             switch (a[0]) {
-            case "lang": veyra.setPreference("language", "@LANG@"); veyra.logUi("uitest", "UITEST_NOTE language=" + veyra.uiLanguage); break
+            case "lang": lumivo.setPreference("language", "@LANG@"); lumivo.logUi("uitest", "UITEST_NOTE language=" + lumivo.uiLanguage); break
             case "page": dialogs.close(); root.goPage(a[1]); break
-            case "open": veyra.openUrl("@VIDEO@"); break
+            case "open": lumivo.openUrl("@VIDEO@"); break
             case "set": settingsPage.section = a[1]; break
             case "tab": proPage.tab = a[1]; break
             case "dlg": dialogs.open(a[1]); break
             case "close": dialogs.close(); break
-            case "shot": veyra.logUi("uitest", "UITEST_SHOT " + a[1]); break
-            case "done": veyra.logUi("uitest", "UITEST_DONE"); running = false; break
+            case "shot": lumivo.logUi("uitest", "UITEST_SHOT " + a[1]); break
+            case "done": lumivo.logUi("uitest", "UITEST_DONE"); running = false; break
             }
         }
     }

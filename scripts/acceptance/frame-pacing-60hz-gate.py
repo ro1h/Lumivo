@@ -14,17 +14,17 @@ diagnostics only (they do not fail the gate; physical scanout is ground truth).
 
 Modes:
   --mode real-60hz     Asserts the primary display is 60 Hz, runs
-                       veyra_presentation_pacing_tests.exe in fullscreen
+                       lumivo_presentation_pacing_tests.exe in fullscreen
                        Automatic sync (VFG High 2X), and gates directly on
                        physical DXGI scanout.csv S/P records.
-  --mode virtual-60hz  Sets VEYRA_TEST_VIRTUAL_REFRESH_HZ=60 so the gate can
+  --mode virtual-60hz  Sets LUMIVO_TEST_VIRTUAL_REFRESH_HZ=60 so the gate can
                        run on high-Hz dev monitors (e.g. 240/320 Hz), projecting
                        P records onto the exact virtual 60 Hz grid logged by
                        PresentSink (`[display-lock] virtualGrid`).
 
 Usage:
   py -3 -X utf8 scripts/acceptance/frame-pacing-60hz-gate.py ^
-      --exe <path/to/veyra_presentation_pacing_tests.exe> ^
+      --exe <path/to/lumivo_presentation_pacing_tests.exe> ^
       --mode real-60hz --seconds 30 --warmup 4 --out <dir>
 """
 
@@ -129,8 +129,8 @@ def find_ffmpeg(exe_path: Path | None) -> Path | None:
     if exe_path is not None:
         candidates.append(exe_path.parent / "ffmpeg.exe")
     candidates.extend([
-        Path(r"E:\项目\Veyra\deps\core\ffmpeg\bin\ffmpeg.exe"),
-        Path(r"C:\veyra-deps\ffmpeg\bin\ffmpeg.exe"),
+        Path(r"E:\项目\Lumivo\deps\core\ffmpeg\bin\ffmpeg.exe"),
+        Path(r"C:\lumivo-deps\ffmpeg\bin\ffmpeg.exe"),
     ])
     for c in candidates:
         if c.is_file():
@@ -188,7 +188,7 @@ def generate_4k30_clip(out_dir: Path, seconds: int, exe_path: Path | None) -> Pa
 
 
 # ---------------------------------------------------------------------------
-# Statistical helpers (matching Veyra FramePaceWindow semantics)
+# Statistical helpers (matching Lumivo FramePaceWindow semantics)
 # ---------------------------------------------------------------------------
 def percentile_q(values: list[float], q: float) -> float | None:
     n = len(values)
@@ -681,7 +681,7 @@ def print_summary_table(
 ) -> None:
     print()
     print("=" * 78)
-    print(f"Veyra 60 Hz Frame Pacing & True Scanout Gate  |  mode={mode}")
+    print(f"Lumivo 60 Hz Frame Pacing & True Scanout Gate  |  mode={mode}")
     print(f"Evidence dir : {out_dir}")
     print("=" * 78)
     print(f"{'Check':<28} {'Actual':<18} {'Requirement':<20} {'Status'}")
@@ -733,9 +733,9 @@ def print_summary_table(
 # ---------------------------------------------------------------------------
 def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="Veyra 60 Hz fixed-refresh frame pacing & true scanout acceptance gate."
+        description="Lumivo 60 Hz fixed-refresh frame pacing & true scanout acceptance gate."
     )
-    p.add_argument("--exe", type=Path, help="Path to veyra_presentation_pacing_tests.exe")
+    p.add_argument("--exe", type=Path, help="Path to lumivo_presentation_pacing_tests.exe")
     p.add_argument("--native-vfg", action="store_true", help="Use the native CUDA VFG backend for the replay")
     p.add_argument(
         "--clip",
@@ -747,7 +747,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--mode",
         choices=("real-60hz", "virtual-60hz"),
         default="real-60hz",
-        help="real-60hz: assert physical 60 Hz panel; virtual-60hz: use VEYRA_TEST_VIRTUAL_REFRESH_HZ=60",
+        help="real-60hz: assert physical 60 Hz panel; virtual-60hz: use LUMIVO_TEST_VIRTUAL_REFRESH_HZ=60",
     )
     p.add_argument("--seconds", type=int, default=30, help="Run duration in seconds (default: 30)")
     p.add_argument("--warmup", type=float, default=4.0, help="Warmup seconds excluded from analysis (default: 4.0)")
@@ -756,13 +756,13 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--content",
         choices=("auto", "transport", "60to30"),
         default="auto",
-        help="VEYRA_TEST_PACING_CONTENT mode (default: auto)",
+        help="LUMIVO_TEST_PACING_CONTENT mode (default: auto)",
     )
     p.add_argument(
         "--virtual-phase-ms",
         type=float,
         default=0.0,
-        help="VEYRA_TEST_VIRTUAL_REFRESH_PHASE_MS in virtual-60hz mode (default: 0.0)",
+        help="LUMIVO_TEST_VIRTUAL_REFRESH_PHASE_MS in virtual-60hz mode (default: 0.0)",
     )
     p.add_argument(
         "--analyze-only",
@@ -795,7 +795,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.analyze_only:
         if args.exe is None or not args.exe.is_file():
-            print(f"ERROR: --exe must point to an existing veyra_presentation_pacing_tests.exe (got {args.exe})", file=sys.stderr)
+            print(f"ERROR: --exe must point to an existing lumivo_presentation_pacing_tests.exe (got {args.exe})", file=sys.stderr)
             return 2
         exe_path = args.exe.resolve()
 
@@ -833,28 +833,28 @@ def main(argv: list[str] | None = None) -> int:
         env = {
             k: v
             for k, v in os.environ.items()
-            if not k.upper().startswith(("VEYRA_", "QT_", "QSG_", "QML_"))
+            if not k.upper().startswith(("LUMIVO_", "QT_", "QSG_", "QML_"))
         }
         env.update(
             TEMP=str(tmp_dir),
             TMP=str(tmp_dir),
             CUDA_CACHE_PATH=str(cuda_dir),
-            VEYRA_LOCAL_DATA_DIR=str(profile_dir),
-            VEYRA_TEST_REPLAY_AS_CARD="1",
-            VEYRA_TEST_PACING_SOFTWARE_DECODE="1",
-            VEYRA_TEST_PACING_GPU_PRIORITY="high",
-            VEYRA_TEST_PACING_FULLSCREEN="1",
-            VEYRA_TEST_PACING_CONTENT=args.content,
-            VEYRA_TEST_SCANOUT_LOG=str(scanout_csv),
+            LUMIVO_LOCAL_DATA_DIR=str(profile_dir),
+            LUMIVO_TEST_REPLAY_AS_CARD="1",
+            LUMIVO_TEST_PACING_SOFTWARE_DECODE="1",
+            LUMIVO_TEST_PACING_GPU_PRIORITY="high",
+            LUMIVO_TEST_PACING_FULLSCREEN="1",
+            LUMIVO_TEST_PACING_CONTENT=args.content,
+            LUMIVO_TEST_SCANOUT_LOG=str(scanout_csv),
         )
         if args.native_vfg:
-            env["VEYRA_TEST_PACING_VFG_PERF_OPT"] = "0"
+            env["LUMIVO_TEST_PACING_VFG_PERF_OPT"] = "0"
         if args.mode == "virtual-60hz":
-            env["VEYRA_TEST_VIRTUAL_REFRESH_HZ"] = "60"
-            env["VEYRA_TEST_VIRTUAL_REFRESH_PHASE_MS"] = f"{args.virtual_phase_ms:.3f}"
+            env["LUMIVO_TEST_VIRTUAL_REFRESH_HZ"] = "60"
+            env["LUMIVO_TEST_VIRTUAL_REFRESH_PHASE_MS"] = f"{args.virtual_phase_ms:.3f}"
             # Keep the synthetic fixed-refresh panel independent of the host's
             # driver-enabled G-SYNC mode.
-            env["VEYRA_TEST_VRR_LEVEL"] = "1"
+            env["LUMIVO_TEST_VRR_LEVEL"] = "1"
 
         # Args: media, evidence_dir, mode(-1=off), display(2=Automatic), multiplier(2), seconds, scenario
         cmd = [
@@ -870,7 +870,7 @@ def main(argv: list[str] | None = None) -> int:
         (out_dir / "command.txt").write_text(
             " ".join(cmd)
             + "\n"
-            + "\n".join(f"{k}={v}" for k, v in sorted(env.items()) if k.startswith("VEYRA_"))
+            + "\n".join(f"{k}={v}" for k, v in sorted(env.items()) if k.startswith("LUMIVO_"))
             + f"\nprimaryRefreshHz={primary_hz}\n",
             encoding="utf-8",
         )

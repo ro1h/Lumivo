@@ -5,7 +5,7 @@
 #include "../QmlPlayerBridge_p.h"
 #include "HotkeyCycle.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 QString onOff(bool on) { return on ? QmlPlayerBridge::tr("已开启") : QmlPlayerBridge::tr("已关闭"); }
 }
@@ -58,11 +58,11 @@ bool QmlPlayerBridge::cyclePreset(int step) {
         impl_->hotkeyFailedPreset = name;
         impl_->hotkeyFailedAnchor = anchorName;
         impl_->hotkeyFailedStep = step;
-        veyra::log::info("ui-hotkey", std::format("preset {} refused", step > 0 ? "next" : "prev"));
+        lumivo::log::info("ui-hotkey", std::format("preset {} refused", step > 0 ? "next" : "prev"));
         return false;
     }
     impl_->hotkeyFailedPreset.clear(); impl_->hotkeyFailedAnchor.clear();
-    veyra::log::info("ui-hotkey", std::format("preset {} index={}", step > 0 ? "next" : "prev", same[size_t(target)]));
+    lumivo::log::info("ui-hotkey", std::format("preset {} index={}", step > 0 ? "next" : "prev", same[size_t(target)]));
     // Names the catalog knows (原画, 均衡…) show in the interface language; others as saved.
     emit notice(tr("预设：%1").arg(uiText(name)), false);
     return true;
@@ -99,11 +99,11 @@ bool QmlPlayerBridge::cycleFgMultiplier() {
         // The setter (or the engine through revalidate) refused and said why.
         impl_->hotkeyFailedMultiplier = uint32_t(next); impl_->hotkeyFailedFrom = uint32_t(current);
         impl_->hotkeyFailedBackend = backend;
-        veyra::log::info("ui-hotkey", std::format("fg multiplier {}->{} refused", current, next));
+        lumivo::log::info("ui-hotkey", std::format("fg multiplier {}->{} refused", current, next));
         return false;
     }
     impl_->hotkeyFailedMultiplier = 0;
-    veyra::log::info("ui-hotkey", std::format("fg multiplier {}->{}", current, next));
+    lumivo::log::info("ui-hotkey", std::format("fg multiplier {}->{}", current, next));
     emit notice(fgRateNotice(next), false);
     return true;
 }
@@ -128,7 +128,7 @@ bool QmlPlayerBridge::toggleFgHotkey() {
     setFgEnabled(!was);
     const bool now = fgEnabled();
     if (now == was) return false;  // the setter already explained
-    veyra::log::info("ui-hotkey", std::format("fg {}", now ? "on" : "off"));
+    lumivo::log::info("ui-hotkey", std::format("fg {}", now ? "on" : "off"));
     emit notice(!now ? tr("补帧") + QStringLiteral(" · ") + onOff(false)
                : impl_->compareMode != 0 || impl_->snapshot.image ? fgRateNotice(fgMultiplier())
                : tr("补帧") + QStringLiteral(" · ") + onOff(true) + QStringLiteral(" · ") + QString::number(fgMultiplier()) + QStringLiteral("X"), false);
@@ -140,7 +140,7 @@ bool QmlPlayerBridge::toggleSrHotkey() {
     setSrEnabled(!was);
     const bool now = srEnabled();
     if (now == was) return false;
-    veyra::log::info("ui-hotkey", std::format("sr {}", now ? "on" : "off"));
+    lumivo::log::info("ui-hotkey", std::format("sr {}", now ? "on" : "off"));
     emit notice(tr("超分") + QStringLiteral(" · ") + onOff(now), false);
     return true;
 }
@@ -151,7 +151,7 @@ bool QmlPlayerBridge::toggleNrHotkey() {
     if (!setAllNrEnabled(!was)) return false;
     const bool now = nrAnyEnabled();
     if (now == was) return false;
-    veyra::log::info("ui-hotkey", std::format("nr {}", now ? "on" : "off"));
+    lumivo::log::info("ui-hotkey", std::format("nr {}", now ? "on" : "off"));
     emit notice(QStringLiteral("NR · ") + onOff(now), false);
     return true;
 }
@@ -162,7 +162,7 @@ bool QmlPlayerBridge::toggleCompare() {
     // "FG paused" notice replaces it in the single toast slot.
     emit notice(tr("对比") + QStringLiteral(" · ") + (target == 1 ? tr("只看原画") : target == 2 ? tr("分屏") : tr("已关闭")), false);
     setCompareMode(target);
-    veyra::log::info("ui-hotkey", std::format("compare {}", target));
+    lumivo::log::info("ui-hotkey", std::format("compare {}", target));
     return impl_->compareMode == target;
 }
-}  // namespace veyra::ui
+}  // namespace lumivo::ui

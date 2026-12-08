@@ -1,4 +1,4 @@
-#include "veyra/ngx/DlssgLite.h"
+#include "lumivo/ngx/DlssgLite.h"
 
 #include <cstdio>
 #include <string>
@@ -11,7 +11,7 @@ void check(bool ok, const char* what) {
         std::printf("FAIL %s\n", what);
     }
 }
-using namespace veyra::ngx;
+using namespace lumivo::ngx;
 }
 
 int main() {

@@ -1,10 +1,10 @@
 // Real GPU checks for the XeSS-only motion branch. Pixel readback and waits are
 // confined to this test; the product keeps its asynchronous GPU path.
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/Log.h"
 #include <DirectXPackedVector.h>
 #include <d3d12sdklayers.h>
 #include <cmath>
@@ -16,7 +16,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-using namespace veyra;
+using namespace lumivo;
 using Microsoft::WRL::ComPtr;
 namespace {
 unsigned checks=0, failures=0;
@@ -78,7 +78,7 @@ int wmain(int argc,wchar_t** argv) {
     if(av_frame_get_buffer(frame,32)<0)return 2;
     std::vector<Frame> legacy;unsigned changed=0;
     for(unsigned mode=0;mode<3;++mode) {
-        SetEnvironmentVariableW(L"VEYRA_TEST_FLOW_REFINE",mode==0?L"0":L"1");
+        SetEnvironmentVariableW(L"LUMIVO_TEST_FLOW_REFINE",mode==0?L"0":L"1");
         pipeline::EnhanceGraph graph(ctx,ring);pipeline::EnhanceGraphDesc desc;
         desc.sourceWidth=640;desc.sourceHeight=360;desc.workWidth=1280;desc.workHeight=720;
         desc.flowWidth=320;desc.flowHeight=180;desc.rgbInput=true;

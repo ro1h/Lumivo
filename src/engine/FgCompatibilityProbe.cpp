@@ -1,11 +1,11 @@
-#include "veyra/engine/FgCompatibilityProbe.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/ngx/FgCompatibilitySession.h"
-#include "veyra/FileIdentity.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/FgCompatibilityProbe.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/ngx/FgCompatibilitySession.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <algorithm>
 #include <cstdlib>
 #include <format>
@@ -16,7 +16,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 std::wstring executable;
 std::mutex cacheMutex;
@@ -89,18 +89,18 @@ bool checkFgCompatibility(const pipeline::EnhanceGraphDesc& desc,const gfx::D3D1
     if(!AssignProcessToJobObject(job.value,process.value)||ResumeThread(thread.value)==DWORD(-1)){
         TerminateProcess(process.value,1);WaitForSingleObject(process.value,5000);return false;
     }
-    log::info("fg-probe",std::format("started pid={} multiplier={} extent={}x{} log={}",info.dwProcessId,s.multiplier,s.width,s.height,veyra::runtime::pathUtf8(logPath(info.dwProcessId))));
+    log::info("fg-probe",std::format("started pid={} multiplier={} extent={}x{} log={}",info.dwProcessId,s.multiplier,s.width,s.height,lumivo::runtime::pathUtf8(logPath(info.dwProcessId))));
     const auto start=GetTickCount64();DWORD wait=WAIT_TIMEOUT;
-    const ULONGLONG timeout=GetEnvironmentVariableW(L"VEYRA_TEST_FG_PROBE_HANG",nullptr,0)?2000:60000;
+    const ULONGLONG timeout=GetEnvironmentVariableW(L"LUMIVO_TEST_FG_PROBE_HANG",nullptr,0)?2000:60000;
     while(!cancel&&GetTickCount64()-start<timeout&&(wait=WaitForSingleObject(process.value,100))==WAIT_TIMEOUT){}
     if(wait!=WAIT_OBJECT_0){
         TerminateJobObject(job.value,124);WaitForSingleObject(process.value,5000);
-        log::error("fg-probe",std::format("cancelled={} timeoutOrWaitFailure=true stage={} log={}",cancel.load(),InterlockedCompareExchange(&s.stage,0,0),veyra::runtime::pathUtf8(logPath(info.dwProcessId))));return false;
+        log::error("fg-probe",std::format("cancelled={} timeoutOrWaitFailure=true stage={} log={}",cancel.load(),InterlockedCompareExchange(&s.stage,0,0),lumivo::runtime::pathUtf8(logPath(info.dwProcessId))));return false;
     }
     DWORD code=1;GetExitCodeProcess(process.value,&code);
     const LONG stage=InterlockedCompareExchange(&s.stage,0,0),generated=InterlockedCompareExchange(&s.generated,0,0);
     const bool ok=code==0&&stage==4&&generated==LONG(2*(s.multiplier-1));
-    log::info("fg-probe",std::format("finished pid={} exit={} stage={} generated={} passed={} log={}",info.dwProcessId,code,stage,generated,ok,veyra::runtime::pathUtf8(logPath(info.dwProcessId))));
+    log::info("fg-probe",std::format("finished pid={} exit={} stage={} generated={} passed={} log={}",info.dwProcessId,code,stage,generated,ok,lumivo::runtime::pathUtf8(logPath(info.dwProcessId))));
     if(ok){std::lock_guard lock(cacheMutex);passed.insert(key);}return ok&&!cancel;
 }
 int runFgCompatibilityProbe(HANDLE inherited){
@@ -110,9 +110,9 @@ int runFgCompatibilityProbe(HANDLE inherited){
     if(s.magic!=signature||s.bytes!=sizeof(Shared)||s.runtime[32767]||s.hash[64]||s.width<64||s.height<64||s.width>8192||s.height>8192||s.multiplier<2||s.multiplier>6)return 1;
     Logger::instance().openFile(logPath(GetCurrentProcessId()).wstring());
     // Keep provider-internal errors in the disposable child's diagnostic log.
-    SetEnvironmentVariableW(L"VEYRA_TEST_NGX_VERBOSE", L"1");
-    if(GetEnvironmentVariableW(L"VEYRA_TEST_FG_PROBE_HANG",nullptr,0))Sleep(INFINITE);
-    if(GetEnvironmentVariableW(L"VEYRA_TEST_FG_PROBE_FAIL",nullptr,0))return 1;
+    SetEnvironmentVariableW(L"LUMIVO_TEST_NGX_VERBOSE", L"1");
+    if(GetEnvironmentVariableW(L"LUMIVO_TEST_FG_PROBE_HANG",nullptr,0))Sleep(INFINITE);
+    if(GetEnvironmentVariableW(L"LUMIVO_TEST_FG_PROBE_FAIL",nullptr,0))return 1;
     FileIdentity identity;IdentityError error;
     if(!computeFileIdentity((std::filesystem::path(s.runtime)/L"nvngx_dlssg.dll").wstring(),identity,error)||identity.sha256Upper!=s.hash)return 1;
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);

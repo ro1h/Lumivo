@@ -12,7 +12,7 @@
 //  - the next line's translation waits until the current one has had its time; only the
 //    newest waiting one is kept, so a slow translator never builds up a backlog;
 //  - a line never outstays its original by more than maxLagMs.
-// Veyra additions: every translation stays up at least minShowMs (time to read it), and a
+// Lumivo additions: every translation stays up at least minShowMs (time to read it), and a
 // translation of a line that left the screen more than staleMs ago is dropped.
 #include <algorithm>
 #include <cstdint>
@@ -21,7 +21,7 @@
 #include <optional>
 #include <utility>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 template <class Payload>
 class CaptionPresenter {
@@ -95,4 +95,4 @@ private:
     uint64_t clearedUpTo_ = 0;
 };
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

@@ -1,10 +1,10 @@
-#include "veyra/gfx/GpuSchedulingPriority.h"
-#include "veyra/Log.h"
+#include "lumivo/gfx/GpuSchedulingPriority.h"
+#include "lumivo/Log.h"
 #include <windows.h>
 #include <format>
 #include <mutex>
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 namespace {
 using GetPriority=LONG(WINAPI*)(HANDLE,int*);
 using SetPriority=LONG(WINAPI*)(HANDLE,int);

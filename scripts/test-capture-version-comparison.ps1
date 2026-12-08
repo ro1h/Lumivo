@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$Build,
     [Parameter(Mandatory)][string]$Name,
-    [string]$Output='E:/项目/Veyra/tests/beta-latency-ab-20260918',
+    [string]$Output='E:/项目/Lumivo/tests/beta-latency-ab-20260918',
     [int]$Seconds=120,
     [switch]$LegacyPhase,
     [ValidateSet('dlss','xess')][string]$Backend='dlss',
@@ -12,7 +12,7 @@ param(
     [ValidateSet('4k30','1440p60')][string]$CaptureProfile='4k30',
     [ValidateSet('auto','minimum','driver')][string]$BufferMode='auto',
     [switch]$TraceFrames,
-    [string]$TempDirectory='E:/项目/Veyra/tmp/beta-latency-ab-20260918'
+    [string]$TempDirectory='E:/项目/Lumivo/tmp/beta-latency-ab-20260918'
 )
 $ErrorActionPreference='Stop'
 if($Seconds -lt 3 -or $Seconds -gt 120){throw 'Seconds must be 3..120'}
@@ -21,9 +21,9 @@ New-Item -ItemType Directory -Force $dir | Out-Null
 $env:TEMP=$TempDirectory
 $env:TMP=$env:TEMP
 New-Item -ItemType Directory -Force $env:TEMP | Out-Null
-$env:VEYRA_TEST_LEGACY_CAPTURE_PHASE=if($LegacyPhase){'1'}else{$null}
-$env:VEYRA_TEST_CAPTURE_TRACE=if($TraceFrames){'1'}else{$null}
-$exe=Join-Path $Build 'veyra_capture_latency_tests.exe'
+$env:LUMIVO_TEST_LEGACY_CAPTURE_PHASE=if($LegacyPhase){'1'}else{$null}
+$env:LUMIVO_TEST_CAPTURE_TRACE=if($TraceFrames){'1'}else{$null}
+$exe=Join-Path $Build 'lumivo_capture_latency_tests.exe'
 [ordered]@{build=$Build;name=$Name;seconds=$Seconds;backend=$Backend;multiplier=$Multiplier;nr=$Nr;captureProfile=$CaptureProfile;bufferMode=$BufferMode;traceFrames=[bool]$TraceFrames;resize=[bool]$Resize;legacyPhase=[bool]$LegacyPhase;executableSha256=(Get-FileHash -LiteralPath $exe).Hash} |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'run.json') -Encoding utf8
 $testArgs=@(('"' + $dir + '"'),$Seconds)

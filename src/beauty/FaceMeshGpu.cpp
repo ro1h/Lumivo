@@ -1,9 +1,9 @@
-#include "veyra/beauty/FaceMeshGpu.h"
+#include "lumivo/beauty/FaceMeshGpu.h"
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/beauty/TfliteLite.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/beauty/TfliteLite.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 
 #include <wrl/client.h>
 
@@ -12,7 +12,7 @@
 #include <cstring>
 #include <format>
 
-namespace veyra::beauty {
+namespace lumivo::beauty {
 namespace {
 template <typename T> using ComPtr = Microsoft::WRL::ComPtr<T>;
 
@@ -550,7 +550,7 @@ bool FaceMeshGpu::initialize(ID3D12Device* device, const std::filesystem::path& 
     d.description = std::format("MediaPipe face mesh: {} operators, {} GPU layers, {} weights, scratch {:.1f} MiB for {} faces",
                                 m.operators.size(), d.layers.size(), d.weights.size(), double(d.scratchFloat4s) * 16.0 / 1048576.0, kMaxFaces);
     d.ready = true;
-    log::info("beauty-mesh", d.description + "; model " + veyra::runtime::pathUtf8(model.filename()));
+    log::info("beauty-mesh", d.description + "; model " + lumivo::runtime::pathUtf8(model.filename()));
     return true;
 }
 
@@ -659,4 +659,4 @@ bool FaceMeshGpu::runNetwork(ID3D12CommandQueue* queue, const std::vector<float>
     return true;
 }
 
-} // namespace veyra::beauty
+} // namespace lumivo::beauty

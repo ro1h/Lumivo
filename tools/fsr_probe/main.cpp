@@ -11,7 +11,7 @@
 //      frames, which is the only ground truth that interpolation actually
 //      reached the display path.
 //
-// Usage: veyra_fsr_probe [path-to-amd_fidelityfx_loader_dx12.dll] [generated-frames-per-real-frame] [upscale] [pipelined] [motion]
+// Usage: lumivo_fsr_probe [path-to-amd_fidelityfx_loader_dx12.dll] [generated-frames-per-real-frame] [upscale] [pipelined] [motion]
 //
 // The optional "upscale" mode reproduces the player's geometry: the render
 // resolution (guidance) is larger than the swapchain and the interpolation
@@ -259,7 +259,7 @@ void transition(ID3D12GraphicsCommandList* list, ID3D12Resource* resource, D3D12
 
 int wmain(int argc, wchar_t** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);  // evidence survives a probe crash
-    const auto loaderPath = std::filesystem::absolute(argc > 1 ? argv[1] : VEYRA_FFX_LOADER);
+    const auto loaderPath = std::filesystem::absolute(argc > 1 ? argv[1] : LUMIVO_FFX_LOADER);
     UINT generatedPerFrame = 1;
     if (argc > 2) {
         const int requested = _wtoi(argv[2]);
@@ -348,7 +348,7 @@ int wmain(int argc, wchar_t** argv) {
     WNDCLASSW wc{};
     wc.lpfnWndProc = probeProc;
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"VeyraFsrProbe";
+    wc.lpszClassName = L"LumivoFsrProbe";
     RegisterClassW(&wc);
     HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"FSR probe", WS_OVERLAPPEDWINDOW,
                                 CW_USEDEFAULT, CW_USEDEFAULT, LONG(kProbeWidth), LONG(kProbeHeight),

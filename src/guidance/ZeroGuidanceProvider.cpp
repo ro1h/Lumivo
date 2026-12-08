@@ -1,11 +1,11 @@
-#include "veyra/guidance/ZeroGuidanceProvider.h"
+#include "lumivo/guidance/ZeroGuidanceProvider.h"
 
 #include <cstring>
 #include <format>
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
-namespace veyra::guidance {
+namespace lumivo::guidance {
 
 using gfx::ComPtr;
 
@@ -41,7 +41,7 @@ bool ZeroGuidanceProvider::createZeroedTexture(unsigned bytesPerPixel, DXGI_FORM
     HRESULT hr = device->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &td,
         D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&tex));
     if (FAILED(hr)) {
-        veyra::log::error("guidance-zero", std::format(
+        lumivo::log::error("guidance-zero", std::format(
             "texture alloc failed {}x{} fmt=0x{:X} hr=0x{:X}",
             width_, height_, static_cast<unsigned>(format), static_cast<unsigned>(hr)));
         return false;
@@ -56,7 +56,7 @@ bool ZeroGuidanceProvider::createZeroedTexture(unsigned bytesPerPixel, DXGI_FORM
     D3D12_RANGE readRange{0, 0};
     hr = upload_->Map(0, &readRange, reinterpret_cast<void**>(&mapped));
     if (FAILED(hr) || mapped == nullptr) {
-        veyra::log::error("guidance-zero", std::format("upload map failed hr=0x{:X}",
+        lumivo::log::error("guidance-zero", std::format("upload map failed hr=0x{:X}",
             static_cast<unsigned>(hr)));
         return false;
     }
@@ -104,7 +104,7 @@ bool ZeroGuidanceProvider::createZeroedTexture(unsigned bytesPerPixel, DXGI_FORM
     const uint64_t waitValue = context_.fenceCompletedValue() + 1;
     context_.directQueue()->Signal(context_.fence(), waitValue);
     if (!context_.waitForFenceValue(waitValue)) {
-        veyra::log::error("guidance-zero", "init fence wait failed");
+        lumivo::log::error("guidance-zero", "init fence wait failed");
         return false;
     }
     out = tex;
@@ -114,11 +114,11 @@ bool ZeroGuidanceProvider::createZeroedTexture(unsigned bytesPerPixel, DXGI_FORM
 bool ZeroGuidanceProvider::initialize(const GuidanceConfig& config)
 {
     if (!context_.initialized()) {
-        veyra::log::error("guidance-zero", "device context not initialized");
+        lumivo::log::error("guidance-zero", "device context not initialized");
         return false;
     }
     if (config.workingWidth == 0 || config.workingHeight == 0) {
-        veyra::log::error("guidance-zero", "working extent must be nonzero");
+        lumivo::log::error("guidance-zero", "working extent must be nonzero");
         return false;
     }
     config_ = config;
@@ -140,7 +140,7 @@ bool ZeroGuidanceProvider::initialize(const GuidanceConfig& config)
     HRESULT hr = context_.device()->CreateCommittedResource(&up, D3D12_HEAP_FLAG_NONE, &bd,
         D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&upload_));
     if (FAILED(hr)) {
-        veyra::log::error("guidance-zero", std::format("upload alloc failed hr=0x{:X}",
+        lumivo::log::error("guidance-zero", std::format("upload alloc failed hr=0x{:X}",
             static_cast<unsigned>(hr)));
         return false;
     }
@@ -151,7 +151,7 @@ bool ZeroGuidanceProvider::initialize(const GuidanceConfig& config)
     if (!createZeroedTexture(1, DXGI_FORMAT_R8_UNORM, confidence_)) return false;
 
     ready_ = true;
-    veyra::log::info("guidance-zero", std::format(
+    lumivo::log::info("guidance-zero", std::format(
         "initialized {}x{} (RG16F motion / R32F depth / R8 confidence, all zero)",
         width_, height_));
     return true;
@@ -160,11 +160,11 @@ bool ZeroGuidanceProvider::initialize(const GuidanceConfig& config)
 bool ZeroGuidanceProvider::produce(const pipeline::FrameWindow& window, pipeline::GuidanceFrame& out)
 {
     if (!ready_) {
-        veyra::log::error("guidance-zero", "produce before initialize");
+        lumivo::log::error("guidance-zero", "produce before initialize");
         return false;
     }
     if (window.current == nullptr) {
-        veyra::log::error("guidance-zero", "produce without current frame");
+        lumivo::log::error("guidance-zero", "produce without current frame");
         return false;
     }
 
@@ -211,4 +211,4 @@ void ZeroGuidanceProvider::reset(uint64_t epoch, pipeline::ResetReason reason) n
     (void)reason;
 }
 
-} // namespace veyra::guidance
+} // namespace lumivo::guidance

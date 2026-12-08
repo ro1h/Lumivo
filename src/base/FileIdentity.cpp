@@ -1,4 +1,4 @@
-#include "veyra/FileIdentity.h"
+#include "lumivo/FileIdentity.h"
 
 #include <windows.h>
 #include <bcrypt.h>
@@ -10,14 +10,14 @@
 #include <format>
 #include <vector>
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #pragma comment(lib, "bcrypt.lib")
 #pragma comment(lib, "wintrust.lib")
 #pragma comment(lib, "crypt32.lib")
 #pragma comment(lib, "version.lib")
 
-namespace veyra {
+namespace lumivo {
 
 namespace {
 
@@ -294,4 +294,4 @@ std::string sha256Hex(const uint8_t* data, size_t size)
     return hex;
 }
 
-} // namespace veyra
+} // namespace lumivo

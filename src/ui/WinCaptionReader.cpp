@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Live Captions UI Automation element discovered in jjjxxxttt's Veyra PR #203.
+// Live Captions UI Automation element discovered in jjjxxxttt's Lumivo PR #203.
 #include "WinCaptionReader.h"
 
 #include <QJsonDocument>
@@ -11,7 +11,7 @@
 #include <wrl/client.h>
 #include <string>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 using Microsoft::WRL::ComPtr;
 
 QString windowsSystemExecutable(const wchar_t* name) {
@@ -126,4 +126,4 @@ int runLiveCaptionReader() {
     CoUninitialize();
     return result;
 }
-} // namespace veyra::ui
+} // namespace lumivo::ui

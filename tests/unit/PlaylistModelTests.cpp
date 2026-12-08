@@ -1,5 +1,5 @@
-#include "veyra/ui/PlaylistModel.h"
-#include "veyra/ui/NetworkHistory.h"
+#include "lumivo/ui/PlaylistModel.h"
+#include "lumivo/ui/NetworkHistory.h"
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -15,7 +15,7 @@
 #include <cstdio>
 #include <functional>
 
-using veyra::ui::PlaylistModel;
+using lumivo::ui::PlaylistModel;
 namespace {
 int assertions = 0, failures = 0;
 void check(bool condition, const char* message) {
@@ -114,12 +114,12 @@ int main(int argc, char** argv) {
                                            "synthetic-path/index.m3u8?token=MiXeD%2B%2F%3D&selection=2");
     auto otherAddress = address;
     otherAddress.replace("MiXeD", "mixed");
-    const auto network = veyra::ui::ProtectedNetworkAddress::protect(address.toStdWString());
-    const auto other = veyra::ui::ProtectedNetworkAddress::protect(otherAddress.toStdWString());
+    const auto network = lumivo::ui::ProtectedNetworkAddress::protect(address.toStdWString());
+    const auto other = lumivo::ui::ProtectedNetworkAddress::protect(otherAddress.toStdWString());
     check(network && other, "Windows protects synthetic URLs");
     if (!network || !other) return 1;
-    check(!veyra::ui::ProtectedNetworkAddress::protect(L"C:\\movie.mp4") &&
-          !veyra::ui::ProtectedNetworkAddress::restore("not a protected address"),
+    check(!lumivo::ui::ProtectedNetworkAddress::protect(L"C:\\movie.mp4") &&
+          !lumivo::ui::ProtectedNetworkAddress::restore("not a protected address"),
           "storage rejects local paths and invalid blobs");
 
     const auto sequenceStore = root + "/network.json";

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "FgAntiFlicker.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #include <algorithm>
 #include <bit>
@@ -9,7 +9,7 @@
 #include <format>
 #include <vector>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 constexpr unsigned kReduceRealStride = 3; // 2 SRVs (curReal, prevReal) + 1 UAV (realLow)
 constexpr unsigned kUsmReduceStride = 5;  // 3 SRVs (gen, realLowCur, disableFlag) + 2 UAVs (scratch, genLow)
@@ -231,4 +231,4 @@ void FgAntiFlicker::compose(ID3D12GraphicsCommandList* list, StateTracker& track
     }
 }
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

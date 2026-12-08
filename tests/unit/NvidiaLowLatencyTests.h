@@ -1,9 +1,9 @@
 #pragma once
-#include "veyra/gfx/ReflexSession.h"
+#include "lumivo/gfx/ReflexSession.h"
 #include <chrono>
 #include <vector>
 namespace nvidia_latency_test {
-using R=veyra::gfx::ReflexSession;
+using R=lumivo::gfx::ReflexSession;
 struct Event {uint64_t frame;uint32_t type;uint64_t present;bool async;};
 inline std::vector<R::SleepParams> modes;
 inline std::vector<Event> events;
@@ -18,7 +18,7 @@ inline int __cdecl sleep(IUnknown*){
 inline int __cdecl marker(IUnknown* target,R::MarkerParams* p){const bool queue=target==reinterpret_cast<IUnknown*>(uintptr_t(2));events.push_back({p->frame,p->type,0,queue});return queue&&failQueue?-1:0;}
 inline int __cdecl notify(ID3D12CommandQueue*,uint32_t type){return type==3&&!failNotify?0:-1;}
 template<class Check>void run(Check check){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     PresentationSettings p;check(p.valid()&&p.nvidiaLowLatency==NvidiaLowLatency::Off,"NVIDIA low latency defaults off");
     p.nvidiaLowLatency=NvidiaLowLatency(2);check(!p.valid(),"invalid NVIDIA low latency mode rejected");
     check(savedNvidiaLowLatency(-1)==NvidiaLowLatency::Off&&savedNvidiaLowLatency(99)==NvidiaLowLatency::Off&&savedNvidiaLowLatency(0)==NvidiaLowLatency::Off&&savedNvidiaLowLatency(1)==NvidiaLowLatency::On&&savedNvidiaLowLatency(2)==NvidiaLowLatency::On,"legacy Boost migrates to On; unknown saved modes stay off");

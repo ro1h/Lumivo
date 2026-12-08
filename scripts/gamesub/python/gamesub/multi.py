@@ -777,9 +777,9 @@ def json_identity(captions):
 
 
 def channel_presentation(cfg):
-    # Reuse the shipped single-channel timing policy, including Veyra's cue-end
+    # Reuse the shipped single-channel timing policy, including Lumivo's cue-end
     # hold/replay revision behavior. Only transport emission is replaced.
-    from .veyra_worker import _Stream
+    from .lumivo_worker import _Stream
 
     class Presentation(_Stream):
         def __init__(self):

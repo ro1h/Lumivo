@@ -1,4 +1,4 @@
-#include "veyra/engine/MicrophoneCapture.h"
+#include "lumivo/engine/MicrophoneCapture.h"
 
 // The audio client headers come before AudioFormat.h (ks.h), as in
 // source/WasapiAudioInput.cpp.
@@ -6,9 +6,9 @@
 #include <mmdeviceapi.h>
 #include <wrl/client.h>
 
-#include "veyra/sink/AudioFormat.h"
-#include "veyra/sink/RecordingAudioTap.h"
-#include "veyra/Log.h"
+#include "lumivo/sink/AudioFormat.h"
+#include "lumivo/sink/RecordingAudioTap.h"
+#include "lumivo/Log.h"
 
 #include <algorithm>
 #include <atomic>
@@ -26,7 +26,7 @@ extern "C" {
 #include <libswresample/swresample.h>
 }
 
-namespace veyra::engine {
+namespace lumivo::engine {
 using Microsoft::WRL::ComPtr;
 namespace {
 
@@ -54,7 +54,7 @@ std::wstring friendlyName(IMMDevice* device){
     return name;
 }
 std::wstring describe(HRESULT hr){
-    if(hr==E_ACCESSDENIED)return L"Windows 不允许 Veyra 使用麦克风，请在 设置 → 隐私和安全性 → 麦克风 中允许桌面应用访问";
+    if(hr==E_ACCESSDENIED)return L"Windows 不允许 Lumivo 使用麦克风，请在 设置 → 隐私和安全性 → 麦克风 中允许桌面应用访问";
     if(hr==HRESULT_FROM_WIN32(ERROR_NOT_FOUND)||hr==AUDCLNT_E_DEVICE_INVALIDATED||hr==E_NOTFOUND)
         return L"找不到所选麦克风，请插回设备或重新选择";
     if(hr==AUDCLNT_E_DEVICE_IN_USE)return L"麦克风被其他程序独占，请关闭独占模式后再试";
@@ -142,7 +142,7 @@ struct Hub {
         if(FAILED(hr=client->Start()))return hr;
         struct StopClient {IAudioClient* client;~StopClient(){client->Stop();}} stopClient{client.Get()};
         {std::lock_guard lock(m);status.open=true;status.error.clear();status.rate=rate;status.channels=raw->nChannels;++status.opens;}
-        veyra::log::info("microphone",std::format("capture open device={} rate={} channels={} bits={} float={} resample={}",
+        lumivo::log::info("microphone",std::format("capture open device={} rate={} channels={} bits={} float={} resample={}",
             utf8(name),rate,raw->nChannels,raw->wBitsPerSample,format.floating,swr!=nullptr));
         std::vector<float> stereo,resampled;
         int64_t nextUs=0;bool haveNext=false;
@@ -185,13 +185,13 @@ struct Hub {
         return S_OK;
     }
 
-    // Tests only (VEYRA_TEST_MICROPHONE_TONE=1): no device is opened. A 2 kHz
+    // Tests only (LUMIVO_TEST_MICROPHONE_TONE=1): no device is opened. A 2 kHz
     // tone, 50 ms long at every x.5 s of the recording clock, arrives in 10 ms
     // packets stamped as captured ones are, so the microphone path after
     // WASAPI (lanes, mixing, tracks, timing) can be checked from the file.
     HRESULT tone(uint64_t gen){
         {std::lock_guard lock(m);status.open=true;status.error.clear();status.device=L"test tone";status.rate=kRate;status.channels=2;++status.opens;}
-        veyra::log::info("microphone","test tone open: 2 kHz, 50 ms at every x.5 s of the recording clock");
+        lumivo::log::info("microphone","test tone open: 2 kHz, 50 ms at every x.5 s of the recording clock");
         constexpr int kBlock=kRate/100;
         std::vector<float> block(size_t(kBlock)*2);
         int64_t at=sink::recordingClockUs()/10000*10000;
@@ -213,7 +213,7 @@ struct Hub {
     void run(){
         ComScope apartment;
         if(FAILED(apartment.hr)){std::lock_guard lock(m);status.error=describe(apartment.hr);return;}
-        const bool testTone=GetEnvironmentVariableW(L"VEYRA_TEST_MICROPHONE_TONE",nullptr,0)>0;
+        const bool testTone=GetEnvironmentVariableW(L"LUMIVO_TEST_MICROPHONE_TONE",nullptr,0)>0;
         unsigned attempt=0;
         for(;;){
             std::wstring endpoint;uint64_t gen=0;
@@ -229,10 +229,10 @@ struct Hub {
                 status.open=false;
                 if(FAILED(hr)&&generation==gen){
                     status.error=describe(hr);++status.failures;retry=true;
-                    veyra::log::warn("microphone",std::format("capture failed hr=0x{:08X} device={} attempt={}",uint32_t(hr),utf8(status.device),attempt+1));
+                    lumivo::log::warn("microphone",std::format("capture failed hr=0x{:08X} device={} attempt={}",uint32_t(hr),utf8(status.device),attempt+1));
                 }else{
                     attempt=0;
-                    veyra::log::info("microphone",std::format("capture closed hr=0x{:08X} listeners={}",uint32_t(hr),sinks.size()));
+                    lumivo::log::info("microphone",std::format("capture closed hr=0x{:08X} listeners={}",uint32_t(hr),sinks.size()));
                 }
             }
             if(retry){
@@ -306,4 +306,4 @@ MicrophoneStatus microphoneStatus(){
     return h.status;
 }
 
-} // namespace veyra::engine
+} // namespace lumivo::engine

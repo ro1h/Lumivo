@@ -1,4 +1,4 @@
-#include "veyra/engine/Subtitles.h"
+#include "lumivo/engine/Subtitles.h"
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -6,7 +6,7 @@
 #include <thread>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     if(argc!=4)return 2; // authored fixtures, two independent public PGS files
     const std::filesystem::path root=argv[1];
     int checks=0,failures=0;

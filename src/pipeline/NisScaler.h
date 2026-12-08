@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/pipeline/ResolutionPlan.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/pipeline/ResolutionPlan.h"
 #include <array>
 #include <vector>
 
-namespace veyra::gfx { class CommandSlotRing; }
+namespace lumivo::gfx { class CommandSlotRing; }
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 
 class NisScaler {
 public:
@@ -39,4 +39,4 @@ private:
     std::vector<SlotBindings> slotBindings_;
 };
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

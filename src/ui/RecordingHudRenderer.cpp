@@ -1,6 +1,6 @@
 #include "RecordingHudRenderer.h"
-#include "veyra/engine/RecordingHud.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/RecordingHud.h"
+#include "lumivo/Log.h"
 
 #include <QImage>
 #include <QQmlComponent>
@@ -18,7 +18,7 @@
 #include <format>
 #include <utility>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 constexpr int kMaxRecoverableGraphicsFailures = 3;
 } // namespace
@@ -119,7 +119,7 @@ struct RecordingHudRenderer::Impl {
     InitResult init() {
         teardownScene();
         if (source.isEmpty()) {
-            veyra::log::error(logChannel(), "GameSub HUD source URL is empty");
+            lumivo::log::error(logChannel(), "GameSub HUD source URL is empty");
             return InitResult::LoadFailed;
         }
         engine = std::make_unique<QQmlEngine>();
@@ -135,7 +135,7 @@ struct RecordingHudRenderer::Impl {
                 ? component.errorString().toStdString()
                 : (!root ? "root object is not a QQuickItem"
                          : "GameSub HUD API version or required properties mismatch");
-            veyra::log::error(logChannel(),
+            lumivo::log::error(logChannel(),
                 std::format("HUD load failed source={} detail={}", source.toString().toStdString(), detail));
             teardownScene();
             return InitResult::LoadFailed;
@@ -151,7 +151,7 @@ struct RecordingHudRenderer::Impl {
             if (active && !permanentlyFailed) scheduleRender();
         });
         QObject::connect(window.get(), &QQuickWindow::sceneGraphInvalidated, window.get(), [this] {
-            veyra::log::warn(logChannel(), "offscreen HUD scene graph invalidated; scheduling recovery");
+            lumivo::log::warn(logChannel(), "offscreen HUD scene graph invalidated; scheduling recovery");
             clearTarget();
             currentPhysSize = {};
             currentLogicalSize = {};
@@ -162,7 +162,7 @@ struct RecordingHudRenderer::Impl {
         });
         const bool software = window->rendererInterface()->graphicsApi() == QSGRendererInterface::Software;
         if (!software && !control->initialize()) {
-            veyra::log::warn(logChannel(), "QQuickRenderControl::initialize failed; will retry on next render");
+            lumivo::log::warn(logChannel(), "QQuickRenderControl::initialize failed; will retry on next render");
             teardownScene();
             return InitResult::GraphicsFailed;
         }
@@ -422,13 +422,13 @@ void RecordingHudRenderer::tick() {
         d.changed = true;
         ++d.consecutiveRenderFailures;
         if (d.consecutiveRenderFailures < kMaxRecoverableGraphicsFailures) {
-            veyra::log::warn(d.logChannel(),
+            lumivo::log::warn(d.logChannel(),
                 std::format("offscreen HUD graphics error (attempt {}/{}); scheduling recovery",
                             d.consecutiveRenderFailures, kMaxRecoverableGraphicsFailures));
             if (!d.extentWatchdog.isActive()) d.extentWatchdog.start();
             return;
         }
-        veyra::log::error(d.logChannel(), "offscreen HUD graphics recovery failed repeatedly; pausing until next state/device event");
+        lumivo::log::error(d.logChannel(), "offscreen HUD graphics recovery failed repeatedly; pausing until next state/device event");
         d.coalesceTimer.stop();
         d.extentWatchdog.stop();
         d.publishEmpty();
@@ -439,7 +439,7 @@ void RecordingHudRenderer::tick() {
 
     // Report missing HUD source immediately without waiting for the first video frame.
     if (!d.item && d.source.isEmpty()) {
-        veyra::log::error(d.logChannel(), "GameSub HUD source URL is empty");
+        lumivo::log::error(d.logChannel(), "GameSub HUD source URL is empty");
         failPermanentLoad();
         return;
     }
@@ -556,4 +556,4 @@ void RecordingHudRenderer::tick() {
     d.visible = true;
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

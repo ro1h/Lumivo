@@ -1,6 +1,6 @@
 #include "DuplicateGpuFixture.h"
-#include "veyra/source/ScreenCaptureSource.h"
-#include "veyra/Log.h"
+#include "lumivo/source/ScreenCaptureSource.h"
+#include "lumivo/Log.h"
 #include <d3d12sdklayers.h>
 #include <fstream>
 #include <thread>
@@ -9,7 +9,7 @@
 // Isolated measurement, never a product source-frame skip. WGC captures only
 // this test's own pattern window; no user desktop/application pixels are read.
 namespace {
-using namespace veyra;
+using namespace lumivo;
 unsigned failures=0;
 void check(bool ok,const char* name){std::cout<<"CHECK "<<name<<" pass="<<ok<<std::endl;failures+=!ok;}
 pipeline::ComPtr<ID3D12Resource> upload(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,
@@ -84,11 +84,11 @@ bool capture(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,dupperf::Ex
 }
 }
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;
+    using namespace lumivo;
     if(argc==2&&std::wstring(argv[1])==L"--target"){
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        WNDCLASSW wc{};wc.lpfnWndProc=pattern;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"VeyraDupPerfOwnedPattern";if(!RegisterClassW(&wc))return 2;
-        auto window=CreateWindowExW(WS_EX_NOACTIVATE,wc.lpszClassName,L"Veyra own-pattern duplicate measurement",WS_OVERLAPPEDWINDOW,40,40,660,420,nullptr,nullptr,wc.hInstance,nullptr);
+        WNDCLASSW wc{};wc.lpfnWndProc=pattern;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"LumivoDupPerfOwnedPattern";if(!RegisterClassW(&wc))return 2;
+        auto window=CreateWindowExW(WS_EX_NOACTIVATE,wc.lpszClassName,L"Lumivo own-pattern duplicate measurement",WS_OVERLAPPEDWINDOW,40,40,660,420,nullptr,nullptr,wc.hInstance,nullptr);
         if(!window)return 2;ShowWindow(window,SW_SHOWNOACTIVATE);SetTimer(window,1,16,nullptr);const auto started=GetTickCount64();
         while(GetTickCount64()-started<240000&&IsWindow(window)){pump();Sleep(1);}if(IsWindow(window))DestroyWindow(window);return 0;
     }

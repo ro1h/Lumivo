@@ -10,13 +10,13 @@ import subprocess
 import sys
 import time
 
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py')
 matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];modes=sys.argv[3:] or ['nr','nr-temporal','srnr','sr','off']
 app=BASE/'tests'/TASK/(label+'-app');assert not app.exists()
-shutil.copytree(BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
-exe=app/'veyra_nr_static_input_experiment.exe';shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe)
+shutil.copytree(BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
+exe=app/'lumivo_nr_static_input_experiment.exe';shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe)
 results=[]
 for mode in modes:
     assert mode in ('nr','nr-temporal','srnr','sr','off','nr-reset','srnr-reset')
@@ -25,8 +25,8 @@ for mode in modes:
         for p in (out,tmp):p.mkdir(parents=True,exist_ok=False)
         env=os.environ.copy()
         for key in tuple(env):
-            if key.upper().startswith('VEYRA_'):env.pop(key)
-        env.update(TEMP=str(tmp),TMP=str(tmp),VEYRA_VERBOSE_FRAME_LOGS='1')
+            if key.upper().startswith('LUMIVO_'):env.pop(key)
+        env.update(TEMP=str(tmp),TMP=str(tmp),LUMIVO_VERBOSE_FRAME_LOGS='1')
         command=[str(exe),str(matrix.SOURCES['M1']),str(out),mode]
         print('START',name,flush=True);start=time.monotonic()
         with (out/'console.log').open('xb') as log:

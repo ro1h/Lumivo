@@ -6,7 +6,7 @@
         for (let k = 0; k < kids.length; ++k) { const f = uitestCard(kids[k], act); if (f) return f }
         return null
     }
-    Timer { interval: 150; running: true; repeat: true; onTriggered: veyra.logUi("uitest-tick", "") }
+    Timer { interval: 150; running: true; repeat: true; onTriggered: lumivo.logUi("uitest-tick", "") }
     Timer {
         interval: 700; running: true; repeat: true
         property int ticks: 0
@@ -18,16 +18,16 @@
             if (ticks < 3) return
             if (phase === 0) {
                 const c = uitestCard(root.contentItem, "xbox")
-                if (!c) { veyra.logUi("uitest", "UITEST_FAIL no xbox card"); running = false; return }
+                if (!c) { lumivo.logUi("uitest", "UITEST_FAIL no xbox card"); running = false; return }
                 const p = c.mapToGlobal(c.width / 2, c.height / 2)
-                veyra.logUi("uitest", "UITEST_CLICK " + p.x + " " + p.y)
+                lumivo.logUi("uitest", "UITEST_CLICK " + p.x + " " + p.y)
             } else if (phase === 2) {
                 ++round
                 seen += (seen ? "," : "") + (dialogs.dialog || "none")
-                veyra.logUi("uitest", "UITEST_NOTE round " + round + " dialog=" + dialogs.dialog)
-                if (round === 1) veyra.logUi("uitest", "UITEST_SHOT round1")
+                lumivo.logUi("uitest", "UITEST_NOTE round " + round + " dialog=" + dialogs.dialog)
+                if (round === 1) lumivo.logUi("uitest", "UITEST_SHOT round1")
                 dialogs.close()
-                if (round >= 8) { veyra.logUi("uitest", seen.split(",").every(d => d === "xbox") ? "UITEST_DONE" : "UITEST_FAIL " + seen); running = false }
+                if (round >= 8) { lumivo.logUi("uitest", seen.split(",").every(d => d === "xbox") ? "UITEST_DONE" : "UITEST_FAIL " + seen); running = false }
             }
         }
     }

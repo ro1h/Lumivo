@@ -1,12 +1,12 @@
 #include "Theme.h"
 #include <iostream>
-using namespace veyra::ui;
+using namespace lumivo::ui;
 namespace {
 bool mutating=false;unsigned immediateNativePaint=0,clicks=0;
 LRESULT CALLBACK hostProc(HWND h,UINT m,WPARAM w,LPARAM l){
     if(m==WM_COMMAND&&LOWORD(w)==2&&HIWORD(w)==BN_CLICKED){++clicks;return 0;}
     if(m==WM_CTLCOLORSTATIC||m==WM_CTLCOLOREDIT||m==WM_CTLCOLORBTN||m==WM_CTLCOLORLISTBOX){
-        if(mutating&&!GetPropW(HWND(l),L"Veyra.EditPrint"))++immediateNativePaint;
+        if(mutating&&!GetPropW(HWND(l),L"Lumivo.EditPrint"))++immediateNativePaint;
         return colors(m,w,l);
     }
     if(m==WM_ERASEBKGND)return 1;
@@ -17,8 +17,8 @@ LRESULT CALLBACK hostProc(HWND h,UINT m,WPARAM w,LPARAM l){
 int main(){
     SetProcessDPIAware();INITCOMMONCONTROLSEX common{sizeof(common),ICC_BAR_CLASSES};InitCommonControlsEx(&common);
     Gdiplus::GdiplusStartupInput input;ULONG_PTR gdip=0;Gdiplus::GdiplusStartup(&gdip,&input,nullptr);
-    WNDCLASSW wc{};wc.lpfnWndProc=hostProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"VeyraPaintTest";RegisterClassW(&wc);
-    auto host=CreateWindowW(wc.lpszClassName,L"Veyra control paint regression",WS_OVERLAPPEDWINDOW,0,0,500,450,nullptr,nullptr,wc.hInstance,nullptr);
+    WNDCLASSW wc{};wc.lpfnWndProc=hostProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"LumivoPaintTest";RegisterClassW(&wc);
+    auto host=CreateWindowW(wc.lpszClassName,L"Lumivo control paint regression",WS_OVERLAPPEDWINDOW,0,0,500,450,nullptr,nullptr,wc.hInstance,nullptr);
     GlassBackdrop backdrop;backdrop.attach(host);backdrop.render(500,450,false,false,{});
     int failures=0;auto check=[&](bool pass,const char* what){std::cout<<(pass?"PASS ":"FAIL ")<<what<<'\n';if(!pass)++failures;};
     const wchar_t* classes[]={L"STATIC",L"BUTTON",L"COMBOBOX",TRACKBAR_CLASSW,L"EDIT"};

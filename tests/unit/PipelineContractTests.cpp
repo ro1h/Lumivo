@@ -4,12 +4,12 @@
 #include <cstdio>
 #include <cstring>
 
-#include "veyra/pipeline/FramePacket.h"
-#include "veyra/pipeline/FrameWindow.h"
-#include "veyra/pipeline/GuidanceFrame.h"
-#include "veyra/pipeline/ResetCoordinator.h"
+#include "lumivo/pipeline/FramePacket.h"
+#include "lumivo/pipeline/FrameWindow.h"
+#include "lumivo/pipeline/GuidanceFrame.h"
+#include "lumivo/pipeline/ResetCoordinator.h"
 
-using namespace veyra::pipeline;
+using namespace lumivo::pipeline;
 
 namespace {
 

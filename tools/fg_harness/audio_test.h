@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string>
 
-namespace veyra::harness {
+namespace lumivo::harness {
 
 struct AudioTestArgs {
     std::string runId;
@@ -21,4 +21,4 @@ struct AudioTestArgs {
 // flushed the endpoint buffer.
 int runAudioTest(const AudioTestArgs& args);
 
-} // namespace veyra::harness
+} // namespace lumivo::harness

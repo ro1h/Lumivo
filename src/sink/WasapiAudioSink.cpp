@@ -1,8 +1,8 @@
-#include "veyra/sink/AudioGain.h"
-#include "veyra/sink/WasapiAudioSink.h"
-#include "veyra/sink/RecordingAudioTap.h"
-#include "veyra/engine/PlaybackRate.h"
-#include "veyra/media/NetworkInput.h"
+#include "lumivo/sink/AudioGain.h"
+#include "lumivo/sink/WasapiAudioSink.h"
+#include "lumivo/sink/RecordingAudioTap.h"
+#include "lumivo/engine/PlaybackRate.h"
+#include "lumivo/media/NetworkInput.h"
 #include <functiondiscoverykeys_devpkey.h>
 #include <propvarutil.h>
 #pragma comment(lib, "propsys.lib")
@@ -22,7 +22,7 @@ extern "C" {
 #include <libswresample/swresample.h>
 }
 
-namespace veyra::sink {
+namespace lumivo::sink {
 
 AudioPipeline::AudioPipeline()
     : packet_(av_packet_alloc())
@@ -90,7 +90,7 @@ bool AudioPipeline::open(const std::wstring& path,const std::atomic<bool>* cance
     const AVCodec* codec = nullptr;
     const int si = av_find_best_stream(fmt_, AVMEDIA_TYPE_AUDIO, -1, -1, &codec, 0);
     if (si < 0 || codec == nullptr) {
-        veyra::log::info("audio", "no audio stream in source");
+        lumivo::log::info("audio", "no audio stream in source");
         return false;
     }
     return selectTrack(si);
@@ -122,7 +122,7 @@ bool AudioPipeline::open(std::shared_ptr<media::DemuxSession> session)
     }
     const int si=session_->audioStream();
     if(si<0){
-        veyra::log::info("audio", "no audio stream in source");
+        lumivo::log::info("audio", "no audio stream in source");
         return false;
     }
     return selectTrack(si);
@@ -177,7 +177,7 @@ bool AudioPipeline::selectTrack(int si)
     av_packet_unref(packet_);havePacket_=demuxEof_=drainSent_=false;decodedEof_=false;
     {std::lock_guard lock(mutex_);ring_.clear();segments_.clear();ringFrames_=0;}
     log::info("audio-format",std::format("file input channels={} mask=0x{:X}; preserve to renderer",pcmFormat_.channels,pcmFormat_.mask));
-    veyra::log::info("audio", std::format("audio stream idx={} codec={} rate={}",
+    lumivo::log::info("audio", std::format("audio stream idx={} codec={} rate={}",
         si, codec->name, codecCtx_->sample_rate));
     return true;
 }
@@ -445,8 +445,8 @@ double AudioPipeline::requestSeek(double targetMs)
     // The audio thread signals when the ring is prefilled past target.
     if (!seekDoneCv_.wait_for(lock, std::chrono::milliseconds(3000), [this] { return seekDone_; })) {
         // On a shared session the prefill waits for the network and finishes in the background.
-        if (session_) veyra::log::info("audio", "seek prefill still waiting for network data; the audio thread finishes it in the background");
-        else veyra::log::error("audio", "seek prefill timed out");
+        if (session_) lumivo::log::info("audio", "seek prefill still waiting for network data; the audio thread finishes it in the background");
+        else lumivo::log::error("audio", "seek prefill timed out");
     }
     return seekDone_ ? firstPtsAfterSeek_.load() : std::numeric_limits<double>::quiet_NaN();
 }
@@ -1122,7 +1122,7 @@ bool AudioRenderer::start(AudioFormat input,double requestedBufferMs,std::wstrin
     if(!freq)return checked(E_UNEXPECTED,"Zero audio clock frequency");
     clockFrequency_=freq;
     running_ = true;
-    veyra::log::info("audio", std::format("renderer opened {}Hz event-mode requestedBufferMs={:.1f} actualBufferMs={:.3f} buffer={} frames (not started; prefill first)",
+    lumivo::log::info("audio", std::format("renderer opened {}Hz event-mode requestedBufferMs={:.1f} actualBufferMs={:.3f} buffer={} frames (not started; prefill first)",
         sampleRate_,requestedBufferMs,1000.0*bufferFrames_/sampleRate_,bufferFrames_));
     return true;
 }
@@ -1139,7 +1139,7 @@ bool AudioRenderer::startAnchored(AudioPcmSource& pipeline, bool paused)
     if (!paused && !checked(client_->Start(),"Start")) return false;
     pausedEndpoint_=paused;
     started_ = true;
-    veyra::log::info("audio", std::format("renderer ANCHORED ptsMs={:.1f} devicePos={} freq={} paused={}",
+    lumivo::log::info("audio", std::format("renderer ANCHORED ptsMs={:.1f} devicePos={} freq={} paused={}",
         firstBufferPtsMs, pos, clockFrequency_,paused));
     return true;
 }
@@ -1491,7 +1491,7 @@ void AudioPipeline::runOnAudioThread(AudioRenderer* renderer, bool ownEndpoint, 
     {
         std::unique_lock<std::mutex> lock(mutex_);
         if (segments_.empty()) {
-            veyra::log::warn("audio", "no audio decoded at startup");
+            lumivo::log::warn("audio", "no audio decoded at startup");
         }
     }
     const double firstPts = headPtsMs();
@@ -1511,11 +1511,11 @@ void AudioPipeline::runOnAudioThread(AudioRenderer* renderer, bool ownEndpoint, 
     }
     lastPrefillMs_.store(std::chrono::duration<double>(
         std::chrono::steady_clock::now() - t0).count() * 1000.0);
-    veyra::log::info("audio", std::format("startup prefill done in {:.0f}ms firstPtsMs={:.1f} bufferedMs={:.0f}",
+    lumivo::log::info("audio", std::format("startup prefill done in {:.0f}ms firstPtsMs={:.1f} bufferedMs={:.0f}",
         lastPrefillMs_.load(), firstPts, bufferedMs()));
     startReader();
-    veyra::log::info("audio", std::format("packet read-ahead {} (limit {:.0f} ms of audio packets; the endpoint thread never reads the file)",
-        reader_.joinable()?"on":directReadForTest_?"off (VEYRA_TEST_AUDIO_DIRECT_READ)":"off",kReadAheadMs));
+    lumivo::log::info("audio", std::format("packet read-ahead {} (limit {:.0f} ms of audio packets; the endpoint thread never reads the file)",
+        reader_.joinable()?"on":directReadForTest_?"off (LUMIVO_TEST_AUDIO_DIRECT_READ)":"off",kReadAheadMs));
 
     double maxLoopMs=0;auto loopBegin=std::chrono::steady_clock::now();
     while (!stopFlag_.load()) {
@@ -1621,7 +1621,7 @@ void AudioPipeline::runOnAudioThread(AudioRenderer* renderer, bool ownEndpoint, 
                     seekDone_ = true;
                 }
                 seekDoneCv_.notify_all();
-                veyra::log::info("audio", std::format("seek done targetMs={:.0f} startPtsMs={:.1f} bufferedMs={:.0f}",
+                lumivo::log::info("audio", std::format("seek done targetMs={:.0f} startPtsMs={:.1f} bufferedMs={:.0f}",
                     target, startPts, bufferedMs()));
                 continue;
             }
@@ -1698,9 +1698,9 @@ void AudioPipeline::startThread(AudioRenderer* renderer, bool ownEndpoint, doubl
         wchar_t text[32]{};const DWORD n=GetEnvironmentVariableW(name,text,32);
         return n>0&&n<32?_wtof(text):fallback;
     };
-    directReadForTest_=GetEnvironmentVariableW(L"VEYRA_TEST_AUDIO_DIRECT_READ",nullptr,0)>0;
-    readStallMs_=std::max(0.0,envMs(L"VEYRA_TEST_AUDIO_READ_STALL_MS",0));
-    readStallEveryMs_=std::max(10.0,envMs(L"VEYRA_TEST_AUDIO_READ_STALL_EVERY_MS",1000));
+    directReadForTest_=GetEnvironmentVariableW(L"LUMIVO_TEST_AUDIO_DIRECT_READ",nullptr,0)>0;
+    readStallMs_=std::max(0.0,envMs(L"LUMIVO_TEST_AUDIO_READ_STALL_MS",0));
+    readStallEveryMs_=std::max(10.0,envMs(L"LUMIVO_TEST_AUDIO_READ_STALL_EVERY_MS",1000));
     nextReadStall_={};maxReadMs_=0;
     if(readStallMs_>0)log::warn("audio-test",std::format("injected file read stall {:.0f} ms every {:.0f} ms (test only) directRead={}",readStallMs_,readStallEveryMs_,directReadForTest_));
     stopFlag_=false;seekRequested_=false;seekDone_=true;discardUntilPtsMs_=-1;readRetrying_=false;
@@ -1709,4 +1709,4 @@ void AudioPipeline::startThread(AudioRenderer* renderer, bool ownEndpoint, doubl
     thread_ = std::thread(&AudioPipeline::runOnAudioThread, this, renderer, ownEndpoint, initialMs);
 }
 
-} // namespace veyra::sink
+} // namespace lumivo::sink

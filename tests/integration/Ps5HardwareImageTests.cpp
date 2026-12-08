@@ -1,9 +1,9 @@
-#include "veyra/remoteplay/ProfileStore.h"
-#include "veyra/source/RemotePlaySource.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/remoteplay/ProfileStore.h"
+#include "lumivo/source/RemotePlaySource.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include <chrono>
 #include <thread>
 #include <iostream>
@@ -11,8 +11,8 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/hwcontext.h>
 }
-using namespace veyra;
-namespace veyra::source {
+using namespace lumivo;
+namespace lumivo::source {
 struct RemotePlaySourceTestAccess {
  static std::vector<uint8_t> takeFirstAu(RemotePlaySource& source){
   auto sample=source.inbox_->tryVideo(remoteplay::monotonic100ns());if(!sample)return {};

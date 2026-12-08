@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import QtTest
-import Veyra 1.0
+import Lumivo 1.0
 
 Item {
     id: fixture

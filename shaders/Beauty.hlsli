@@ -12,8 +12,8 @@
 // skinsoft-filter/data/effects/skinsoft.effect, GPL-2.0-or-later): HSV hue
 // distance plus saturation / luma windows with a shared softness, evaluated on
 // the display-referred picture.
-#ifndef VEYRA_BEAUTY_HLSLI
-#define VEYRA_BEAUTY_HLSLI
+#ifndef LUMIVO_BEAUTY_HLSLI
+#define LUMIVO_BEAUTY_HLSLI
 
 cbuffer BeautyParams : register(b0) {
     uint bWidth; uint bHeight;          // node extent

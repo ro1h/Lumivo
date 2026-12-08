@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-namespace veyra::sink::detail {
+namespace lumivo::sink::detail {
 
 // Access is serialized by the output's mutex. The in-flight burst belongs
 // to the render cursor and is never discarded by a producer-side overflow.
@@ -61,4 +61,4 @@ private:
     size_t bytes_ = 0;
 };
 
-} // namespace veyra::sink::detail
+} // namespace lumivo::sink::detail

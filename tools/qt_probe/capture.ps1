@@ -4,10 +4,10 @@
 # real window, so the window is chosen by enumerating every top-level window the
 # process owns and taking the biggest one that is visible.
 param(
-  [string]$App = 'E:\项目\Veyra\tests\ui-qml-migration-20260925\qml-app',
+  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
   [string]$Page = 'pro',
   [string]$Clip = '',
-  [string]$Out = 'E:\项目\Veyra\logs\ui-qml-migration-20260925\qml-shots',
+  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qml-shots',
   [string]$Name = '',
   [int]$WaitSeconds = 9
 )
@@ -40,7 +40,7 @@ public class Cap {
 }
 "@
 New-Item -ItemType Directory -Force $Out | Out-Null
-$exe = Join-Path $App 'veyra_qml_ui.exe'
+$exe = Join-Path $App 'lumivo_qml_ui.exe'
 $launch = @('--page', $Page)
 if ($Clip -ne '') { $launch += $Clip }
 $p = Start-Process -FilePath $exe -ArgumentList $launch -PassThru

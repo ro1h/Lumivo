@@ -1,12 +1,12 @@
 """Auto NR actual-size quality, default-off frames and native export boundaries."""
 from pathlib import Path
 import csv,importlib.util,json,os,shutil,subprocess,sys,time
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];matrix.assert_gpu_tests_idle()
 folder=BASE/'logs'/TASK/(label+'-summary');folder.mkdir(parents=True,exist_ok=False)
 app=matrix.stage(variant,label)
-targets=['veyra_nr_auto_pool_experiment','veyra_nr_mixed_resolution_experiment','veyra_nr_export_pipeline_experiment']
+targets=['lumivo_nr_auto_pool_experiment','lumivo_nr_mixed_resolution_experiment','lumivo_nr_export_pipeline_experiment']
 for target in targets:shutil.copy2(BASE/'build'/TASK/variant/(target+'.exe'),app/(target+'.exe'))
 payload={p.relative_to(app).as_posix():matrix.digest(p) for p in app.rglob('*') if p.is_file() and p.suffix.lower() in ('.exe','.dll','.qml')}
 (folder/'artifacts.json').write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding='utf-8');results=[];tables={};exportReference=None
@@ -14,7 +14,7 @@ cases=[('auto-'+mode,targets[0],mode) for mode in ('reference','pool','fixed')]+
 for suffix,target,mode in cases:
  matrix.assert_gpu_tests_idle();name=label+'-'+suffix;out=BASE/'tests'/TASK/name;tmp=BASE/'tmp'/TASK/name
  for p in (out,tmp):p.mkdir(parents=True,exist_ok=False)
- env={k:v for k,v in os.environ.items() if not k.upper().startswith(('VEYRA_','QT_QUICK_BACKEND','QSG_RHI_BACKEND'))};env.update(TEMP=str(tmp),TMP=str(tmp),VEYRA_VERBOSE_FRAME_LOGS='1')
+ env={k:v for k,v in os.environ.items() if not k.upper().startswith(('LUMIVO_','QT_QUICK_BACKEND','QSG_RHI_BACKEND'))};env.update(TEMP=str(tmp),TMP=str(tmp),LUMIVO_VERBOSE_FRAME_LOGS='1')
  args=[str(matrix.SOURCES['M1']),str(out),mode,'2'] if suffix.startswith('auto-') else [str(matrix.SOURCES['M1']),str(out),mode]
  if suffix.startswith('export-'):args=[str(matrix.SOURCES['M1']),str(out/'export.mkv'),mode,'120',str(out)]
  command=[str(app/(target+'.exe')),*args];print('START',name,flush=True);start=time.monotonic()

@@ -1,10 +1,10 @@
 // WGC lifecycle adapted from robmikh/Win32CaptureSample SimpleCapture.cpp,
 // commit 49fefe79fd9b11025f0b5eb91783a98888516070, MIT, (c) 2019 Robert Mikhayelyan.
-// Veyra changes: polling latest frames, leased shared textures/fences, crop,
+// Lumivo changes: polling latest frames, leased shared textures/fences, crop,
 // timestamp contract, DXGI compatibility ingress and shared enhancement graph.
-#include "veyra/source/ScreenCaptureSource.h"
-#include "veyra/source/VirtualDesktop.h"
-#include "veyra/Log.h"
+#include "lumivo/source/ScreenCaptureSource.h"
+#include "lumivo/source/VirtualDesktop.h"
+#include "lumivo/Log.h"
 #include <d3d11_4.h>
 #include <dxgi1_6.h>
 #include <dwmapi.h>
@@ -28,7 +28,7 @@ extern "C" {
 #include <libavutil/buffer.h>
 }
 
-namespace veyra::source {
+namespace lumivo::source {
 using Microsoft::WRL::ComPtr;
 using namespace winrt::Windows::Graphics::Capture;
 using winrt::Windows::Graphics::DirectX::DirectXPixelFormat;
@@ -304,7 +304,7 @@ struct ScreenCaptureSource::Impl {
     }
     std::wstring message;DXGI_FORMAT format=DXGI_FORMAT_B8G8R8A8_UNORM;
     ~Impl(){av_frame_free(&frame);}
-    // The GPU that drives the target's display against the one Veyra processes on
+    // The GPU that drives the target's display against the one Lumivo processes on
     // (issue #107, two-GPU setups). When they differ, Windows copies every captured
     // frame between the two; recorded when the capture opens and when the target
     // moves to a display driven by another adapter. Only the display-path query
@@ -415,7 +415,7 @@ bool ScreenCaptureSource::open(const SourceOpenDesc& desc){
     try{
         if(!ScreenCaptureOptions::parse(desc.path,p.options)||!desc.d3d12Device)throw winrt::hresult_error(E_INVALIDARG,L"屏幕采集参数无效");
         const auto& o=p.options;HWND window=o.kind==ScreenTargetKind::Window?reinterpret_cast<HWND>(o.target):nullptr;
-        if(window){GetWindowThreadProcessId(window,&p.targetPid);if(!IsWindow(window)||p.targetPid==GetCurrentProcessId())throw winrt::hresult_error(E_INVALIDARG,L"窗口已关闭或属于 Veyra");}
+        if(window){GetWindowThreadProcessId(window,&p.targetPid);if(!IsWindow(window)||p.targetPid==GetCurrentProcessId())throw winrt::hresult_error(E_INVALIDARG,L"窗口已关闭或属于 Lumivo");}
         HMONITOR monitor=window?MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST):reinterpret_cast<HMONITOR>(o.target);
         p.otherDesktop=window&&vdesk::shellCloaked(window);
         if(p.otherDesktop)log::info("screen","target window is on another virtual desktop; WGC captures it while that desktop is hidden");
@@ -443,7 +443,7 @@ bool ScreenCaptureSource::open(const SourceOpenDesc& desc){
                 const char* op=window?"CreateForWindow":"CreateForMonitor";
                 if(window&&createHr==E_ACCESSDENIED){
                     log::error("screen",std::format("{} hr=0x{:08X} (STA; target window may be elevated/UIPI-blocked or DRM/protected)",op,uint32_t(createHr)));
-                    throw winrt::hresult_error(createHr,L"无法采集此窗口：目标窗口可能以管理员权限运行（请尝试以管理员身份运行 Veyra），或启用了防截屏 / DRM 保护");
+                    throw winrt::hresult_error(createHr,L"无法采集此窗口：目标窗口可能以管理员权限运行（请尝试以管理员身份运行 Lumivo），或启用了防截屏 / DRM 保护");
                 }
                 check(createHr,op);
             }

@@ -81,11 +81,11 @@ static int capture(unsigned width,unsigned height,unsigned fps,unsigned frames,c
         ComPtr<IPropertyBag> properties;
         if(FAILED(moniker->BindToStorage(nullptr,nullptr,IID_PPV_ARGS(&properties))))continue;
         VARIANT name;VariantInit(&name);
-        const bool match=SUCCEEDED(properties->Read(L"FriendlyName",&name,nullptr))&&name.vt==VT_BSTR&&std::wstring(name.bstrVal)==VeyraCameraName;
+        const bool match=SUCCEEDED(properties->Read(L"FriendlyName",&name,nullptr))&&name.vt==VT_BSTR&&std::wstring(name.bstrVal)==LumivoCameraName;
         VariantClear(&name);
         if(match){hr=moniker->BindToObject(nullptr,nullptr,IID_PPV_ARGS(&camera));break;}
     }
-    if(!camera)return failure("Veyra camera binding",hr);
+    if(!camera)return failure("Lumivo camera binding",hr);
     ComPtr<IEnumPins> pins;camera->EnumPins(&pins);ComPtr<IAMStreamConfig> config;
     while(true){ComPtr<IPin> pin;if(pins->Next(1,&pin,nullptr)!=S_OK)break;PIN_DIRECTION direction;
         if(SUCCEEDED(pin->QueryDirection(&direction))&&direction==PINDIR_OUTPUT&&SUCCEEDED(pin.As(&config)))break;}
@@ -109,12 +109,12 @@ static int capture(unsigned width,unsigned height,unsigned fps,unsigned frames,c
     hr=CoCreateInstance(CLSID_FilterGraph,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&graph));if(FAILED(hr))return failure("graph",hr);
     graph.As(&control);
     hr=CoCreateInstance(CLSID_CaptureGraphBuilder2,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&builder));if(FAILED(hr))return failure("capture graph",hr);
-    builder->SetFiltergraph(graph.Get());graph->AddFilter(camera.Get(),VeyraCameraName);
+    builder->SetFiltergraph(graph.Get());graph->AddFilter(camera.Get(),LumivoCameraName);
     hr=CoCreateInstance(sampleGrabber,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&grabFilter));if(FAILED(hr))return failure("sample grabber",hr);
     grabFilter.As(&grab);AM_MEDIA_TYPE type{};type.majortype=MEDIATYPE_Video;type.subtype=MEDIASUBTYPE_NV12;
-    grab->SetMediaType(&type);graph->AddFilter(grabFilter.Get(),L"Veyra QA sample grabber");
+    grab->SetMediaType(&type);graph->AddFilter(grabFilter.Get(),L"Lumivo QA sample grabber");
     hr=CoCreateInstance(nullRenderer,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&sink));if(FAILED(hr))return failure("null sink",hr);
-    graph->AddFilter(sink.Get(),L"Veyra QA sink");
+    graph->AddFilter(sink.Get(),L"Lumivo QA sink");
     auto* receiver=new Receiver(frames);receiver->delayMs=delayMs;grab->SetCallback(receiver,0);
     // A direct graph isolates source backpressure. RenderStream inserts a Smart
     // Tee whose separate capture FIFO hides a slow receiver for several frames.
@@ -146,10 +146,10 @@ static int capture(unsigned width,unsigned height,unsigned fps,unsigned frames,c
 int wmain(int argc,wchar_t** argv){
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if(argc==3&&std::wstring(argv[1])==L"--install"){
-        const HRESULT hr=veyra::virtualcam::registerModule(argv[2],sizeof(void*)==4);
+        const HRESULT hr=lumivo::virtualcam::registerModule(argv[2],sizeof(void*)==4);
         std::printf("registration hr=0x%08X bits=%zu\n",unsigned(hr),sizeof(void*)*8);return FAILED(hr)?2:0;
     }
-    if(argc==2&&std::wstring(argv[1])==L"--uninstall")return FAILED(veyra::virtualcam::unregisterModule(sizeof(void*)==4))?2:0;
+    if(argc==2&&std::wstring(argv[1])==L"--uninstall")return FAILED(lumivo::virtualcam::unregisterModule(sizeof(void*)==4))?2:0;
     if((argc==7||argc==8)&&std::wstring(argv[1])==L"--capture")return capture(unsigned(_wtoi(argv[2])),unsigned(_wtoi(argv[3])),unsigned(_wtoi(argv[4])),unsigned(_wtoi(argv[5])),argv[6],argc==8?unsigned(_wtoi(argv[7])):0);
     if(argc>=6&&std::wstring(argv[1])==L"--serve"){
         const unsigned width=unsigned(_wtoi(argv[2])),height=unsigned(_wtoi(argv[3])),fps=unsigned(_wtoi(argv[4])),seconds=unsigned(_wtoi(argv[5]));

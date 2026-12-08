@@ -9,7 +9,7 @@ from pathlib import Path
 
 BUILD_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BUILD_DIR.parent.parent
-VEYRA_INC = REPO_ROOT / "include"
+LUMIVO_INC = REPO_ROOT / "include"
 
 SRC_ROOT = Path(os.environ.get("DLSSNR_AMD_SRC", str(REPO_ROOT / "third_party_local" / "dlssnr-amd")))
 CORE_DIR = SRC_ROOT / "windows" / "src" / "core"
@@ -25,8 +25,8 @@ LLVM_OBJDUMP = str(LLVM_BIN / "llvm-objdump.exe")
 OBJ_DIR = BUILD_DIR / "obj"
 RUNTIME_DIR = BUILD_DIR / "out"
 LOG_PATH = OBJ_DIR / "build.log"
-DEFAULT_WORKER_NAME = "veyra_amd_nr_m11_worker.exe"
-DROP_IN_WORKER_NAME = "veyra_amd_nr_worker.exe"
+DEFAULT_WORKER_NAME = "lumivo_amd_nr_m11_worker.exe"
+DROP_IN_WORKER_NAME = "lumivo_amd_nr_worker.exe"
 NATIVE_MARKER_REL = Path("mochi") / "dlssnr-amd" / "native-d3d12-worker.marker"
 
 
@@ -82,7 +82,7 @@ def generate_vk_stubs(objs: list[Path], libs: list[str], log_fp) -> Path:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Build the DLSSNR-AMD v0.0.9m11 native D3D12 worker for Veyra."
+        description="Build the DLSSNR-AMD v0.0.9m11 native D3D12 worker for Lumivo."
     )
     parser.add_argument(
         "--drop-in",
@@ -114,11 +114,11 @@ def main():
 
     common = [
         "-std=c++17", "-O2", "-DNDEBUG", "-Wno-c++11-narrowing",
-        "-DNR_INT4=1", "-DNR_BUILD_STAMP=\"0.0.9m11-veyra\"",
+        "-DNR_INT4=1", "-DNR_BUILD_STAMP=\"0.0.9m11-lumivo\"",
         "-D_CRT_SECURE_NO_WARNINGS", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX",
         "-DVK_USE_PLATFORM_WIN32_KHR",
         f"-I{VULKAN_INC}", f"-I{WIN_SRC_DIR}", f"-I{CORE_DIR}",
-        f"-I{PE_DIR}", f"-I{BUILD_DIR}", f"-I{VEYRA_INC}", f"-I{BUILD_DIR / 'compat_inc'}",
+        f"-I{PE_DIR}", f"-I{BUILD_DIR}", f"-I{LUMIVO_INC}", f"-I{BUILD_DIR / 'compat_inc'}",
     ]
 
     with LOG_PATH.open("w", encoding="utf-8") as log_fp:
@@ -133,8 +133,8 @@ def main():
             run_logged([CXX, *common, *extra, "-c", str(src), "-o", str(obj)], log_fp)
             core_objs.append(obj)
 
-        worker_obj = OBJ_DIR / "veyra_amd_nr_worker_m11.obj"
-        run_logged([CXX, *common, "-c", str(BUILD_DIR / "veyra_amd_nr_worker_m11.cpp"), "-o", str(worker_obj)], log_fp)
+        worker_obj = OBJ_DIR / "lumivo_amd_nr_worker_m11.obj"
+        run_logged([CXX, *common, "-c", str(BUILD_DIR / "lumivo_amd_nr_worker_m11.cpp"), "-o", str(worker_obj)], log_fp)
 
         libs = ["-ld3d12", "-ldxgi", "-ldxguid", "-ladvapi32", "-luser32", "-lshell32", "-lole32", "-lcfgmgr32"]
         vk_stubs_obj = generate_vk_stubs(core_objs + [worker_obj], libs, log_fp)

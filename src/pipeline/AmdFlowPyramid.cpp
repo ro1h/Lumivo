@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/pipeline/AmdFlowPyramid.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/AmdFlowPyramid.h"
+#include "lumivo/Log.h"
 #include <algorithm>
 #include <bit>
 #include <chrono>
 #include <format>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 float ub(uint32_t v) { return std::bit_cast<float>(v); }
 uint32_t envU(const wchar_t* name, uint32_t def) {
@@ -145,14 +145,14 @@ bool AmdFlowPyramid::initialize(ID3D12Device* device, uint32_t fullW, uint32_t f
 
     uint32_t ws = 8, step0 = 16, step64 = 4;
     if (!objectMode_) {
-        ws = envU(L"VEYRA_AMD_PYR_STEP", ws);
-        step0 = envU(L"VEYRA_AMD_PYR_STEP0", step0);
-        step64 = envU(L"VEYRA_AMD_PYR_STEP64", step64);
-        cstep_ = envU(L"VEYRA_AMD_PYR_CSTEP", 4);
-        cstep32_ = envU(L"VEYRA_AMD_PYR_CSTEP32", 4);
-        trad_ = envU(L"VEYRA_AMD_PYR_TRAD", 2);
-        farT_ = envU(L"VEYRA_AMD_PYR_FAR_T", 800);
-        farA_ = envU(L"VEYRA_AMD_PYR_FAR_A", 300);
+        ws = envU(L"LUMIVO_AMD_PYR_STEP", ws);
+        step0 = envU(L"LUMIVO_AMD_PYR_STEP0", step0);
+        step64 = envU(L"LUMIVO_AMD_PYR_STEP64", step64);
+        cstep_ = envU(L"LUMIVO_AMD_PYR_CSTEP", 4);
+        cstep32_ = envU(L"LUMIVO_AMD_PYR_CSTEP32", 4);
+        trad_ = envU(L"LUMIVO_AMD_PYR_TRAD", 2);
+        farT_ = envU(L"LUMIVO_AMD_PYR_FAR_T", 800);
+        farA_ = envU(L"LUMIVO_AMD_PYR_FAR_A", 300);
     }
     const uint32_t L[5][4] = {
         {1024, 2, 4, step0},
@@ -268,12 +268,12 @@ bool AmdFlowPyramid::enablePlane(uint32_t workW, uint32_t workH, const ComputePa
     workW_ = workW; workH_ = workH;
     if (!objectMode_) {
         wchar_t v[16]{};
-        if (GetEnvironmentVariableW(L"VEYRA_AMD_PLANE_TR", v, 16) > 0) planeTr_ = float(_wtof(v));
+        if (GetEnvironmentVariableW(L"LUMIVO_AMD_PLANE_TR", v, 16) > 0) planeTr_ = float(_wtof(v));
     }
     uint32_t blurPx = 48u;
     {
         wchar_t v[16]{};
-        if (GetEnvironmentVariableW(L"VEYRA_AMD_PLANE_BLUR", v, 16) > 0) {
+        if (GetEnvironmentVariableW(L"LUMIVO_AMD_PLANE_BLUR", v, 16) > 0) {
             const int parsed = _wtoi(v);
             if (parsed <= 0) blurPx = 0u;
             else if (parsed >= 4) blurPx = uint32_t(std::clamp(parsed, 4, 128));
@@ -281,7 +281,7 @@ bool AmdFlowPyramid::enablePlane(uint32_t workW, uint32_t workH, const ComputePa
     }
     const bool depthObjOff = []() {
         wchar_t v[8]{};
-        return GetEnvironmentVariableW(L"VEYRA_AMD_XESS_DEPTH_OBJ", v, 8) > 0 && v[0] == L'0';
+        return GetEnvironmentVariableW(L"LUMIVO_AMD_XESS_DEPTH_OBJ", v, 8) > 0 && v[0] == L'0';
     }();
     blurRadius_ = blurPx > 0 ? std::max(1u, blurPx / 4u) : 0u;
     blurMaskOn_ = objectMode_ && !depthObjOff;
@@ -613,7 +613,7 @@ void AmdFlowPyramid::dispatchObjectPlanes(ID3D12GraphicsCommandList* list, bool 
 
     // The 48-pixel Gaussian is run at quarter resolution. The last pass
     // preserves the object's own vectors and applies the confidence blend
-    // when blurMaskOn_ is enabled (or plain 48px blur when VEYRA_AMD_XESS_DEPTH_OBJ=0).
+    // when blurMaskOn_ is enabled (or plain 48px blur when LUMIVO_AMD_XESS_DEPTH_OBJ=0).
     if (planeBlurActive()) {
         to(list, objectMask(), read);
         to(list, plane_.Get(), write);
@@ -753,4 +753,4 @@ void AmdFlowPyramid::dispatch(ID3D12GraphicsCommandList* list, bool temporalVali
     historyValid_ = true;
     parity_ ^= 1;
 }
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

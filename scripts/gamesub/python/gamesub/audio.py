@@ -1,6 +1,6 @@
 """Explicit recording inputs and Windows speaker loopback for live matching.
 
-Keep audio drivers lazy: Veyra's PCM worker does not open local audio devices.
+Keep audio drivers lazy: Lumivo's PCM worker does not open local audio devices.
 Numeric IDs belong to sounddevice; loopback:N belongs to PyAudioWPatch.
 """
 import sys

@@ -1,7 +1,7 @@
 // Qt + D3D12 host probe (S3.0).
 //
 // The migration's one real technical risk: the video is presented by a native
-// child HWND that Veyra creates a D3D12 swapchain for. Qt must host that window
+// child HWND that Lumivo creates a D3D12 swapchain for. Qt must host that window
 // without taking over presentation, or the low-latency path is lost. This probe
 // answers three questions the plan depends on, and nothing else:
 //
@@ -50,12 +50,12 @@ void armWatchdog(int seconds) {
 }
 } // namespace
 
-#include "veyra/Log.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/PresentSink.h"
+#include "lumivo/Log.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/PresentSink.h"
 
-using namespace veyra;
+using namespace lumivo;
 
 namespace {
 // A native child window: exactly what the product presents into today.
@@ -66,7 +66,7 @@ LRESULT CALLBACK videoProc(HWND h, UINT m, WPARAM w, LPARAM l) {
 }
 HWND createVideoWindow(HWND parent) {
     static bool registered = false;
-    const wchar_t* cls = L"VeyraQtProbeVideo";
+    const wchar_t* cls = L"LumivoQtProbeVideo";
     if (!registered) {
         WNDCLASSEXW wc{sizeof(wc)};
         wc.lpfnWndProc = videoProc; wc.hInstance = GetModuleHandleW(nullptr);
@@ -159,7 +159,7 @@ Window {
     pd.width = uint32_t(std::max<LONG>(rc.right, 640));
     pd.height = uint32_t(std::max<LONG>(rc.bottom, 360));
     pd.vsync = false;              // the product's low-latency setting
-    pd.title = L"VeyraQtProbe";
+    pd.title = L"LumivoQtProbe";
     Status pst = Status::Ok;
     mark("present-init");
     if (!present.initialize(ctx.device(), ctx.directQueue(), pd, pst)) {

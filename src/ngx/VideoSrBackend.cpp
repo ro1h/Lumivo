@@ -1,9 +1,9 @@
-#include "veyra/ngx/VideoSrBackend.h"
-#include "veyra/Log.h"
-#include "veyra/engine/EnhancementSettings.h"
+#include "lumivo/ngx/VideoSrBackend.h"
+#include "lumivo/Log.h"
+#include "lumivo/engine/EnhancementSettings.h"
 #include <windows.h>
 #include <format>
-namespace veyra::ngx {
+namespace lumivo::ngx {
 namespace {
 NVSDK_NGX_Result invoke(int op,ID3D12GraphicsCommandList* list,NVSDK_NGX_Parameter* p,NVSDK_NGX_Handle** h,unsigned& seh){
     seh=0;

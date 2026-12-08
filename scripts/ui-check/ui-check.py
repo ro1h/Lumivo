@@ -30,7 +30,7 @@ out.mkdir(parents=True, exist_ok=True)
 work = out / 'work'
 work.mkdir(exist_ok=True)
 
-main = app / 'qml/Veyra/Main.qml'
+main = app / 'qml/Lumivo/Main.qml'
 original = main.read_bytes()
 source = original.decode('utf-8-sig')
 index = source.rfind('}')
@@ -144,9 +144,9 @@ try:
     if log.exists():
         log.unlink()
     env = os.environ.copy()
-    env.update(VEYRA_LOG_FILE=str(log), QML_DISABLE_DISK_CACHE='1', QML2_IMPORT_PATH=str(app / 'qml'),
+    env.update(LUMIVO_LOG_FILE=str(log), QML_DISABLE_DISK_CACHE='1', QML2_IMPORT_PATH=str(app / 'qml'),
                TEMP=str(work), TMP=str(work))
-    command = [str(app / 'veyra_qml_ui.exe'), '--data-dir', str(work / 'profile'), '--exit-after', '280000'] + extra
+    command = [str(app / 'lumivo_qml_ui.exe'), '--data-dir', str(work / 'profile'), '--exit-after', '280000'] + extra
     proc = subprocess.Popen(command, cwd=app, env=env, stdout=(out / 'stdio.log').open('w'), stderr=subprocess.STDOUT)
     seen = 0
     verdict = None

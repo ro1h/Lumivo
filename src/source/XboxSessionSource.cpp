@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Session flow after Greenlight's streammanager.ts / stream page (unknownskl/greenlight, MIT).
-#include "veyra/source/XboxSessionSource.h"
-#include "veyra/xbox/DisconnectPolicy.h"
-#include "veyra/xbox/ErrorDiagnostics.h"
-#include "veyra/xbox/VideoDecodeRecovery.h"
+#include "lumivo/source/XboxSessionSource.h"
+#include "lumivo/xbox/DisconnectPolicy.h"
+#include "lumivo/xbox/ErrorDiagnostics.h"
+#include "lumivo/xbox/VideoDecodeRecovery.h"
 
 #include <windows.h>
 #include <mmreg.h>
 
 #include <opus/opus.h>
 #include <variant>
-#include "veyra/remoteplay/MappedController.h"
+#include "lumivo/remoteplay/MappedController.h"
 
 extern "C" {
 #include <libavutil/frame.h>
@@ -22,15 +22,15 @@ extern "C" {
 #include <format>
 #include <vector>
 
-#include "veyra/Log.h"
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/sink/AudioFormat.h"
-#include "veyra/source/CaptureCompressedDecoder.h"
-#include "veyra/xbox/Account.h"
-#include "veyra/xbox/StreamApi.h"
-#include "veyra/xbox/WebRtcSession.h"
+#include "lumivo/Log.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/sink/AudioFormat.h"
+#include "lumivo/source/CaptureCompressedDecoder.h"
+#include "lumivo/xbox/Account.h"
+#include "lumivo/xbox/StreamApi.h"
+#include "lumivo/xbox/WebRtcSession.h"
 
-namespace veyra::source {
+namespace lumivo::source {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -1097,4 +1097,4 @@ void XboxSessionSource::close() noexcept {
         stats_.state = XboxStats::State::Idle;
 }
 
-} // namespace veyra::source
+} // namespace lumivo::source

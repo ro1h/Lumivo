@@ -3,14 +3,14 @@
 // There is no bitstream-capable capture card on this machine, so the device path
 // cannot be exercised. What CAN be proven locally is the decode half:
 //   1. encode a 5.1 test signal with the same FFmpeg the player links,
-//   2. feed the resulting AC-3 bitstream through veyra::sink::BitstreamDecoder
+//   2. feed the resulting AC-3 bitstream through lumivo::sink::BitstreamDecoder
 //      in chunks (exercising the incremental parser path),
 //   3. check the decoded channel count, frame count and per-channel amplitude
 //      ordering, so a wrong channel map or a silent decode fails loudly,
 //   4. repeat with IEC 61937 burst framing (the S/PDIF carrier) to prove the
 //      unwrapper as well.
 //
-// Usage: veyra_bitstream_audio_test
+// Usage: lumivo_bitstream_audio_test
 #include <windows.h>
 
 #include <cmath>
@@ -22,10 +22,10 @@ extern "C" {
 #include <libavutil/channel_layout.h>
 }
 
-#include "veyra/sink/BitstreamAudio.h"
+#include "lumivo/sink/BitstreamAudio.h"
 
-using veyra::sink::BitstreamDecoder;
-using veyra::sink::BitstreamKind;
+using lumivo::sink::BitstreamDecoder;
+using lumivo::sink::BitstreamKind;
 
 namespace {
 
@@ -252,16 +252,16 @@ int main() {
         std::vector<size_t> packetSizes;
         std::string why;
         if (!encodeTestStream(kind, bitstream, why, &packetSizes)) {
-            std::printf("[bitstream-test] %s encode skipped: %s\n", veyra::sink::bitstreamKindName(kind), why.c_str());
+            std::printf("[bitstream-test] %s encode skipped: %s\n", lumivo::sink::bitstreamKindName(kind), why.c_str());
             ok = false;
             continue;
         }
-        std::printf("[bitstream-test] %s encoded bytes=%llu\n", veyra::sink::bitstreamKindName(kind),
+        std::printf("[bitstream-test] %s encoded bytes=%llu\n", lumivo::sink::bitstreamKindName(kind),
                     static_cast<unsigned long long>(bitstream.size()));
         const auto raw = decodeStream(bitstream, kind, false, 3);
-        report(veyra::sink::bitstreamKindName(kind), raw);
+        report(lumivo::sink::bitstreamKindName(kind), raw);
         if (!raw.ok || raw.channels != kChannels || !amplitudeOrderingHolds(raw)) {
-            std::printf("[bitstream-test] FAIL %s: decode/channel/amplitude check\n", veyra::sink::bitstreamKindName(kind));
+            std::printf("[bitstream-test] FAIL %s: decode/channel/amplitude check\n", lumivo::sink::bitstreamKindName(kind));
             ok = false;
         }
         if (kind == BitstreamKind::Ac3) {

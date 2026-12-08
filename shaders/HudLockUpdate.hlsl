@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 DosukaSOL and the PushFPS contributors (https://github.com/DosukaSOL/PushFPS).
-// Ported into Veyra on 2026-11-19 from PushFPS shaders/PushHudLockUpdate.hlsl (commit 3be641ca) and adapted: renamed and wired
-// into Veyra's settings, engine and interface.
+// Ported into Lumivo on 2026-11-19 from PushFPS shaders/PushHudLockUpdate.hlsl (commit 3be641ca) and adapted: renamed and wired
+// into Lumivo's settings, engine and interface.
 // Live HUD Lock, step 1 (pipeline/HudLock.h):
 //   x: RGB temporal stillness [0..1] (strict initial patience, faster finish over moving scenery)
 //   y: live two-frame spatial edge contrast (decays quickly so moving scenery leaves no stale edge trail)

@@ -1,14 +1,14 @@
-#include "veyra/engine/VideoExportJob.h"
-#include "veyra/engine/ExportStreams.h"
-#include "veyra/engine/ExportTimeline.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/ResolutionPlan.h"
-#include "veyra/sink/VideoEncoder.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/engine/GraphDescription.h"
+#include "lumivo/engine/VideoExportJob.h"
+#include "lumivo/engine/ExportStreams.h"
+#include "lumivo/engine/ExportTimeline.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/ResolutionPlan.h"
+#include "lumivo/sink/VideoEncoder.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/engine/GraphDescription.h"
 #include <filesystem>
 #include <algorithm>
 #include <format>
@@ -26,7 +26,7 @@ extern "C" {
 #include <libavutil/mathematics.h>
 #include <libavutil/mastering_display_metadata.h>
 }
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace { std::string utf8(const std::wstring& s){const int n=WideCharToMultiByte(CP_UTF8,0,s.data(),int(s.size()),nullptr,0,nullptr,nullptr);std::string r(n,0);WideCharToMultiByte(CP_UTF8,0,s.data(),int(s.size()),r.data(),n,nullptr,nullptr);return r;} }
 bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOptions options,bool hevc,std::atomic<bool>& cancel,const std::function<void(double,const std::wstring&)>& progress,unsigned maxFrames,const std::function<bool()>& frameBoundary,const std::function<void(const ExportCounts&)>& counts,ExportResume* resume,const ExportSegments& priorSegments,unsigned resumeAttempt){
     if(resume)*resume={};
@@ -49,21 +49,21 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
     auto failAv=[&](const wchar_t* stage,int code){
         char error[AV_ERROR_MAX_STRING_SIZE]{};av_strerror(code,error,sizeof(error));
         failureReason=std::format(L"{}失败（错误 {}）",stage,code);
-        veyra::log::error("export",std::format("stage={} code={} detail={}",utf8(stage),code,error));
+        lumivo::log::error("export",std::format("stage={} code={} detail={}",utf8(stage),code,error));
         return false;
     };
     const auto partial=options.exportTemporaryPath.empty()?reserveExportTemporaryFile(output,failureReason):options.exportTemporaryPath;
     if(partial.empty()){progress(0,failureReason);return false;}
     try { do {
         Status st=Status::Ok;gfx::DeviceContextDesc dd;dd.commandSlotCount=6;
-        dd.enableDebugLayer=GetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_DEBUG",nullptr,0)>0;
+        dd.enableDebugLayer=GetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_DEBUG",nullptr,0)>0;
         if(!ctx.initialize(dd,st)||!ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),6,st))break;
         // Export runs on every adapter now: NVIDIA uses NVENC (D3D12,
         // zero-copy) and everything else uses the driver's Media Foundation
         // hardware encoder. Features that need NGX/NVOF stay NVIDIA-only and
         // are gated below instead of failing the job.
         const bool nvidiaAdapter=ctx.adapter().isNvidia;
-        if(!nvidiaAdapter)veyra::log::info("export",std::format("adapter={} vendor={}; selected AMD NR/FSR runtimes are checked independently of NVIDIA features; encoder uses the system Media Foundation hardware MFT",utf8(ctx.adapter().description),ctx.adapter().vendorIdHex));
+        if(!nvidiaAdapter)lumivo::log::info("export",std::format("adapter={} vendor={}; selected AMD NR/FSR runtimes are checked independently of NVIDIA features; encoder uses the system Media Foundation hardware MFT",utf8(ctx.adapter().description),ctx.adapter().vendorIdHex));
         source::SourceOpenDesc od;od.path=input;od.preferHardwareDecode=false;if(!source.open(od)){failureReason=source.errorMessage();break;}
         auto info=source.info();if(!pipeline::Extent{info.width,info.height}.valid()){progress(0,L"输入尺寸超出GPU单纹理能力");break;}
         // The first decoded frame is authoritative when container headers omit
@@ -82,7 +82,7 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         if(!firstReady||cancel)break;
         info=source.info(); // retain this frame for the export, without decoding it again
         int rateNum=info.nominalRateNum,rateDen=info.nominalRateDen;
-        if(rateNum<=0||rateDen<=0){rateNum=30;rateDen=1;veyra::log::warn("export-timeline","missing nominal rate; encoder configured at 30 fps, source timestamps retained");}
+        if(rateNum<=0||rateDen<=0){rateNum=30;rateDen=1;lumivo::log::warn("export-timeline","missing nominal rate; encoder configured at 30 fps, source timestamps retained");}
         const double sourceInterval=double(rateDen)/rateNum;
         pipeline::EnhanceGraphDesc gd;gd.hdrInput=gd.hdrOutput=info.color.isHdrPath();
         gd.videoHdr=options.settings.videoHdr;
@@ -93,7 +93,7 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         // written, which this exporter does not do yet, so say so instead of
         // letting the user assume the static metadata tracks the graded output.
         if(gd.hdrInput&&gd.hdrOutput&&options.settings.color.enabled&&!options.settings.color.neutral())
-            veyra::log::warn("color-export","HDR export with the colour grade active: MaxCLL/MaxFALL are carried over from the source and NOT recomputed for the graded output (marked as not updated)");
+            lumivo::log::warn("color-export","HDR export with the colour grade active: MaxCLL/MaxFALL are carried over from the source and NOT recomputed for the graded output (marked as not updated)");
         gd.captureBitDepth=info.color.pixelFormat==pipeline::SourcePixelFormat::P010?10:info.color.pixelFormat==pipeline::SourcePixelFormat::P016?16:8;
         // Adapter gate mirrors the preview rules (EngineController): DLSS NR,
         // DLSS SR and the NVOF guidance need an NVIDIA device; AMD FSR
@@ -120,15 +120,15 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         const bool srAvailable=gd.enableSr;
         if(options.nr&&amdNrExport){
             fgNote=L"AMD NR 使用内部最高 1080p 处理，保留原尺寸合成与导出";
-            veyra::log::info("export-nr",std::format("runtime=lmxxf source={}x{} output={}x{} internal={}x{} layers={}",info.width,info.height,gd.workWidth,gd.workHeight,gd.nrWidth,gd.nrHeight,gd.nrLayersExtent.size()));
+            lumivo::log::info("export-nr",std::format("runtime=lmxxf source={}x{} output={}x{} internal={}x{} layers={}",info.width,info.height,gd.workWidth,gd.workHeight,gd.nrWidth,gd.nrHeight,gd.nrLayersExtent.size()));
         }else if(options.nr&&gd.enableNr){
             // NR follows the preview size preset; its residual is composed at output size.
-            veyra::log::info("export-nr",std::format("source={}x{} output={}x{} internal={}x{} layers={}",info.width,info.height,gd.workWidth,gd.workHeight,gd.nrWidth,gd.nrHeight,gd.nrLayersExtent.size()));
+            lumivo::log::info("export-nr",std::format("source={}x{} output={}x{} internal={}x{} layers={}",info.width,info.height,gd.workWidth,gd.workHeight,gd.nrWidth,gd.nrHeight,gd.nrLayersExtent.size()));
         }
         if(options.nr&&gd.fixedExecutionPlan)for(uint32_t i=0;i<gd.fixedExecutionPlan->stepCount;++i){
             const auto& step=gd.fixedExecutionPlan->steps[i];
             if(step.type!=EffectType::NrEnhance)continue;
-            veyra::log::info("export-nr-layer",std::format("parameter={} resource={} input={}x{} internal={}x{} output={}x{}",
+            lumivo::log::info("export-nr-layer",std::format("parameter={} resource={} input={}x{} internal={}x{} output={}x{}",
                 step.parameterIndex,step.resourceIndex,step.input.width,step.input.height,
                 step.processing.width,step.processing.height,step.output.width,step.output.height));
         }
@@ -170,7 +170,7 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         if(!fgNote.empty())progress(0,fgNote);
         const AVRational rate=av_mul_q({rateNum,rateDen},{int(options.fg?options.fgMultiplier:1),1});
         constexpr AVRational mediaTimeBase{1,1000000};
-        veyra::log::info("export-timeline",std::format("source-timed export nominal={}/{} encoder={}/{} fg={} backend={} note={} (no CFR preflight or output decode verification)",rateNum,rateDen,rate.num,rate.den,options.fg?options.fgMultiplier:1,frameGenerationBackendName(options.settings.frameGenerationBackend),utf8(fgNote)));
+        lumivo::log::info("export-timeline",std::format("source-timed export nominal={}/{} encoder={}/{} fg={} backend={} note={} (no CFR preflight or output decode verification)",rateNum,rateDen,rate.num,rate.den,options.fg?options.fgMultiplier:1,frameGenerationBackendName(options.settings.frameGenerationBackend),utf8(fgNote)));
         if(avformat_alloc_output_context2(&mux,nullptr,options.exportMedia.container==ExportContainer::Matroska?"matroska":"mp4",utf8(partial).c_str())<0||!mux)break;
         videoStream=avformat_new_stream(mux,nullptr);if(!videoStream)break;videoStream->time_base=mediaTimeBase;videoStream->avg_frame_rate=rate;
         auto* cp=videoStream->codecpar;cp->codec_type=AVMEDIA_TYPE_VIDEO;cp->codec_id=hevc?AV_CODEC_ID_HEVC:AV_CODEC_ID_H264;cp->width=gd.workWidth;cp->height=gd.workHeight;cp->format=AV_PIX_FMT_YUV420P;cp->color_range=AVCOL_RANGE_MPEG;cp->color_space=AVCOL_SPC_BT709;cp->color_primaries=AVCOL_PRI_BT709;cp->color_trc=AVCOL_TRC_IEC61966_2_1;
@@ -239,17 +239,17 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         if(!encoder){
             progress(0,encoderDetail.empty()?L"没有可用的视频编码器":encoderDetail);
             if(failureReason.empty())failureReason=encoderDetail.empty()?L"没有可用的视频编码器":encoderDetail;
-            veyra::log::error("export","no usable video encoder for this adapter/codec");
+            lumivo::log::error("export","no usable video encoder for this adapter/codec");
             break;
         }
         encoderName=encoder->describe();
-        veyra::log::info("export",std::format("encoder={} codec={} rateControl={} bitrateMbps={} rate={}/{}",std::string(sink::encoderBackendName(encoder->backend())),hevc?"HEVC":"H264",std::string(sink::exportRateControlName(encoderConfig.rateControl)),encoderConfig.bitrateMbps,rate.num,rate.den));
+        lumivo::log::info("export",std::format("encoder={} codec={} rateControl={} bitrateMbps={} rate={}/{}",std::string(sink::encoderBackendName(encoder->backend())),hevc?"HEVC":"H264",std::string(sink::exportRateControlName(encoderConfig.rateControl)),encoderConfig.bitrateMbps,rate.num,rate.den));
         int muxResult=avio_open(&mux->pb,utf8(partial).c_str(),AVIO_FLAG_WRITE);
         if(muxResult<0){failAv(L"创建输出文件",muxResult);break;}
         if(!encoder->headers().empty()){
             if(!writeHeaderIfReady())break;
         }else{
-            veyra::log::info("export","encoder deferred sequence header; will write mux header before first encoded packet");
+            lumivo::log::info("export","encoder deferred sequence header; will write mux header before first encoded packet");
         }
         uint64_t sourceCount=0,generatedCount=0,holdCount=0;int64_t outputIndex=0;bool error=false;std::shared_ptr<pipeline::FrameLease> lastReal;
         double previousPts=0;int64_t lastOutputUs=-1;ContinuousTimeline timeline;
@@ -257,14 +257,14 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         // Directed export measurements exclude feature/encoder creation, but include final drain.
         const auto pipelineStart=std::chrono::steady_clock::now();
         double completionWaitMs=0;
-        // Acceptance hook: VEYRA_TEST_EXPORT_SLOW_FRAME=<source index>:<ms> holds that frame's
+        // Acceptance hook: LUMIVO_TEST_EXPORT_SLOW_FRAME=<source index>:<ms> holds that frame's
         // completion back, standing in for a GPU that is slow but alive. Unset in normal use.
         int slowFrameIndex=-1,slowFrameMs=0;
-        {wchar_t hook[32]{};if(GetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_SLOW_FRAME",hook,32)&&swscanf_s(hook,L"%d:%d",&slowFrameIndex,&slowFrameMs)!=2)slowFrameIndex=-1;slowFrameMs=std::clamp(slowFrameMs,0,40000);}
-        // Acceptance hook: VEYRA_TEST_EXPORT_REMOVE_DEVICE_AT=<source index> removes the D3D12
+        {wchar_t hook[32]{};if(GetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_SLOW_FRAME",hook,32)&&swscanf_s(hook,L"%d:%d",&slowFrameIndex,&slowFrameMs)!=2)slowFrameIndex=-1;slowFrameMs=std::clamp(slowFrameMs,0,40000);}
+        // Acceptance hook: LUMIVO_TEST_EXPORT_REMOVE_DEVICE_AT=<source index> removes the D3D12
         // device at that frame in the first process of a job, standing in for a driver reset.
         int removeDeviceIndex=-1;
-        {wchar_t hook[16]{};if(resumeAttempt==0&&GetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_REMOVE_DEVICE_AT",hook,16))removeDeviceIndex=_wtoi(hook);}
+        {wchar_t hook[16]{};if(resumeAttempt==0&&GetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_REMOVE_DEVICE_AT",hook,16))removeDeviceIndex=_wtoi(hook);}
         bool deviceLost=false;uint32_t removedReason=0;
         // Measured 5b default: bounded NVENC exports without generated-frame readback.
         // Keep FG/MFT serial; NVENC retains the conversion input fence and its slots.
@@ -273,14 +273,14 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
             wchar_t value[8]{};const DWORD n=GetEnvironmentVariableW(key,value,8);
             return n&&n<8?_wtoi(value)!=0:fallback;
         };
-        const bool serialOverride=testFlag(L"VEYRA_TEST_EXPORT_SERIAL",false);
+        const bool serialOverride=testFlag(L"LUMIVO_TEST_EXPORT_SERIAL",false);
         const bool eligibleNvenc=!options.fg&&encoder->backend()==sink::EncoderBackend::Nvenc&&slowFrameIndex<0;
-        const bool asyncNvenc=!serialOverride&&eligibleNvenc&&testFlag(L"VEYRA_TEST_EXPORT_ASYNC",eligibleNvenc);
-        bool fenceEvents=!serialOverride&&testFlag(L"VEYRA_TEST_EXPORT_FENCE_EVENTS",eligibleNvenc);
+        const bool asyncNvenc=!serialOverride&&eligibleNvenc&&testFlag(L"LUMIVO_TEST_EXPORT_ASYNC",eligibleNvenc);
+        bool fenceEvents=!serialOverride&&testFlag(L"LUMIVO_TEST_EXPORT_FENCE_EVENTS",eligibleNvenc);
         if(fenceEvents){
-            const bool injected=GetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_EVENT_CREATE_FAIL",nullptr,0)>0;
+            const bool injected=GetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_EVENT_CREATE_FAIL",nullptr,0)>0;
             if(!injected)completionEvent.value=CreateEventW(nullptr,FALSE,FALSE,nullptr);
-            if(!completionEvent.value){veyra::log::warn("export-pipeline",std::format("completion event create failed error={} injected={}; keeping polling",injected?ERROR_INVALID_HANDLE:GetLastError(),injected));fenceEvents=false;}
+            if(!completionEvent.value){lumivo::log::warn("export-pipeline",std::format("completion event create failed error={} injected={}; keeping polling",injected?ERROR_INVALID_HANDLE:GetLastError(),injected));fenceEvents=false;}
         }
         struct PendingFrame {pipeline::EnhanceGraph::FrameOutputs output;uint64_t consumerFence=0,source=0;std::chrono::steady_clock::time_point submitted;};
         std::deque<PendingFrame> pendingFrames;unsigned maxInFlight=1;
@@ -307,17 +307,17 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
                 if(now-submitted>std::chrono::seconds(30)){
                     ctx.reportDeviceFailure("export-frame-timeout",ring.lastSignaledValue());error=true;
                     failureReason=std::format(L"GPU 30 秒内未完成第 {} 帧的增强（显卡未报告重置）；可降低 NR / 超分分辨率后重试",sourceIndex+1);
-                    veyra::log::error("export","frame GPU completion timed out after 30s");break;
+                    lumivo::log::error("export","frame GPU completion timed out after 30s");break;
                 }
                 if(fenceEvents&&commonFence&&!injectedStall&&!eventRegistered){
-                    const bool injected=GetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_EVENT_REGISTER_FAIL",nullptr,0)>0;
+                    const bool injected=GetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_EVENT_REGISTER_FAIL",nullptr,0)>0;
                     const HRESULT hr=injected?E_FAIL:ctx.fence()->SetEventOnCompletion(waitFence,completionEvent.value);
                     if(SUCCEEDED(hr))eventRegistered=true;
-                    else {veyra::log::warn("export-pipeline",std::format("completion event registration failed hr=0x{:X} injected={}; keeping polling",unsigned(hr),injected));fenceEvents=false;}
+                    else {lumivo::log::warn("export-pipeline",std::format("completion event registration failed hr=0x{:X} injected={}; keeping polling",unsigned(hr),injected));fenceEvents=false;}
                 }
                 if(eventRegistered){
                     const DWORD result=WaitForSingleObject(completionEvent.value,50);
-                    if(result!=WAIT_OBJECT_0&&result!=WAIT_TIMEOUT){veyra::log::warn("export-pipeline",std::format("completion event wait failed result={} error={}; keeping polling",result,GetLastError()));fenceEvents=false;eventRegistered=false;}
+                    if(result!=WAIT_OBJECT_0&&result!=WAIT_TIMEOUT){lumivo::log::warn("export-pipeline",std::format("completion event wait failed result={} error={}; keeping polling",result,GetLastError()));fenceEvents=false;eventRegistered=false;}
                 }else std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
             completionWaitMs+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-waitStart).count();
@@ -325,7 +325,7 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
             const double latency=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-submitted).count();
             if(latency>1000){
                 ++slowFrames;uint64_t budget=0,usage=0;ctx.videoMemoryInfo(budget,usage);
-                if(slowFrames<=20)veyra::log::warn("export",std::format("slow frame source={} gpuWaitMs={:.0f} vramMiB={} budgetMiB={}",sourceIndex,latency,usage>>20,budget>>20));
+                if(slowFrames<=20)lumivo::log::warn("export",std::format("slow frame source={} gpuWaitMs={:.0f} vramMiB={} budgetMiB={}",sourceIndex,latency,usage>>20,budget>>20));
             }
             return true;
         };
@@ -358,11 +358,11 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
             const bool repairPts=unknownPts||steppedBack;
             if(repairPts){
                 ++repairedTimestamps;
-                if(repairedTimestamps<=5)veyra::log::warn("export-timeline",std::format("timestamp repaired source={} raw={} output={}",sourceCount,sourcePts,pts));
+                if(repairedTimestamps<=5)lumivo::log::warn("export-timeline",std::format("timestamp repaired source={} raw={} output={}",sourceCount,sourcePts,pts));
             }
             if(removeDeviceIndex>=0&&sourceCount==uint64_t(removeDeviceIndex)){
                 Microsoft::WRL::ComPtr<ID3D12Device5> device5;
-                if(SUCCEEDED(ctx.device()->QueryInterface(IID_PPV_ARGS(&device5)))){device5->RemoveDevice();veyra::log::warn("export","test hook: D3D12 device removed at this frame");}
+                if(SUCCEEDED(ctx.device()->QueryInterface(IID_PPV_ARGS(&device5)))){device5->RemoveDevice();lumivo::log::warn("export","test hook: D3D12 device removed at this frame");}
             }
             pipeline::EnhanceGraph::FrameOutputs out;if(!graph.process(frame,(pts+videoOriginSeconds)*1000,sourceCount==0||repairPts||pipeline::breaksHistory(packet.flags),out,packet.sequence,&packet.colorInfo,&packet.hardwareSurface,false)){error=true;break;}
             const auto readyStart=std::chrono::steady_clock::now();
@@ -406,17 +406,17 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
                 resume->resumable=true;resume->originSeconds=videoOriginSeconds;
                 resume->resumeAtSeconds=videoOriginSeconds+audioEndSeconds-frameSeconds*0.5;
                 failureReason=std::format(L"显卡在第 {} 帧被系统重置；前 {:.1f} 秒已保存，接着导出剩余部分",sourceCount+1,audioEndSeconds);
-                veyra::log::warn("export-resume",std::format("device lost at source={} written={} part ends {:.3f}s; resume at source {:.3f}s, part origin {:.3f}s",
+                lumivo::log::warn("export-resume",std::format("device lost at source={} written={} part ends {:.3f}s; resume at source {:.3f}s, part origin {:.3f}s",
                     sourceCount,written,audioEndSeconds,resume->resumeAtSeconds,videoOriginSeconds));
-            } else veyra::log::error("export-resume","the part written before the device loss could not be closed; not resumable");
+            } else lumivo::log::error("export-resume","the part written before the device loss could not be closed; not resumable");
         }
         if(error||cancel)break;
         if(options.fg&&lastReal)for(uint32_t j=1;j<multiplier;++j){if(!encodeAt(lastReal->slot,false,previousPts+sourceInterval*j/multiplier)){error=true;break;}++holdCount;}
         if(error)break;
-        veyra::log::info("export-counts",std::format("slowFrames={} source={} generated={} hold={} output={} multiplier={} repairedTimestamps={} backend={} vfgQuality={} encoder={} bitrateMbps={} note={} (holds are not generated frames)",slowFrames,sourceCount,generatedCount,holdCount,outputIndex,multiplier,repairedTimestamps,frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.vfgQuality,std::string(sink::encoderBackendName(encoder->backend())),options.settings.exportBitrateMbps,utf8(fgNote)));
+        lumivo::log::info("export-counts",std::format("slowFrames={} source={} generated={} hold={} output={} multiplier={} repairedTimestamps={} backend={} vfgQuality={} encoder={} bitrateMbps={} note={} (holds are not generated frames)",slowFrames,sourceCount,generatedCount,holdCount,outputIndex,multiplier,repairedTimestamps,frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.vfgQuality,std::string(sink::encoderBackendName(encoder->backend())),options.settings.exportBitrateMbps,utf8(fgNote)));
         progress(.99,L"正在收尾：等待编码器输出剩余帧");
         if(!encoder->finish()){if(failureReason.empty())failureReason=L"编码器收尾失败，请查看编码器诊断";break;}
-        veyra::log::info("export-pipeline",std::format("source={} pipelineMs={:.3f} completionWaitMs={:.3f} mode={} fenceEvents={} maxInFlight={}",
+        lumivo::log::info("export-pipeline",std::format("source={} pipelineMs={:.3f} completionWaitMs={:.3f} mode={} fenceEvents={} maxInFlight={}",
             sourceCount,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-pipelineStart).count(),completionWaitMs,asyncNvenc?"async":"serial",fenceEvents,maxInFlight));
         const int64_t estimatedEnd=lastOutputUs+std::max<int64_t>(1,int64_t(std::llround(sourceInterval*1000000/multiplier)));
         const int64_t finalEnd=requestedEnd>0?std::min(estimatedEnd,int64_t(std::llround((requestedEnd-videoOriginSeconds)*1000000))):estimatedEnd;
@@ -427,18 +427,18 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         muxResult=av_write_trailer(mux);
         if(muxResult<0){failAv(L"写入封装索引",muxResult);break;}
         ok=written>0;if(counts)counts({sourceCount,generatedCount,holdCount,uint64_t(written)});
-    }while(false); }catch(const std::exception& e){veyra::log::error("export",std::format("exception: {}",e.what()));failureReason=L"导出异常，请查看诊断";ok=false;}
+    }while(false); }catch(const std::exception& e){lumivo::log::error("export",std::format("exception: {}",e.what()));failureReason=L"导出异常，请查看诊断";ok=false;}
     encoder.reset();if(mux){if(mux->pb){const int rc=avio_closep(&mux->pb);if(rc<0){failAv(L"刷新并关闭输出文件",rc);ok=false;}}avformat_free_context(mux);}
     ring.drainQueue();graph.shutdown();source.close();ring.shutdown();
-    if(GetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_DEBUG",nullptr,0)>0&&ctx.device()){
+    if(GetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_DEBUG",nullptr,0)>0&&ctx.device()){
         Microsoft::WRL::ComPtr<ID3D12InfoQueue> debug;const HRESULT hr=ctx.device()->QueryInterface(IID_PPV_ARGS(&debug));unsigned errors=0;
-        if(FAILED(hr)){ok=false;veyra::log::error("export-debug",std::format("InfoQueue query failed hr=0x{:X}",unsigned(hr)));}
+        if(FAILED(hr)){ok=false;lumivo::log::error("export-debug",std::format("InfoQueue query failed hr=0x{:X}",unsigned(hr)));}
         else for(UINT64 i=0;i<debug->GetNumStoredMessages();++i){
             SIZE_T bytes=0;debug->GetMessage(i,nullptr,&bytes);std::vector<unsigned char> storage(bytes);auto* message=reinterpret_cast<D3D12_MESSAGE*>(storage.data());
             if(FAILED(debug->GetMessage(i,message,&bytes))){ok=false;++errors;continue;}
-            if(message->Severity<=D3D12_MESSAGE_SEVERITY_ERROR){++errors;veyra::log::error("export-debug",message->pDescription);}
+            if(message->Severity<=D3D12_MESSAGE_SEVERITY_ERROR){++errors;lumivo::log::error("export-debug",message->pDescription);}
         }
-        if(errors)ok=false;veyra::log::info("export-debug",std::format("errors={} removedReason=0x{:X}",errors,unsigned(ctx.device()->GetDeviceRemovedReason())));
+        if(errors)ok=false;lumivo::log::info("export-debug",std::format("errors={} removedReason=0x{:X}",errors,unsigned(ctx.device()->GetDeviceRemovedReason())));
     }
     ctx.shutdown();
     // Earlier processes of this job stopped at a GPU reset: join their parts and this
@@ -465,15 +465,15 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         // Bounded deterministic acceptance hook around the real final rename.
         // Normal runs do not wait here; no output or success result is faked.
         wchar_t delayText[16]{};
-        if(GetEnvironmentVariableW(L"VEYRA_TEST_EXPORT_SAVE_DELAY_MS",delayText,16)){
+        if(GetEnvironmentVariableW(L"LUMIVO_TEST_EXPORT_SAVE_DELAY_MS",delayText,16)){
             const auto deadline=GetTickCount64()+std::clamp(_wtoi(delayText),0,2000);
             while(!cancel&&GetTickCount64()<deadline)Sleep(5);
         }
         ok=!cancel&&MoveFileExW(finished.c_str(),output.c_str(),MOVEFILE_WRITE_THROUGH)!=FALSE;
-        if(!ok&&!cancel){const DWORD error=GetLastError();failureReason=std::format(L"视频已编码，但保存文件名失败（Windows错误 {}）；下面保留的临时文件就是完整视频",error);veyra::log::error("export-rename",std::format("MoveFileExW failed error={} finished={}",error,utf8(finished)));}
+        if(!ok&&!cancel){const DWORD error=GetLastError();failureReason=std::format(L"视频已编码，但保存文件名失败（Windows错误 {}）；下面保留的临时文件就是完整视频",error);lumivo::log::error("export-rename",std::format("MoveFileExW failed error={} finished={}",error,utf8(finished)));}
         if(ok){
             for(const auto& part:parts){std::error_code ec;std::filesystem::remove(part.first,ec);}
-            veyra::log::info("export","encoder drained, mux closed, output saved; no post-export decoding");
+            lumivo::log::info("export","encoder drained, mux closed, output saved; no post-export decoding");
         }
     }
     if(ok){
@@ -500,7 +500,7 @@ bool joinExportSegments(const ExportSegments& parts,const std::wstring& output,b
     bool ok=false;
     auto failAv=[&](const char* stage,int code){
         char text[AV_ERROR_MAX_STRING_SIZE]{};av_strerror(code,text,sizeof(text));
-        veyra::log::error("export-join",std::format("{} failed code={} detail={}",stage,code,text));
+        lumivo::log::error("export-join",std::format("{} failed code={} detail={}",stage,code,text));
         error=std::format(L"分段拼接失败（{} 错误 {}）",std::wstring(stage,stage+std::strlen(stage)),code);
         return false;
     };
@@ -528,7 +528,7 @@ bool joinExportSegments(const ExportSegments& parts,const std::wstring& output,b
         }
         if(!same){
             error=L"显卡重置前后两段的编码参数不一致，无法无损拼接";
-            veyra::log::error("export-join","parts differ in streams or video parameter sets; not joined");
+            lumivo::log::error("export-join","parts differ in streams or video parameter sets; not joined");
             break;
         }
         if(avformat_alloc_output_context2(&out,nullptr,matroska?"matroska":"mp4",utf8(output).c_str())<0||!out){error=L"无法创建拼接输出";break;}
@@ -572,7 +572,7 @@ bool joinExportSegments(const ExportSegments& parts,const std::wstring& output,b
         if(!error.empty())break;
         rc=av_write_trailer(out);
         if(rc<0){failAv("write index",rc);break;}
-        veyra::log::info("export-join",std::format("joined parts={} packets={} droppedOverlap={}",parts.size(),copied,dropped));
+        lumivo::log::info("export-join",std::format("joined parts={} packets={} droppedOverlap={}",parts.size(),copied,dropped));
         ok=true;
     } while(false);
     av_packet_free(&packet);

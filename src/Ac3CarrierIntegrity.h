@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <span>
 
-namespace veyra {
+namespace lumivo {
 
 // IEC 61937 stores AC-3 in swapped 16-bit words. CRC-16/ANSI over the
 // complete syncframe after the sync word has zero residue.
@@ -22,4 +22,4 @@ inline bool validAc3CarrierPayload(uint16_t bits, std::span<const uint8_t> paylo
     return crc == 0;
 }
 
-} // namespace veyra
+} // namespace lumivo

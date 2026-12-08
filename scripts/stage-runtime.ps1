@@ -159,7 +159,7 @@ if (-not (Test-Path -LiteralPath $identityPath -PathType Leaf)) {
     $identityJson = @{
         ngxProjectId = $id
         engineType = 'custom'
-        engineVersion = 'Veyra-Experimental-0.1.0'
+        engineVersion = 'Lumivo-Experimental-0.1.0'
     } | ConvertTo-Json
     Set-Content -LiteralPath $identityPath -Value $identityJson -Encoding utf8
     Write-Host "stage-runtime.ps1: persistent local NGX identity created"

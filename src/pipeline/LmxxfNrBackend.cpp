@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/pipeline/LmxxfNrBackend.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
-#include "veyra/gfx/GpuSchedulingPriority.h"
-#include "veyra/pipeline/AmdHipPreflight.h"
+#include "lumivo/pipeline/LmxxfNrBackend.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
+#include "lumivo/gfx/GpuSchedulingPriority.h"
+#include "lumivo/pipeline/AmdHipPreflight.h"
 #include <atomic>
 #include <format>
 #include <algorithm>
@@ -13,11 +13,11 @@
 #include <mutex>
 #include <string>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 // the runtime's own "Fast History" (DLSS5_TEMPORAL_MODE=1) feeds the
 // previous model output back into the network and blends it with the network's
-// learned history gate. The runtime DLL's VeyraLmxxfControlsCompatible() refuses
+// learned history gate. The runtime DLL's LumivoLmxxfControlsCompatible() refuses
 // any non-zero temporal key, so the host reads the staged flags file itself and
 // admits exactly mode 1 while every other history/codec key stays 0. Returns the
 // admitted mode (0 or 1), or -1 when the file asks for anything else.
@@ -59,12 +59,12 @@ bool LmxxfNrBackend::open(const std::filesystem::path& directory, ID3D12Device* 
     }
     const auto path = directory / (performance ? L"LmxxfNrRuntime.dll" : L"LmxxfNrRuntime-Original.dll");
     module_ = LoadLibraryExW(path.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!module_) { error_ = std::format("{} load failed win32={}", veyra::runtime::pathUtf8(path.filename()), GetLastError()); log::error("amd-nr", error_); return false; }
-    const auto modelMode = reinterpret_cast<uint32_t (*)()>(GetProcAddress(module_, "VeyraLmxxfModelMode"));
-    const auto assetsReady = reinterpret_cast<uint32_t (*)(const wchar_t*)>(GetProcAddress(module_, "VeyraLmxxfModelAssetsReady"));
-    const auto controlsCompatible = reinterpret_cast<uint32_t (*)()>(GetProcAddress(module_, "VeyraLmxxfControlsCompatible"));
+    if (!module_) { error_ = std::format("{} load failed win32={}", lumivo::runtime::pathUtf8(path.filename()), GetLastError()); log::error("amd-nr", error_); return false; }
+    const auto modelMode = reinterpret_cast<uint32_t (*)()>(GetProcAddress(module_, "LumivoLmxxfModelMode"));
+    const auto assetsReady = reinterpret_cast<uint32_t (*)(const wchar_t*)>(GetProcAddress(module_, "LumivoLmxxfModelAssetsReady"));
+    const auto controlsCompatible = reinterpret_cast<uint32_t (*)()>(GetProcAddress(module_, "LumivoLmxxfControlsCompatible"));
     if (!modelMode || !assetsReady || !controlsCompatible || modelMode() != (performance ? 0u : 1u)) {
-        error_ = "AMD NR model module mismatch: install the complete Veyra lmxxf 0.44 runtime";
+        error_ = "AMD NR model module mismatch: install the complete Lumivo lmxxf 0.44 runtime";
         log::error("amd-nr", error_); close(); return false;
     }
     const auto assets = directory / L"assets";
@@ -87,7 +87,7 @@ bool LmxxfNrBackend::open(const std::filesystem::path& directory, ID3D12Device* 
     }
     caps_.struct_size = sizeof(caps_);
     if (!result(api_.QueryCapabilities(&caps_), "QueryCapabilities") || caps_.abi_version != LMXXF_NR_ABI_VERSION || !caps_.max_input_width || !caps_.max_input_height) { close(); return false; }
-    // The add-on's sRGB input mode is incompatible with Veyra's linear FP16
+    // The add-on's sRGB input mode is incompatible with Lumivo's linear FP16
     // contract. Runtime flags ignore that file key, but a process environment
     // override still reaches the upstream codec. Do not silently change it.
     const auto compatibleEnvironment=[this] {
@@ -101,7 +101,7 @@ bool LmxxfNrBackend::open(const std::filesystem::path& directory, ID3D12Device* 
         return true;
     };
     const auto rejectEnvironment=[&] {
-        error_="Veyra AMD NR requires linear input and Veyra-owned history: set DLSS5_CODEC_SRGB, DLSS5_VIT_ADAPTIVE, DLSS5_TEMPORAL_MODE, DLSS5_FAST_HISTORY and DLSS5_TEMPORAL_HISTORY_EXPERIMENT to 0";
+        error_="Lumivo AMD NR requires linear input and Lumivo-owned history: set DLSS5_CODEC_SRGB, DLSS5_VIT_ADAPTIVE, DLSS5_TEMPORAL_MODE, DLSS5_FAST_HISTORY and DLSS5_TEMPORAL_HISTORY_EXPERIMENT to 0";
         log::error("amd-nr",error_);close();return false;
     };
     const int temporalMode=stagedTemporalMode(assets);
@@ -158,9 +158,9 @@ bool LmxxfNrBackend::admits(uint32_t w, uint32_t h) const {
 void LmxxfNrBackend::setMotion(ID3D12Resource* motion, uint32_t width, uint32_t height) {
     motion_ = nullptr;
     if (!motion || !width || !height) return;
-    // Diagnostics: VEYRA_AMD_NR_MOTION=0 keeps static history, =-1 flips the
+    // Diagnostics: LUMIVO_AMD_NR_MOTION=0 keeps static history, =-1 flips the
     // vector sign (to verify the current -> previous convention on hardware).
-    const char* override = std::getenv("VEYRA_AMD_NR_MOTION");
+    const char* override = std::getenv("LUMIVO_AMD_NR_MOTION");
     const std::string_view mode = override ? override : "";
     if (mode == "0") return;
     const float sign = mode == "-1" ? -1.f : 1.f;
@@ -181,7 +181,7 @@ bool LmxxfNrBackend::recordInputs(ID3D12GraphicsCommandList* list, ID3D12Resourc
     info.frame_id = frame; info.list_generation = frame; info.command_list = list;
     info.color = color; info.color_width = uint32_t(desc.Width); info.color_height = desc.Height;
     info.color_state = D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
-    // Veyra applies residual/protection/temporal controls after the full network output.
+    // Lumivo applies residual/protection/temporal controls after the full network output.
     if(!std::isfinite(intensity)) { error_ = "invalid model intensity"; return false; }
     info.flags = LMXXF_NR_FRAME_FLAG_STRENGTH; info.transfer_strength = std::clamp(intensity,0.f,1.f); info.color_strength = info.model_scale = 1;
     info.pre_exposure = info.exposure_scale = 1;
@@ -275,7 +275,7 @@ bool LmxxfNrBackend::enqueue() {
 bool LmxxfNrBackend::recordOutputs(ID3D12GraphicsCommandList* list, ID3D12Resource* destination) {
     if (!job_.handle || !enqueued_ || !list || !destination) { error_ = "RecordOutputs without an enqueued job"; return false; }
     if (!result(api_.RecordOutputs(context_, job_.handle, list), "RecordOutputs")) { (void)abandonJob("RecordOutputs failed"); return false; }
-    // The ABI leaves private_output shader-readable. Copy into Veyra's stable
+    // The ABI leaves private_output shader-readable. Copy into Lumivo's stable
     // linear layer output; the graph already transitioned destination to COPY_DEST.
     auto* source = static_cast<ID3D12Resource*>(job_.private_output);
     D3D12_RESOURCE_BARRIER b{}; b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;

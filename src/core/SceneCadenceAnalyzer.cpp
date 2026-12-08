@@ -1,9 +1,9 @@
-#include "veyra/core/SceneCadenceAnalyzer.h"
+#include "lumivo/core/SceneCadenceAnalyzer.h"
 
 #include <cmath>
 #include <algorithm>
 
-namespace veyra::core {
+namespace lumivo::core {
 
 double SceneCadenceAnalyzer::histogramDistance(const std::vector<double>& a,
                                                 const std::vector<double>& b) const {
@@ -97,4 +97,4 @@ SceneAnalysisResult SceneCadenceAnalyzer::analyze(uint64_t frameId,
     return result;
 }
 
-} // namespace veyra::core
+} // namespace lumivo::core

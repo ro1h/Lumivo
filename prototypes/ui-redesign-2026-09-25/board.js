@@ -1,4 +1,4 @@
-// White infinite design board: lays out the Veyra app frames and annotations, handles pan / zoom.
+// White infinite design board: lays out the Lumivo app frames and annotations, handles pan / zoom.
 (function () {
   const board = document.getElementById('board'), world = document.getElementById('world');
   const W = 1280, H = 800, COLX = [0, 1440, 2880], NOTEX = 4320;
@@ -53,7 +53,7 @@
     el.style.left = COLX[f.col] + 'px'; el.style.top = ROWS[f.row].y + 'px'; el.style.width = (f.wide ? 1600 : W) + 'px'; el.style.height = (f.wide ? 1150 : H) + 'px';
     el.innerHTML = `<div class="frame-label">${f.label}${f.small ? `<small>${f.small}</small>` : ''}</div>`;
     world.appendChild(el); frameEls[f.id] = el;
-    const app = window.VeyraApp(el, Object.assign({}, f.cfg));
+    const app = window.LumivoApp(el, Object.assign({}, f.cfg));
     if (f.wide) { app.root.style.width = '1600px'; app.root.style.height = '1150px'; }
     app.root.classList.add('frame-shadow'); apps.push(app);
   });
@@ -64,7 +64,7 @@
   });
   const cover = document.createElement('div'); cover.className = 'section-title';
   cover.style.left = '0px'; cover.style.top = '-420px';
-  cover.innerHTML = `Veyra 新界面原型 · 第 3 版<span>极简模式改为按画幅适配的影院窗口；补帧页对照现有功能；新增预设另存为 / 管理；节点模式与列表完全分开，加上耗时读数和彩色耗时条；导出改为按预设。所有数据是示例，画面是程序生成的占位图。</span>`;
+  cover.innerHTML = `Lumivo 新界面原型 · 第 3 版<span>极简模式改为按画幅适配的影院窗口；补帧页对照现有功能；新增预设另存为 / 管理；节点模式与列表完全分开，加上耗时读数和彩色耗时条；导出改为按预设。所有数据是示例，画面是程序生成的占位图。</span>`;
   world.appendChild(cover);
 
   // ---------- pan / zoom ----------

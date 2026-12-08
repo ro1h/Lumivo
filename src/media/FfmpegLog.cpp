@@ -1,6 +1,6 @@
-#include "veyra/media/FfmpegLog.h"
+#include "lumivo/media/FfmpegLog.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
 #include <array>
 #include <atomic>
@@ -15,7 +15,7 @@ extern "C" {
 #include <libavutil/log.h>
 }
 
-namespace veyra::media::ffmpeglog {
+namespace lumivo::media::ffmpeglog {
 namespace {
 
 enum class Mode : int { None, App, Worker };
@@ -149,4 +149,4 @@ void installWorker(bool detailed)
     av_log_set_level(detailed ? AV_LOG_DEBUG : AV_LOG_WARNING);
 }
 
-} // namespace veyra::media::ffmpeglog
+} // namespace lumivo::media::ffmpeglog

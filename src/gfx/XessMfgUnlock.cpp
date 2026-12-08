@@ -1,4 +1,4 @@
-#include "veyra/gfx/XessMfgUnlock.h"
+#include "lumivo/gfx/XessMfgUnlock.h"
 
 #include <format>
 #include <cstring>
@@ -6,10 +6,10 @@
 #include <mutex>
 #include <vector>
 
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 
 namespace {
 
@@ -180,14 +180,14 @@ XessMfgUnlock::State XessMfgUnlock::apply(HMODULE provider, uint32_t generatedFr
     if (!state.identityVerified) {
         state.detail = std::format(L"unaudited provider (size={} sha256={})", identity.sizeBytes,
                                    std::wstring(identity.sha256Upper.begin(), identity.sha256Upper.end()));
-        veyra::log::warn("xess-mfg", std::format("unlock refused: unaudited provider size={} sha256={} recognisedBuild={}",
+        lumivo::log::warn("xess-mfg", std::format("unlock refused: unaudited provider size={} sha256={} recognisedBuild={}",
                                                  identity.sizeBytes, identity.sha256Upper, state.recognisedBuild));
         g_state = state;
         return state;
     }
     if (!state.recognisedBuild) {
         state.detail = L"provider PE identity does not match the audited build";
-        veyra::log::warn("xess-mfg", "unlock refused: PE timestamp/image size mismatch");
+        lumivo::log::warn("xess-mfg", "unlock refused: PE timestamp/image size mismatch");
         g_state = state;
         return state;
     }
@@ -212,7 +212,7 @@ XessMfgUnlock::State XessMfgUnlock::apply(HMODULE provider, uint32_t generatedFr
             const auto actualBytes = toHex(destination, patch.size);
             state.detail = std::format(L"{} has unexpected bytes ({})", std::wstring(patch.name, patch.name + strlen(patch.name)),
                                        std::wstring(actualBytes.begin(), actualBytes.end()));
-            veyra::log::error("xess-mfg", std::format("unlock aborted: {} at 0x{:X} expected [{}] found [{}]", patch.name, patch.rva,
+            lumivo::log::error("xess-mfg", std::format("unlock aborted: {} at 0x{:X} expected [{}] found [{}]", patch.name, patch.rva,
                                                       toHex(patch.expected, patch.size), toHex(destination, patch.size)));
             g_state = state;
             return state;
@@ -234,7 +234,7 @@ XessMfgUnlock::State XessMfgUnlock::apply(HMODULE provider, uint32_t generatedFr
         auto* destination = reinterpret_cast<uint8_t*>(provider) + plan.spec->rva;
         if (!writeVerified(destination, plan.bytes, plan.spec->size)) {
             state.detail = std::format(L"{} write verification failed", std::wstring(plan.spec->name, plan.spec->name + strlen(plan.spec->name)));
-            veyra::log::error("xess-mfg", std::format("unlock aborted at {} (0x{:X}); rolling back {} patch(es)", plan.spec->name, plan.spec->rva, installed));
+            lumivo::log::error("xess-mfg", std::format("unlock aborted at {} (0x{:X}); rolling back {} patch(es)", plan.spec->name, plan.spec->rva, installed));
             for (auto it = g_applied.rbegin(); it != g_applied.rend(); ++it) {
                 writeVerified(it->address, it->original, it->size);
             }
@@ -250,14 +250,14 @@ XessMfgUnlock::State XessMfgUnlock::apply(HMODULE provider, uint32_t generatedFr
         record.name = plan.spec->name;
         g_applied.push_back(record);
         ++installed;
-        veyra::log::info("xess-mfg", std::format("unlock patch {} applied at 0x{:X} -> [{}]", plan.spec->name, plan.spec->rva,
+        lumivo::log::info("xess-mfg", std::format("unlock patch {} applied at 0x{:X} -> [{}]", plan.spec->name, plan.spec->rva,
                                                  toHex(plan.bytes, plan.spec->size)));
     }
 
     state.applied = true;
     state.generatedFrames = generatedFrames;
     state.detail = std::format(L"unlock applied: {} patches, ceiling {}X", installed, generatedFrames + 1);
-    veyra::log::info("xess-mfg", std::format("unlock applied: {}/{} patches, maxInterpolatedFrames={} => {}X",
+    lumivo::log::info("xess-mfg", std::format("unlock applied: {}/{} patches, maxInterpolatedFrames={} => {}X",
                                              installed, std::size(kPatches), generatedFrames, generatedFrames + 1));
     g_state = state;
     return state;
@@ -266,7 +266,7 @@ XessMfgUnlock::State XessMfgUnlock::apply(HMODULE provider, uint32_t generatedFr
 void XessMfgUnlock::reportRuntimeCeiling(uint32_t maxInterpolations) {
     std::lock_guard lock(g_mutex);
     g_state.maxInterpolations = maxInterpolations == 0 ? 1 : maxInterpolations;
-    veyra::log::info("xess-mfg", std::format("runtime reports maxInterpolations={} => {}X", g_state.maxInterpolations,
+    lumivo::log::info("xess-mfg", std::format("runtime reports maxInterpolations={} => {}X", g_state.maxInterpolations,
                                              g_state.maxInterpolations + 1));
 }
 
@@ -276,9 +276,9 @@ void XessMfgUnlock::release() {
         size_t restored = 0;
         for (auto it = g_applied.rbegin(); it != g_applied.rend(); ++it) {
             if (writeVerified(it->address, it->original, it->size)) ++restored;
-            else veyra::log::error("xess-mfg", std::format("rollback failed for {} at {:p}", it->name, static_cast<void*>(it->address)));
+            else lumivo::log::error("xess-mfg", std::format("rollback failed for {} at {:p}", it->name, static_cast<void*>(it->address)));
         }
-        veyra::log::info("xess-mfg", std::format("unlock rolled back {}/{} patch(es)", restored, g_applied.size()));
+        lumivo::log::info("xess-mfg", std::format("unlock rolled back {}/{} patch(es)", restored, g_applied.size()));
         g_applied.clear();
     }
     g_state.applied = false;
@@ -302,4 +302,4 @@ bool XessMfgUnlock::providerIsAudited(const std::wstring& path) {
     return identity.sizeBytes == kKnownProviderSize && identity.sha256Upper == kKnownProviderSha256;
 }
 
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

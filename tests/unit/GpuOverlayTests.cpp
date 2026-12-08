@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/engine/GpuOverlay.h"
+#include "lumivo/engine/GpuOverlay.h"
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-using namespace veyra::engine;
+using namespace lumivo::engine;
 
 namespace {
 

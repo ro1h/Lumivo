@@ -1,20 +1,20 @@
-#include "../../apps/veyra/ui/UiSessionState.h"
-#include "../../apps/veyra/ui/WorkspaceChrome.h"
-#include "../../apps/veyra/ui/WorkspaceTransition.h"
-#include "../../apps/veyra/ui/TransportLayout.h"
-#include "../../apps/veyra/ui/UiPreferenceStore.h"
-#include "../../apps/veyra/ui/CapturePreferenceStore.h"
-#include "../../apps/veyra/ui/SourceTitle.h"
-#include "veyra/engine/EngineController.h"
-#include "veyra/engine/EffectChain.h"
-#include "../../apps/veyra/ui/LiveStatusHistory.h"
-#include "../../apps/veyra/ui/GpuAdapterFilter.h"
-#include "veyra/sink/AnnexBParameterSets.h"
-#include "veyra/sink/AudioGain.h"
-#include "veyra/engine/PreviewView.h"
-#include "veyra/source/CaptureAudioClock.h"
-#include "veyra/source/DeckLinkInputConnection.h"
-#include "veyra/ui/InterfaceRenderer.h"
+#include "../../apps/lumivo/ui/UiSessionState.h"
+#include "../../apps/lumivo/ui/WorkspaceChrome.h"
+#include "../../apps/lumivo/ui/WorkspaceTransition.h"
+#include "../../apps/lumivo/ui/TransportLayout.h"
+#include "../../apps/lumivo/ui/UiPreferenceStore.h"
+#include "../../apps/lumivo/ui/CapturePreferenceStore.h"
+#include "../../apps/lumivo/ui/SourceTitle.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/engine/EffectChain.h"
+#include "../../apps/lumivo/ui/LiveStatusHistory.h"
+#include "../../apps/lumivo/ui/GpuAdapterFilter.h"
+#include "lumivo/sink/AnnexBParameterSets.h"
+#include "lumivo/sink/AudioGain.h"
+#include "lumivo/engine/PreviewView.h"
+#include "lumivo/source/CaptureAudioClock.h"
+#include "lumivo/source/DeckLinkInputConnection.h"
+#include "lumivo/ui/InterfaceRenderer.h"
 #include "../../src/ui/StartupFullscreenRequest.h"
 #include "../../src/ui/LoginStartup.h"
 #include <iostream>
@@ -24,12 +24,12 @@ void require(bool value,const char* why){if(!value)throw std::runtime_error(why)
 
 void loginStartupContracts(const std::filesystem::path& output) {
     namespace fs = std::filesystem;
-    namespace startup = veyra::ui::login_startup;
-    using namespace veyra::portable;
+    namespace startup = lumivo::ui::login_startup;
+    using namespace lumivo::portable;
 
     const auto dir = fs::absolute(output).lexically_normal().make_preferred() /
         (L"login-startup-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
-    const auto package = dir / L"Veyra 便携版";
+    const auto package = dir / L"Lumivo 便携版";
     const auto version = package / versionsFolder / L"2.2.1" / playerName;
     const auto nextVersion = package / versionsFolder / L"2.2.2-012345abcdef" / playerName;
     const auto launcher = package / launcherName;
@@ -37,7 +37,7 @@ void loginStartupContracts(const std::filesystem::path& output) {
     fs::create_directories(version.parent_path());
     fs::create_directories(nextVersion.parent_path());
     fs::create_directories(standalone.parent_path());
-    std::ofstream(package / packageMarker, std::ios::binary) << "VEYRA_PORTABLE_V1\nNVIDIA\n";
+    std::ofstream(package / packageMarker, std::ios::binary) << "LUMIVO_PORTABLE_V1\nNVIDIA\n";
     std::ofstream(launcher, std::ios::binary).put('v');
     std::ofstream(standalone, std::ios::binary).put('v');
 
@@ -88,7 +88,7 @@ void loginStartupContracts(const std::filesystem::path& output) {
 
     require(RegSetKeyValueW(key, startup::runKey, startup::valueName, REG_EXPAND_SZ, command.c_str(),
                             static_cast<DWORD>((command.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS,
-            "seed a value not created by Veyra");
+            "seed a value not created by Lumivo");
     require(entry() == ERROR_ALREADY_EXISTS && toggle(true) == ERROR_ALREADY_EXISTS &&
             toggle(false) == ERROR_SUCCESS && entry() == ERROR_ALREADY_EXISTS,
             "a value of a different type stays intact");
@@ -102,7 +102,7 @@ void loginStartupContracts(const std::filesystem::path& output) {
 }
 
 void startupFullscreenContracts() {
-    using veyra::ui::StartupFullscreenRequest;
+    using lumivo::ui::StartupFullscreenRequest;
     StartupFullscreenRequest resume;
     require(!resume.take(1, false, true, 1), "startup fullscreen defaults off");
     require(resume.arm() && resume.awaitingSession(), "an automatic request can wait for async open");
@@ -140,7 +140,7 @@ void startupFullscreenContracts() {
 
 // Judge intentional rate changes against policy, never against measured output.
 void outputRateContracts(){
-    using namespace veyra;
+    using namespace lumivo;
     using ui::live_status::DashboardHistory;
     using ui::live_status::RateContext;
     const auto live=[](){
@@ -227,9 +227,9 @@ void outputRateContracts(){
     std::cout<<"PASS output-rate policy: dedup, static, half-rate, display sync, caps, provider, speed, comparison, real deficits and resets\n";
 }
 // 设置 → 界面绘制 (2026-10-26): software unless GPU is chosen; the OBS and 监控软件兼容
-// rules and VEYRA_UI_RHI keep the meaning they had before the default changed.
+// rules and LUMIVO_UI_RHI keep the meaning they had before the default changed.
 static void interfaceRendererContracts(){
-    using namespace veyra::ui;
+    using namespace lumivo::ui;
     using R=InterfaceRendererReason;
     auto decide=[](bool gpu,bool obs,bool autoCompat,bool overlay,bool restart,bool forced){
         return decideInterfaceRenderer({gpu,obs,autoCompat,overlay,restart,forced});
@@ -247,9 +247,9 @@ static void interfaceRendererContracts(){
     for(bool gpu:{false,true})for(bool forced:{false,true}){
         d=decide(gpu,true,true,true,false,forced);
         require(d.software&&d.reason==R::ObsGameCapture&&!d.overlayCompat,"OBS game capture always draws in software");
-        using Mode=veyra::ui::ObsCompatibility;
-        using veyra::ui::obsCompatibilityEnabled;
-        using veyra::ui::obsCompatibilityMode;
+        using Mode=lumivo::ui::ObsCompatibility;
+        using lumivo::ui::obsCompatibilityEnabled;
+        using lumivo::ui::obsCompatibilityMode;
         require(obsCompatibilityMode("",std::nullopt)==Mode::Automatic,"fresh streaming compatibility uses Auto");
         require(obsCompatibilityMode("",true)==Mode::On&&obsCompatibilityMode("",false)==Mode::Off,
                 "old explicit OBS preferences retain their setting");
@@ -263,15 +263,15 @@ static void interfaceRendererContracts(){
     require(d.software&&d.reason==R::OverlayCompat&&d.overlayCompat,"software default with an overlay still reports the compatibility rule");
     for(bool gpu:{false,true})for(bool overlay:{false,true}){
         d=decide(gpu,false,true,overlay,false,true);
-        require(!d.software&&d.reason==R::Gpu&&!d.overlayCompat,"VEYRA_UI_RHI picks a GPU renderer and skips the compatibility rule");
+        require(!d.software&&d.reason==R::Gpu&&!d.overlayCompat,"LUMIVO_UI_RHI picks a GPU renderer and skips the compatibility rule");
     }
-    std::cout<<"PASS interface renderer: software default, GPU choice, OBS / overlay compatibility and VEYRA_UI_RHI precedence\n";
+    std::cout<<"PASS interface renderer: software default, GPU choice, OBS / overlay compatibility and LUMIVO_UI_RHI precedence\n";
 }
 void gpuAdapterFilterContracts(){
     // A virtual display driver (GameViewer / UU remote on the test machine) lists the
     // RTX 5070 a second time with the same ids and memory; only the real one has engine
     // counters (563e18a3; 2.2.3 stabilisation P1, B6).
-    using namespace veyra::ui::gpu_adapters;
+    using namespace lumivo::ui::gpu_adapters;
     const uint64_t vram=11943ull<<20;
     const std::vector<Candidate> all{{0x10DE,0x2f04,0x205d1b4c,0x1311D,vram},{0x1002,0x13c0,0x88771043,0x1715E,485ull<<20},{0x10DE,0x2f04,0x205d1b4c,0x25461,vram}};
     const auto provisional=filter(all,{});
@@ -287,8 +287,8 @@ void gpuAdapterFilterContracts(){
     require(filter({{0x1234,1,1,7,0}},{}).empty(),"a zero-memory adapter of another vendor is not listed before counters arrive");
 }
 void annexBParameterSetsContracts(){
-    using veyra::sink::extractAnnexBParameterSets;
-    using veyra::sink::containsAnnexBIdr;
+    using lumivo::sink::extractAnnexBParameterSets;
+    using lumivo::sink::containsAnnexBIdr;
     require(extractAnnexBParameterSets(nullptr,0,false).empty()&&!containsAnnexBIdr(nullptr,0,false),
             "null buffer returns empty parameter sets and no IDR");
     const std::vector<uint8_t> tiny{0x00,0x00,0x01};
@@ -381,7 +381,7 @@ void annexBParameterSetsContracts(){
 }
 
 int wmain(int argc,wchar_t** argv){try{
-    using namespace veyra;
+    using namespace lumivo;
     annexBParameterSetsContracts();
     gpuAdapterFilterContracts();
     outputRateContracts();
@@ -546,7 +546,7 @@ int wmain(int argc,wchar_t** argv){try{
             if(space)require(color.transfer==(space==1?pipeline::TransferFunction::PQ:space==2?pipeline::TransferFunction::HLG:pipeline::TransferFunction::BT709)&&!color.transferAssumed&&!color.matrixAssumed&&color.preserveSdrCodeValues==(space==3),"manual color transfer and SDR preservation contract");
         }
         for(int version:{1,2}){
-            std::wstring legacy=L"VEYRA_CAPTURE "+std::to_wstring(version)+L"\n\"video\" \"format\" -1 \"\" 0"+(version==2?L" 1":L"")+L"\n";
+            std::wstring legacy=L"LUMIVO_CAPTURE "+std::to_wstring(version)+L"\n\"video\" \"format\" -1 \"\" 0"+(version==2?L" 1":L"")+L"\n";
             {std::ofstream file(std::filesystem::path(argv[1])/"capture-preferences.v1",std::ios::binary|std::ios::trunc);file.write(reinterpret_cast<const char*>(legacy.data()),std::streamsize(legacy.size()*sizeof(wchar_t)));}
             const auto old=store.load();require(old.videoPath==L"video"&&old.requestedFps==0&&!old.audioChannels&&old.formatHintDismissed==(version==2),"old capture preferences migrate as automatic PCM");
         }
@@ -565,11 +565,11 @@ int wmain(int argc,wchar_t** argv){try{
         // window title again (it made the live window unrecognisable).
         const std::wstring encoded=L"capture2:005C005C003F005C0075007300620023007600690064005F003300340035006600:0:0:005C005C003F005C0061007500640069006F:0";
         require(ui::isCaptureCardSource(encoded)&&ui::isCaptureCardSource(L"capture:0:1:-1:0"),"capture connection strings detected");
-        require(ui::windowTitleForSource(encoded)==L"Veyra — 采集卡 · LIVE","capture2 connection string never becomes the window title");
-        require(ui::windowTitleForSource(L"capture:0:1:-1:0")==L"Veyra — 采集卡 · LIVE","legacy capture connection string never becomes the window title");
-        require(ui::windowTitleForSource(L"remoteplay:")==L"Veyra — PS5 Remote Play","remote play keeps its readable title");
-        require(ui::windowTitleForSource(L"D:\\media\\clip.mp4")==L"Veyra — clip.mp4","file title keeps the file name");
-        require(ui::windowTitleForSource(L"")==L"Veyra — 本地实验版","empty source restores the default title");
+        require(ui::windowTitleForSource(encoded)==L"Lumivo — 采集卡 · LIVE","capture2 connection string never becomes the window title");
+        require(ui::windowTitleForSource(L"capture:0:1:-1:0")==L"Lumivo — 采集卡 · LIVE","legacy capture connection string never becomes the window title");
+        require(ui::windowTitleForSource(L"remoteplay:")==L"Lumivo — PS5 Remote Play","remote play keeps its readable title");
+        require(ui::windowTitleForSource(L"D:\\media\\clip.mp4")==L"Lumivo — clip.mp4","file title keeps the file name");
+        require(ui::windowTitleForSource(L"")==L"Lumivo — 本地实验版","empty source restores the default title");
         for(const auto& title:{ui::windowTitleForSource(encoded),ui::windowTitleForSource(L"capture:0:1:-1:0")})
             require(title.find(L"capture2:")==std::wstring::npos&&title.find(L"capture:")==std::wstring::npos&&title.find(L'\\')==std::wstring::npos&&title.size()<64,"exposed window title stays short and path free");
     }
@@ -601,8 +601,8 @@ int wmain(int argc,wchar_t** argv){try{
     for(bool enabled:{false,true})for(unsigned mode=0;mode<3;++mode)for(unsigned sync=0;sync<3;++sync)for(unsigned rate=0;rate<3;++rate){p.presentation={enabled,engine::PacingMode(mode),engine::DisplaySync(sync),engine::OutputRateMode(rate),rate==2?119.88:60.0};require(prefs.save(p,nullptr),"presentation atomic save");ui::UiPreferenceStore restart(dir);require(restart.load().presentation==p.presentation,"all presentation combinations and output caps survive restart");}
     auto path=dir/"ui-preferences.v1";
     for(int lines:{0,1,2,8})for(bool fit:{false,true}){p.subtitleLines=lines;p.subtitleFitToLines=fit;require(prefs.save(p,nullptr),"subtitle layout save");ui::UiPreferenceStore restart(dir);auto back=restart.load();require(back.subtitleLines==lines&&back.subtitleFitToLines==fit,"subtitle lines and explicit fitting survive restart");}
-    {std::ofstream legacy(path);legacy<<"VEYRA_UI 6\n0.45 1 1 1280 800 0 0 0 4 22 392 1 0 1 16 3 0 1 1 2 1\n";legacy.close();ui::UiPreferenceStore migration(dir);auto old=migration.load();require(old.subtitleLines==2&&old.presentation.enabled&&old.presentation.mode==engine::PacingMode::Reflex&&old.subtitleMargin==16&&old.inspector==4,"v6 migrates subtitle layout without losing settings");require(migration.save(old,nullptr),"v6 remains writable");}
-    for(int version=1;version<=5;++version){std::ofstream legacy(path);legacy<<"VEYRA_UI "<<version<<"\n1 0 1 1280 800 0 0 0 1 22";if(version>=2)legacy<<" 392";if(version>=3)legacy<<" 1 0 0 0 0";if(version>=4)legacy<<" 0";if(version>=5)legacy<<" 1";legacy.close();ui::UiPreferenceStore migration(dir);require(!migration.load().presentation.enabled,"old preferences default pacing off");require(migration.save({},nullptr),"old preferences migrate without corrupt lock");}
+    {std::ofstream legacy(path);legacy<<"LUMIVO_UI 6\n0.45 1 1 1280 800 0 0 0 4 22 392 1 0 1 16 3 0 1 1 2 1\n";legacy.close();ui::UiPreferenceStore migration(dir);auto old=migration.load();require(old.subtitleLines==2&&old.presentation.enabled&&old.presentation.mode==engine::PacingMode::Reflex&&old.subtitleMargin==16&&old.inspector==4,"v6 migrates subtitle layout without losing settings");require(migration.save(old,nullptr),"v6 remains writable");}
+    for(int version=1;version<=5;++version){std::ofstream legacy(path);legacy<<"LUMIVO_UI "<<version<<"\n1 0 1 1280 800 0 0 0 1 22";if(version>=2)legacy<<" 392";if(version>=3)legacy<<" 1 0 0 0 0";if(version>=4)legacy<<" 0";if(version>=5)legacy<<" 1";legacy.close();ui::UiPreferenceStore migration(dir);require(!migration.load().presentation.enabled,"old preferences default pacing off");require(migration.save({},nullptr),"old preferences migrate without corrupt lock");}
     {std::ofstream bad(path);bad<<"UNKNOWN 9 invalid";}ui::UiPreferenceStore damaged(dir);damaged.load();require(!damaged.save(p,nullptr),"corrupt preference cannot be overwritten");std::ifstream f(path);std::string data((std::istreambuf_iterator<char>(f)),{});require(data=="UNKNOWN 9 invalid","corrupt original preserved");}
     std::cout<<"PASS: mode/bypass, 384 layout cases at four DPI scales, actual PCM gain/mute, confirmed settings persistence/corruption\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<'\n';return 1;}}

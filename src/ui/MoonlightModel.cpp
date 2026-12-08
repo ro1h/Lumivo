@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/ui/MoonlightModel.h"
-#include "veyra/ui/UiLanguage.h"
+#include "lumivo/ui/MoonlightModel.h"
+#include "lumivo/ui/UiLanguage.h"
 
 #include <QFile>
 #include <QGuiApplication>
@@ -13,14 +13,14 @@
 #include <QScreen>
 #include <algorithm>
 
-#include "veyra/Log.h"
-#include "veyra/moonlight/Client.h"
-#include "veyra/moonlight/Pairing.h"
-#include "veyra/moonlight/StreamConfig.h"
+#include "lumivo/Log.h"
+#include "lumivo/moonlight/Client.h"
+#include "lumivo/moonlight/Pairing.h"
+#include "lumivo/moonlight/StreamConfig.h"
 
 #include <format>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 
 QString qs(const std::string& text) { return QString::fromUtf8(text.data(), qsizetype(text.size())); }
@@ -355,8 +355,8 @@ void MoonlightModel::load() {
             else if (!hosts_.empty()) selected_ = hosts_.front().id;
         }
     }
-    // VEYRA_MOONLIGHT_NO_DISCOVERY keeps the tests from picking up real hosts on the network.
-    if (!discovery_.running() && qEnvironmentVariableIsEmpty("VEYRA_MOONLIGHT_NO_DISCOVERY")) {
+    // LUMIVO_MOONLIGHT_NO_DISCOVERY keeps the tests from picking up real hosts on the network.
+    if (!discovery_.running() && qEnvironmentVariableIsEmpty("LUMIVO_MOONLIGHT_NO_DISCOVERY")) {
         const bool started = discovery_.start([this](const moonlight::DiscoveredHost& host) {
             const QString address = qs(host.address);
             const int port = host.port;
@@ -725,7 +725,7 @@ void MoonlightModel::updateStream(bool active, const source::MoonlightStats& s) 
     if (active) {
         const char* names[] = {"idle", "launching", "connecting", "streaming", "ended", "failed"};
         now = QVariantMap{
-            {"state", names[size_t(s.state)]}, {"message", veyra::ui::i18n::text(s.message)},
+            {"state", names[size_t(s.state)]}, {"message", lumivo::ui::i18n::text(s.message)},
             {"codec", qs(s.codec)}, {"hdr", s.hdr}, {"hardware", s.hardwareDecode},
             {"width", int(s.width)}, {"height", int(s.height)}, {"fps", s.fps},
             {"receivedFps", s.receivedFps}, {"decodedFps", s.decodedFps}, {"videoMbps", s.videoMbps},
@@ -741,4 +741,4 @@ void MoonlightModel::updateStream(bool active, const source::MoonlightStats& s) 
     emit changed();
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

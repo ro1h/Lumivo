@@ -1,10 +1,10 @@
-#include "veyra/beauty/OnnxLite.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/beauty/OnnxLite.h"
+#include "lumivo/RuntimePaths.h"
 
 #include <cstring>
 #include <fstream>
 
-namespace veyra::beauty {
+namespace lumivo::beauty {
 namespace {
 
 // Wire-level protobuf cursor. Every read is bounds checked; a malformed or
@@ -260,7 +260,7 @@ bool parseOnnx(const std::vector<uint8_t>& bytes, OnnxModel& model, std::string&
 bool readFileBytes(const std::filesystem::path& path, std::vector<uint8_t>& bytes, std::string& error)
 {
     std::ifstream file(path, std::ios::binary | std::ios::ate);
-    if (!file) { error = "cannot open " + veyra::runtime::pathUtf8(path); return false; }
+    if (!file) { error = "cannot open " + lumivo::runtime::pathUtf8(path); return false; }
     const std::streamsize size = file.tellg();
     if (size <= 0 || size > (256ll << 20)) { error = "unexpected model size"; return false; }
     bytes.resize(size_t(size));
@@ -269,4 +269,4 @@ bool readFileBytes(const std::filesystem::path& path, std::vector<uint8_t>& byte
     return true;
 }
 
-} // namespace veyra::beauty
+} // namespace lumivo::beauty

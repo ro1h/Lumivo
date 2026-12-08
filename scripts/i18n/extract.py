@@ -3,9 +3,9 @@
 usage: python -B scripts/i18n/extract.py [--check]
 
 Sources (Simplified Chinese is the source language and the lookup key):
-  * QML: the argument of every qsTr("...") in qml/Veyra;
+  * QML: the argument of every qsTr("...") in qml/Lumivo;
   * C++ UI: tr("...") / QCoreApplication::translate(..., "...") and the other Chinese literals in
-    src/ui and apps/veyra-qml (fixed tables and wide-string messages shown through uiText());
+    src/ui and apps/lumivo-qml (fixed tables and wide-string messages shown through uiText());
   * engine messages: Chinese wide literals in src/** that reach the interface as status or error
     text. std::format slots ({}, {:.1f}) stay in the key; the runtime matches them as patterns.
 Adjacent C++ literals ("a" "b") are joined, as the compiler does.
@@ -106,7 +106,7 @@ def cpp_literal_runs(text):
         yield text[max(0, run[0][0] - 60):run[0][0]], ''.join(t[2] for t in run)
 
 
-LOG_CALL = re.compile(r'(log::(info|warn|error|debug)|logUi|veyra::log::\w+)\(\s*"[^"]*",\s*(std::format\()?\s*$')
+LOG_CALL = re.compile(r'(log::(info|warn|error|debug)|logUi|lumivo::log::\w+)\(\s*"[^"]*",\s*(std::format\()?\s*$')
 
 
 def collect():
@@ -116,20 +116,20 @@ def collect():
         if s and HAN.search(s):
             found.setdefault((s, ctx), where)
 
-    for f in sorted((ROOT / 'qml/Veyra').glob('*.qml')):
+    for f in sorted((ROOT / 'qml/Lumivo').glob('*.qml')):
         for s, ctx in qml_strings(f.read_text(encoding='utf-8')):
             add(s, 'qml/' + f.name, ctx)
-    cpp = list((ROOT / 'src/ui').rglob('*.cpp')) + list((ROOT / 'apps/veyra-qml').glob('*.cpp'))
+    cpp = list((ROOT / 'src/ui').rglob('*.cpp')) + list((ROOT / 'apps/lumivo-qml').glob('*.cpp'))
     # The bridge's private state/default strings moved out of its translation
     # unit. Keep collecting exactly that source alongside its domain modules.
     cpp += [ROOT / 'src/ui/QmlPlayerBridge_p.h']
     # The live status words (正常 / 输出未达标 / ...) come from this header and
     # are shown through uiText() in the status bar.
-    cpp += [ROOT / 'apps/veyra/ui/LiveStatusHistory.h']
+    cpp += [ROOT / 'apps/lumivo/ui/LiveStatusHistory.h']
     for d in ('engine', 'source', 'gfx', 'pipeline', 'moonlight', 'xbox', 'remoteplay', 'sink', 'media', 'ngx', 'base'):
         cpp += list((ROOT / 'src' / d).rglob('*.cpp'))
         # Default member values (a status set in a class body) live in the headers.
-        cpp += list((ROOT / 'include/veyra' / d).rglob('*.h'))
+        cpp += list((ROOT / 'include/lumivo' / d).rglob('*.h'))
     for f in sorted(set(cpp)):
         rel = f.relative_to(ROOT).as_posix()
         source_text = f.read_text(encoding='utf-8', errors='replace')

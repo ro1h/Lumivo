@@ -1,4 +1,4 @@
-#include "veyra/ui/LocalIpcServer.h"
+#include "lumivo/ui/LocalIpcServer.h"
 
 #include <QCoreApplication>
 #include <QEventLoop>
@@ -23,26 +23,26 @@ int main(int argc, char** argv) {
         }
     };
 
-    // 1. resolvePipeName precedence: CLI > VEYRA_IPC_NAME > default
-    qunsetenv("VEYRA_IPC_NAME");
-    check(veyra::ui::LocalIpcServer::resolvePipeName() == QLatin1String("veyra-qml-ipc"), "default pipe name");
-    qputenv("VEYRA_IPC_NAME", "env-pipe");
-    check(veyra::ui::LocalIpcServer::resolvePipeName() == QLatin1String("env-pipe"), "env pipe name");
-    check(veyra::ui::LocalIpcServer::resolvePipeName(QStringLiteral("cli-pipe")) == QLatin1String("cli-pipe"),
+    // 1. resolvePipeName precedence: CLI > LUMIVO_IPC_NAME > default
+    qunsetenv("LUMIVO_IPC_NAME");
+    check(lumivo::ui::LocalIpcServer::resolvePipeName() == QLatin1String("lumivo-qml-ipc"), "default pipe name");
+    qputenv("LUMIVO_IPC_NAME", "env-pipe");
+    check(lumivo::ui::LocalIpcServer::resolvePipeName() == QLatin1String("env-pipe"), "env pipe name");
+    check(lumivo::ui::LocalIpcServer::resolvePipeName(QStringLiteral("cli-pipe")) == QLatin1String("cli-pipe"),
           "cli overrides env");
-    qunsetenv("VEYRA_IPC_NAME");
+    qunsetenv("LUMIVO_IPC_NAME");
 
     const QString pipeName =
-        QStringLiteral("veyra-ipc-unit-test-%1").arg(QCoreApplication::applicationPid());
+        QStringLiteral("lumivo-ipc-unit-test-%1").arg(QCoreApplication::applicationPid());
 
     // 2. tryForwardOpen returns false when no server is listening
-    check(!veyra::ui::LocalIpcServer::tryForwardOpen(pipeName, QStringLiteral("Z:\\movie.mkv"), 12.5, {}, 200),
+    check(!lumivo::ui::LocalIpcServer::tryForwardOpen(pipeName, QStringLiteral("Z:\\movie.mkv"), 12.5, {}, 200),
           "tryForwardOpen returns false without server");
 
     // 3. Start LocalIpcServer with a command handler
     QJsonObject lastOpen;
     int commandCount = 0;
-    veyra::ui::LocalIpcServer server([&](const QJsonObject& req) -> QJsonObject {
+    lumivo::ui::LocalIpcServer server([&](const QJsonObject& req) -> QJsonObject {
         ++commandCount;
         const QString cmd = req.value(QStringLiteral("cmd")).toString();
         if (cmd == QLatin1String("ping")) {
@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
         std::atomic<bool> forwarded{false};
         QEventLoop loop;
         QThread* worker = QThread::create([&] {
-            forwarded.store(veyra::ui::LocalIpcServer::tryForwardOpen(
+            forwarded.store(lumivo::ui::LocalIpcServer::tryForwardOpen(
                 pipeName, QStringLiteral("Z:\\Show\\S01E01.mkv"), 33.5, QStringLiteral("Z:\\Show\\S01E01.srt"), 2000));
         });
         QObject::connect(worker, &QThread::finished, &loop, &QEventLoop::quit);

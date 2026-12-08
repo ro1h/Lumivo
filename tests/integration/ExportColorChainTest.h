@@ -2,10 +2,10 @@
 // Test-only end-to-end coverage: the production D3D12/NVENC exporter writes
 // files, then the existing software decoder compares their active pixels.
 // No GPU video readback is added to the player or exporter.
-#include "veyra/engine/ColorLut.h"
-#include "veyra/engine/VideoExportJob.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/engine/ColorLut.h"
+#include "lumivo/engine/VideoExportJob.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/RuntimePaths.h"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -26,13 +26,13 @@ std::string exportColorPathText(const std::filesystem::path& path){
 }
 struct ExportColorFrame {
     int width=0,height=0,format=0;
-    veyra::pipeline::Rational pts;
+    lumivo::pipeline::Rational pts;
     std::vector<uint8_t> pixels;
 };
 using ExportColorFrames=std::vector<ExportColorFrame>;
 
 bool decodeExportColorFrames(const std::filesystem::path& path,ExportColorFrames& frames){
-    using namespace veyra;
+    using namespace lumivo;
     source::SourceOpenDesc desc;desc.path=path.wstring();desc.preferHardwareDecode=false;
     source::MediaFileSource source;if(!source.open(desc))return false;
     const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(20);
@@ -83,11 +83,11 @@ bool exportColorChanged(const ExportColorDifference& difference){
 }
 
 bool runExportColorChainTest(const std::filesystem::path& input,const std::filesystem::path& output){
-    using namespace veyra;using namespace veyra::engine;
+    using namespace lumivo;using namespace lumivo::engine;
     // Explicitly acknowledge the staging data root, so accidental execution
     // beside the user's normal application cannot create test LUTs there.
     wchar_t expectedRoot[32768]{};
-    const DWORD length=GetEnvironmentVariableW(L"VEYRA_TEST_COLOR_CHAIN_DATA_ROOT",expectedRoot,32768);
+    const DWORD length=GetEnvironmentVariableW(L"LUMIVO_TEST_COLOR_CHAIN_DATA_ROOT",expectedRoot,32768);
     if(!length||length>=32768||!std::filesystem::equivalent(expectedRoot,runtime::localDataDirectory())||
        !std::filesystem::is_regular_file(input)||std::filesystem::exists(output))return false;
     if(!std::filesystem::create_directories(output))return false;

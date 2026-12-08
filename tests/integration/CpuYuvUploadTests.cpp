@@ -1,13 +1,13 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include "CaptureFormatGpuCases.h"
 #include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <iostream>
 
-using namespace veyra;
+using namespace lumivo;
 using Clock = std::chrono::steady_clock;
 
 static AVFrame* makeFrame(AVPixelFormat format, int width, int height, bool inverted) {

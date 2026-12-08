@@ -1,9 +1,9 @@
-#include "veyra/ngx/TrueHdrBackend.h"
-#include "veyra/Log.h"
+#include "lumivo/ngx/TrueHdrBackend.h"
+#include "lumivo/Log.h"
 #include <filesystem>
 #include <format>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 namespace {
 NVSDK_NGX_Result invoke(int op,ID3D12GraphicsCommandList* list,NVSDK_NGX_Parameter* p,NVSDK_NGX_Handle** h,unsigned& seh){
     seh=0;

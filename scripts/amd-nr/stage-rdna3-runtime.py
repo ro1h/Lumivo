@@ -7,7 +7,7 @@ from pathlib import Path
 p=argparse.ArgumentParser()
 for name in ('dependency-root','components','build-dir','app','report'):p.add_argument('--'+name,type=Path,required=True)
 p.add_argument('--network-source-manifest',type=Path,help='Source receipt used to build this worker; defaults to the dependency root receipt')
-a=p.parse_args();base=Path('E:/项目/Veyra').resolve()
+a=p.parse_args();base=Path('E:/项目/Lumivo').resolve()
 for x in (a.dependency_root,a.build_dir,a.app,a.report):x.resolve().relative_to(base)
 def sha(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -24,11 +24,11 @@ for row in manifest['files']:
 nr=source/'nvngx_dlssnr.dll'
 assert nr.stat().st_size==266424944 and sha(nr)=='2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f'
 env={k:v for k,v in os.environ.items() if k.upper()!='PSMODULEPATH'}
-env['VEYRA_RDNA3_AUDIT_FILE']=str(nr)
-script="$p=$env:VEYRA_RDNA3_AUDIT_FILE; $s=Get-AuthenticodeSignature -LiteralPath $p; $v=(Get-Item -LiteralPath $p).VersionInfo; [pscustomobject]@{signature=[string]$s.Status;signer=$s.SignerCertificate.Subject;version=\"$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)\"}|ConvertTo-Json"
+env['LUMIVO_RDNA3_AUDIT_FILE']=str(nr)
+script="$p=$env:LUMIVO_RDNA3_AUDIT_FILE; $s=Get-AuthenticodeSignature -LiteralPath $p; $v=(Get-Item -LiteralPath $p).VersionInfo; [pscustomobject]@{signature=[string]$s.Status;signer=$s.SignerCertificate.Subject;version=\"$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)\"}|ConvertTo-Json"
 identity=json.loads(subprocess.check_output(['powershell.exe','-NoProfile','-NonInteractive','-Command',script],env=env,timeout=30).decode('utf-8-sig'))
 assert identity['signature']=='Valid' and 'NVIDIA' in identity['signer'] and identity['version']=='310.9.16.0'
-worker=a.build_dir/'veyra_amd_nr_worker.exe';assert worker.is_file()
+worker=a.build_dir/'lumivo_amd_nr_worker.exe';assert worker.is_file()
 assert b'CONTRACT TEST WORKER' not in worker.read_bytes(),'never stage the test worker as a product'
 target=a.app/'runtime/amd-nr-rdna3';target.mkdir(parents=True,exist_ok=True)
 rows=[]
@@ -46,15 +46,15 @@ for name in ('ZLUDA-LICENSE-MIT','ZLUDA-LICENSE-APACHE'):
 dst=target/worker.name
 if dst.exists():
     # Only update our previously recorded host, never an unknown existing file.
-    prior=json.loads((target/'veyra-rdna3-runtime-manifest.json').read_text('utf8'))
+    prior=json.loads((target/'lumivo-rdna3-runtime-manifest.json').read_text('utf8'))
     old=next(r for r in prior['files'] if r['path']==worker.name);assert sha(dst)==old['sha256']
     dst.unlink()
-shutil.copyfile(worker,dst);rows.append(dict(path=worker.name,size=dst.stat().st_size,sha256=sha(dst),classification='Veyra-open-source-host'))
+shutil.copyfile(worker,dst);rows.append(dict(path=worker.name,size=dst.stat().st_size,sha256=sha(dst),classification='Lumivo-open-source-host'))
 shader=a.build_dir/'shaders/Rdna3NrDecode.dxil';shaderOut=a.app/'shaders'/shader.name
 if shaderOut.exists():shaderOut.unlink()
 shutil.copyfile(shader,shaderOut)
 shutil.copyfile(network_manifest,target/'source-manifest.json')
 out=dict(localOnly=True,releaseAuthorized=False,backend='RX7000 RedDuke, same-frame, isolated worker',sourceCommit=network_source['commit'],zludaCommit='b135e233bb7a6ff7f8690e49701f87f4944adcee',networkIdentity=identity,driverIncluded=False,mainProcessDriverReplaced=False,files=rows,guardShaderSha256=sha(shaderOut))
-(target/'veyra-rdna3-runtime-manifest.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+(target/'lumivo-rdna3-runtime-manifest.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 a.report.parent.mkdir(parents=True,exist_ok=True);a.report.write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(json.dumps(dict(files=len(rows),root=str(target),workerSha256=sha(dst),networkIdentity=identity),ensure_ascii=False))

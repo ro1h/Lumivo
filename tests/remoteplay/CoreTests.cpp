@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/remoteplay/Types.h"
-#include "veyra/remoteplay/Timeline.h"
-#include "veyra/remoteplay/VideoIngress.h"
-#include "veyra/remoteplay/LatestMailbox.h"
-#include "veyra/remoteplay/PacketPump.h"
-#include "veyra/remoteplay/InputGate.h"
-#include "veyra/remoteplay/SessionInbox.h"
-#include "veyra/remoteplay/StreamRecovery.h"
-#include "veyra/remoteplay/PsnDiagnostics.h"
-#include "veyra/engine/PresentationScheduler.h"
-#include "veyra/engine/FgRecoveryBudget.h"
-#include "veyra/sink/CaptureSyncTarget.h"
-#include "veyra/sink/RemotePlayAudioStartup.h"
+#include "lumivo/remoteplay/Types.h"
+#include "lumivo/remoteplay/Timeline.h"
+#include "lumivo/remoteplay/VideoIngress.h"
+#include "lumivo/remoteplay/LatestMailbox.h"
+#include "lumivo/remoteplay/PacketPump.h"
+#include "lumivo/remoteplay/InputGate.h"
+#include "lumivo/remoteplay/SessionInbox.h"
+#include "lumivo/remoteplay/StreamRecovery.h"
+#include "lumivo/remoteplay/PsnDiagnostics.h"
+#include "lumivo/engine/PresentationScheduler.h"
+#include "lumivo/engine/FgRecoveryBudget.h"
+#include "lumivo/sink/CaptureSyncTarget.h"
+#include "lumivo/sink/RemotePlayAudioStartup.h"
 #include <atomic>
 #include <cmath>
 #include <chrono>
@@ -23,7 +23,7 @@
 #include <stdexcept>
 #include <thread>
 #include <utility>
-using namespace veyra::remoteplay;
+using namespace lumivo::remoteplay;
 namespace {
 using Test=std::pair<const char*,void(*)()>;
 std::vector<Test>& tests(){static std::vector<Test> value;return value;}
@@ -72,8 +72,8 @@ TEST(clock_gap_reanchors){RemotePlayClock c;c.reset(0,60);CHECK(c.video(0,0));au
 TEST(clock_long_session_drift_and_fg){
     for(unsigned fps:{30u,60u})for(int ppm:{-1400,1400}){
         RemotePlayClock c;c.reset(0,fps);
-        veyra::engine::PresentationScheduler schedule;
-        veyra::engine::FgRecoveryBudget budget;
+        lumivo::engine::PresentationScheduler schedule;
+        lumivo::engine::FgRecoveryBudget budget;
         const int64_t interval=10000000/fps;
         schedule.reset(1,0,0,interval);
         int64_t previous=-1;unsigned admitted=0,measured=0;
@@ -97,7 +97,7 @@ TEST(clock_tracks_sustained_slow_ps5_video) {
     for (const double actualFps : {29.84, 29.5}) {
         RemotePlayClock clock;
         clock.reset(origin, 30);
-        veyra::sink::CaptureSyncTarget sync;
+        lumivo::sink::CaptureSyncTarget sync;
         HostTime previous = -1;
         double maxLagMs = 0, maxAudioErrorMs = 0;
         for (uint64_t frame = 0; frame < uint64_t(actualFps * 300); ++frame) {
@@ -158,7 +158,7 @@ TEST(clock_rejects_short_network_burst_as_slow_cadence) {
     }
 }
 TEST(audio_sync_uses_original_video_arrival) {
-    veyra::sink::CaptureSyncTarget sync;
+    lumivo::sink::CaptureSyncTarget sync;
     constexpr double residence = 52.0;
     constexpr double arrival = 10000.0;
     const auto unanchored = sync.observe(952.0, arrival + residence, std::nullopt);
@@ -167,7 +167,7 @@ TEST(audio_sync_uses_original_video_arrival) {
     CHECK(anchored.fallback && anchored.targetMs == residence && anchored.localMs == residence);
 }
 TEST(ps5_audio_start_ignores_stale_first_present) {
-    using veyra::sink::RemotePlayAudioStartup;
+    using lumivo::sink::RemotePlayAudioStartup;
     RemotePlayAudioStartup normal;
     CHECK(normal.observe(10100, 41.0, true));
 
@@ -195,7 +195,7 @@ TEST(ps5_audio_start_ignores_stale_first_present) {
     CHECK(!missing.observe(10134, 700.0, true));
 }
 TEST(ps5_audio_start_measured_target_and_pcm_tail) {
-    using namespace veyra::sink;
+    using namespace lumivo::sink;
     constexpr double presentHost = 10039.0;
     const auto measured = originalVideoResidence(presentHost, 100000000LL);
     CHECK(measured && *measured == 39.0);
@@ -401,21 +401,21 @@ TEST(recovery_psn_handshake_grace_does_not_relax_stream_outages){
     CHECK(rejected.poll(1,false,true,false)==A::Fail);
 }
 TEST(psn_diagnostics_accept_only_complete_bounded_numeric_markers){
-    const auto event=parsePsnDiagnostic("VEYRA_PSN_DIAG event=9 state=214 http=200");
+    const auto event=parsePsnDiagnostic("LUMIVO_PSN_DIAG event=9 state=214 http=200");
     CHECK(event&&event->event==9&&event->state==214&&event->http==200);
-    CHECK(parsePsnDiagnostic("VEYRA_PSN_DIAG event=10 state=524287 http=0"));
-    for(const auto* bad:{"Bearer synthetic-secret","Response Body: VEYRA_PSN_DIAG event=9 state=1 http=200",
-            "VEYRA_PSN_DIAG event=9 state=1 http=200 token=synthetic-secret","VEYRA_PSN_DIAG event=11 state=1 http=200",
-            "VEYRA_PSN_DIAG event=9 state=524288 http=200","VEYRA_PSN_DIAG event=9 state=1 http=600",
-            "VEYRA_PSN_DIAG event=-1 state=1 http=0","VEYRA_PSN_DIAG event=99999999999999999999999 state=1 http=200"})
+    CHECK(parsePsnDiagnostic("LUMIVO_PSN_DIAG event=10 state=524287 http=0"));
+    for(const auto* bad:{"Bearer synthetic-secret","Response Body: LUMIVO_PSN_DIAG event=9 state=1 http=200",
+            "LUMIVO_PSN_DIAG event=9 state=1 http=200 token=synthetic-secret","LUMIVO_PSN_DIAG event=11 state=1 http=200",
+            "LUMIVO_PSN_DIAG event=9 state=524288 http=200","LUMIVO_PSN_DIAG event=9 state=1 http=600",
+            "LUMIVO_PSN_DIAG event=-1 state=1 http=0","LUMIVO_PSN_DIAG event=99999999999999999999999 state=1 http=200"})
         CHECK(!parsePsnDiagnostic(bad));
-    const auto ws=parsePsnWebsocketError("VEYRA_PSN_WS op=3 curl=28");
+    const auto ws=parsePsnWebsocketError("LUMIVO_PSN_WS op=3 curl=28");
     CHECK(ws&&ws->operation==3&&ws->curl==28);
-    CHECK(parsePsnWebsocketError("VEYRA_PSN_WS op=6 curl=999"));
-    for(const auto* bad:{"Response Body: VEYRA_PSN_WS op=3 curl=28","VEYRA_PSN_WS op=3 curl=28 token=synthetic-secret",
-            "VEYRA_PSN_WS op=0 curl=28","VEYRA_PSN_WS op=7 curl=28","VEYRA_PSN_WS op=-1 curl=28",
-            "VEYRA_PSN_WS op=3 curl=0","VEYRA_PSN_WS op=3 curl=1000","VEYRA_PSN_WS op=3 curl=-1",
-            "VEYRA_PSN_WS op=3 curl=999999999999999999999999","VEYRA_PSN_WS op=3 curl=28\n"})
+    CHECK(parsePsnWebsocketError("LUMIVO_PSN_WS op=6 curl=999"));
+    for(const auto* bad:{"Response Body: LUMIVO_PSN_WS op=3 curl=28","LUMIVO_PSN_WS op=3 curl=28 token=synthetic-secret",
+            "LUMIVO_PSN_WS op=0 curl=28","LUMIVO_PSN_WS op=7 curl=28","LUMIVO_PSN_WS op=-1 curl=28",
+            "LUMIVO_PSN_WS op=3 curl=0","LUMIVO_PSN_WS op=3 curl=1000","LUMIVO_PSN_WS op=3 curl=-1",
+            "LUMIVO_PSN_WS op=3 curl=999999999999999999999999","LUMIVO_PSN_WS op=3 curl=28\n"})
         CHECK(!parsePsnWebsocketError(bad));
 }
 TEST(inbox_login_pin_accepted_and_data_handshake){

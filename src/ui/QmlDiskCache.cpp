@@ -1,4 +1,4 @@
-#include "veyra/ui/QmlDiskCache.h"
+#include "lumivo/ui/QmlDiskCache.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -6,7 +6,7 @@
 #include <QFile>
 #include <QStringList>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 QmlDiskCacheChoice chooseQmlDiskCache(const QString& moduleDir, const QString& cacheRoot,
                                       const QByteArray& explicitPath, const QByteArray& disableCache,
@@ -66,4 +66,4 @@ QmlDiskCacheChoice chooseQmlDiskCache(const QString& moduleDir, const QString& c
     return choice;
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

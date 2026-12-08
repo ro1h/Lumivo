@@ -1,11 +1,11 @@
 // When each on-screen line's translation is shown (CaptionPresenter.h): VI Translator's
-// presenter tests (main.rs, presenter_tests), plus the cases Veyra adds.
+// presenter tests (main.rs, presenter_tests), plus the cases Lumivo adds.
 #include "../../src/ui/CaptionPresenter.h"
 
 #include <cstdio>
 #include <string>
 
-using veyra::ui::CaptionPresenter;
+using lumivo::ui::CaptionPresenter;
 using Act = CaptionPresenter<std::string>::Act;
 
 namespace {
@@ -71,7 +71,7 @@ void viTranslatorCases() {
     }
 }
 
-void veyraCases() {
+void lumivoCases() {
     {
         // The reported case: a CPU model needs 3 s, the line is up 2 s. Before, the
         // translation came after the line had gone and was never shown.
@@ -116,7 +116,7 @@ void veyraCases() {
 
 int main() {
     viTranslatorCases();
-    veyraCases();
+    lumivoCases();
     std::printf("%s (%d failed)\n", failures ? "FAILED" : "ALL PASSED", failures);
     return failures ? 1 : 0;
 }

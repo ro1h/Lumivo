@@ -1,7 +1,7 @@
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <d3d12sdklayers.h>
 #include <algorithm>
 #include <array>
@@ -16,7 +16,7 @@ extern "C" {
 // One real HWND, one process. Test reads back only to establish that actual
 // generated/real presentations contain pixels; production never calls it.
 int wmain(int argc, wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     if(argc<2||FAILED(CoInitializeEx(nullptr,COINIT_MULTITHREADED)))return 2;
     const std::wstring_view mode=argc>2?argv[2]:L"";
     const bool srLifetime=mode==L"fsr-sr-lifetime"||mode==L"fsr-sr-lifetime-amd";
@@ -24,14 +24,14 @@ int wmain(int argc, wchar_t** argv) {
     const bool amd=mode==L"amd"||mode==L"fsr-sr-lifetime-amd"||mode==L"rife-budget-amd";
     const bool localBackends=mode==L"local-backends";
     std::filesystem::create_directories(argv[1]);
-    HWND window=CreateWindowExW(0,L"STATIC",L"Veyra FG switch acceptance",WS_POPUP,
+    HWND window=CreateWindowExW(0,L"STATIC",L"Lumivo FG switch acceptance",WS_POPUP,
         40,40,640,360,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status st=Status::Ok;
     gfx::DeviceContextDesc device;device.enableDebugLayer=true;device.requiredVendorId=amd?0x1002:0;
     bool ok=window&&ctx.initialize(device,st)&&ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),6,st);
     if(!ok){if(window)DestroyWindow(window);return 2;}
     Microsoft::WRL::ComPtr<ID3D12InfoQueue> info;ctx.device()->QueryInterface(IID_PPV_ARGS(&info));
-    ctx.directQueue()->SetName(L"Veyra FG acceptance producer queue");
+    ctx.directQueue()->SetName(L"Lumivo FG acceptance producer queue");
     UINT64 diagnosed=0;
     const auto diagnose=[&](unsigned cycle,unsigned input,const char* stage){
         if(!info)return;
@@ -94,10 +94,10 @@ int wmain(int argc, wchar_t** argv) {
         if(rifeBudget){ok=ok&&graph.rifeActive();graph.recordGpuTimings();}
         if(!ok){std::cout<<"SWITCH_OPEN_FAIL backend="<<engine::frameGenerationBackendName(c.backend)<<" multiplier="<<c.multiplier<<std::endl;break;}
         for(unsigned slot=0;slot<2;++slot){
-            graph.videoFrameResource(slot)->SetName(L"Veyra acceptance graph video");
-            graph.generatedFrameResource(slot)->SetName(L"Veyra acceptance graph generated");
+            graph.videoFrameResource(slot)->SetName(L"Lumivo acceptance graph video");
+            graph.generatedFrameResource(slot)->SetName(L"Lumivo acceptance graph generated");
         }
-        if(graph.presentDepth())graph.presentDepth()->SetName(L"Veyra acceptance graph depth");
+        if(graph.presentDepth())graph.presentDepth()->SetName(L"Lumivo acceptance graph depth");
         diagnose(cycles,0,"open");
         const auto srEvaluationsBefore=graph.metrics().srEvaluateCount;
         unsigned generated=0,nonblack=0;

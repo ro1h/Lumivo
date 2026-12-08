@@ -31,8 +31,8 @@ New-Item -ItemType Directory -Force -Path $stageNr,$stageConfig,$stageShaders,$s
 $env:TEMP = $stageTemp
 $env:TMP = $stageTemp
 
-$executable = Join-Path $stage 'veyra_export_workflow_tests.exe'
-Copy-Item -LiteralPath (Join-Path $build 'veyra_export_workflow_tests.exe') -Destination $executable
+$executable = Join-Path $stage 'lumivo_export_workflow_tests.exe'
+Copy-Item -LiteralPath (Join-Path $build 'lumivo_export_workflow_tests.exe') -Destination $executable
 Get-ChildItem -LiteralPath (Join-Path $build 'shaders') -File | Copy-Item -Destination $stageShaders
 Get-ChildItem -LiteralPath $reference -Filter '*.dll' -File |
     Where-Object { $_.Name -match '^(avcodec-|avfilter-|avformat-|avutil-|dav1d\.dll$|dolby_vision\.dll$|swresample-|swscale-|D3Dcompiler_47\.dll$|msvcp140\.dll$|vcruntime140)' } |

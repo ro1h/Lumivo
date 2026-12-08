@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 
 #include <cstdint>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 
 // Post-FG detail anti-flicker ("补帧防闪烁"):
 // suppresses 30 Hz moving-foliage brightness and blur pumping on generated frames
@@ -66,4 +66,4 @@ private:
     ComputePass conservePass_;
 };
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

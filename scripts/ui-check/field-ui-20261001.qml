@@ -7,7 +7,7 @@
     property bool uiFailed: false
     property var uiStart: ({})
     property var uiSamples: []
-    function uiLog(m) { veyra.logUi("uitest", m) }
+    function uiLog(m) { lumivo.logUi("uitest", m) }
     function uiFail(m) { uiFailed = true; uiLog("UITEST_FAIL " + m) }
     function uiFind(item, name, out) {
         if (item.objectName === name) out.push(item)
@@ -21,7 +21,7 @@
               + " screen=" + (s ? s.virtualX + "," + s.virtualY + " " + s.width + "x" + s.height + " avail=" + s.desktopAvailableHeight : "?")
               + " page=" + root.page + " fullscreen=" + root.fullscreen)
     }
-    Timer { interval: 150; running: true; repeat: true; onTriggered: veyra.logUi("uitest-tick", "") }
+    Timer { interval: 150; running: true; repeat: true; onTriggered: lumivo.logUi("uitest-tick", "") }
     Timer {
         id: uiSampler
         interval: 100
@@ -32,7 +32,7 @@
         [1800, () => { if (root.page !== "min") return uiFail("start page " + root.page); uiLog("UITEST_SHOT 01-min-empty") }],
         [1200, () => { const p = minPage.mapToGlobal(minPage.width / 2, root.pictureHeight * 0.7); uiLog("UITEST_CLICK " + p.x + " " + p.y) }],
         [1200, () => { if (!minPage.sourceMenuOpen) return uiFail("a click on the empty picture did not open the source menu"); uiLog("UITEST_SHOT 02-min-menu") }],
-        [900, () => { minPage.closeSourceMenu(); veyra.openUrl(root.uiFiles[0]) }],
+        [900, () => { minPage.closeSourceMenu(); lumivo.openUrl(root.uiFiles[0]) }],
         [3500, () => {
             uiGeometry("portrait")
             const s = root.screen
@@ -57,14 +57,14 @@
                 return uiFail("dragging the pill moved the window by " + dx + "," + dy)
             uiLog("UITEST_SHOT 04-dragged")
         }],
-        [900, () => veyra.openUrl(root.uiFiles[1])],
+        [900, () => lumivo.openUrl(root.uiFiles[1])],
         [3500, () => {
             uiGeometry("landscape")
             if (root.width < 1000) return uiFail("landscape film did not get the width back: " + root.width)
             uiLog("UITEST_SHOT 05-landscape")
         }],
         // NR on, so the stage bars carry real GPU time (the field case: NR 5.8 ms).
-        [900, () => { veyra.nrEnabled = true; veyra.seekTo(0); if (veyra.paused) veyra.togglePlayPause(); root.goPage("pro") }],
+        [900, () => { lumivo.nrEnabled = true; lumivo.seekTo(0); if (lumivo.paused) lumivo.togglePlayPause(); root.goPage("pro") }],
         [6000, () => { root.uiSamples = []; uiSampler.start() }],
         [3200, () => {
             uiSampler.stop()
@@ -77,10 +77,10 @@
                 if (hi > 0.5 && lo < hi * 0.5) return uiFail("stage bar " + i + " jumps between " + lo + " and " + hi)
             }
             uiLog("UITEST_NOTE bars samples=" + root.uiSamples.length + " widths(min-max)=" + summary.join(" ")
-                  + " chainTotalMs=" + veyra.chainTotalMs.toFixed(2) + " budgetMs=" + veyra.stageBudgetMs.toFixed(2)
-                  + " load=" + (veyra.stageBudgetMs > 0 ? Math.round(veyra.chainTotalMs / veyra.stageBudgetMs * 100) : -1) + "%"
-                  + " outputRatio=" + veyra.outputRateRatio.toFixed(3) + " nrActive=" + veyra.nrActive
-                  + " position=" + veyra.position.toFixed(1) + "/" + veyra.duration.toFixed(1))
+                  + " chainTotalMs=" + lumivo.chainTotalMs.toFixed(2) + " budgetMs=" + lumivo.stageBudgetMs.toFixed(2)
+                  + " load=" + (lumivo.stageBudgetMs > 0 ? Math.round(lumivo.chainTotalMs / lumivo.stageBudgetMs * 100) : -1) + "%"
+                  + " outputRatio=" + lumivo.outputRateRatio.toFixed(3) + " nrActive=" + lumivo.nrActive
+                  + " position=" + lumivo.position.toFixed(1) + "/" + lumivo.duration.toFixed(1))
             uiLog("UITEST_SHOT 06-pro")
         }],
         [900, () => { root.goPage("min"); root.toggleFullscreen() }],

@@ -1,31 +1,31 @@
 #pragma once
 // Private bridge state shared by cohesive implementation modules.
 // Public QML API, ownership, polling and settings contracts remain in QmlPlayerBridge.h.
-#include "veyra/media/FFmpegDeinterlacer.h"
-#include "veyra/remoteplay/GyroToStick.h"
-#include "veyra/ui/QmlPlayerBridge.h"
+#include "lumivo/media/FFmpegDeinterlacer.h"
+#include "lumivo/remoteplay/GyroToStick.h"
+#include "lumivo/ui/QmlPlayerBridge.h"
 #include "StartupFullscreenRequest.h"
 #include "RecordingHudRenderer.h"
-#include "veyra/engine/RecordingHud.h"
-#include "veyra/gfx/PresentSink.h"
-#include "veyra/gfx/NvidiaVrr.h"
-#include "veyra/pipeline/AmdNrProvider.h"
-#include "veyra/media/NetworkInput.h"
-#include "veyra/media/FormatBadgeWindow.h"
-#include "veyra/ngx/DlssgLite.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/engine/RecordingHud.h"
+#include "lumivo/gfx/PresentSink.h"
+#include "lumivo/gfx/NvidiaVrr.h"
+#include "lumivo/pipeline/AmdNrProvider.h"
+#include "lumivo/media/NetworkInput.h"
+#include "lumivo/media/FormatBadgeWindow.h"
+#include "lumivo/ngx/DlssgLite.h"
+#include "lumivo/RuntimePaths.h"
 #include <QAbstractNativeEventFilter>
 #include <QGuiApplication>
 #include <QScreen>
 #include <shellapi.h>
 #include <QElapsedTimer>
 #include <QScopedValueRollback>
-#include "veyra/ui/EffectAvailability.h"
-#include "veyra/engine/FrameGenerationSelection.h"
-#include "veyra/ui/QmlExportQueueModel.h"
-#include "veyra/ui/PlaylistModel.h"
-#include "veyra/ui/UpdateChecker.h"
-#include "veyra/ui/UiLanguage.h"
+#include "lumivo/ui/EffectAvailability.h"
+#include "lumivo/engine/FrameGenerationSelection.h"
+#include "lumivo/ui/QmlExportQueueModel.h"
+#include "lumivo/ui/PlaylistModel.h"
+#include "lumivo/ui/UpdateChecker.h"
+#include "lumivo/ui/UiLanguage.h"
 #include <QQmlEngine>
 #include <QMetaMethod>
 #include <QMetaProperty>
@@ -67,45 +67,45 @@
 #include <span>
 #include <vector>
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/pipeline/VfgBackend.h"
-#include "veyra/gfx/GpuSchedulingPriority.h"
-#include "veyra/engine/ColorLookStore.h"
-#include "veyra/engine/ColorLut.h"
-#include "veyra/engine/Subtitles.h"
-#include "veyra/engine/PlaybackRate.h"
-#include "veyra/sink/WasapiAudioSink.h"
-#include "veyra/source/CaptureFormatSelection.h"
-#include "veyra/source/CaptureCapabilityRange.h"
-#include "veyra/source/CaptureFormatRank.h"
-#include "veyra/source/CaptureColorOverride.h"
-#include "veyra/source/CaptureFrameRate.h"
-#include "veyra/source/MagewellCapture.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/pipeline/VfgBackend.h"
+#include "lumivo/gfx/GpuSchedulingPriority.h"
+#include "lumivo/engine/ColorLookStore.h"
+#include "lumivo/engine/ColorLut.h"
+#include "lumivo/engine/Subtitles.h"
+#include "lumivo/engine/PlaybackRate.h"
+#include "lumivo/sink/WasapiAudioSink.h"
+#include "lumivo/source/CaptureFormatSelection.h"
+#include "lumivo/source/CaptureCapabilityRange.h"
+#include "lumivo/source/CaptureFormatRank.h"
+#include "lumivo/source/CaptureColorOverride.h"
+#include "lumivo/source/CaptureFrameRate.h"
+#include "lumivo/source/MagewellCapture.h"
 #include "CapturePreferenceStore.h"
-#if defined(VEYRA_ENABLE_REMOTEPLAY) || defined(VEYRA_ENABLE_XBOX)
+#if defined(LUMIVO_ENABLE_REMOTEPLAY) || defined(LUMIVO_ENABLE_XBOX)
 // SDL3-static's system libraries (see CMakeLists: kept off the link line).
 #pragma comment(lib, "winmm.lib")
 #pragma comment(lib, "imm32.lib")
 #pragma comment(lib, "version.lib")
 #pragma comment(lib, "setupapi.lib")
 #pragma comment(lib, "dinput8.lib")
-#include "veyra/remoteplay/ControllerInput.h"
+#include "lumivo/remoteplay/ControllerInput.h"
 #endif
-#ifdef VEYRA_ENABLE_REMOTEPLAY
-#include "veyra/remoteplay/Discovery.h"
-#include "veyra/remoteplay/ProfileStore.h"
-#include "veyra/ui/PsnService.h"
-#include "veyra/source/RemotePlaySource.h"
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
+#include "lumivo/remoteplay/Discovery.h"
+#include "lumivo/remoteplay/ProfileStore.h"
+#include "lumivo/ui/PsnService.h"
+#include "lumivo/source/RemotePlaySource.h"
 #endif
-#ifdef VEYRA_ENABLE_XBOX
-#include "veyra/ui/XboxModel.h"
+#ifdef LUMIVO_ENABLE_XBOX
+#include "lumivo/ui/XboxModel.h"
 #endif
-#if defined(VEYRA_ENABLE_REMOTEPLAY) || defined(VEYRA_ENABLE_MOONLIGHT) || defined(VEYRA_ENABLE_XBOX)
-#include "veyra/ui/StreamInputCapture.h"
+#if defined(LUMIVO_ENABLE_REMOTEPLAY) || defined(LUMIVO_ENABLE_MOONLIGHT) || defined(LUMIVO_ENABLE_XBOX)
+#include "lumivo/ui/StreamInputCapture.h"
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
-#include "veyra/ui/MoonlightModel.h"
+#ifdef LUMIVO_ENABLE_MOONLIGHT
+#include "lumivo/ui/MoonlightModel.h"
 #endif
 #include <future>
 #include <functional>
@@ -130,45 +130,45 @@ namespace Gdiplus { using std::min; using std::max; }
 #include <set>
 #include <mutex>
 #include <thread>
-#include "veyra/pipeline/ColorGradeTables.h"
-#include "veyra/ui/PlaybackPowerGuard.h"
-#include "veyra/gfx/XessMfgUnlock.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/PresentationHooks.h"
+#include "lumivo/pipeline/ColorGradeTables.h"
+#include "lumivo/ui/PlaybackPowerGuard.h"
+#include "lumivo/gfx/XessMfgUnlock.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/PresentationHooks.h"
 #include <dxgi1_6.h>
 #include <wrl/client.h>
-#include "veyra/ngx/NrArchitecturePolicy.h"
-#include "veyra/ngx/FgCompatibilitySession.h"
-#include "veyra/source/CaptureCardSource.h"
-#include "veyra/source/DeckLinkCapture.h"
-#include "veyra/source/CaptureSignalProbe.h"
-#include "veyra/source/ScreenCaptureSource.h"
+#include "lumivo/ngx/NrArchitecturePolicy.h"
+#include "lumivo/ngx/FgCompatibilitySession.h"
+#include "lumivo/source/CaptureCardSource.h"
+#include "lumivo/source/DeckLinkCapture.h"
+#include "lumivo/source/CaptureSignalProbe.h"
+#include "lumivo/source/ScreenCaptureSource.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 class VirtualCaptureAudioSetup;
 namespace bridge_detail {
 inline QString utf8Of(std::string_view s) { return QString::fromUtf8(s.data(), int(s.size())); }
 inline QString utf8Of(const std::wstring& w) { return QString::fromWCharArray(w.c_str(), int(w.size())); }
 
 // Where crash and device-loss hints go: next to the log, where the crash handler in
-// apps/veyra-qml/main.cpp writes them too.
+// apps/lumivo-qml/main.cpp writes them too.
 inline QString lastFailurePath() {
-    return QFileInfo(qApp->property("veyraLogFile").toString()).absolutePath() + QStringLiteral("/veyra-last-failure.txt");
+    return QFileInfo(qApp->property("lumivoLogFile").toString()).absolutePath() + QStringLiteral("/lumivo-last-failure.txt");
 }
 
 // What the user can switch off, for the injected components named in `modules`
 // (RTSSHooks64.dll, see gfx::riskyInjections). Empty when none is known.
 inline QString injectionAdvice(const QString& modules) {
     QStringList parts;
-    if (modules.contains(QStringLiteral("RTSSHooks64.dll"), Qt::CaseInsensitive) && !qApp->property("veyraSoftwareUi").toBool())
-        parts << QCoreApplication::translate("QmlPlayerBridge", "检测到 RivaTuner（小飞机 OSD）注入了 Veyra。请把 设置 → 监控软件兼容 设为“自动”并在小飞机运行时重启 Veyra：界面改用兼容绘制，OSD 只显示在视频上");
+    if (modules.contains(QStringLiteral("RTSSHooks64.dll"), Qt::CaseInsensitive) && !qApp->property("lumivoSoftwareUi").toBool())
+        parts << QCoreApplication::translate("QmlPlayerBridge", "检测到 RivaTuner（小飞机 OSD）注入了 Lumivo。请把 设置 → 监控软件兼容 设为“自动”并在小飞机运行时重启 Lumivo：界面改用兼容绘制，OSD 只显示在视频上");
     return parts.join(QStringLiteral("；"));
 }
 // Messages and fixed table labels shown to the user, in the interface language
 // (UiLanguage.h). Data that only passes through the UI - paths, device, preset and
 // LUT names - keeps utf8Of(), and so do log lines.
-inline QString uiText(const std::wstring& w) { return veyra::ui::i18n::text(w); }
-inline QString uiText(std::string_view s) { return veyra::ui::i18n::text(QString::fromUtf8(s.data(), int(s.size()))); }
+inline QString uiText(const std::wstring& w) { return lumivo::ui::i18n::text(w); }
+inline QString uiText(std::string_view s) { return lumivo::ui::i18n::text(QString::fromUtf8(s.data(), int(s.size()))); }
 inline std::wstring wideOf(const QString& s) {
     return std::wstring(reinterpret_cast<const wchar_t*>(s.utf16()), size_t(s.size()));
 }
@@ -181,7 +181,7 @@ inline QString mmss(double seconds) {
 }
 inline void exportCompletionNotice(bool enabled,uint64_t event,const char* kind){
     const BOOL queued=enabled?MessageBeep(MB_OK):FALSE;
-    veyra::log::info("export-notify",std::format("kind={} event={} soundEnabled={} systemSoundQueued={}",kind,event,enabled,queued!=FALSE));
+    lumivo::log::info("export-notify",std::format("kind={} event={} soundEnabled={} systemSoundQueued={}",kind,event,enabled,queued!=FALSE));
 }
 inline bool exportFileClosed(const QString& path){
     HANDLE file=CreateFileW(wideOf(path).c_str(),GENERIC_READ,0,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -211,13 +211,13 @@ struct DisplayEventFilter final : QAbstractNativeEventFilter {
         // these root-window props are set, instead of draining the GPU and calling
         // ResizeBuffers for every intermediate size of a drag (45-90 ms each). Nothing
         // set them before, so that deferral never ran outside the geometry test.
-        if (msg->message == WM_ENTERSIZEMOVE) SetPropW(msg->hwnd, L"Veyra.InteractiveMove", reinterpret_cast<HANDLE>(1));
-        if (msg->message == WM_EXITSIZEMOVE) RemovePropW(msg->hwnd, L"Veyra.InteractiveMove");
+        if (msg->message == WM_ENTERSIZEMOVE) SetPropW(msg->hwnd, L"Lumivo.InteractiveMove", reinterpret_cast<HANDLE>(1));
+        if (msg->message == WM_EXITSIZEMOVE) RemovePropW(msg->hwnd, L"Lumivo.InteractiveMove");
         if (msg->message == WM_DPICHANGED)
-            SetPropW(msg->hwnd, L"Veyra.ResizeDeferUntil", reinterpret_cast<HANDLE>(uintptr_t(GetTickCount64() + 150)));
+            SetPropW(msg->hwnd, L"Lumivo.ResizeDeferUntil", reinterpret_cast<HANDLE>(uintptr_t(GetTickCount64() + 150)));
         if (msg->message == WM_DESTROY) {
-            RemovePropW(msg->hwnd, L"Veyra.InteractiveMove");
-            RemovePropW(msg->hwnd, L"Veyra.ResizeDeferUntil");
+            RemovePropW(msg->hwnd, L"Lumivo.InteractiveMove");
+            RemovePropW(msg->hwnd, L"Lumivo.ResizeDeferUntil");
         }
         // Windows created or shown after monitor capture starts must also be
         // excluded so the preview and controls never feed back into the source.
@@ -577,7 +577,7 @@ struct QmlPlayerBridge::Impl {
     Ps5Outcome ps5Outcome;
     std::atomic<bool> ps5Done{false};
     bool ps5Busy = false;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     std::function<void()> ps5OpenAfterDiscovery;
     std::atomic<bool> ps5WakePending{false};
 #endif
@@ -589,10 +589,10 @@ struct QmlPlayerBridge::Impl {
     QString ps5ControlNoticed;               // state the last notice was shown for
     int ps5ControlTicks = 0;
     bool ps5ControlNoPair = false;           // switched on without a pairing; cleared once pairings exist
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     std::unique_ptr<PsnService> psn;
 #endif
-#if defined(VEYRA_ENABLE_REMOTEPLAY) || defined(VEYRA_ENABLE_XBOX)
+#if defined(LUMIVO_ENABLE_REMOTEPLAY) || defined(LUMIVO_ENABLE_XBOX)
     remoteplay::ControllerInput controller;
     remoteplay::GyroToStick gyroToStick;
     bool gyroToStickSynced = false;
@@ -612,7 +612,7 @@ struct QmlPlayerBridge::Impl {
         cfg.playerSpace = prefBool("ps5GyroAimPlayerSpace", true);
         gyroToStick.setConfig(cfg);
         gyroToStickSynced = true;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
         const remoteplay::AimCurve curve = streamInput ? streamInput->measuredAimCurve() : remoteplay::AimCurve{};
         engine.setRemotePlayGyroToStick(gyroToStick.config(), curve);
 #endif
@@ -817,7 +817,7 @@ struct QmlPlayerBridge::Impl {
         }
         for (size_t i = 0; i < all.size(); ++i)
             if (std::none_of(listed.begin(), listed.end(), [i](const auto& l) { return l.index == i; }))
-                veyra::log::info("perf", std::format("gpu adapter skipped ({}) luid={:08X}:{:08X} {}",
+                lumivo::log::info("perf", std::format("gpu adapter skipped ({}) luid={:08X}:{:08X} {}",
                     gpuEngineLuidSet.empty() ? "software or virtual, no memory" : "no engine counters",
                     uint32_t(all[i].luid >> 32), uint32_t(all[i].luid), names[i].toStdString()));
         const bool changed = next.size() != gpuAdapters.size() ||
@@ -827,7 +827,7 @@ struct QmlPlayerBridge::Impl {
         gpuAdapters = std::move(next);
         if (changed)
             for (size_t i = 0; i < gpuAdapters.size(); ++i)
-                veyra::log::info("perf", std::format("gpu adapter {} id={} luid={:08X}:{:08X} dedicatedMiB={} engineCounters={}", i,
+                lumivo::log::info("perf", std::format("gpu adapter {} id={} luid={:08X}:{:08X} dedicatedMiB={} engineCounters={}", i,
                     gpuAdapters[i].id.toStdString(), gpuAdapters[i].luidHigh, gpuAdapters[i].luidLow,
                     all[listed[i].index].dedicatedBytes >> 20, gpuEngineLuidSet.empty() ? "pending" : "yes"));
         return changed;
@@ -844,7 +844,7 @@ struct QmlPlayerBridge::Impl {
         computeLuid = follow ? (uint64_t(chosen->luidHigh) << 32 | chosen->luidLow) : 0;
         computeGpuName = follow ? chosen->name : QString();
         gfx::setPreferredAdapterLuid(computeLuid);
-        veyra::log::info("perf", std::format("compute gpu follow={} wanted={} using={}", follow, wanted.isEmpty() ? "auto" : wanted.toStdString(),
+        lumivo::log::info("perf", std::format("compute gpu follow={} wanted={} using={}", follow, wanted.isEmpty() ? "auto" : wanted.toStdString(),
             follow ? chosen->name.toStdString() : "default order (highest-performance adapter)"));
     }
     void resolveGpuMonitor() {
@@ -853,7 +853,7 @@ struct QmlPlayerBridge::Impl {
         for (const auto& a : gpuAdapters) if (!wanted.isEmpty() && a.id == wanted) chosen = &a;
         gpuMonitorLuid = chosen ? (uint64_t(chosen->luidHigh) << 32 | chosen->luidLow) : 0;
         gpuMonitorName = chosen ? chosen->name : QString();
-        veyra::log::info("perf", std::format("gpu monitor wanted={} using={}", wanted.isEmpty() ? "auto" : wanted.toStdString(),
+        lumivo::log::info("perf", std::format("gpu monitor wanted={} using={}", wanted.isEmpty() ? "auto" : wanted.toStdString(),
             chosen ? chosen->name.toStdString() : "all adapters"));
     }
     double gpuPublished = -2.0;
@@ -879,14 +879,14 @@ struct QmlPlayerBridge::Impl {
         if (!file.exists()) return;
         if (!file.open(QIODevice::ReadOnly)) {
             prefsUnreadable = true;
-            veyra::log::warn("ui-prefs", "qml preferences unreadable; defaults used, file kept, saving disabled this session");
+            lumivo::log::warn("ui-prefs", "qml preferences unreadable; defaults used, file kept, saving disabled this session");
             return;
         }
         QJsonParseError error{};
         const auto doc = QJsonDocument::fromJson(file.readAll(), &error);
         if (error.error != QJsonParseError::NoError || !doc.isObject()) {
             prefsUnreadable = true;
-            veyra::log::warn("ui-prefs", "qml preferences damaged; defaults used, file kept, saving disabled this session");
+            lumivo::log::warn("ui-prefs", "qml preferences damaged; defaults used, file kept, saving disabled this session");
             return;
         }
         prefs = doc.object().toVariantMap();
@@ -955,7 +955,7 @@ struct QmlPlayerBridge::Impl {
             capturePrefs.audioChannels=captureAudioChannels;
         }
         if(ui::CapturePreferenceStore(dataDir).save(capturePrefs))return true;
-        veyra::log::error("capture-ui","capture settings could not be saved");return false;
+        lumivo::log::error("capture-ui","capture settings could not be saved");return false;
     }
     Impl(engine::EngineController& e, std::filesystem::path dataDirectory)
         : engine(e), facade(e, dataDirectory),
@@ -989,7 +989,7 @@ struct QmlPlayerBridge::Impl {
             initial.frameGenerationBackend=engine::defaultFrameGenerationBackend(desc.VendorId,
                 pipeline::isAmdRdna4(desc.VendorId,desc.DeviceId,desc.Description));
             facade.setPending(initial);
-            veyra::log::info("nr-default",std::format("adapter={} deviceId=0x{:04X} selected={}",utf8Of(std::wstring(desc.Description)).toStdString(),
+            lumivo::log::info("nr-default",std::format("adapter={} deviceId=0x{:04X} selected={}",utf8Of(std::wstring(desc.Description)).toStdString(),
                 desc.DeviceId,engine::nrRuntimeName(initial.nrRuntime)));
         }
         chain = engine::toChain(facade.pendingSettings());
@@ -1048,7 +1048,7 @@ struct QmlPlayerBridge::Impl {
             return std::nullopt;
         }
         if (const auto why = settings.validate(); !why.empty()) {
-            veyra::log::warn("export-settings", std::format("invalid: {} bitrateMbps={}", why, settings.exportBitrateMbps));
+            lumivo::log::warn("export-settings", std::format("invalid: {} bitrateMbps={}", why, settings.exportBitrateMbps));
             error = QObject::tr("导出设置无效：%1").arg(utf8Of(why));
             return std::nullopt;
         }
@@ -1151,15 +1151,15 @@ struct QmlPlayerBridge::Impl {
                 draftGlobals.amdVfgFlowResolution=restored.amdVfgFlowResolution;
             if(before.vfgAutoRegulate!=restored.vfgAutoRegulate){
                 prefs[QStringLiteral("vfgAutoRegulate")]=restored.vfgAutoRegulate;
-                if(!savePrefs())veyra::log::warn("ui-prefs","rolled-back VFG auto regulation not saved");
+                if(!savePrefs())lumivo::log::warn("ui-prefs","rolled-back VFG auto regulation not saved");
             }
             if(before.fgSmooth!=restored.fgSmooth){
                 prefs[QStringLiteral("fgSmooth")]=restored.fgSmooth;
-                if(!savePrefs())veyra::log::warn("ui-prefs","rolled-back FG smooth not saved");
+                if(!savePrefs())lumivo::log::warn("ui-prefs","rolled-back FG smooth not saved");
             }
             if(before.vfgPerfOptimized!=restored.vfgPerfOptimized){
                 prefs[QStringLiteral("vfgPerfOptimized")]=restored.vfgPerfOptimized;
-                if(!savePrefs())veyra::log::warn("ui-prefs","rolled-back VFG perf-optimized preference not saved");
+                if(!savePrefs())lumivo::log::warn("ui-prefs","rolled-back VFG perf-optimized preference not saved");
             }
         }
         if (srRollback) {
@@ -1223,7 +1223,7 @@ struct QmlPlayerBridge::Impl {
         const auto& runtime = activeRuntime();
         engine::fromChain(runtime, settings);
         if (const auto reason = unavailableEffects(settings); !reason.isEmpty()) {
-            veyra::log::warn("effect-availability", reason.toStdString());
+            lumivo::log::warn("effect-availability", reason.toStdString());
             return false;
         }
         if(!facade.applySettings(settings,engine::runtimeOrder(runtime)))return false;
@@ -1279,7 +1279,7 @@ struct QmlPlayerBridge::Impl {
         engine::fromChain(*projected, s);
         s.content=engine::currentContentRate(s.content);
         if(const auto error=s.validate();!error.empty()){
-            veyra::log::error("qml-settings",error);
+            lumivo::log::error("qml-settings",error);
             validation={false,"效果参数无效，未提交；详见诊断日志"};return false;
         }
         const auto order = engine::runtimeOrder(*projected);
@@ -1293,7 +1293,7 @@ struct QmlPlayerBridge::Impl {
             }
             if (const auto reason = unavailableEffects(s); !reason.isEmpty()) {
                 validation = {false, "当前硬件或包不支持所选效果，请查看组件页"};
-                veyra::log::warn("effect-availability", reason.toStdString());
+                lumivo::log::warn("effect-availability", reason.toStdString());
                 return false;
             }
         }
@@ -1308,21 +1308,21 @@ struct QmlPlayerBridge::Impl {
         return true;
     }
     bool streamStatsVisible = false;
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
     // --- PC streaming (Moonlight). Last, so they are destroyed first: the model joins its workers.
     QTimer* moonlightTimer = nullptr;
     bool moonlightWantCapture = false, moonlightWasActive = false;
     int moonlightStatsTicks = 0;
     std::unique_ptr<ui::MoonlightModel> moonlight;
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     QTimer* xboxTimer = nullptr;
     QVariantMap xboxControlState;
     bool xboxWasActive = false;
     int xboxStatsTicks = 0;
     std::unique_ptr<ui::XboxModel> xbox;   // last: joins its worker first
 #endif
-#if defined(VEYRA_ENABLE_REMOTEPLAY) || defined(VEYRA_ENABLE_MOONLIGHT) || defined(VEYRA_ENABLE_XBOX)
+#if defined(LUMIVO_ENABLE_REMOTEPLAY) || defined(LUMIVO_ENABLE_MOONLIGHT) || defined(LUMIVO_ENABLE_XBOX)
     std::unique_ptr<ui::StreamInputCapture> streamInput;
 #endif
 
@@ -1341,4 +1341,4 @@ QString fgEffectId(engine::FrameGenerationBackend backend);
 int xessCeiling(const engine::PlayerSnapshot& snapshot);
 void ensureGdiplus();
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

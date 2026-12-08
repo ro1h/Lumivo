@@ -14,35 +14,35 @@ Item {
         interval: 200; repeat: true; running: true
         onTriggered: {
             require(Date.now()-probe.startedAt<100000,"timeout")
-            require(!veyra.failed,"engine failure")
+            require(!lumivo.failed,"engine failure")
             if (!probe.started) {
                 probe.started=true
-                require((veyra.preferences.gpuPriority||"normal")===probe.expectedSaved,"saved preference")
-                require(!veyra.setPreference("gpuPriority","invalid"),"reject invalid priority")
-                veyra.muted=true;veyra.lowLatency=false
-                veyra.nrEnabled=true;veyra.srEnabled=false;veyra.fgEnabled=false
-                veyra.videoHdr=false;veyra.colorEnabled=false
-                require(veyra.setNrLayerParameter(veyra.nrLayers[0].index,"temporal",0),"temporal")
-                require(veyra.setNrLayerParameter(veyra.nrLayers[0].index,"sizePolicy",0),"size")
-                veyra.openPath(probe.media)
+                require((lumivo.preferences.gpuPriority||"normal")===probe.expectedSaved,"saved preference")
+                require(!lumivo.setPreference("gpuPriority","invalid"),"reject invalid priority")
+                lumivo.muted=true;lumivo.lowLatency=false
+                lumivo.nrEnabled=true;lumivo.srEnabled=false;lumivo.fgEnabled=false
+                lumivo.videoHdr=false;lumivo.colorEnabled=false
+                require(lumivo.setNrLayerParameter(lumivo.nrLayers[0].index,"temporal",0),"temporal")
+                require(lumivo.setNrLayerParameter(lumivo.nrLayers[0].index,"sizePolicy",0),"size")
+                lumivo.openPath(probe.media)
                 return
             }
-            if (!veyra.running||veyra.applying||veyra.position<=0) return
-            require(veyra.nrActive,"NR remains active")
+            if (!lumivo.running||lumivo.applying||lumivo.position<=0) return
+            require(lumivo.nrActive,"NR remains active")
             if (probe.awaiting) {
                 if (Date.now()-probe.changedAt<1000) return
-                require((veyra.preferences.gpuPriority||"normal")===probe.target,"accepted preference")
+                require((lumivo.preferences.gpuPriority||"normal")===probe.target,"accepted preference")
                 console.log("PRIORITY_UI_EFFECTIVE",JSON.stringify({cycle:probe.cycle,target:probe.target,
-                    status:veyra.gpuPriorityStatus,position:veyra.position,paused:veyra.paused,nr:veyra.nrActive}))
+                    status:lumivo.gpuPriorityStatus,position:lumivo.position,paused:lumivo.paused,nr:lumivo.nrActive}))
                 probe.awaiting=false;++probe.cycle
-                if (probe.cycle===20) { console.log("PRIORITY_UI_PASS",veyra.gpuPriorityStatus);Qt.quit();return }
+                if (probe.cycle===20) { console.log("PRIORITY_UI_PASS",lumivo.gpuPriorityStatus);Qt.quit();return }
                 probe.changedAt=Date.now();return
             }
             if (Date.now()-probe.changedAt<400) return
-            if (probe.cycle===9&&!veyra.paused)veyra.togglePlayPause()
-            if (probe.cycle===14&&veyra.paused)veyra.togglePlayPause()
+            if (probe.cycle===9&&!lumivo.paused)lumivo.togglePlayPause()
+            if (probe.cycle===14&&lumivo.paused)lumivo.togglePlayPause()
             probe.target=probe.cycle===19?"realtime":["normal","high","realtime"][probe.cycle%3]
-            require(veyra.setPreference("gpuPriority",probe.target),"set priority")
+            require(lumivo.setPreference("gpuPriority",probe.target),"set priority")
             probe.changedAt=Date.now();probe.awaiting=true
             console.log("PRIORITY_UI_REQUEST",JSON.stringify({cycle:probe.cycle,target:probe.target}))
         }

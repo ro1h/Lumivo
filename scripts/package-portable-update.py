@@ -12,9 +12,9 @@ import tempfile
 import zipfile
 
 FLAVORS = ("NVIDIA", "AMD")
-PLAYER = "veyra_qml_ui.exe"
-WORKER = "veyra_update_worker.exe"
-INDEX = "Veyra-portable-update-v1.json"
+PLAYER = "lumivo_qml_ui.exe"
+WORKER = "lumivo_update_worker.exe"
+INDEX = "Lumivo-portable-update-v1.json"
 
 
 def canonical_version(value):
@@ -25,7 +25,7 @@ def canonical_version(value):
 
 
 def stem(version, flavor):
-    return f"Veyra-{version}-{flavor}-win64-portable"
+    return f"Lumivo-{version}-{flavor}-win64-portable"
 
 
 def numeric_version(value):
@@ -117,17 +117,17 @@ def wrap(args):
     destination = args.output / f"{prefix}.zip"
     rows = manifest["files"]
     names = {row["path"].casefold() for row in rows}
-    needed = {PLAYER, "qt6core.dll", "platforms/qwindows.dll", "qml/veyra/main.qml"}
+    needed = {PLAYER, "qt6core.dll", "platforms/qwindows.dll", "qml/lumivo/main.qml"}
     if len(names) != len(rows) or not needed <= names or WORKER in names:
         raise ValueError("duplicate, missing or reserved paths in audited stage")
     if not args.test:
         check_vendor_vfg_paths(flavor, args.version, names)
     with new_artifact(destination) as temporary, \
             zipfile.ZipFile(temporary, "x", zipfile.ZIP_DEFLATED, compresslevel=3, allowZip64=False) as bundle:
-        bundle.writestr(f"{prefix}/portable-package.txt", f"VEYRA_PORTABLE_V1\n{flavor}\n")
+        bundle.writestr(f"{prefix}/portable-package.txt", f"LUMIVO_PORTABLE_V1\n{flavor}\n")
         bundle.writestr(f"{prefix}/current-version.txt", f"{args.version}\n\n")
         bundle.writestr(f"{prefix}/portable-update-trust.json", trust)
-        bundle.write(args.build / "veyra_portable_launcher.exe", f"{prefix}/Veyra.exe")
+        bundle.write(args.build / "lumivo_portable_launcher.exe", f"{prefix}/Lumivo.exe")
         version_path = f"{prefix}/app"
         bundle.write(args.build / WORKER, f"{version_path}/{WORKER}")
         bundle.write(metadata, f"{version_path}/package-manifest.json")
@@ -142,10 +142,10 @@ def wrap(args):
                 raise ValueError(f"stage file does not match publisher audit: {name}")
             bundle.write(source, f"{version_path}/{name}")
         bundle.writestr(f"{prefix}/START-HERE.txt",
-                        "运行 Veyra.exe。2.1.9 用户先退出旧版，再按需复制旧目录中的\n"
+                        "运行 Lumivo.exe。2.1.9 用户先退出旧版，再按需复制旧目录中的\n"
                         "runtime_local/user-data-2.0.0 与 runtime_local/luts 到新版根目录的 runtime_local。\n"
                         "设置 → 关于 → 检查更新 → 立即更新。安装就绪后点立即重启。\n\n"
-                        "Start Veyra.exe. To migrate from 2.1.9, close it, then copy\n"
+                        "Start Lumivo.exe. To migrate from 2.1.9, close it, then copy\n"
                         "runtime_local/user-data-2.0.0 and runtime_local/luts to this folder's runtime_local.\n"
                         "Settings → About → Check for updates → Update now. Click Restart now when ready.\n")
     print(destination)
@@ -179,7 +179,7 @@ def inspect_bundle(path, version, flavor, test_build, public_key):
         if audit["gpuPackage"] != flavor or numeric_version(audit["version"]) != version:
             raise ValueError("publisher audit differs from the requested package")
         files = {version_path + row["path"]: row for row in audit["files"]}
-        base = {prefix + "/" + n for n in ("Veyra.exe", "START-HERE.txt", "portable-package.txt",
+        base = {prefix + "/" + n for n in ("Lumivo.exe", "START-HERE.txt", "portable-package.txt",
                                           "current-version.txt", "portable-update-trust.json")}
         if version_path + PLAYER not in files or set(names) != set(files) | base | {metadata_path, version_path + WORKER}:
             raise ValueError("portable ZIP is missing audited files or contains extra files")
@@ -187,7 +187,7 @@ def inspect_bundle(path, version, flavor, test_build, public_key):
             raise ValueError("refusing to sign a stage without publisher approval")
         if not test_build:
             check_vendor_vfg_paths(flavor, version, (row["path"] for row in audit["files"]))
-        if (bundle.read(prefix + "/portable-package.txt") != f"VEYRA_PORTABLE_V1\n{flavor}\n".encode()
+        if (bundle.read(prefix + "/portable-package.txt") != f"LUMIVO_PORTABLE_V1\n{flavor}\n".encode()
                 or bundle.read(prefix + "/current-version.txt") != f"{version}\n\n".encode()
                 or get_trust(bundle.read(prefix + "/portable-update-trust.json"), test_build) != public_key):
             raise ValueError("package identity or embedded trust key does not match")
@@ -213,7 +213,7 @@ def sign(args):
     notes = args.notes.read_text(encoding="utf-8-sig").strip() if args.notes else ""
     if len(notes) > 480:
         raise ValueError("in-app release summary must be at most 480 characters")
-    payload = json.dumps(dict(schema=1, product="Veyra-portable", arch="windows-x64",
+    payload = json.dumps(dict(schema=1, product="Lumivo-portable", arch="windows-x64",
                               channel="stable", version=args.version, notes=notes, packages=rows),
                          separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     args.output.mkdir(parents=True, exist_ok=True)

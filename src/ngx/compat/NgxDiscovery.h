@@ -1,12 +1,12 @@
 // Adapted from dashdogy/RTX40MFG-Unlock ampere_backend.cpp, MIT.
 // Commit 33b41835dc39c5d8ab1ef93efb2449be31139c09. Image and decoded
-// discovery only; Veyra owns scoped calls and resources without detours.
+// discovery only; Lumivo owns scoped calls and resources without detours.
 #pragma once
 #include "NgxPatterns.h"
 #include "hde/hde64.h"
 #include <algorithm>
 #include <cstring>
-namespace veyra::ngx::compat {
+namespace lumivo::ngx::compat {
 using namespace ampere_patterns;
 struct Image
 {

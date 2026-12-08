@@ -1,9 +1,9 @@
-#include "veyra/gfx/NvidiaVrrProfile.h"
+#include "lumivo/gfx/NvidiaVrrProfile.h"
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
 
-using namespace veyra::gfx;
+using namespace lumivo::gfx;
 namespace {
 unsigned assertions = 0;
 void require(bool value, const char* message) {
@@ -12,7 +12,7 @@ void require(bool value, const char* message) {
 }
 VrrProfileSnapshot sample() {
     VrrProfileSnapshot s;
-    s.executable = L"e:\\veyra\\veyra_qml_ui.exe"; s.profileName = L"Veyra test";
+    s.executable = L"e:\\lumivo\\lumivo_qml_ui.exe"; s.profileName = L"Lumivo test";
     s.exists = s.isolated = true; s.settingCount = 2;
     s.settings = {VrrProfileValue{1, true}, VrrProfileValue{1, true}};
     s.global = {VrrProfileValue{2, true}, VrrProfileValue{2, true}};
@@ -30,7 +30,7 @@ void policyTests() {
     auto unsafe = before; unsafe.isolated = false;
     require(!planVrrProfileRepair(unsafe).allowed && !planVrrProfileRestore(before, unsafe).allowed,
         "global, predefined, shared and basename matches must not be written");
-    auto otherInstall = repaired; otherInstall.executable = L"e:\\new-version\\veyra_qml_ui.exe";
+    auto otherInstall = repaired; otherInstall.executable = L"e:\\new-version\\lumivo_qml_ui.exe";
     require(!planVrrProfileRestore(before, otherInstall).allowed, "a backup cannot target another installation");
     otherInstall = repaired; otherInstall.profileName = L"Another profile";
     require(!planVrrProfileRestore(before, otherInstall).allowed, "a backup cannot target a replacement profile");

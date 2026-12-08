@@ -1,4 +1,4 @@
-#include "veyra/ui/PlaybackServer.h"
+#include "lumivo/ui/PlaybackServer.h"
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QJsonDocument>
@@ -12,7 +12,7 @@ int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
     int delivered=0, failed=0, checks=0;
     QString last;
-    veyra::ui::PlaybackServer server([&](const QString& url){++delivered;last=url;});
+    lumivo::ui::PlaybackServer server([&](const QString& url){++delivered;last=url;});
     if(!server.listen(0)) return 1;
     const QByteArray host="127.0.0.1:"+QByteArray::number(server.serverPort());
     const QByteArray origin="chrome-extension://"+QByteArray(32,'a');
@@ -57,8 +57,8 @@ int main(int argc, char** argv) {
     check(request(post(R"({"url":"https://example.com/live.m3u8","quality":80,"cookie":""})")).startsWith("HTTP/1.1 200"),"legacy direct URL without credentials");
     check(delivered==2&&last=="https://example.com/live.m3u8","legacy direct URL delivered");
 
-    using Action = veyra::ui::CaptureControlAction;
-    using Result = veyra::ui::CaptureControlResult;
+    using Action = lumivo::ui::CaptureControlAction;
+    using Result = lumivo::ui::CaptureControlResult;
     QList<Action> actions;
     bool recording = false, busy = false;
     int stateReads = 0;

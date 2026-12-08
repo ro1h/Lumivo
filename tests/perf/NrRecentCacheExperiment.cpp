@@ -1,11 +1,11 @@
-#include "veyra/engine/RecentGraphCache.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/ngx/NgxCoreCache.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/engine/RecentGraphCache.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/ngx/NgxCoreCache.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/RuntimePaths.h"
 #include <d3d12sdklayers.h>
 #include <bcrypt.h>
 #include <array>
@@ -22,7 +22,7 @@ std::string sha(const std::vector<uint8_t>& pixels){BCRYPT_ALG_HANDLE alg=nullpt
     if(hash)BCryptDestroyHash(hash);BCryptCloseAlgorithmProvider(alg,0);if(!ok)return {};std::string s;const char* hex="0123456789abcdef";for(auto c:digest){s+=hex[c>>4];s+=hex[c&15];}return s;}
 }
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;using Clock=std::chrono::steady_clock;
+    using namespace lumivo;using Clock=std::chrono::steady_clock;
     if(argc!=3&&argc!=4)return 2;
     const std::wstring group=argc==4?argv[3]:L"nr";
     if(group!=L"nr"&&group!=L"sr"&&group!=L"srnr")return 2;
@@ -35,7 +35,7 @@ int wmain(int argc,wchar_t** argv){
     if(!media.open(open)||media.info().width!=1920||media.info().height!=1080)return 2;
     ngx::NgxCoreCache core;engine::RecentGraphCache cache(ctx);
     std::unique_ptr<pipeline::EnhanceGraph> graph;
-    const bool enabled=!GetEnvironmentVariableW(L"VEYRA_TEST_DISABLE_RECENT_GRAPH_CACHE",nullptr,0);
+    const bool enabled=!GetEnvironmentVariableW(L"LUMIVO_TEST_DISABLE_RECENT_GRAPH_CACHE",nullptr,0);
     engine::EnhancementSettings prior;pipeline::EnhanceGraphDesc priorDesc;uint64_t graphBytes=0;
     auto memory=[&](){uint64_t budget=0,usage=0;return ctx.videoMemoryInfo(budget,usage)?usage:UINT64_MAX;};
     std::ofstream csv(out/L"cache.csv");csv<<"cycle,nr,hit,createMs,vramBefore,vramLive,graphBytes,nrEvaluations,sourceFrame,sha256\n";

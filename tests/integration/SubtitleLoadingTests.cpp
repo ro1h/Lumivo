@@ -1,5 +1,5 @@
-#include "veyra/engine/Subtitles.h"
-#include "veyra/media/NetworkInput.h"
+#include "lumivo/engine/Subtitles.h"
+#include "lumivo/media/NetworkInput.h"
 #include <chrono>
 #include <cmath>
 #include <iostream>
@@ -7,7 +7,7 @@
 #include <stdexcept>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     using Clock=std::chrono::steady_clock;
     if(argc<2){std::cerr<<"Pass a media file with text subtitle tracks\n";return 2;}
     const auto start=Clock::now();
@@ -31,7 +31,7 @@ int wmain(int argc,wchar_t** argv){
     try{
         if(!await(cancelled).tracks.empty())return 1;
         if(twoCueFixture){
-            const bool http=veyra::media::httpMediaInput(argv[1]);
+            const bool http=lumivo::media::httpMediaInput(argv[1]);
             if(http){
                 loader.request(argv[1]);
                 std::this_thread::sleep_for(std::chrono::milliseconds(200));

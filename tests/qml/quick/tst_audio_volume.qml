@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Veyra
+import Lumivo
 
 // UI-only model: validates shared slider bindings, not audio hardware or the C++ bridge.
 Item {

@@ -1,6 +1,6 @@
 #include "NrExperimentalFixture.h"
-#include "veyra/ngx/DlssSrBackend.h"
-#include "veyra/FileIdentity.h"
+#include "lumivo/ngx/DlssSrBackend.h"
+#include "lumivo/FileIdentity.h"
 #include <d3d12sdklayers.h>
 #include <DirectXPackedVector.h>
 #include <iostream>

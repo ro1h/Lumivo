@@ -1,5 +1,5 @@
-#ifndef VEYRA_HUD_PROTECT
-#define VEYRA_HUD_PROTECT
+#ifndef LUMIVO_HUD_PROTECT
+#define LUMIVO_HUD_PROTECT
 
 cbuffer HudProtectConstants : register(b0) {
     uint2 frameSize, roiOrigin;

@@ -1,10 +1,10 @@
 // Headless Remote Play probe: drives the exact product session stack with a
 // saved (already paired) profile so codec/bitrate variables can be compared
 // without the GUI. It never prints credentials.
-#include "veyra/remoteplay/ProfileStore.h"
-#include "veyra/source/RemotePlaySessionSource.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/Log.h"
+#include "lumivo/remoteplay/ProfileStore.h"
+#include "lumivo/source/RemotePlaySessionSource.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/Log.h"
 
 #include <chrono>
 #include <filesystem>
@@ -12,7 +12,7 @@
 #include <string>
 #include <thread>
 
-using namespace veyra;
+using namespace lumivo;
 
 namespace {
 

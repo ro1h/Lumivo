@@ -317,7 +317,7 @@ class Sequence:
 from .multi import PriorityVerifyChannel,Channel
 from .live import Engine,Display
 from .fingerprint import Evidence
-from .veyra_worker import _clock_us
+from .lumivo_worker import _clock_us
 
 class SequenceChannel(PriorityVerifyChannel):
     def __init__(self,resource,npc_mode='precision',budget_ms=200.,*,mode=2):

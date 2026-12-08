@@ -2,20 +2,20 @@
 // Fixed commit 07536ab32a508b7daa714a4a9bda5b56f031bbc3, src/dllmain.cpp:
 // Hook_cuDeviceGetAttribute / Hook_cuModuleLoadData / InstallHooksOnVFG.
 // Original permission text: licenses/RTX30-Broadcast-FrameGen-MIT.txt.
-// Veyra changes: named PE imports; audited module identity; selected CUDA device
+// Lumivo changes: named PE imports; audited module identity; selected CUDA device
 // only; structured, bounded fatbin parsing into private copies; reference-counted
 // module/session ownership; checked IAT restoration. No Broadcast UI patch,
 // proxy DLL, driver-wide hook, original-data write, or polling thread.
-#include "veyra/pipeline/VfgAmpereCompat.h"
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/VfgAmpereCompat.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
 #include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <format>
 #include <mutex>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 constexpr size_t maxFatbin=32u*1024u*1024u;
 template<class T> T get(std::span<const std::byte> s,size_t p) { T v{};std::memcpy(&v,s.data()+p,sizeof(v));return v; }

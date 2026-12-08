@@ -1,5 +1,5 @@
-#include "veyra/ui/PlaybackServer.h"
-#include "veyra/Log.h"
+#include "lumivo/ui/PlaybackServer.h"
+#include "lumivo/Log.h"
 #include <QHostAddress>
 #include <QHash>
 #include <QJsonDocument>
@@ -18,7 +18,7 @@
 #include <memory>
 #include <utility>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 constexpr qsizetype maxHeaders=8192,maxBody=65536;
 bool extensionOrigin(const QByteArray& origin){
@@ -133,7 +133,7 @@ void PlaybackServer::handleRequest(QTcpSocket* socket,const QByteArray& request)
         return;
     }
     if(method=="OPTIONS"&&(path=="/play"||path=="/ping")){respond(socket,200,"{}",origin);return;}
-    if(method=="GET"&&path=="/ping"){respond(socket,200,R"({"ok":true,"app":"veyra"})",origin);return;}
+    if(method=="GET"&&path=="/ping"){respond(socket,200,R"({"ok":true,"app":"lumivo"})",origin);return;}
     if(method!="POST"||path!="/play"){respond(socket,404,R"({"ok":false,"error":"not found"})",origin);return;}
     if(headers.value("content-type").split(';').first().trimmed().toLower()!="application/json"){
         respond(socket,415,R"({"ok":false,"error":"expected application/json"})",origin);return;

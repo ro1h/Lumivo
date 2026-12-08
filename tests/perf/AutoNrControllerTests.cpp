@@ -1,8 +1,8 @@
-#include "veyra/engine/AutoNrController.h"
+#include "lumivo/engine/AutoNrController.h"
 #include <iostream>
 #include <limits>
 int main() {
-    using veyra::engine::AutoNrController;AutoNrController c;c.reset(0);
+    using lumivo::engine::AutoNrController;AutoNrController c;c.reset(0);
     if(c.observe(4999999,20,30,10))return 1;
     if(c.observe(5000000,20,30,10)!=1)return 1;
     if(c.observe(10000000,20,30,10))return 1; // dwell protects visible switching

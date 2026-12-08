@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Veyra
+import Lumivo
 
 // The beauty editor shared by the list layers and the node card: rows follow the
 // two sub-function switches, edits leave with the bridge's key names, and the

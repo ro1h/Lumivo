@@ -1,13 +1,13 @@
 #pragma once
 // Test-only Feature-18 fixture. Uses product adapter/parameter contracts.
 // All readbacks and waits belong to these experiments, never the player.
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/ngx/NgxCoreHost.h"
-#include "veyra/ngx/DlssNrRuntimeAdapter.h"
-#include "veyra/ngx/NgxParameters.h"
-#include "veyra/ngx/DlssNrParameters.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/DlssNrRuntimeAdapter.h"
+#include "lumivo/ngx/NgxParameters.h"
+#include "lumivo/ngx/DlssNrParameters.h"
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace nrperf {
-using namespace veyra;
+using namespace lumivo;
 namespace p = ngx::dlssnr;
 using pipeline::ComPtr;
 inline double nowMs() { return std::chrono::duration<double,std::milli>(

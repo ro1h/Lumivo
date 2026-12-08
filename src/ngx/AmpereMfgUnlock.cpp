@@ -1,6 +1,6 @@
-#include "veyra/ngx/AmpereMfgUnlock.h"
+#include "lumivo/ngx/AmpereMfgUnlock.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 #include "compat/RestoreMemory.h"
 #include "MfgUnlockUtil.h"
 
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 namespace {
 
 constexpr uint32_t kFatbinMagic = 0xBA55ED50u;
@@ -409,7 +409,7 @@ struct FontWrite {
 // Windows may report a privatized WRITECOPY image page as READWRITE. Accept
 // that transition only after the working set proves the page is private.
 bool writeFontPage(const FontWrite& page, const uint8_t* bytes) {
-    if (GetEnvironmentVariableW(L"VEYRA_TEST_PATCH_RESTORE_FAIL", nullptr, 0)) return false;
+    if (GetEnvironmentVariableW(L"LUMIVO_TEST_PATCH_RESTORE_FAIL", nullptr, 0)) return false;
     DWORD ignored = 0;
     const bool writable = VirtualProtect(page.address, page.original.size(), PAGE_WRITECOPY, &ignored) != FALSE;
     if (writable) std::memcpy(page.address, bytes, page.original.size());
@@ -1014,7 +1014,7 @@ AmpereMfgUnlock::State AmpereMfgUnlock::apply(HMODULE module, bool retargetArchG
 
     // Ported from upstream ampere_font_program.inl PrepareFont (MIT, pinned
     // commit in the header). Rebuild PTX from the mapped image; no embedded
-    // native payload is copied into Veyra's source or written to disk.
+    // native payload is copied into Lumivo's source or written to disk.
     constexpr size_t fontBytes = 6752;
     constexpr char fontHash[] = "C6CC4129606AF4A3931C98BF7F7405EB9F5469F6522DA914FE7F3E5B39A224A1";
     const FatbinInfo* font = nullptr;
@@ -1220,7 +1220,7 @@ AmpereMfgUnlock::State AmpereMfgUnlock::apply(HMODULE module, bool retargetArchG
         slotRuns, redirectedSlots, replacements.size(), g.leaWrites.size(), state.archGateSites,
         preflightLoaded, replacements.size() + 1);
     g.state = state;
-    veyra::log::info("ampere-mfg",
+    lumivo::log::info("ampere-mfg",
                      std::format("RTX 30 sm_86 unlock: {} runs / "
                                  "{} redirected kernel slots, {} fatbins redirected, {} lea references, {} arch gates, identityVerified={}",
                                  slotRuns, redirectedSlots, replacements.size(), g.leaWrites.size(),
@@ -1263,7 +1263,7 @@ bool AmpereMfgUnlock::release() {
     }
     g.installed = false;
     g.state = State{};
-    veyra::log::info("ampere-mfg", "RTX 30 sm_86 unlock rolled back (runtime image restored)");
+    lumivo::log::info("ampere-mfg", "RTX 30 sm_86 unlock rolled back (runtime image restored)");
     return true;
 }
 
@@ -1279,4 +1279,4 @@ bool AmpereMfgUnlock::applied() {
     return g.installed;
 }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

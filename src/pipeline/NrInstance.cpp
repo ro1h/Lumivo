@@ -1,6 +1,6 @@
-#include "veyra/pipeline/NrInstance.h"
+#include "lumivo/pipeline/NrInstance.h"
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 bool NrInstance::createResidualStack(ID3D12Device* device,uint32_t width,uint32_t height) {
     if(!device||!width||!height)return false;
     close();

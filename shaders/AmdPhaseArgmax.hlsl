@@ -1,4 +1,4 @@
-// Veyra-AMD flow pyramid, level 0: peak of the phase correlation surface of every window.
+// Lumivo-AMD flow pyramid, level 0: peak of the phase correlation surface of every window.
 // Writes the window motion (dy, dx) in full-resolution px (x8), current -> previous.
 Texture2D<float2> crossSpec : register(t0);
 RWTexture2D<float2> field : register(u0);

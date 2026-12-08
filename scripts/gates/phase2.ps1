@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$Root)
 
-# Veyra Phase 2 gate: RenoDX-equivalent parity codec (Playbook section 16
+# Lumivo Phase 2 gate: RenoDX-equivalent parity codec (Playbook section 16
 # Phase 2). Encodes every completion threshold:
 #   - CPU golden tests (ParityCpuReference) pass in both configurations;
 #   - GPU encode vs CPU encode within 1 code value per channel;
@@ -32,7 +32,7 @@ function Add-GateCheck {
 
 function Test-GateEnd {
     if ($script:failures.Count -gt 0) {
-        Write-Host ("VEYRA PHASE 2 GATE FAILED: {0} of {1} checks failed." -f $script:failures.Count, $script:checkCount)
+        Write-Host ("LUMIVO PHASE 2 GATE FAILED: {0} of {1} checks failed." -f $script:failures.Count, $script:checkCount)
         Write-Host ("Failed checks: {0}" -f ($script:failures -join ", "))
         exit 1
     }
@@ -74,8 +74,8 @@ Test-GateEnd
 # ---------------------------------------------------------------------------
 # 3. CPU golden tests in both configurations
 # ---------------------------------------------------------------------------
-$cpuTestsDebug = Join-Path $Root "out\build\x64-debug\veyra_parity_tests.exe"
-$cpuTestsRelease = Join-Path $Root "out\build\x64-release\veyra_parity_tests.exe"
+$cpuTestsDebug = Join-Path $Root "out\build\x64-debug\lumivo_parity_tests.exe"
+$cpuTestsRelease = Join-Path $Root "out\build\x64-release\lumivo_parity_tests.exe"
 Add-GateCheck "parity-tests:exe-debug" (Test-Path -LiteralPath $cpuTestsDebug -PathType Leaf) ("path={0}" -f $cpuTestsDebug)
 Add-GateCheck "parity-tests:exe-release" (Test-Path -LiteralPath $cpuTestsRelease -PathType Leaf) ("path={0}" -f $cpuTestsRelease)
 Test-GateEnd
@@ -94,7 +94,7 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $captureDir = Join-Path $Root ("captures\phase2\" + $runId)
 New-Item -ItemType Directory -Force -Path $captureDir | Out-Null
 
-$harnessExe = Join-Path $Root "out\build\x64-release\veyra_nr_harness.exe"
+$harnessExe = Join-Path $Root "out\build\x64-release\lumivo_nr_harness.exe"
 Add-GateCheck "harness:exe-release" (Test-Path -LiteralPath $harnessExe -PathType Leaf) ("path={0}" -f $harnessExe)
 Test-GateEnd
 
@@ -174,11 +174,11 @@ Test-GateEnd
 $ignoreTargets = @(
     "nvngx_dlssnr.dll",
     "renodx-dlss5-1.addon64",
-    "runtime_local/.veyra-ignore-probe",
-    "third_party_local/.veyra-ignore-probe",
-    "reference_local/.veyra-ignore-probe",
-    "captures/.veyra-ignore-probe",
-    "logs/.veyra-ignore-probe"
+    "runtime_local/.lumivo-ignore-probe",
+    "third_party_local/.lumivo-ignore-probe",
+    "reference_local/.lumivo-ignore-probe",
+    "captures/.lumivo-ignore-probe",
+    "logs/.lumivo-ignore-probe"
 )
 foreach ($target in $ignoreTargets) {
     & git -C $Root check-ignore -q --no-index -- $target
@@ -193,5 +193,5 @@ Add-GateCheck "git-sensitive-untracked" ($trackedSensitive.Count -eq 0) $(if ($t
 $elapsed = ((Get-Date) - $gateStart).TotalSeconds
 Write-Host ("Phase 2 gate run-id {0} finished in {1:N1} s; logs: {2}" -f $runId, $elapsed, $logDir)
 Test-GateEnd
-Write-Host ("VEYRA PHASE 2 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
+Write-Host ("LUMIVO PHASE 2 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
 exit 0

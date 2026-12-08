@@ -1,4 +1,4 @@
-#include "veyra/ui/NvidiaVrrProfileController.h"
+#include "lumivo/ui/NvidiaVrrProfileController.h"
 #include <windows.h>
 #include <QCoreApplication>
 #include <QDir>
@@ -8,7 +8,7 @@
 #include <QtTest>
 #include <mutex>
 
-using namespace veyra;
+using namespace lumivo;
 namespace {
 struct FakeDriver {
     std::mutex mutex;
@@ -17,7 +17,7 @@ struct FakeDriver {
     void reset() {
         const std::lock_guard lock(mutex);
         state = {}; state.exists = state.isolated = true;
-        state.profileName = L"Veyra isolated test"; state.settingCount = 2;
+        state.profileName = L"Lumivo isolated test"; state.settingCount = 2;
         state.settings = {gfx::VrrProfileValue{1, true}, gfx::VrrProfileValue{1, true}};
         state.global = {gfx::VrrProfileValue{2, true}, gfx::VrrProfileValue{2, true}};
         inspections = repairs = restores = repairStatus = 0;
@@ -37,7 +37,7 @@ struct HeldFile {
 } // namespace
 
 // No production driver adapter is linked into this test executable.
-namespace veyra::gfx {
+namespace lumivo::gfx {
 // The controller logs this once from a worker thread; the fake touches no driver.
 std::string nvidiaVsyncProfileDiagnostic(const std::wstring&) { return {}; }
 VrrProfileResult inspectVrrProfile(const std::wstring& executable) {
@@ -63,7 +63,7 @@ VrrProfileResult restoreVrrProfile(const VrrProfileSnapshot& original, const Vrr
     driver.state.settings = original.settings;
     result.snapshot = driver.state; result.changed = plan.changes(); return result;
 }
-} // namespace veyra::gfx
+} // namespace lumivo::gfx
 
 class ControllerTests final : public QObject {
     Q_OBJECT

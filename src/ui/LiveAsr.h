@@ -8,7 +8,7 @@
 #include <QElapsedTimer>
 #include <QTimer>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 class LiveAsr final : public QObject {
     Q_OBJECT
 public:

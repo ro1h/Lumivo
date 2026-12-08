@@ -1,10 +1,10 @@
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/Log.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/Log.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
 #include <d3d12sdklayers.h>
 #include <filesystem>
 #include <iostream>
@@ -18,12 +18,12 @@ extern "C" {
 // A real external COM reference reproduces the one-chain-per-HWND ownership
 // hazard without injecting anything or changing a third-party overlay.
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;if(argc!=2)return 2;
+    using namespace lumivo;if(argc!=2)return 2;
     const std::filesystem::path dir=argv[1];std::filesystem::create_directories(dir);Logger::instance().openFile((dir/L"engine.log").wstring());
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status status;gfx::DeviceContextDesc device;device.enableDebugLayer=true;
     if(!ctx.initialize(device,status)||!ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),4,status))return 2;
     gfx::ComPtr<ID3D12InfoQueue> messages;ctx.device()->QueryInterface(IID_PPV_ARGS(&messages));if(!messages)return 2;messages->ClearStoredMessages();
-    HWND window=CreateWindowExW(WS_EX_NOACTIVATE,L"STATIC",L"Veyra retained swapchain",WS_POPUP,30,30,320,180,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);if(!window)return 2;
+    HWND window=CreateWindowExW(WS_EX_NOACTIVATE,L"STATIC",L"Lumivo retained swapchain",WS_POPUP,30,30,320,180,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);if(!window)return 2;
     engine::VideoPresenter presenter;gfx::ComPtr<IDXGISwapChain3> held;bool ok=true;
     AVFrame* frame=av_frame_alloc();frame->format=AV_PIX_FMT_RGBA;frame->width=320;frame->height=180;if(av_frame_get_buffer(frame,32)<0)return 2;
     for(unsigned round=0;round<8&&ok;++round){

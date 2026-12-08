@@ -5,9 +5,9 @@
 //   * where the carried key source does not match, the source shows unchanged;
 //   * chained motion is the sum of the steps and reaches NR's motion inputs;
 //   * after an inferred frame the motion output is the flow, bit for bit.
-#include "veyra/pipeline/NrReusePass.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
+#include "lumivo/pipeline/NrReusePass.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
 #include <DirectXPackedVector.h>
 #include <algorithm>
 #include <cmath>
@@ -17,7 +17,7 @@
 
 int main()
 {
-    using namespace veyra;
+    using namespace lumivo;
     using namespace pipeline;
     using DirectX::PackedVector::HALF;
     using DirectX::PackedVector::XMConvertFloatToHalf;

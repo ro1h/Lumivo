@@ -2,7 +2,7 @@
 #pragma once
 #include <cmath>
 #include <cstdint>
-namespace veyra::engine::test {
+namespace lumivo::engine::test {
 // Explicit 60/59.94 transport -> 30/29.97 sampling before any GPU work.
 // Keeps original PTS. It does not claim to detect unique pictures or repair
 // irregular game cadence. Quarter-slot tolerance absorbs timestamp jitter.

@@ -2,7 +2,7 @@
 // channels and, given a DirectShow device path, tries to start the low-latency capture for a few
 // seconds. Without a Pro Capture card it shows that the runtime loads and that no channel matches.
 //
-// usage: veyra_magewell_probe [directshow-device-path] [width height]
+// usage: lumivo_magewell_probe [directshow-device-path] [width height]
 #include <windows.h>
 
 #include <chrono>
@@ -10,9 +10,9 @@
 #include <string>
 #include <thread>
 
-#include "veyra/source/MagewellCapture.h"
+#include "lumivo/source/MagewellCapture.h"
 
-using namespace veyra::source;
+using namespace lumivo::source;
 
 int wmain(int argc, wchar_t** argv) {
     std::wstring detail;

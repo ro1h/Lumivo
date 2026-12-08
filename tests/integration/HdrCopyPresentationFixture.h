@@ -3,7 +3,7 @@
 
 // Lossless readback belongs to this bounded integration test only. Playback
 // uses neither this helper nor the full-image CPU wait below.
-static bool readHdrWords(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring,
+static bool readHdrWords(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring,
                         ID3D12Resource* texture,std::vector<uint32_t>& words,unsigned& w,unsigned& h){
     if(!texture||texture->GetDesc().Format!=DXGI_FORMAT_R10G10B10A2_UNORM)return false;
     const auto desc=texture->GetDesc();D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint{};UINT64 total=0;
@@ -13,7 +13,7 @@ static bool readHdrWords(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::Command
     buffer.Height=1;buffer.DepthOrArraySize=buffer.MipLevels=1;buffer.SampleDesc.Count=1;buffer.Layout=D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     Microsoft::WRL::ComPtr<ID3D12Resource> readback;
     if(FAILED(ctx.device()->CreateCommittedResource(&heap,D3D12_HEAP_FLAG_NONE,&buffer,D3D12_RESOURCE_STATE_COPY_DEST,nullptr,IID_PPV_ARGS(&readback))))return false;
-    veyra::Status status=veyra::Status::Ok;unsigned slot=0;auto* list=ring.acquireNext(slot,status);if(!list)return false;
+    lumivo::Status status=lumivo::Status::Ok;unsigned slot=0;auto* list=ring.acquireNext(slot,status);if(!list)return false;
     D3D12_RESOURCE_BARRIER barrier{};barrier.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     barrier.Transition={texture,D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,D3D12_RESOURCE_STATE_COMMON,D3D12_RESOURCE_STATE_COPY_SOURCE};list->ResourceBarrier(1,&barrier);
     D3D12_TEXTURE_COPY_LOCATION src{},dst{};src.pResource=texture;src.Type=D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
@@ -26,9 +26,9 @@ static bool readHdrWords(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::Command
     D3D12_RANGE empty{0,0};readback->Unmap(0,&empty);return true;
 }
 
-static bool hdrCopyPresentation(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring,
+static bool hdrCopyPresentation(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring,
                                 HWND window,const std::filesystem::path& runtime){
-    using namespace veyra;
+    using namespace lumivo;
     pipeline::EnhanceGraph graph(ctx,ring);engine::VideoPresenter presenter;
     AVFrame* frame=av_frame_alloc();if(!frame)return false;
     frame->format=AV_PIX_FMT_P010LE;frame->width=640;frame->height=360;
@@ -37,13 +37,13 @@ static bool hdrCopyPresentation(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::
     bool ok=av_frame_get_buffer(frame,32)>=0;
     MONITORINFO monitor{sizeof(monitor)};ok=ok&&GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&monitor);
     unsigned real=0,generated=0,pixelChecks=0;int maxError=0;
-    const bool buffers4k=GetEnvironmentVariableW(L"VEYRA_TEST_HDR_4K_WINDOW",nullptr,0)>0;
+    const bool buffers4k=GetEnvironmentVariableW(L"LUMIVO_TEST_HDR_4K_WINDOW",nullptr,0)>0;
     for(unsigned multiplier:{1u,2u,4u,2u})for(bool full:{false,true}){
         if(!ok)break;
         SetWindowPos(window,nullptr,0,0,full?(buffers4k?3840:monitor.rcMonitor.right-monitor.rcMonitor.left):640,full?(buffers4k?2160:monitor.rcMonitor.bottom-monitor.rcMonitor.top):360,SWP_NOZORDER|SWP_NOACTIVATE);
         ShowWindow(window,SW_SHOWNOACTIVATE);
         pipeline::EnhanceGraphDesc desc;desc.sourceWidth=desc.workWidth=640;desc.sourceHeight=desc.workHeight=360;
-        if(GetEnvironmentVariableW(L"VEYRA_TEST_HDR_VFG",nullptr,0)>0){desc.frameGenerationBackend=engine::FrameGenerationBackend::Vfg;desc.vfgAsyncSubmission=true;desc.vfgQuality=1;}
+        if(GetEnvironmentVariableW(L"LUMIVO_TEST_HDR_VFG",nullptr,0)>0){desc.frameGenerationBackend=engine::FrameGenerationBackend::Vfg;desc.vfgAsyncSubmission=true;desc.vfgQuality=1;}
         desc.enableNr=desc.enableSr=false;desc.enableFg=multiplier>1;desc.fgMultiplier=std::max(2u,multiplier);
         desc.hdrInput=desc.hdrOutput=true;desc.captureBitDepth=10;desc.runtimeAbsPath=runtime.wstring();
         ok=graph.initialize(desc)&&graph.createViews()&&presenter.open(ctx,window,graph);
@@ -57,7 +57,7 @@ static bool hdrCopyPresentation(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::
         engine::PresentationSettings requested;requested.fullscreen=full;std::wstring text;
         // No override: exercise the real persisted-choice route, including an
         // old/missing preference (false) and live off/on/off/on transitions.
-        const bool overridden=GetEnvironmentVariableW(L"VEYRA_TEST_HDR_PRESENT_COPY",nullptr,0)>0;
+        const bool overridden=GetEnvironmentVariableW(L"LUMIVO_TEST_HDR_PRESENT_COPY",nullptr,0)>0;
         const auto applyCompatibility=[&](bool enabled){
             requested.hdrFgCompatibility=enabled;
             const auto effective=presenter.configurePresentation(ctx,requested,desc.enableFg,text);

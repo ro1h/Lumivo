@@ -1,6 +1,6 @@
-#include "veyra/ngx/NrModelWeights.h"
+#include "lumivo/ngx/NrModelWeights.h"
 
-#include "veyra/FileIdentity.h"
+#include "lumivo/FileIdentity.h"
 
 #include <Windows.h>
 
@@ -15,7 +15,7 @@
 
 namespace {
 
-using namespace veyra::ngx;
+using namespace lumivo::ngx;
 
 class WeightResources {
 public:
@@ -53,7 +53,7 @@ void check(bool condition, std::string_view detail)
 
 std::string digest(std::span<const uint8_t> bytes)
 {
-    return veyra::sha256Hex(bytes.data(), bytes.size());
+    return lumivo::sha256Hex(bytes.data(), bytes.size());
 }
 
 uint64_t readLength(std::span<const uint8_t> bytes, size_t at)
@@ -250,7 +250,7 @@ void testModel(std::span<const uint8_t> stock, NrWeightModel model, size_t count
 int wmain(int argc, wchar_t** argv)
 {
     if (argc < 2 || argc > 4) {
-        std::cerr << "Usage: veyra_nr_model_weight_codec_tests SF-NR.dll [original-NR.dll [axis-results.csv]]\n";
+        std::cerr << "Usage: lumivo_nr_model_weight_codec_tests SF-NR.dll [original-NR.dll [axis-results.csv]]\n";
         return 2;
     }
 

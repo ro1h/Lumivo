@@ -1,7 +1,7 @@
-#include "veyra/gfx/FsrFgPresenter.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/FsrFgPresenter.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 #include <d3d12sdklayers.h>
 #include <cmath>
 #include <cstring>
@@ -11,7 +11,7 @@
 // Real GPU interpolation contract, with no window or swapchain. Test-only
 // pixel readback proves a moving square reaches its temporal midpoint.
 int wmain(int argc, wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     constexpr unsigned W = 640, H = 360, pitch = W * 4;
     const bool amd = argc > 1 && std::wstring_view(argv[1]) == L"amd";
     gfx::D3D12DeviceContext ctx; gfx::CommandSlotRing ring; Status st = Status::Ok;

@@ -1,8 +1,8 @@
 // CPU bake of the colour grade (T2b). No GPU: verifies the tables the ingest
 // shader will read, plus the "enabled but neutral must be a visual no-op"
 // contract the master switch relies on.
-#include "veyra/pipeline/ColorGradeTables.h"
-#include "veyra/engine/ColorSettings.h"
+#include "lumivo/pipeline/ColorGradeTables.h"
+#include "lumivo/engine/ColorSettings.h"
 #include <cmath>
 #include <cstdio>
 #include <format>
@@ -13,28 +13,28 @@ void check(bool ok,const std::string& label){
     std::printf("%s %s\n",ok?"PASS":"FAIL",label.c_str());
     if(!ok)++failures;
 }
-constexpr int kN=veyra::pipeline::ColorGradeTables::kCurveEntries;
-constexpr int kH=veyra::pipeline::ColorGradeTables::kHueEntries;
-constexpr int kL=veyra::pipeline::ColorGradeTables::kLumEntries;
-float curveAt(const veyra::pipeline::ColorGradeTables& t,int index,int channel){
+constexpr int kN=lumivo::pipeline::ColorGradeTables::kCurveEntries;
+constexpr int kH=lumivo::pipeline::ColorGradeTables::kHueEntries;
+constexpr int kL=lumivo::pipeline::ColorGradeTables::kLumEntries;
+float curveAt(const lumivo::pipeline::ColorGradeTables& t,int index,int channel){
     return t.curve[std::size_t(index)*4+std::size_t(channel)];
 }
-float hueAt(const veyra::pipeline::ColorGradeTables& t,int index,int channel){
+float hueAt(const lumivo::pipeline::ColorGradeTables& t,int index,int channel){
     return t.hue[std::size_t(index)*4+std::size_t(channel)];
 }
-float lumAt(const veyra::pipeline::ColorGradeTables& t,int index,int channel){
+float lumAt(const lumivo::pipeline::ColorGradeTables& t,int index,int channel){
     return t.lum[std::size_t(index)*4+std::size_t(channel)];
 }
-std::array<float,3> applyMatrix(const veyra::pipeline::ColorGradeTables& t,std::array<float,3> v){
+std::array<float,3> applyMatrix(const lumivo::pipeline::ColorGradeTables& t,std::array<float,3> v){
     std::array<float,3> out{};
     for(int r=0;r<3;++r)out[std::size_t(r)]=t.matrix[std::size_t(r*3)]*v[0]+t.matrix[std::size_t(r*3+1)]*v[1]+t.matrix[std::size_t(r*3+2)]*v[2];
     return out;
 }
 }
 int main(){
-    using veyra::engine::ColorSettings;
-    using veyra::engine::ColorCurve;
-    using veyra::pipeline::ColorGradeTables;
+    using lumivo::engine::ColorSettings;
+    using lumivo::engine::ColorCurve;
+    using lumivo::pipeline::ColorGradeTables;
 
     // 1. Off, and on-but-neutral, are both visual no-ops.
     {
@@ -200,20 +200,20 @@ int main(){
     {
         ColorCurve sCurve;
         sCurve.count=3;sCurve.points[0]={0,0};sCurve.points[1]={0.5f,0.25f};sCurve.points[2]={1,1};
-        const auto spline=veyra::pipeline::ColorGradeTables::curveValue(sCurve,0.25f);
+        const auto spline=lumivo::pipeline::ColorGradeTables::curveValue(sCurve,0.25f);
         const float linear=0.125f;
         check(std::abs(spline-linear)>0.004f,"the point curve interpolates smoothly instead of straight segments");
         bool monotone=true,bounded=true;float previous=-1;
         for(int i=0;i<=200;++i){
             const float x=float(i)/200.0f;
-            const float y=veyra::pipeline::ColorGradeTables::curveValue(sCurve,x);
+            const float y=lumivo::pipeline::ColorGradeTables::curveValue(sCurve,x);
             monotone&=y+1e-5f>=previous;previous=y;
             bounded&=y>=-1e-5f&&y<=1.0f+1e-5f;
         }
         check(monotone&&bounded,"the spline stays monotone and inside the unit square (no ringing)");
         ColorCurve identity;   // two points must stay exactly the ramp
         bool straight=true;
-        for(int i=0;i<=100;++i){const float x=float(i)/100.0f;straight&=std::abs(veyra::pipeline::ColorGradeTables::curveValue(identity,x)-x)<2e-3f;}
+        for(int i=0;i<=100;++i){const float x=float(i)/100.0f;straight&=std::abs(lumivo::pipeline::ColorGradeTables::curveValue(identity,x)-x)<2e-3f;}
         check(straight,"a two-point curve is still the identity ramp");
         ColorCurve strong;strong.count=4;strong.points[0]={0,0};strong.points[1]={0.3f,0.1f};
         strong.points[2]={0.7f,0.4f};strong.points[3]={1,1};
@@ -221,7 +221,7 @@ int main(){
         const int mid=kN/2;
         const float tableMid=curveAt(baked,mid,0);
         const float tableX=float(mid)/float(kN-1);
-        check(std::abs(tableMid-veyra::pipeline::ColorGradeTables::curveValue(strong,tableX))<1e-5f,
+        check(std::abs(tableMid-lumivo::pipeline::ColorGradeTables::curveValue(strong,tableX))<1e-5f,
             "the baked table samples the same spline the UI draws");
     }
     // 13. Mixer band separation: the shader matches these bands against the

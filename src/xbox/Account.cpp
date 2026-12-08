@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Sign-in sequence ported from xal-node's Msal class (unknownskl/xal-node, MIT) as used by Greenlight.
-#include "veyra/xbox/Account.h"
+#include "lumivo/xbox/Account.h"
 
 #include <windows.h>
 #include <shlobj.h>
@@ -13,7 +13,7 @@
 #include <iterator>
 #include <nlohmann/json.hpp>
 
-namespace veyra::xbox {
+namespace lumivo::xbox {
 namespace {
 
 using json = nlohmann::json;
@@ -84,7 +84,7 @@ HttpsRequest xblPost(const char* host, const char* path, const json& body) {
 std::vector<uint8_t> protect(const std::string& plain) {
     DATA_BLOB in{DWORD(plain.size()), reinterpret_cast<BYTE*>(const_cast<char*>(plain.data()))};
     DATA_BLOB out{};
-    if (!CryptProtectData(&in, L"Veyra Xbox sign-in", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out)) return {};
+    if (!CryptProtectData(&in, L"Lumivo Xbox sign-in", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out)) return {};
     std::vector<uint8_t> bytes(out.pbData, out.pbData + out.cbData);
     LocalFree(out.pbData);
     return bytes;
@@ -104,12 +104,12 @@ std::optional<std::string> unprotect(std::vector<uint8_t> bytes) {
 
 std::filesystem::path dataDirectory() {
     wchar_t override[MAX_PATH] = {};
-    if (GetEnvironmentVariableW(L"VEYRA_XBOX_DATA", override, MAX_PATH) > 0) return std::filesystem::path(override);
+    if (GetEnvironmentVariableW(L"LUMIVO_XBOX_DATA", override, MAX_PATH) > 0) return std::filesystem::path(override);
     PWSTR raw = nullptr;
     if (FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &raw))) throw std::runtime_error("Cannot resolve the user data directory");
     std::filesystem::path result(raw);
     CoTaskMemFree(raw);
-    return result / L"Veyra" / L"xbox";
+    return result / L"Lumivo" / L"xbox";
 }
 
 std::optional<SavedTokens> loadTokens(const std::filesystem::path& file) {
@@ -344,4 +344,4 @@ std::string Account::transferToken() {
     return token;
 }
 
-} // namespace veyra::xbox
+} // namespace lumivo::xbox

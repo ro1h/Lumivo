@@ -3,7 +3,7 @@
 
 #include "TranslationAssets.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace asr {
 
 inline constexpr int sampleRate = 16000;

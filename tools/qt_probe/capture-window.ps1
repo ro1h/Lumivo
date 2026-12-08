@@ -5,10 +5,10 @@
 # terminal that holds the foreground. PrintWindow with PW_RENDERFULLCONTENT asks the
 # window to render itself, so the capture does not depend on z-order.
 param(
-  [string]$App = 'E:\项目\Veyra\tests\ui-qml-migration-20260925\qml-app',
+  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
   [string]$Page = 'pro',
   [string]$Clip = '',
-  [string]$Out = 'E:\项目\Veyra\logs\ui-qml-migration-20260925\qml-shots',
+  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qml-shots',
   [string]$Name = '',
   [int]$WaitSeconds = 9,
   # Test switches passed straight to the app (G0.3), one string: '--tab fg --reduced-motion'.
@@ -41,7 +41,7 @@ public class PW {
 }
 "@
 New-Item -ItemType Directory -Force $Out | Out-Null
-$exe = Join-Path $App 'veyra_qml_ui.exe'
+$exe = Join-Path $App 'lumivo_qml_ui.exe'
 $launch = @('--page', $Page)
 if ($Extra -ne '') { $launch += ($Extra -split '\s+' | Where-Object { $_ -ne '' }) }
 if ($Clip -ne '') { $launch += ('"' + $Clip + '"') }

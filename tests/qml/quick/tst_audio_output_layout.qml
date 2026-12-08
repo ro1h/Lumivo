@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Veyra
+import Lumivo
 
 Item {
     id: host
@@ -15,19 +15,19 @@ Item {
         name: "AudioOutputLayout"
         when: windowShown
 
-        function cleanup() { veyra.setPreference("audioForceStereo", false) }
+        function cleanup() { lumivo.setPreference("audioForceStereo", false) }
 
         function test_existing_stereo_preference_and_auto_output() {
             const selector = findChild(audio, "audio-output-layout")
             verify(selector !== null)
             compare(selector.current, "auto")
-            veyra.setPreference("audioForceStereo", true)
+            lumivo.setPreference("audioForceStereo", true)
             compare(selector.current, "stereo")
             selector.picked("auto")
-            compare(veyra.preferences.audioForceStereo, false)
+            compare(lumivo.preferences.audioForceStereo, false)
             compare(selector.current, "auto")
             selector.picked("stereo")
-            compare(veyra.preferences.audioForceStereo, true)
+            compare(lumivo.preferences.audioForceStereo, true)
         }
     }
 }

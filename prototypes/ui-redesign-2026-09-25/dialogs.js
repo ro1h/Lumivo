@@ -55,7 +55,7 @@
     const b = h(`<div></div>`);
     const kind = seg(['窗口', '显示器'], '窗口', v => render(v));
     const grid = h(`<div class="targets"></div>`);
-    const W = [['Cyberpunk 2077', 'Cyberpunk2077.exe', 1, 0], ['OBS Studio 31.0', 'obs64.exe', 2, 1], ['哔哩哔哩直播', 'livehime.exe', 3, 2], ['Microsoft Edge', 'msedge.exe', 4, 1], ['Steam', 'steam.exe', 5, 0], ['Veyra 字幕调试', 'notepad.exe', 6, 2]];
+    const W = [['Cyberpunk 2077', 'Cyberpunk2077.exe', 1, 0], ['OBS Studio 31.0', 'obs64.exe', 2, 1], ['哔哩哔哩直播', 'livehime.exe', 3, 2], ['Microsoft Edge', 'msedge.exe', 4, 1], ['Steam', 'steam.exe', 5, 0], ['Lumivo 字幕调试', 'notepad.exe', 6, 2]];
     const M = [['显示器 1 · 主屏', '3840×2160 · 144Hz · HDR', 7, 0], ['显示器 2', '2560×1440 · 165Hz', 8, 1]];
     function render(v) {
       grid.innerHTML = '';

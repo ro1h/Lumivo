@@ -1,28 +1,28 @@
 #define NOMINMAX
-#include "veyra/engine/LivePresentationTiming.h"
-#include "veyra/engine/LivePairLatency.h"
-#include "veyra/engine/LiveContentLagReserve.h"
-#include "veyra/engine/LivePresentationResetPolicy.h"
-#include "veyra/engine/DisplayLockedPacing.h"
-#include "veyra/engine/CudaSliceGuard.h"
-#include "veyra/gfx/ScanoutTelemetry.h"
-#include "veyra/engine/FgRecoveryBudget.h"
-#include "veyra/source/CaptureTiming.h"
-#include "veyra/engine/CaptureHalfRate.h"
+#include "lumivo/engine/LivePresentationTiming.h"
+#include "lumivo/engine/LivePairLatency.h"
+#include "lumivo/engine/LiveContentLagReserve.h"
+#include "lumivo/engine/LivePresentationResetPolicy.h"
+#include "lumivo/engine/DisplayLockedPacing.h"
+#include "lumivo/engine/CudaSliceGuard.h"
+#include "lumivo/gfx/ScanoutTelemetry.h"
+#include "lumivo/engine/FgRecoveryBudget.h"
+#include "lumivo/source/CaptureTiming.h"
+#include "lumivo/engine/CaptureHalfRate.h"
 #include "CaptureHalfRate219.h"
-#include "veyra/engine/CapturePreviewClock.h"
-#include "veyra/engine/ContentDedup.h"
-#include "veyra/pipeline/PictureCompare.h"
-#include "veyra/pipeline/FrameBatch.h"
+#include "lumivo/engine/CapturePreviewClock.h"
+#include "lumivo/engine/ContentDedup.h"
+#include "lumivo/pipeline/PictureCompare.h"
+#include "lumivo/pipeline/FrameBatch.h"
 #include <algorithm>
 #include <array>
 #include <vector>
-#include "veyra/engine/FrameRateWindow.h"
-#include "veyra/engine/FrameFlowWindow.h"
-#include "veyra/engine/ProviderSubmissionCounter.h"
-#include "veyra/ui/MaskGeometry.h"
-#include "veyra/engine/PresentationScheduler.h"
-#include "veyra/engine/PresentationSettings.h"
+#include "lumivo/engine/FrameRateWindow.h"
+#include "lumivo/engine/FrameFlowWindow.h"
+#include "lumivo/engine/ProviderSubmissionCounter.h"
+#include "lumivo/ui/MaskGeometry.h"
+#include "lumivo/engine/PresentationScheduler.h"
+#include "lumivo/engine/PresentationSettings.h"
 #include <cmath>
 #include <chrono>
 #include <limits>
@@ -30,12 +30,12 @@
 #include <cstdio>
 #include <cstdlib>
 int main(){
-    using veyra::engine::livePairHoldMs;
+    using lumivo::engine::livePairHoldMs;
     int failed=0;
     auto check=[&](bool ok,const char* label){printf("%s %s\n",ok?"PASS":"FAIL",label);if(!ok)++failed;};
-    using veyra::engine::CaptureHalfRate;
+    using lumivo::engine::CaptureHalfRate;
     {
-        using namespace veyra;
+        using namespace lumivo;
         const engine::ProtectionRect region{.1f,.2f,.45f,.65f,false};
         for(unsigned turn=0;turn<4;++turn)for(int mode:{0,1,2,3,4,5,6})for(float zoom:{.6f,1.f,2.4f}){
             engine::PreviewView view;view.userQuarterTurns=turn;view.mode=mode;view.zoom=zoom;view.centerX=.35f;view.centerY=.62f;
@@ -49,7 +49,7 @@ int main(){
         check(!ui::mask::contains(ellipse,.101f,.201f)&&ui::mask::contains(ellipse,.275f,.425f),"ellipse selection rejects bounding-box corners");
     }
     {
-        using namespace veyra::engine;
+        using namespace lumivo::engine;
         constexpr int64_t slot=166667, second=10000000;
         constexpr unsigned smooth=LiveContentLagReserve::kSmooth,ultraLow=LiveContentLagReserve::kUltraLow;
         LiveContentLagReserve reserve;
@@ -85,8 +85,8 @@ int main(){
               "other sources retain the original immediate phase cap");
     }
     for(int64_t interval:{166667LL,333333LL}){
-        veyra::engine::PresentationScheduler scheduler;
-        veyra::engine::PresentationCadence cadence;
+        lumivo::engine::PresentationScheduler scheduler;
+        lumivo::engine::PresentationCadence cadence;
         scheduler.reset(1,0,1000000,0,false);
         int presented=0;
         for(int i=0;i<240;++i){
@@ -183,7 +183,7 @@ int main(){
         }
     }
     {
-        using namespace veyra::engine;
+        using namespace lumivo::engine;
         constexpr int64_t dt=166667;
         CaptureHalfRate original;
         original.setSkipRepeats(false);
@@ -240,7 +240,7 @@ int main(){
     {
         // Deterministic mixed input with repeat runs, absent metadata, missing
         // callbacks, restarts, jitter, invalid periods and transport changes.
-        using veyra::engine::test::CaptureHalfRate219;
+        using lumivo::engine::test::CaptureHalfRate219;
         std::mt19937 rng{219220};
         unsigned samples=0,disagreements=0;
         for(unsigned run=0;run<128;++run){
@@ -291,10 +291,10 @@ int main(){
             if(late.accept(i*dt,dt,false,nullptr,uint64_t(i))){spaced&=i-last>=2;last=i;}
         }
         check(spaced,"half-rate mailbox misses never trigger an adjacent catch-up sample");
-        check(!veyra::engine::presentationGenerationResetRequired(false,static_cast<veyra::pipeline::FrameFlags>(veyra::pipeline::FrameFlagBits::Drop)),
+        check(!lumivo::engine::presentationGenerationResetRequired(false,static_cast<lumivo::pipeline::FrameFlags>(lumivo::pipeline::FrameFlagBits::Drop)),
               "mailbox-only loss is not a new cadence or presentation generation");
     }
-    veyra::engine::FrameRateWindow rate;rate.reset(0);
+    lumivo::engine::FrameRateWindow rate;rate.reset(0);
     for(int i=1;i<=60;++i)rate.complete(i*166666);
     check(std::abs(rate.rate(10000000)-60)<.01,"one second counts 60 actual completion events");
     check(rate.rate(15000000)==30&&rate.rate(20000000)==0,"stalled GPU rate decays to zero without new events");
@@ -304,7 +304,7 @@ int main(){
     rate.reset(0);for(int i=1;i<=1000;++i)rate.complete(i*10000);
     check(rate.rate(10000000)==1000,"completion rate has no 60 or 120fps cap");
     {
-        using veyra::engine::ProviderSubmissionCounter;
+        using lumivo::engine::ProviderSubmissionCounter;
         ProviderSubmissionCounter counter;
         auto d=counter.observe(7,52,39);
         check(d.presented==52&&d.generated==39&&!d.restarted,"first provider report counts its real completions");
@@ -322,25 +322,25 @@ int main(){
         check(d.presented==200&&d.generated==150&&d.restarted,"session generation catches a restart even when new totals exceed old totals");
         d=counter.observe(10,0,0);d=counter.observe(10,4,3);
         check(d.presented==4&&d.generated==3,"backend off and on starts a fresh bounded delta");
-        veyra::engine::CountedFrameRateWindow counted;counted.reset(0);
+        lumivo::engine::CountedFrameRateWindow counted;counted.reset(0);
         for(int i=1;i<=60;++i)counted.complete(i*166666,4);
         check(std::abs(counted.rate(10000000)-240)<.01,"weighted provider rate preserves actual 4X reports");
         check(counted.rate(15000000)==120&&counted.rate(20000000)==0,"weighted reports expire without fabricating output");
         constexpr uint64_t fieldRemaining=0xffffffff7f04d88bULL; // saved R15 in the 21:05:46 dump
         counted.reset(0);counted.complete(10000000,fieldRemaining);
         check(std::isfinite(counted.rate(10000000))&&counted.rate(20000000)==0,"near-UINT64_MAX SDK report does bounded work and expires");
-        veyra::engine::FrameCompletionRates rates(0);
+        lumivo::engine::FrameCompletionRates rates(0);
         const auto begin=std::chrono::steady_clock::now();
         rates.xess(fieldRemaining,10000000);
-        veyra::diagnostics::FrameFlowMetrics metrics;rates.snapshot(metrics,10000000);
+        lumivo::diagnostics::FrameFlowMetrics metrics;rates.snapshot(metrics,10000000);
         check(std::chrono::steady_clock::now()-begin<std::chrono::milliseconds(500)&&std::isfinite(metrics.xessSdkSubmitFps),"actual FrameCompletionRates consumes the field underflow value without a CPU loop");
         rates.snapshot(metrics,20000000);
         check(metrics.xessSdkSubmitFps==0,"provider report cannot pin measured FPS after the source stops");
     }
-    using veyra::source::captureDuration;using veyra::engine::liveSourceInterval100ns;
-    using veyra::source::captureDiscontinuity;
+    using lumivo::source::captureDuration;using lumivo::engine::liveSourceInterval100ns;
+    using lumivo::source::captureDiscontinuity;
     {
-        using veyra::engine::CapturePreviewClock;
+        using lumivo::engine::CapturePreviewClock;
         constexpr int64_t period=166834, hostStart=10000000, wrongPeriod=208333;
         CapturePreviewClock normal, vrr, broken;
         CaptureHalfRate rawSampler, fixedSampler;
@@ -392,7 +392,7 @@ int main(){
         }
         check(corrected,"capture preview clock accounts for skipped mailbox sequence numbers");
     }
-    veyra::source::CaptureDriverDiscontinuity driverFlag;
+    lumivo::source::CaptureDriverDiscontinuity driverFlag;
     auto flag=[&](bool flagged=true,bool native=true,bool timed=true,double pts=1.0/60,double arrival=1.0/60){
         return driverFlag.observe(flagged,native,timed,true,pts,arrival,60);
     };
@@ -410,7 +410,7 @@ int main(){
         // MJPEG is intra-only: an isolated driver flag with continuous clocks
         // must not reset history, while every real timing break still does.
         auto mjpeg=[](bool flagged=true,bool timed=true,bool previous=true,double pts=1.0/60,double arrival=1.0/60){
-            return veyra::source::captureMjpegDriverBreak(flagged,timed,previous,pts,arrival,60);
+            return lumivo::source::captureMjpegDriverBreak(flagged,timed,previous,pts,arrival,60);
         };
         check(!mjpeg(),"isolated MJPEG flag with continuous clocks keeps frame-generation history");
         bool mjpegStable=true;
@@ -423,7 +423,7 @@ int main(){
         check(mjpeg(true,true,true,.1,.1),"MJPEG flag across missing source frames still resets");
         check(mjpeg(true,true,true,1.0/60,.2),"MJPEG flag with an arrival stall still resets");
         check(mjpeg(true,true,true,.002,.002),"MJPEG flag with a sub-half-frame sample delta still resets");
-        check(veyra::source::captureMjpegDriverBreak(true,true,true,1.0/60,1.0/60,0),"MJPEG flag without a nominal rate still resets");
+        check(lumivo::source::captureMjpegDriverBreak(true,true,true,1.0/60,1.0/60,0),"MJPEG flag without a nominal rate still resets");
     }
     check(!flag(false)&&flag(),"isolated flag after unflagged sample always resets");
     driverFlag.reset();check(flag(),"reconnect clears persistent flag evidence");
@@ -446,8 +446,8 @@ int main(){
         const double delta=1./(i%4==0?48.:i%4==1?120.:i%4==2?60.:90.);
         const bool boundary=driverFlag.observe(true,true,true,i>0,delta,delta+.0002,120);
         resets+=boundary;
-        vrrContinuous&=!veyra::source::captureClockBreak(vrrPts,vrrPts+delta,120);
-        const auto interval=veyra::engine::capturePairInterval100ns({83333,10000000},120,vrrPts*1000,(vrrPts+delta)*1000,false);
+        vrrContinuous&=!lumivo::source::captureClockBreak(vrrPts,vrrPts+delta,120);
+        const auto interval=lumivo::engine::capturePairInterval100ns({83333,10000000},120,vrrPts*1000,(vrrPts+delta)*1000,false);
         if(std::abs(interval-delta*1e7)>1)++failed;
         vrrPts+=delta;
     }
@@ -455,13 +455,13 @@ int main(){
     check(resets==3,"120 Hz format with 48-120 Hz VRR exits persistent driver-flag warmup");
     check(driverFlag.observe(true,true,true,true,.2,.2,120),"VRR still resets on a real 200 ms stall");
     check(driverFlag.observe(true,true,true,true,.02,.09,120),"VRR does not hide source/arrival disagreement");
-    check(veyra::source::captureClockBreak(1,.9,120),"VRR preserves backward-clock reset");
-    check(veyra::engine::capturePairInterval100ns({83333,10000000},120,0,20,true)==83333,"reset does not reuse stale A/B interval");
+    check(lumivo::source::captureClockBreak(1,.9,120),"VRR preserves backward-clock reset");
+    check(lumivo::engine::capturePairInterval100ns({83333,10000000},120,0,20,true)==83333,"reset does not reuse stale A/B interval");
     // Caller passes reset||skipped: a span across frames the player dropped is
     // not the source cadence (60 Hz capture, 100 ms gap -> keep 16.7 ms phase).
-    check(veyra::engine::capturePairInterval100ns({166667,10000000},60,1000,1100,true)==166667,"skip gap does not stretch the presentation phase");
+    check(lumivo::engine::capturePairInterval100ns({166667,10000000},60,1000,1100,true)==166667,"skip gap does not stretch the presentation phase");
     {
-        using veyra::engine::fixedHalfRateRephaseDeadline;
+        using lumivo::engine::fixedHalfRateRephaseDeadline;
         constexpr int64_t previous=1000000,slot=166667;
         // T900 source 1933 -> 1934: the rejected short pair put B 1.60 ms
         // before the preceding real A.
@@ -472,18 +472,18 @@ int main(){
         check(fixedHalfRateRephaseDeadline(previous,0,slot)==previous,"no prior pair leaves the deadline unchanged");
         check(fixedHalfRateRephaseDeadline(previous-48000,previous,slot)==previous+slot,"a compressed short-pair deadline keeps one slot of spacing under GPU load");
     }
-    constexpr auto drop=static_cast<veyra::pipeline::FrameFlags>(veyra::pipeline::FrameFlagBits::Drop);
-    constexpr auto resize=static_cast<veyra::pipeline::FrameFlags>(veyra::pipeline::FrameFlagBits::Resize);
-    check(veyra::pipeline::breaksHistory(drop),"mailbox overwrite resets temporal history");
-    check(!veyra::engine::presentationGenerationResetRequired(false,drop),"missing future input retains an earlier complete interpolation pair");
-    check(!veyra::engine::presentationGenerationResetRequired(false,0),"preview skip alone does not invalidate leased earlier output");
-    check(veyra::engine::presentationGenerationResetRequired(true,drop),"explicit reset invalidates old output even when accompanied by a drop");
-    check(veyra::engine::presentationGenerationResetRequired(false,resize|drop),"drop cannot mask a resource boundary");
-    check(!veyra::engine::presentationDrainRequired(false,drop),"mailbox overwrite retains queued real presentation");
-    check(veyra::engine::presentationDrainRequired(false,resize),"resize drains resource-bound presentation");
-    check(!veyra::engine::generatedPresentationCurrent(4,5),"history reset suppresses queued generated frame");
-    check(veyra::engine::generatedPresentationCurrent(5,5),"current generation remains presentable");
-    check(veyra::pipeline::FramePacket{}.duration.isUnknown(),"unset packet duration is unknown, not known zero");
+    constexpr auto drop=static_cast<lumivo::pipeline::FrameFlags>(lumivo::pipeline::FrameFlagBits::Drop);
+    constexpr auto resize=static_cast<lumivo::pipeline::FrameFlags>(lumivo::pipeline::FrameFlagBits::Resize);
+    check(lumivo::pipeline::breaksHistory(drop),"mailbox overwrite resets temporal history");
+    check(!lumivo::engine::presentationGenerationResetRequired(false,drop),"missing future input retains an earlier complete interpolation pair");
+    check(!lumivo::engine::presentationGenerationResetRequired(false,0),"preview skip alone does not invalidate leased earlier output");
+    check(lumivo::engine::presentationGenerationResetRequired(true,drop),"explicit reset invalidates old output even when accompanied by a drop");
+    check(lumivo::engine::presentationGenerationResetRequired(false,resize|drop),"drop cannot mask a resource boundary");
+    check(!lumivo::engine::presentationDrainRequired(false,drop),"mailbox overwrite retains queued real presentation");
+    check(lumivo::engine::presentationDrainRequired(false,resize),"resize drains resource-bound presentation");
+    check(!lumivo::engine::generatedPresentationCurrent(4,5),"history reset suppresses queued generated frame");
+    check(lumivo::engine::generatedPresentationCurrent(5,5),"current generation remains presentable");
+    check(lumivo::pipeline::FramePacket{}.duration.isUnknown(),"unset packet duration is unknown, not known zero");
     check(captureDuration(100,166767,true,333333).to100ns()==166667,"sample duration wins over nominal");
     check(captureDuration(100,100,false,333333).to100ns()==333333,"missing sample stop uses nominal30fps");
     check(captureDuration(100,90,true,0).isUnknown(),"invalid sample and absent nominal stay unknown");
@@ -493,18 +493,18 @@ int main(){
     check(liveSourceInterval100ns(captureDuration(0,0,false,333333),60)==333333,"30fps packet retained by scheduler");
     check(liveSourceInterval100ns({INT64_MAX,1},60)==1000000,"huge duration clamps before integer conversion");
     for(unsigned factor:{2u,4u,6u}){
-        veyra::engine::PresentationScheduler scheduler;
+        lumivo::engine::PresentationScheduler scheduler;
         int64_t pts=0,previousDeadline=0;bool ordered=true;
         for(unsigned i=0;i<100;++i){
             const int64_t dt=i%2?200000:400000;pts+=dt;
-            const auto phase=veyra::engine::livePhaseInterval100ns({dt,10000000},30,true);
+            const auto phase=lumivo::engine::livePhaseInterval100ns({dt,10000000},30,true);
             scheduler.resetPair(1,pts,pts,phase);
             if(i)ordered&=scheduler.deadline(pts-dt+dt/factor)>previousDeadline;
             previousDeadline=scheduler.deadline(pts);
         }
         check(ordered,"jittery compositor input cannot schedule a new pair before the preceding real frame");
     }
-    check(veyra::engine::livePhaseInterval100ns({1,30},60,false)==333333,"device sample duration still overrides nominal capture rate");
+    check(lumivo::engine::livePhaseInterval100ns({1,30},60,false)==333333,"device sample duration still overrides nominal capture rate");
     check(livePairHoldMs(false,1822.09,22.64)==0,"no-FG never waits on stale source PTS");
     check(livePairHoldMs(false,1e12,0)==0,"no-FG absolute PTS cannot add latency");
     check(livePairHoldMs(true,100,90)==10,"50fps FG pair half interval");
@@ -513,7 +513,7 @@ int main(){
     check(livePairHoldMs(true,10,20)==0,"backwards PTS cannot sleep negatively");
     check(livePairHoldMs(true,std::numeric_limits<double>::infinity(),0)==0,"nonfinite PTS rejected");
     {
-        using veyra::engine::LiveArrivalSmoother;
+        using lumivo::engine::LiveArrivalSmoother;
         const int64_t interval=333667,lead=LiveArrivalSmoother::kLead100ns;
         LiveArrivalSmoother clean;bool exact=true;
         for(int i=0;i<300;++i)exact&=clean.anchor(i*interval,i*interval+5000000,interval)==i*interval+5000000-lead;
@@ -547,17 +547,17 @@ int main(){
         LiveArrivalSmoother fast;
         for(int i=0;i<20;++i)fast.anchor(i*83333,i*83333+50000,83333);
         check(fast.anchor(20*83333,20*83333+85000,83333)==20*83333+50000-lead&&fast.anchor(21*83333,21*83333+85000,83333)==21*83333+85000-lead,"the limit follows a shorter interval");
-        using veyra::engine::liveGeneratedGrace100ns;
+        using lumivo::engine::liveGeneratedGrace100ns;
         check(liveGeneratedGrace100ns(1000000,1000000)==100000&&liveGeneratedGrace100ns(1000000,1010000)==100000,"on time or early callback: a generated frame keeps 10 ms from its due time");
         check(liveGeneratedGrace100ns(1030000,1000000)==130000,"late callback: its frame expires when it did on the callback anchor");
-        using veyra::engine::liveFramesShareRefresh;
+        using lumivo::engine::liveFramesShareRefresh;
         const double refresh=166667;
         check(liveFramesShareRefresh(1020000,1100000,1000000,refresh,10000),"no vblank between the two presents: one refresh shows them");
         check(!liveFramesShareRefresh(1120000,1300000,1000000,refresh,10000),"a vblank between them: both are shown");
         check(liveFramesShareRefresh(1160000,1300000,1000000,refresh,10000),"a present inside the latch misses that vblank");
         check(!liveFramesShareRefresh(1020000,1100000,1000000,0,10000),"no refresh grid selects nothing");
         check(liveFramesShareRefresh(1300000,1250000,1000000,refresh,10000),"a generated frame ready after its real frame cannot be shown");
-        using veyra::engine::liveSmoothedCapacityWaitMs;
+        using lumivo::engine::liveSmoothedCapacityWaitMs;
         check(liveSmoothedCapacityWaitMs(3.125)==2&&liveSmoothedCapacityWaitMs(4.17)==2,"high refresh MFG keeps the 2 ms capacity wait");
         check(std::abs(liveSmoothedCapacityWaitMs(16.68)-1.03)<.01&&liveSmoothedCapacityWaitMs(33.4)==1,"60 Hz 2X waits about 1 ms, and never less");
         check(liveSmoothedCapacityWaitMs(8.33)>1.5&&liveSmoothedCapacityWaitMs(8.33)<2,"120 Hz 2X lies between");
@@ -566,7 +566,7 @@ int main(){
         check(std::abs(liveSmoothedCapacityWaitMs(16.68,.48)-2.5)<.01,"sd 0.6 ms (mean distance 0.48 ms) waits 2.5 ms");
         check(liveSmoothedCapacityWaitMs(16.68,1.5)==3&&liveSmoothedCapacityWaitMs(33.4,20)==3,"and nothing waits more than 3 ms");
         check(liveSmoothedCapacityWaitMs(4.17,5)==2&&liveSmoothedCapacityWaitMs(8.33,5)==liveSmoothedCapacityWaitMs(8.33)&&liveSmoothedCapacityWaitMs(12.4,5)==liveSmoothedCapacityWaitMs(12.4),"above 80 fps the wait ignores the jitter");
-        using veyra::engine::liveHalfRateCapacityWaitMs;
+        using lumivo::engine::liveHalfRateCapacityWaitMs;
         check(std::abs(liveHalfRateCapacityWaitMs(2,16.68,8.33,16.68)-7.85)<.01,"59.94 on 120 Hz can wait with a refresh left for the real frame");
         check(liveHalfRateCapacityWaitMs(2,16.68,8.33,8.7)==2,"a late pair gets only the regular wait");
         check(liveHalfRateCapacityWaitMs(2,16.68,16.67,16.68)==2,"60 Hz keeps the existing wait");
@@ -624,8 +624,8 @@ int main(){
         }
     }
     {
-        using veyra::engine::LiveCapturePacer;
-        using veyra::engine::FramePaceWindow;
+        using lumivo::engine::LiveCapturePacer;
+        using lumivo::engine::FramePaceWindow;
         constexpr int64_t period = 166667, base = 100000000;
         // A late packet is followed by a short interval, as on the T900.
         constexpr std::array<int64_t, 8> phase{-9500, 33490, -3500, 0, -6000, 9900, -10050, 1500};
@@ -685,11 +685,11 @@ int main(){
         // 60 fps window capture without FG (2026-10-29): the first frame was read
         // 52 ms after its compositor time, later frames 1 ms after theirs. Same
         // sequence as the engine: anchor only when this epoch and mode have none.
-        using veyra::engine::livePacesSourcePts;
+        using lumivo::engine::livePacesSourcePts;
         check(!livePacesSourcePts(false,false,true)&&!livePacesSourcePts(false,true,false),"screen and physical capture without FG use a ready-driven default anchor");
         check(livePacesSourcePts(false,false,false)&&livePacesSourcePts(true,false,true)&&livePacesSourcePts(true,true,false),"file replay, streams and FG pairs keep their PTS clock");
         auto worstHold=[](bool screen){
-            veyra::engine::PresentationScheduler timeline;const bool paced=livePacesSourcePts(false,false,screen);
+            lumivo::engine::PresentationScheduler timeline;const bool paced=livePacesSourcePts(false,false,screen);
             int64_t read=0,worst=std::numeric_limits<int64_t>::min();
             for(int i=0;i<600;++i){
                 const int64_t pts=i*166667;read=std::max(read,pts)+(i?10000:520000);const int64_t ready=read+5000;
@@ -703,7 +703,7 @@ int main(){
         // FG on/off rebuilds the graph and its epochs restart at 1: the last FG pair
         // anchor (B read 52 ms late, one interval of phase) must not pace capture
         // after FG. The next frame is read 1 ms after its compositor time.
-        veyra::engine::PresentationScheduler timeline;timeline.resetPair(1,1000000,1520000,166667);
+        lumivo::engine::PresentationScheduler timeline;timeline.resetPair(1,1000000,1520000,166667);
         const bool paced=livePacesSourcePts(false,false,true);
         if(!timeline.anchored(1,paced))timeline.reset(1,5000000,5010000,0,paced);
         check(timeline.deadline(5000000)<=5015000&&timeline.cadenceDeadline(5000000,5015000)<=5015000,"FG pair anchor in a repeated epoch does not hold capture after FG is off");
@@ -712,7 +712,7 @@ int main(){
     {
         // PictureCompare.h: a sample repeats the last new picture only when every
         // component of the whole picture is within the capture-noise band.
-        using veyra::pipeline::PictureReference;using veyra::pipeline::PicturePlane;using veyra::pipeline::PictureComponents;
+        using lumivo::pipeline::PictureReference;using lumivo::pipeline::PicturePlane;using lumivo::pipeline::PictureComponents;
         std::vector<uint8_t> base(256*64);for(size_t i=0;i<base.size();++i)base[i]=uint8_t(40+(i*7919)%160);
         auto bytes=[](PictureReference& r,const std::vector<uint8_t>& picture,unsigned rows=64){PicturePlane plane{picture.data(),256,256,rows};return r.observe(&plane,1,PictureComponents::Bytes);};
         PictureReference ref;const auto first=bytes(ref,base);
@@ -776,7 +776,7 @@ int main(){
     {
         // ContentDedup on picture numbers: synthetic pictures sampled at a capture rate.
         // "60->30" is CaptureHalfRate (tested above), not this.
-        using veyra::engine::ContentDedup;using veyra::pipeline::PictureReference;using veyra::pipeline::PicturePlane;using veyra::pipeline::PictureComponents;
+        using lumivo::engine::ContentDedup;using lumivo::pipeline::PictureReference;using lumivo::pipeline::PicturePlane;using lumivo::pipeline::PictureComponents;
         // A 64x36 picture per id; noise changes every component of every sample by up to +-noise.
         auto picture=[](uint64_t id,int noise,uint64_t sample){
             std::array<uint8_t,64*36> pixels{};
@@ -865,7 +865,7 @@ int main(){
             // while readiness still depends on when the sampled picture arrives.
             struct TimingRun { double lowFps; int missed; };
             const auto present=[&](bool smooth, int contentRate){
-                using namespace veyra::engine;
+                using namespace lumivo::engine;
                 ContentDedup cadence;
                 LiveArrivalSmoother arrival;
                 LivePairLatency phase;
@@ -888,7 +888,7 @@ int main(){
                     int64_t requiredDelay=0;
                     for(unsigned j=0;j<gpuReady.size();++j){
                         const auto pts=j==2?frame.contentPts:
-                            veyra::pipeline::FrameBatch::interpolate(prevPts,frame.contentPts,j+1,3);
+                            lumivo::pipeline::FrameBatch::interpolate(prevPts,frame.contentPts,j+1,3);
                         const auto deadline=scheduler.deadline(pts);
                         const auto ready=callback+gpuReady[j];
                         requiredDelay=std::max(requiredDelay,ready-anchor+frame.contentPts-pts);
@@ -925,7 +925,7 @@ int main(){
          check(five.keptRepeats==0&&five.droppedReal==0&&five.monotonic&&five.neverLate,"dedup hitch: a 5-sample frame gets no static refresh either");
          const auto seven=run(60.0,[](int i){return int64_t(i<301?i/2:(i<307?150:(i-4)/2));},n,0,0,333333);
          check(seven.keptRepeats==1&&seven.droppedReal==0&&seven.monotonic&&seven.neverLate,"dedup hitch: a 7-sample frame is refreshed once, on the content beat");}
-        {// Legacy rule switch (VEYRA_TEST_DEDUP_HOLD_PER_SAMPLE): the 2.2.0-2.2.3 refresh on the third sample.
+        {// Legacy rule switch (LUMIVO_TEST_DEDUP_HOLD_PER_SAMPLE): the 2.2.0-2.2.3 refresh on the third sample.
          ContentDedup legacy;legacy.setLegacyHold(true);int held=0;
          for(int i=0;i<600;++i){const uint64_t shown=i<240?uint64_t(i/2):1000u;held+=legacy.observe(&shown,i*166667+1000,166667,i==0).holdInterval>0;}
          check(held==357,"legacy dedup rule refreshes a still on every sample after the third");}
@@ -1007,7 +1007,7 @@ int main(){
             }
             check(firstHeldSpan>firstHeldCadence&&firstHeldCadence==2*dt,
                   "static refresh distinguishes its preceding hole from the refresh cadence");
-            const auto phase=veyra::engine::capturePairInterval100ns({firstHeldCadence,10000000},60,0,double(firstHeldSpan)/10000,true);
+            const auto phase=lumivo::engine::capturePairInterval100ns({firstHeldCadence,10000000},60,0,double(firstHeldSpan)/10000,true);
             check(phase==2*dt,"post-boundary static hold cannot stretch subsequent pair scheduling to the hitch duration");
         }
         {// Still picture after 40 fps content: the 25 ms beat rounds to two samples (30 Hz refresh).
@@ -1112,7 +1112,7 @@ int main(){
         }
     }
     {// 1% low of the presents (FramePaceWindow), as RTSS/PresentMon compute it.
-        using veyra::engine::FramePaceWindow;
+        using lumivo::engine::FramePaceWindow;
         FramePaceWindow pace;int64_t t=1000000;
         for(int i=0;i<60;++i){pace.complete(t);t+=166667;}
         check(!pace.lowFps(t),"1% low stays unknown until 100 present intervals");
@@ -1139,8 +1139,8 @@ int main(){
         check(recent&&std::abs(*recent-60.0)<0.1,"intervals older than ten seconds leave the 1% low");
         // Presents begun exactly on a 120 fps grid whose calls take 0.15-0.55 ms:
         // spaced by return, the call's own jitter sets the 1% low; by start, it does not.
-        veyra::engine::FrameCompletionRates byStart(0),byReturn(0);t=1000000;
-        veyra::diagnostics::FrameFlowMetrics startMetrics,returnMetrics;
+        lumivo::engine::FrameCompletionRates byStart(0),byReturn(0);t=1000000;
+        lumivo::diagnostics::FrameFlowMetrics startMetrics,returnMetrics;
         for(int i=0;i<1200;++i){const int64_t call=1500+(i*7919)%4000;byStart.presented(i%2==0,t+call,t);byReturn.presented(i%2==0,t+call);t+=83333;}
         byStart.snapshot(startMetrics,t);byReturn.snapshot(returnMetrics,t);
         check(startMetrics.presentLow1Fps&&*startMetrics.presentLow1Fps>119.9&&returnMetrics.presentLow1Fps&&*returnMetrics.presentLow1Fps<116,
@@ -1154,21 +1154,21 @@ int main(){
         check(startMetrics.presentLow1Fps==fullLow,"cheap stats preserve the history used by a full snapshot");
     }
     {
-        veyra::engine::FrameFlowWindow fgPresentFlow(1,{4,5,6},0);
+        lumivo::engine::FrameFlowWindow fgPresentFlow(1,{4,5,6},0);
         fgPresentFlow.ready(1,true,2,0,1000000);
         check(!fgPresentFlow.snapshot(1000000).fgPresented,
             "ready generated frames do not report a presented multiplier");
-        fgPresentFlow.presented(false,10,1100000,0,veyra::diagnostics::FgPresentedGroup{1100000,2,0,3});
+        fgPresentFlow.presented(false,10,1100000,0,lumivo::diagnostics::FgPresentedGroup{1100000,2,0,3});
         const auto notPresented=fgPresentFlow.snapshot(1100000).fgPresented;
         check(notPresented&&notPresented->submitted==0&&!notPresented->completeMultiplier(),
             "real present with all generated frames discarded reports zero");
         fgPresentFlow.presented(true,11,1200000);
-        fgPresentFlow.presented(false,12,1300000,0,veyra::diagnostics::FgPresentedGroup{1300000,2,1,3});
+        fgPresentFlow.presented(false,12,1300000,0,lumivo::diagnostics::FgPresentedGroup{1300000,2,1,3});
         const auto partlyPresented=fgPresentFlow.snapshot(1300000).fgPresented;
         check(partlyPresented&&partlyPresented->submitted==1&&!partlyPresented->completeMultiplier(),
             "partial present does not claim the scheduled multiplier");
         fgPresentFlow.presented(true,13,1400000);
-        fgPresentFlow.presented(false,14,1500000,0,veyra::diagnostics::FgPresentedGroup{1500000,1,1,1});
+        fgPresentFlow.presented(false,14,1500000,0,lumivo::diagnostics::FgPresentedGroup{1500000,1,1,1});
         const auto completelyPresented=fgPresentFlow.snapshot(1500000).fgPresented;
         check(completelyPresented&&completelyPresented->completeMultiplier()==2&&completelyPresented->vfgQuality==1,
             "complete reduced VFG group reports the submitted tier and 2X");
@@ -1176,7 +1176,7 @@ int main(){
             "a stale group does not continue to advertise a submitted multiplier");
     }
     {// PictureCompare.h: a new picture stops the comparison early; its reference copy can wait.
-        using veyra::pipeline::PictureReference;using veyra::pipeline::PicturePlane;using veyra::pipeline::PictureComponents;
+        using lumivo::pipeline::PictureReference;using lumivo::pipeline::PicturePlane;using lumivo::pipeline::PictureComponents;
         std::vector<uint8_t> a(3840*64),b(3840*64);
         for(size_t i=0;i<a.size();++i){a[i]=uint8_t(40+(i*7919)%160);b[i]=uint8_t(a[i]+20);}
         PicturePlane pa{a.data(),3840,3840,64},pb{b.data(),3840,3840,64};
@@ -1218,7 +1218,7 @@ int main(){
     }
     {// 2026-12-03/04 full-pipeline review regressions (Bucket A + B):
         // 1. DisplayLockedPacing: Behind vs Held, integer vs non-integer 144 Hz pulldown, startup anchor grace.
-        using veyra::engine::DisplayLockedPacing;
+        using lumivo::engine::DisplayLockedPacing;
         // Real 60 Hz capture repro: the game delivers a 37.2/28.0 ms pair.
         // The original is ready early enough for its vblank. A 1.12-step
         // media deadline jitter must not defer B and discard the next G.
@@ -1565,7 +1565,7 @@ int main(){
                     int64_t lastPresent = 0, lastTarget = 0;
                     std::vector<double> latencyMs;
                     const int frames = 2 * 3600;
-                    const bool dbg = std::getenv("VEYRA_TEST_BEAT_DUMP") != nullptr;
+                    const bool dbg = std::getenv("LUMIVO_TEST_BEAT_DUMP") != nullptr;
                     struct DbgRec { int i; bool gen; int64_t jit, dl, rel, tgt; int kind; };
                     DbgRec ring[6]{}; int ringN = 0;
                     for (int i = 0; i < frames; ++i) {
@@ -1912,7 +1912,7 @@ int main(){
         }
         // 2. ContentDedup::reset() clears nominalPeriod_ (L1-A3).
         {
-            veyra::engine::ContentDedup dedup;
+            lumivo::engine::ContentDedup dedup;
             const int64_t dt = 166667;
             uint64_t pic = 1;
             for (int s = 0; s < 120; ++s) {
@@ -1930,7 +1930,7 @@ int main(){
         }
         // 3. CaptureHalfRate accepts retainedRepeat without dropping a new game frame (L1-D2).
         {
-            veyra::engine::CaptureHalfRate hr;
+            lumivo::engine::CaptureHalfRate hr;
             uint64_t p1 = 1, p2 = 2;
             const int64_t dt = 166667;
             check(hr.accept(dt, dt, true, &p1, 1), "CaptureHalfRate anchors first slot");
@@ -1939,9 +1939,9 @@ int main(){
         }
         // 4. PictureCompare BytesIgnore4th (L1-B2) & V210 1-LSB tolerance (L1-B3).
         {
-            using veyra::pipeline::PictureReference;
-            using veyra::pipeline::PicturePlane;
-            using veyra::pipeline::PictureComponents;
+            using lumivo::pipeline::PictureReference;
+            using lumivo::pipeline::PicturePlane;
+            using lumivo::pipeline::PictureComponents;
             std::vector<uint8_t> bgra0(640 * 64 * 4, 0), bgra1(640 * 64 * 4, 0);
             for (size_t i = 0; i < bgra0.size(); i += 4) {
                 bgra0[i] = bgra1[i] = 40;
@@ -1984,21 +1984,21 @@ int main(){
         }
         // 5. LiveDeadlineMargin adapts at 24 fps 2X (L2-2.1) & UltraLow pair lead stays >= 0.
         {
-            veyra::engine::LiveDeadlineMargin margin;
+            lumivo::engine::LiveDeadlineMargin margin;
             int64_t t = 10000000;
             for (int i = 0; i < 200; ++i) {
                 t += 416667; // 24 fps (1 generated frame per 41.67 ms = 96 in 4 s window)
                 const int64_t extra = margin.extra();
                 margin.observe(t, t, t - extra + 15000, extra); // 1.5 ms late without extra
             }
-            check(margin.extra() > veyra::engine::LiveDeadlineMargin::kStart100ns,
+            check(margin.extra() > lumivo::engine::LiveDeadlineMargin::kStart100ns,
                   "LiveDeadlineMargin learns late frames at 24 fps 2X (kMinSamples <= 48)");
-            check(veyra::engine::LivePairLatency::kMargin100ns / 2 >= veyra::engine::LiveArrivalSmoother::kPairLead100ns,
+            check(lumivo::engine::LivePairLatency::kMargin100ns / 2 >= lumivo::engine::LiveArrivalSmoother::kPairLead100ns,
                   "UltraLow LivePairLatency margin is not cancelled negative by LiveArrivalSmoother pair lead");
         }
         // 6. FgCostSettling ignores reduced-tier observations (#496).
         {
-            veyra::engine::FgCostSettling settling;
+            lumivo::engine::FgCostSettling settling;
             int64_t now = 10000000;
             check(!settling.observe(false, true, now, true, true),
                   "FgCostSettling ignores reduced-tier observations");
@@ -2007,7 +2007,7 @@ int main(){
         }
         // 7. FramePaceWindow retains real 750 ms freezes in 1% low (L4-3.1).
         {
-            veyra::engine::FramePaceWindow pace;
+            lumivo::engine::FramePaceWindow pace;
             int64_t t = 1000000;
             for (int i = 0; i < 200; ++i) {
                 pace.complete(t);
@@ -2024,13 +2024,13 @@ int main(){
     //   A) 40-second fixed-refresh panel scanout simulation + same-clock phase sweep
     //   B) LockEarlyAllowance unit tests
     //   C) DisplayLockedPacing::eligible(...) boundary matrix
-    //   D) veyra::gfx::ScanoutTelemetryTracker true DXGI scanout unit tests
+    //   D) lumivo::gfx::ScanoutTelemetryTracker true DXGI scanout unit tests
     // =========================================================================
     {
         // A. 40-second Fixed-Refresh Panel Scanout Simulation (true scanout metrics are
         //    the hard gate; CPU Present() 1% low is printed for diagnostics only).
-        using veyra::engine::DisplayLockedPacing;
-        using veyra::engine::LockEarlyAllowance;
+        using lumivo::engine::DisplayLockedPacing;
+        using lumivo::engine::LockEarlyAllowance;
         struct PanelSimResult {
             unsigned refreshes = 0, shown = 0, repeats = 0, lostUnseen = 0, dropped = 0;
             double latencyMs = 0.0;
@@ -2213,8 +2213,8 @@ int main(){
     }
     {
         // B. LockEarlyAllowance unit tests.
-        using veyra::engine::DisplayLockedPacing;
-        using veyra::engine::LockEarlyAllowance;
+        using lumivo::engine::DisplayLockedPacing;
+        using lumivo::engine::LockEarlyAllowance;
         LockEarlyAllowance allow;
         check(allow.value() == 0, "LockEarlyAllowance starts at 0");
         for (size_t i = 0; i < LockEarlyAllowance::kMinSamples - 1; ++i) allow.observe(8000);
@@ -2249,7 +2249,7 @@ int main(){
         check(allow.value() == 0, "LockEarlyAllowance drops cleanly to 0 when generated slack vanishes");
     }
     {
-        using veyra::engine::DisplayLockedPacing;
+        using lumivo::engine::DisplayLockedPacing;
         // Replay observed fixed-60 timings where an on-time flip was predicted one refresh late.
         constexpr int64_t vblank=10'000'000, period=166'673;
         constexpr int64_t firstOriginalDue=vblank+135'197, nextGeneratedDue=vblank+303'376;
@@ -2287,7 +2287,7 @@ int main(){
     }
     {
         // C. DisplayLockedPacing::eligible(...) boundary matrix tests.
-        using veyra::engine::DisplayLockedPacing;
+        using lumivo::engine::DisplayLockedPacing;
         auto makeValid = [](double refreshHz, double sourceFps, unsigned batchCount) {
             DisplayLockedPacing::EligibilityInput in;
             in.appFg = true;
@@ -2386,9 +2386,9 @@ int main(){
         }
     }
     {
-        // D. veyra::gfx::ScanoutTelemetryTracker unit tests.
-        using veyra::gfx::ScanoutSampleInput;
-        using veyra::gfx::ScanoutTelemetryTracker;
+        // D. lumivo::gfx::ScanoutTelemetryTracker unit tests.
+        using lumivo::gfx::ScanoutSampleInput;
+        using lumivo::gfx::ScanoutTelemetryTracker;
         constexpr double kQpcFreq = 10000000.0;
         constexpr double kPeriod60 = kQpcFreq / 60.0;
         const auto makeSample = [](uint32_t p, uint32_t pr, uint32_t sr, int64_t qpc, double periodQpc, bool vrr,
@@ -2758,8 +2758,8 @@ int main(){
     // fgSmooth 3X Stretched-Pair DisplayLockedPacing + CudaSliceGuard Tests
     // =========================================================================
     {
-        using veyra::engine::DisplayLockedPacing;
-        using veyra::engine::LockEarlyAllowance;
+        using lumivo::engine::DisplayLockedPacing;
+        using lumivo::engine::LockEarlyAllowance;
         struct SmoothCase {
             double panelHz;
             int expectedRefreshesPerFrame;
@@ -2803,13 +2803,13 @@ int main(){
                 for (unsigned idx = 0; idx < batchCount; ++idx) {
                     const bool generated = (idx + 1u < batchCount);
                     const int64_t itemPts = generated
-                        ? veyra::pipeline::FrameBatch::interpolate(aPts, bPts, idx + 1u, batchCount)
+                        ? lumivo::pipeline::FrameBatch::interpolate(aPts, bPts, idx + 1u, batchCount)
                         : bPts;
                     const int64_t deadline = bDeadline - (bPts - itemPts);
                     int64_t nextDeadline = 0;
                     if (generated) {
                         const int64_t nextPts = (idx + 2u < batchCount)
-                            ? veyra::pipeline::FrameBatch::interpolate(aPts, bPts, idx + 2u, batchCount)
+                            ? lumivo::pipeline::FrameBatch::interpolate(aPts, bPts, idx + 2u, batchCount)
                             : bPts;
                         nextDeadline = bDeadline - (bPts - nextPts);
                     }
@@ -2900,7 +2900,7 @@ int main(){
         }
     }
     {
-        using veyra::engine::CudaSliceGuard;
+        using lumivo::engine::CudaSliceGuard;
         CudaSliceGuard g;
         check(g.enabled && g.lo100ns == 11000 && g.hi100ns == 23000 && g.probe100ns == 0,
               "CudaSliceGuard defaults to enabled with [1.1, 2.3] ms window and probe=0");

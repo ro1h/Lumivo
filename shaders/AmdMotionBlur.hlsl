@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// From elefterian's Veyra AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
-// Veyra-AMD, VEYRA_AMD_PLANE_BLUR=<px>: the per-pixel XeSS motion (AmdPlaneExpand output) smoothed
+// From elefterian's Lumivo AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
+// Lumivo-AMD, LUMIVO_AMD_PLANE_BLUR=<px>: the per-pixel XeSS motion (AmdPlaneExpand output) smoothed
 // everywhere, with no edge threshold, so no step is left anywhere in the field (XeSS dislikes steps),
 // at the price of wrong vectors in a band along motion edges. Cheap form of a wide Gaussian:
 // 0 average 4x4 into a quarter-size field, 1 horizontal and 2 vertical Gaussian on it (radius = px / 4,
 // sigma = radius / 2), 3 bilinear back to full size over the motion texture.
-// maskOn (with VEYRA_AMD_THIN_GROW + VEYRA_AMD_XESS_DEPTH_OBJ): the object's blocks (block mask > 0.9, the same
+// maskOn (with LUMIVO_AMD_THIN_GROW + LUMIVO_AMD_XESS_DEPTH_OBJ): the object's blocks (block mask > 0.9, the same
 // blocks that get the XeSS depth 0.1) keep their vectors untouched and are left out of the background blur
 // (normalised convolution); outside them the field goes smoothly from the object's vector at the zone edge
 // to the blurred background over about the blur radius. The result is mixed with the plain blur by the object
 // confidence C (thin grow memory, confState): C = 0 gives exactly the plain blur of the plane field without the
-// thin grow (VEYRA_AMD_PLANE_BLUR alone: same data, same arithmetic).
+// thin grow (LUMIVO_AMD_PLANE_BLUR alone: same data, same arithmetic).
 Texture2D<float> objectMask : register(t0);   // per 8x8 flow block (maskOn), else unused
 RWTexture2D<float2> motion : register(u0);     // work size, (dx, dy) work px
 RWTexture2D<float2> low0 : register(u1);       // quarter size: sum of v (the plain blur)
@@ -20,7 +20,7 @@ RWTexture2D<float4> low3 : register(u4);
 RWTexture2D<float4> confState : register(u5);  // maskOn: [0].x = the object confidence C (1 without the confidence)
 RWTexture2D<float2> motionPlain : register(u6); // unused (the plain field is expanded inline in stage 0)
 RWTexture2D<float2> planeRaw : register(u7);    // maskOn: the plane field without the thin grow, (dy, dx) flow px per block
-RWTexture2D<float2> low4 : register(u8);       // VEYRA_AMD_THIN_OBV (audit 1.1): quarter size, sum of v m (the object's own vectors)
+RWTexture2D<float2> low4 : register(u8);       // LUMIVO_AMD_THIN_OBV (audit 1.1): quarter size, sum of v m (the object's own vectors)
 RWTexture2D<float2> low5 : register(u9);
 
 cbuffer Constants : register(b0)
@@ -29,8 +29,8 @@ cbuffer Constants : register(b0)
     uint stage, radius;    // radius in quarter-size px
     float sigma, maskOn;
     uint gridW, gridH, flowW, flowH;
-    float edgeW, obvOn, testDump, pad2;   // obvOn (VEYRA_AMD_THIN_OBV): the ramp's object vector from the direct sum of v m; testDump: write obV   // VEYRA_AMD_THIN_EDGE_BLUR: object -> background ramp width outside the zone, px (< 0: the blur radius)
-    float rx, ry, feather, centerOn; // VEYRA_AMD_CENTER_ZERO (the same as AmdPlaneExpand)
+    float edgeW, obvOn, testDump, pad2;   // obvOn (LUMIVO_AMD_THIN_OBV): the ramp's object vector from the direct sum of v m; testDump: write obV   // LUMIVO_AMD_THIN_EDGE_BLUR: object -> background ramp width outside the zone, px (< 0: the blur radius)
+    float rx, ry, feather, centerOn; // LUMIVO_AMD_CENTER_ZERO (the same as AmdPlaneExpand)
 };
 
 // budget 29.11: the plain field (AmdPlaneExpand over the plane field, R16G16 float) for one work pixel, the same
@@ -86,7 +86,7 @@ int2 blockOf(uint2 p)
 
 float objectAt(uint2 p)
 {
-    // VEYRA_AMD_THIN_OBV: the pixel centre (+0.5); object-2/3 put some x % 8 == 0 columns into the left block (rounding)
+    // LUMIVO_AMD_THIN_OBV: the pixel centre (+0.5); object-2/3 put some x % 8 == 0 columns into the left block (rounding)
     const float2 pp = obvOn > 0.5 ? float2(p) + 0.5 : float2(p);
     const uint2 b = min(uint2(pp * float2(flowW, flowH) / float2(workW, workH)) / 8u, uint2(gridW - 1, gridH - 1));
     return objectMask[b] > 0.9 ? 1.0 : 0.0;
@@ -143,7 +143,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint gi : SV_G
         {
             const float4 bg = bilinear4(low2, a, b, t);    // (sum v (1-m), sum (1-m), sum m)
             // sum v m: by default plain - bg.xy (object-2; plain is the plane field without the object path, so this is
-            // mostly the plane field on the object blocks - audit 1.1); VEYRA_AMD_THIN_OBV=1: the direct sum of v m
+            // mostly the plane field on the object blocks - audit 1.1); LUMIVO_AMD_THIN_OBV=1: the direct sum of v m
             const float2 ob = obvOn > 0.5 ? bilinear2(low4, a, b, t) : plain - bg.xy;
             const float2 bgV = bg.z > 1e-4 ? bg.xy / bg.z : plain;
             const float2 obV = bg.w > 1e-4 ? ob / bg.w : bgV;

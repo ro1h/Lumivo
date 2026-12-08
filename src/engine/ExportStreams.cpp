@@ -1,6 +1,6 @@
-#include "veyra/engine/ExportStreams.h"
-#include "veyra/Log.h"
-#include "veyra/media/FfmpegLog.h"
+#include "lumivo/engine/ExportStreams.h"
+#include "lumivo/Log.h"
+#include "lumivo/media/FfmpegLog.h"
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,7 @@ extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavcodec/codec_desc.h>
 }
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 std::string utf8(const std::wstring& s){const int n=WideCharToMultiByte(CP_UTF8,0,s.data(),int(s.size()),nullptr,0,nullptr,nullptr);std::string r(n,0);WideCharToMultiByte(CP_UTF8,0,s.data(),int(s.size()),r.data(),n,nullptr,nullptr);return r;}
 std::wstring wide(const char* s){if(!s)return {};const int n=MultiByteToWideChar(CP_UTF8,0,s,-1,nullptr,0);std::wstring r(n,0);MultiByteToWideChar(CP_UTF8,0,s,-1,r.data(),n);if(!r.empty())r.pop_back();return r;}

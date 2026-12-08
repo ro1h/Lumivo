@@ -4,7 +4,7 @@ Xbox home streaming offers two selectable transports (传输引擎 in the Xbox
 dialog, persisted; default **V2 增强版**):
 
 - **V1 原版** — the native libdatachannel session (`XboxSessionSource`):
-  in-process WebRTC, Veyra's own NACK/reordering/keyframe recovery, native
+  in-process WebRTC, Lumivo's own NACK/reordering/keyframe recovery, native
   keyboard/mouse reports, and controller-only sessions alongside capture cards
   (`controlOnly`). Slightly lower latency on a clean network.
 - **V2 增强版** — the same receive stack as the reference clients
@@ -46,7 +46,7 @@ export worker uses `self.postMessage` (no transferred MessagePort).
 - Controller: `ControllerState` (including keyboard-to-gamepad `MappedController`
   blending) → the player's InputFrame convention (the exact inverse of
   `gamepadFromController`, Y axis flipped; pinned by
-  `veyra_xbox_web_gamepad_tests`). Rumble returns through the same
+  `lumivo_xbox_web_gamepad_tests`). Rumble returns through the same
   `ControllerFeedback` slot. Capture-side controller-only sessions stay on V1
   (`XboxSessionSource`).
 - Keyframes: the player's Control channel pulses `videoKeyframeRequested`
@@ -69,19 +69,19 @@ Xbox console ⇄ WebRTC ⇄ Chromium (WebView2, invisible)
                      EngineController → EnhanceGraph (SR/FG) → presenter
 ```
 
-- `veyra_xbox_web` (`cmake/VeyraXboxWeb.cmake`): `WebView2Host.cpp` + the
+- `lumivo_xbox_web` (`cmake/LumivoXboxWeb.cmake`): `WebView2Host.cpp` + the
   player bundle embedded as a plain byte array at build time
-  (`VeyraXboxWebEmbed.cmake`; no Qt runtime dependency). The WebView2 SDK is
+  (`LumivoXboxWebEmbed.cmake`; no Qt runtime dependency). The WebView2 SDK is
   `unofficial-webview2` (static loader — no DLL ships; the Evergreen runtime
   must be installed, standard on Windows 11).
-- `XboxWebSource.cpp` lives in `veyra_sources` (it needs the shared decoder).
-- `veyra_xbox_protocol` keeps the services (WinHTTP + nlohmann-json) **and**
+- `XboxWebSource.cpp` lives in `lumivo_sources` (it needs the shared decoder).
+- `lumivo_xbox_protocol` keeps the services (WinHTTP + nlohmann-json) **and**
   the V1 native session (`WebRtcSession.cpp`, `VideoLossRecovery.cpp`), so
   libdatachannel remains a dependency for the selectable V1 engine and
   capture-side controller sessions. V2 adds no libdatachannel usage of its own.
-- Build switch: `-DVEYRA_ENABLE_XBOX=ON`.
+- Build switch: `-DLUMIVO_ENABLE_XBOX=ON`.
 - Player source: `xstreaming-player/` (MIT fork). Build with `npm run build`,
-  stage `dist/assets/veyra-xbox-player.js` into
-  `resources/xbox-player/`. Dev override: set `VEYRA_XBOX_PLAYER_JS` to a
+  stage `dist/assets/lumivo-xbox-player.js` into
+  `resources/xbox-player/`. Dev override: set `LUMIVO_XBOX_PLAYER_JS` to a
   bundle path to load it from disk.
-- User data: `%LOCALAPPDATA%/Veyra/xbox-webview2`.
+- User data: `%LOCALAPPDATA%/Lumivo/xbox-webview2`.

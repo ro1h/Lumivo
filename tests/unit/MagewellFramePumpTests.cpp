@@ -5,10 +5,10 @@
 #include <cstdlib>
 
 namespace {
-using veyra::source::magewell::ArmResult;
-using veyra::source::magewell::CaptureCadence;
-using veyra::source::magewell::partialLinesFor;
-using veyra::source::magewell::pumpFrames;
+using lumivo::source::magewell::ArmResult;
+using lumivo::source::magewell::CaptureCadence;
+using lumivo::source::magewell::partialLinesFor;
+using lumivo::source::magewell::pumpFrames;
 
 unsigned checks = 0;
 void check(bool ok, const char* message) {

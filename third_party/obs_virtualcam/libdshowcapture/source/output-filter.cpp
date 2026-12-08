@@ -522,7 +522,7 @@ bool OutputPin::AllocateBuffers(IPin *target, bool connecting)
 	int cy = bmih->biHeight < 0 ? -bmih->biHeight : bmih->biHeight;
 
 	WORD bits = VFormatBits(curVFormat);
-	/* Veyra 2026-11-24: the consumer chooses cx/cy; size them in 64 bits and
+	/* Lumivo 2026-11-24: the consumer chooses cx/cy; size them in 64 bits and
 	   refuse what a sample buffer (long) cannot hold. */
 	const long long bytes = (long long)cx * cy * bits / 8;
 	if (cx <= 0 || cy <= 0 || bytes <= 0 || bytes > 0x7fffffffLL)
@@ -641,7 +641,7 @@ bool OutputPin::LockSampleData(unsigned char **ptr)
 		sample.Clear();
 		return false;
 	}
-	/* Veyra: the frame is written at the full format size. */
+	/* Lumivo: the frame is written at the full format size. */
 	if (sample->GetSize() < (long)bufSize) {
 		sample.Clear();
 		return false;
@@ -718,7 +718,7 @@ void OutputPin::UnlockSampleData(long long timestampStart,
 
 void OutputPin::Stop()
 {
-	// Veyra: release a source thread waiting for an allocator buffer before
+	// Lumivo: release a source thread waiting for an allocator buffer before
 	// joining it; outstanding samples remain valid until their final release.
 	if (!!allocator) allocator->Decommit();
 	if (!!connectedPin) {

@@ -1,8 +1,8 @@
-#include "veyra/engine/PreviewGpuSession.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/engine/PreviewGpuSession.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
 #include <d3d12sdklayers.h>
 #include <chrono>
 #include <fstream>
@@ -11,7 +11,7 @@
 // First-use equality: prepared features have never been evaluated. Readbacks
 // belong to this fixture, after measured GPU completion, never playback.
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;using Clock=std::chrono::steady_clock;
+    using namespace lumivo;using Clock=std::chrono::steady_clock;
     if(argc!=5)return 2;const bool enabled=std::wstring_view(argv[3])==L"on";
     if(!enabled&&std::wstring_view(argv[3])!=L"off")return 2;
     const std::wstring group=argv[4];if(group!=L"nr"&&group!=L"sr"&&group!=L"srnr")return 2;

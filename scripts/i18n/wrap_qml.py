@@ -1,4 +1,4 @@
-"""Wrap every user-visible Chinese string literal in qml/Veyra/*.qml with qsTr().
+"""Wrap every user-visible Chinese string literal in qml/Lumivo/*.qml with qsTr().
 
 usage: python -B scripts/i18n/wrap_qml.py [--report] [--apply]
 
@@ -85,7 +85,7 @@ def main():
     apply = '--apply' in sys.argv
     report = '--report' in sys.argv
     total = 0
-    for path in sorted((ROOT / 'qml/Veyra').glob('*.qml')):
+    for path in sorted((ROOT / 'qml/Lumivo').glob('*.qml')):
         n = process(path, apply, report)
         total += n
         if n and not report:

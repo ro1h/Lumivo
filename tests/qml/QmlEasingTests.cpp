@@ -63,7 +63,7 @@ int failures = 0;
 
 void compare(QQmlEngine& engine, const char* property, auto reference) {
     QQmlComponent c(&engine);
-    c.setData(QByteArray("import QtQuick\nimport Veyra\nNumberAnimation { easing.bezierCurve: Theme.") + property + " }",
+    c.setData(QByteArray("import QtQuick\nimport Lumivo\nNumberAnimation { easing.bezierCurve: Theme.") + property + " }",
               QUrl(QStringLiteral("inline.qml")));
     std::unique_ptr<QObject> anim(c.create());
     if (!anim) {
@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
     QGuiApplication app(argc, argv);
     QQmlEngine engine;
     const QString qmlDir = QDir(app.applicationDirPath()).filePath(QStringLiteral("qml"));
-    if (!QFileInfo::exists(QDir(qmlDir).filePath(QStringLiteral("Veyra/qmldir")))) {
+    if (!QFileInfo::exists(QDir(qmlDir).filePath(QStringLiteral("Lumivo/qmldir")))) {
         std::printf("FAIL missing staged QML module: %s\n", qPrintable(qmlDir));
         return 2;
     }

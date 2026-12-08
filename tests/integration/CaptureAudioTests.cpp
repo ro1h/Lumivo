@@ -1,9 +1,9 @@
-#include "veyra/sink/CaptureAudioSession.h"
-#include "veyra/sink/WasapiAudioSink.h"
-#include "veyra/sink/AudioFormat.h"
-#include "veyra/sink/RecordingAudioTap.h"
-#include "veyra/sink/HdmiBitstreamOutput.h"
-#include "veyra/source/AudioInputRecovery.h"
+#include "lumivo/sink/CaptureAudioSession.h"
+#include "lumivo/sink/WasapiAudioSink.h"
+#include "lumivo/sink/AudioFormat.h"
+#include "lumivo/sink/RecordingAudioTap.h"
+#include "lumivo/sink/HdmiBitstreamOutput.h"
+#include "lumivo/source/AudioInputRecovery.h"
 #include <chrono>
 #include <thread>
 #include <iostream>
@@ -13,7 +13,7 @@
 #include <string_view>
 #include <mutex>
 int main(int argc,char** argv){
-    using namespace veyra::sink;using Clock=std::chrono::steady_clock;
+    using namespace lumivo::sink;using Clock=std::chrono::steady_clock;
     struct Pacer {
         HANDLE timer=CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,TIMER_ALL_ACCESS);
         ~Pacer(){if(timer)CloseHandle(timer);}
@@ -284,7 +284,7 @@ int main(int argc,char** argv){
     }
     const bool longOutage=argc>=2&&std::string_view(argv[1])=="--long-endpoint-loss";
     const bool endpointTest=longOutage||(argc>=2&&std::string_view(argv[1])=="--endpoint-loss");
-    if(longOutage)SetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_AUDIO_LONG_OUTAGE",L"1");
+    if(longOutage)SetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_AUDIO_LONG_OUTAGE",L"1");
     const bool slowStart=argc>=2&&std::string_view(argv[1])=="--slow-start";
     const bool jitterTest=slowStart||(argc>=2&&std::string_view(argv[1])=="--jitter");
     const bool transientTest=argc>=2&&std::string_view(argv[1])=="--transient";
@@ -294,8 +294,8 @@ int main(int argc,char** argv){
     // Test-only stopped-device gap: no source callbacks should be replayed
     // to catch up with a deadline from the previous ingress epoch.
     const bool restartGap=argc>=2&&std::string_view(argv[1])=="--restart-gap";
-    if(endpointTest)SetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_AUDIO_ENDPOINT_LOSS",L"1");
-    if(slowStart)SetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_AUDIO_SLOW_START",L"1");
+    if(endpointTest)SetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_AUDIO_ENDPOINT_LOSS",L"1");
+    if(slowStart)SetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_AUDIO_SLOW_START",L"1");
     const bool multichannel=argc>=3&&std::string_view(argv[2])=="--5.1";
     CaptureAudioSession audio;WAVEFORMATEX f{};f.wFormatTag=WAVE_FORMAT_PCM;f.nChannels=2;f.nSamplesPerSec=transientTest?44100:48000;f.wBitsPerSample=16;f.nBlockAlign=4;f.nAvgBytesPerSec=f.nSamplesPerSec*f.nBlockAlign;
     auto extended=floatWave({6,0x60f});extended.SubFormat=KSDATAFORMAT_SUBTYPE_PCM;extended.Format.wBitsPerSample=16;extended.Samples.wValidBitsPerSample=16;extended.Format.nBlockAlign=12;extended.Format.nAvgBytesPerSec=576000;
@@ -410,7 +410,7 @@ int main(int argc,char** argv){
         std::cout<<(pass?"PASS ":"FAIL ")<<"120s capture clock speed="<<speed<<" p95SkewMs="<<p95<<" missing="<<missing<<" resets="<<state.resets<<" highWaterMs="<<state.bufferHighWaterMs<<'\n';return pass?0:1;
     }
     double sum=0;unsigned count=0;bool bounded=true,sawReconnecting=false;
-    veyra::source::AudioInputRecovery inputRecovery;inputRecovery.reset(GetTickCount64());
+    lumivo::source::AudioInputRecovery inputRecovery;inputRecovery.reset(GetTickCount64());
     unsigned falseInputRecoveries=0,callbacksDuringOutage=0;
     const unsigned blocks=longOutage?650u:endpointTest?350u:160u;
     for(unsigned i=0;i<blocks;++i){

@@ -6,8 +6,8 @@ The legacy archive remains nested with its verified identity for reproducibility
 import hashlib, json, subprocess, zipfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-BASE = Path('E:/项目/Veyra'); OUT = BASE / 'releases/release-2.0.3-20261004'
-OLD = BASE / 'releases/2.0.0-final-20261002/Veyra-2.0.0-dependency-source.zip'
+BASE = Path('E:/项目/Lumivo'); OUT = BASE / 'releases/release-2.0.3-20261004'
+OLD = BASE / 'releases/2.0.0-final-20261002/Lumivo-2.0.0-dependency-source.zip'
 LMXXF = BASE / 'deps/lmxxf-nr-20261003'
 BAD = {'.dll', '.exe', '.lib', '.pdb', '.obj', '.o', '.a', '.so', '.dylib', '.onnx', '.pth', '.pt', '.f16', '.f32',
        '.i32', '.fp8', '.bin', '.hsaco', '.co', '.spv', '.whl', '.log', '.err', '.dmp', '.mp4', '.mkv', '.avi', '.addon64', '.zip', '.7z',
@@ -21,7 +21,7 @@ assert digest(OLD) == 'a293552434381a71169c1c27658f07202d67243ca82e748936b9db150
 assert git(LMXXF, 'rev-parse', 'HEAD') == '78f548749e74824327b8458c57be31a1df78376a'
 assert not git(LMXXF, 'diff', '--name-only', 'HEAD')
 OUT.mkdir(parents=True, exist_ok=True)
-target = OUT / 'Veyra-2.0.3-dependency-source.zip'; records = []
+target = OUT / 'Lumivo-2.0.3-dependency-source.zip'; records = []
 
 def put(z, name, data):
     z.writestr(name, data)
@@ -44,10 +44,10 @@ with zipfile.ZipFile(target, 'x', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         assert (samples / name).stat().st_size == expected['bytes'] and digest(samples / name) == expected['sha256'].lower()
         put(z, 'vfg-mit-reference/' + name, (samples / name).read_bytes())
     for name in ('scripts/amd-nr/build-lmxxf-runtime.py', 'scripts/amd-nr/msvc-compat.h', 'scripts/amd-nr/prepare-local-runtime.py',
-                 'third_party/lmxxf/VEYRA_ORIGIN.md', 'third_party/lmxxf/LICENSE', 'docs/BUILD_2.0.3.md',
+                 'third_party/lmxxf/LUMIVO_ORIGIN.md', 'third_party/lmxxf/LICENSE', 'docs/BUILD_2.0.3.md',
                  'docs/RUNTIME_COMPONENTS_2.0.3.md', 'scripts/package-vendor-release.py'):
-        put(z, 'veyra/' + name, (ROOT / name).read_bytes())
-    put(z, 'README.txt', b'Veyra 2.0.3 corresponding open-source dependencies. Extract unchanged/Veyra-2.0.0-dependency-source.zip for the exact existing Qt 6.8.3, patched FFmpeg, Chiaki, Moonlight, Xbox/WebRTC, OpenSSL and FidelityFX2.3.0 sources. New unmodified lmxxf commit 78f5487, actual MSVC compatibility/rebuild recipe and MIT VFG sample reference are included here. Use the v2.0.3 application tag for the exact Veyra integration, shaders, SoundTouch and patches. Models and proprietary NVIDIA SDKs/runtimes remain separate; obtain development SDKs from their official authors. Source-only packaging is not an independent legal audit.\n')
+        put(z, 'lumivo/' + name, (ROOT / name).read_bytes())
+    put(z, 'README.txt', b'Lumivo 2.0.3 corresponding open-source dependencies. Extract unchanged/Lumivo-2.0.0-dependency-source.zip for the exact existing Qt 6.8.3, patched FFmpeg, Chiaki, Moonlight, Xbox/WebRTC, OpenSSL and FidelityFX2.3.0 sources. New unmodified lmxxf commit 78f5487, actual MSVC compatibility/rebuild recipe and MIT VFG sample reference are included here. Use the v2.0.3 application tag for the exact Lumivo integration, shaders, SoundTouch and patches. Models and proprietary NVIDIA SDKs/runtimes remain separate; obtain development SDKs from their official authors. Source-only packaging is not an independent legal audit.\n')
     z.writestr('source-manifest.json', json.dumps(records, indent=2))
 with zipfile.ZipFile(target) as z:
     for row in records:

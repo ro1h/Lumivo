@@ -1,8 +1,8 @@
-#include "veyra/sink/CaptureAudioDsp.h"
+#include "lumivo/sink/CaptureAudioDsp.h"
 extern "C" {
 #include <libswresample/swresample.h>
 }
-namespace veyra::sink {
+namespace lumivo::sink {
 int CaptureRateCorrection::prepare(SwrContext* context,bool automatic){
     if(!automatic&&!prepared_)return 0;
     const int result=swr_set_compensation(context,0,0);

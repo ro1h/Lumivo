@@ -1,7 +1,7 @@
-// veyra_runtime_probe - Phase 0 runtime/D3D12 probe (Playbook section 16).
+// lumivo_runtime_probe - Phase 0 runtime/D3D12 probe (Playbook section 16).
 //
 // Modes:
-//   --self-test [--runtime-dir <abs>]   verify veyra_base primitives
+//   --self-test [--runtime-dir <abs>]   verify lumivo_base primitives
 //   --device-info [--debug-layer]       adapter/device/slot-ring report
 //   --runtime-dir <abs> [--window-seconds N] [--run-id id]
 //     [--log-file <abs>] [--json-file <abs>]
@@ -20,12 +20,12 @@
 #include <string>
 #include <vector>
 
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
 
 namespace {
 
@@ -203,7 +203,7 @@ std::string buildJson(const ProbeSummary& s)
 {
     std::string json;
     json += "{\n";
-    json += std::format("  \"probe\": \"veyra_runtime_probe\",\n");
+    json += std::format("  \"probe\": \"lumivo_runtime_probe\",\n");
     json += std::format("  \"runId\": \"{}\",\n", jsonEscape(s.runId));
     json += std::format("  \"exeSha256\": \"{}\",\n", jsonEscape(s.exeSha256));
     json += std::format("  \"osBuild\": \"{}\",\n", jsonEscape(s.osBuild));
@@ -250,7 +250,7 @@ std::string buildJson(const ProbeSummary& s)
 // ---------------------------------------------------------------------------
 // Window plumbing (fixed-size window; no resize => no ResizeBuffers needed)
 // ---------------------------------------------------------------------------
-constexpr wchar_t kWindowClassName[] = L"VeyraRuntimeProbeWindow";
+constexpr wchar_t kWindowClassName[] = L"LumivoRuntimeProbeWindow";
 bool gCloseRequested = false;
 
 LRESULT CALLBACK probeWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
@@ -280,17 +280,17 @@ int runFullProbe(const ProbeArgs& args)
     // --- Resolve and validate the absolute runtime directory.
     wchar_t resolved[MAX_PATH * 2]{};
     if (GetFullPathNameW(args.runtimeDir.c_str(), static_cast<DWORD>(std::size(resolved)), resolved, nullptr) == 0) {
-        veyra::log::error("probe", "full: GetFullPathNameW failed for runtime dir");
+        lumivo::log::error("probe", "full: GetFullPathNameW failed for runtime dir");
         return 2;
     }
     if (_wcsnicmp(resolved, args.runtimeDir.c_str(), args.runtimeDir.size()) != 0) {
-        veyra::log::error("probe", std::format("full: runtime dir must be absolute/canonical given={} resolved={}",
+        lumivo::log::error("probe", std::format("full: runtime dir must be absolute/canonical given={} resolved={}",
             narrow(args.runtimeDir), narrow(resolved)));
         return 2;
     }
     const std::wstring runtimeDir(resolved);
     const std::wstring dllPath = runtimeDir + L"\\nvngx_dlssnr.dll";
-    veyra::log::info("probe", std::format("full: runtimeDir={} dll={}", narrow(runtimeDir), narrow(dllPath)));
+    lumivo::log::info("probe", std::format("full: runtimeDir={} dll={}", narrow(runtimeDir), narrow(dllPath)));
 
     ProbeSummary summary{};
     summary.runId = runIdNarrow;
@@ -299,23 +299,23 @@ int runFullProbe(const ProbeArgs& args)
     // --- Probe exe self-hash (stale-artifact guard).
     const std::wstring exe = ownExePath();
     if (exe.empty()) {
-        veyra::log::error("probe", "full: GetModuleFileNameW failed");
+        lumivo::log::error("probe", "full: GetModuleFileNameW failed");
         return 2;
     }
-    veyra::FileIdentity exeIdentity{};
-    veyra::IdentityError exeError = veyra::IdentityError::None;
-    if (!veyra::computeFileIdentity(exe, exeIdentity, exeError)) {
-        veyra::log::error("probe", std::format("full: exe identity failed error={}", veyra::identityErrorString(exeError)));
+    lumivo::FileIdentity exeIdentity{};
+    lumivo::IdentityError exeError = lumivo::IdentityError::None;
+    if (!lumivo::computeFileIdentity(exe, exeIdentity, exeError)) {
+        lumivo::log::error("probe", std::format("full: exe identity failed error={}", lumivo::identityErrorString(exeError)));
         return 3;
     }
     summary.exeSha256 = exeIdentity.sha256Upper;
-    veyra::log::info("probe", std::format("full: exe sha256={} size={}", summary.exeSha256, exeIdentity.sizeBytes));
+    lumivo::log::info("probe", std::format("full: exe sha256={} size={}", summary.exeSha256, exeIdentity.sizeBytes));
 
     // --- Staged runtime identity (pinned contract).
-    veyra::FileIdentity dllIdentity{};
-    veyra::IdentityError dllError = veyra::IdentityError::None;
-    if (!veyra::computeFileIdentity(dllPath, dllIdentity, dllError)) {
-        veyra::log::error("probe", std::format("full: runtime identity failed error={}", veyra::identityErrorString(dllError)));
+    lumivo::FileIdentity dllIdentity{};
+    lumivo::IdentityError dllError = lumivo::IdentityError::None;
+    if (!lumivo::computeFileIdentity(dllPath, dllIdentity, dllError)) {
+        lumivo::log::error("probe", std::format("full: runtime identity failed error={}", lumivo::identityErrorString(dllError)));
         return 3;
     }
     if (dllIdentity.sizeBytes != kExpectedDllSize ||
@@ -323,7 +323,7 @@ int runFullProbe(const ProbeArgs& args)
         !dllIdentity.signatureValid ||
         !dllIdentity.signerIsNvidia ||
         dllIdentity.fileVersion != kExpectedDllFileVersion) {
-        veyra::log::error("probe", std::format("full: runtime identity mismatch size={} sha256={} valid={} nvidia={} version={}",
+        lumivo::log::error("probe", std::format("full: runtime identity mismatch size={} sha256={} valid={} nvidia={} version={}",
             dllIdentity.sizeBytes, dllIdentity.sha256Upper, dllIdentity.signatureValid, dllIdentity.signerIsNvidia,
             narrow(dllIdentity.fileVersion)));
         return 3;
@@ -334,13 +334,13 @@ int runFullProbe(const ProbeArgs& args)
     summary.runtimeFileVersion = narrow(dllIdentity.fileVersion);
     summary.runtimeSignature = dllIdentity.signatureValid ? "Valid" : "Invalid";
     summary.runtimeSigner = narrow(dllIdentity.signerSubject);
-    veyra::log::info("probe", "full: staged runtime identity matches the pinned contract");
+    lumivo::log::info("probe", "full: staged runtime identity matches the pinned contract");
 
     // --- System32 nvofapi64 presence/version (no load).
     const std::wstring nvofPath = nvofapi64Path();
     summary.nvofapiPath = narrow(nvofPath);
     summary.nvofapiFileVersion = narrow(fileVersionOf(nvofPath, summary.nvofapiPresent));
-    veyra::log::info("probe", std::format("full: nvofapi64 present={} version={} path={}",
+    lumivo::log::info("probe", std::format("full: nvofapi64 present={} version={} path={}",
         summary.nvofapiPresent, summary.nvofapiFileVersion, summary.nvofapiPath));
 
     // --- Restricted load of the staged DLSSNR runtime + required exports.
@@ -348,10 +348,10 @@ int runFullProbe(const ProbeArgs& args)
         LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (runtimeModule == nullptr) {
         const DWORD lastError = GetLastError();
-        veyra::log::error("probe", std::format("full: LoadLibraryExW failed lastError={} path={}", lastError, narrow(dllPath)));
+        lumivo::log::error("probe", std::format("full: LoadLibraryExW failed lastError={} path={}", lastError, narrow(dllPath)));
         return 4;
     }
-    veyra::log::info("probe", "full: LoadLibraryExW ok flags=LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32");
+    lumivo::log::info("probe", "full: LoadLibraryExW ok flags=LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32");
 
     size_t exportsPresent = 0;
     for (size_t i = 0; i < kRequiredExportCount; ++i) {
@@ -360,7 +360,7 @@ int runFullProbe(const ProbeArgs& args)
         if (address != nullptr) {
             ++exportsPresent;
         }
-        veyra::log::info("probe", std::format("full: export {} {} address=0x{:016X}",
+        lumivo::log::info("probe", std::format("full: export {} {} address=0x{:016X}",
             kRequiredExports[i], address != nullptr ? "present" : "MISSING",
             reinterpret_cast<uintptr_t>(address)));
     }
@@ -369,25 +369,25 @@ int runFullProbe(const ProbeArgs& args)
         return 5;
     }
     summary.experimentalDlssnr = true;
-    veyra::log::info("probe", std::format("full: required exports {}/{}", exportsPresent, kRequiredExportCount));
+    lumivo::log::info("probe", std::format("full: required exports {}/{}", exportsPresent, kRequiredExportCount));
 
     // --- D3D12 device context (debug layer follows the build configuration).
-#if defined(VEYRA_D3D12_DEBUG)
+#if defined(LUMIVO_D3D12_DEBUG)
     constexpr bool kDebugLayerByBuild = true;
 #else
     constexpr bool kDebugLayerByBuild = false;
 #endif
-    veyra::gfx::D3D12DeviceContext context;
-    veyra::gfx::DeviceContextDesc contextDesc{};
+    lumivo::gfx::D3D12DeviceContext context;
+    lumivo::gfx::DeviceContextDesc contextDesc{};
     contextDesc.enableDebugLayer = kDebugLayerByBuild;
     contextDesc.commandSlotCount = 4;
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::Status status = lumivo::Status::Ok;
     if (!context.initialize(contextDesc, status)) {
-        veyra::log::error("probe", std::format("full: device context failed status={}", veyra::statusString(status)));
+        lumivo::log::error("probe", std::format("full: device context failed status={}", lumivo::statusString(status)));
         FreeLibrary(runtimeModule);
         return 6;
     }
-    const veyra::gfx::AdapterInfo& adapter = context.adapter();
+    const lumivo::gfx::AdapterInfo& adapter = context.adapter();
     summary.adapterName = narrow(adapter.description);
     summary.adapterVendorId = adapter.vendorIdHex;
     summary.adapterLuid = adapter.luidString;
@@ -406,7 +406,7 @@ int runFullProbe(const ProbeArgs& args)
     windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     windowClass.lpszClassName = kWindowClassName;
     if (RegisterClassExW(&windowClass) == 0) {
-        veyra::log::error("probe", std::format("full: RegisterClassExW failed lastError={}", GetLastError()));
+        lumivo::log::error("probe", std::format("full: RegisterClassExW failed lastError={}", GetLastError()));
         context.shutdown();
         FreeLibrary(runtimeModule);
         return 7;
@@ -415,27 +415,27 @@ int runFullProbe(const ProbeArgs& args)
     constexpr LONG kWindowHeight = 720;
     RECT windowRect{ 0, 0, kWindowWidth, kWindowHeight };
     if (!AdjustWindowRect(&windowRect, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE)) {
-        veyra::log::error("probe", std::format("full: AdjustWindowRect failed lastError={}", GetLastError()));
+        lumivo::log::error("probe", std::format("full: AdjustWindowRect failed lastError={}", GetLastError()));
         context.shutdown();
         FreeLibrary(runtimeModule);
         return 7;
     }
-    HWND window = CreateWindowExW(0, kWindowClassName, L"Veyra runtime probe (Phase 0)",
+    HWND window = CreateWindowExW(0, kWindowClassName, L"Lumivo runtime probe (Phase 0)",
         WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
         CW_USEDEFAULT, CW_USEDEFAULT,
         windowRect.right - windowRect.left, windowRect.bottom - windowRect.top,
         nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (window == nullptr) {
-        veyra::log::error("probe", std::format("full: CreateWindowExW failed lastError={}", GetLastError()));
+        lumivo::log::error("probe", std::format("full: CreateWindowExW failed lastError={}", GetLastError()));
         context.shutdown();
         FreeLibrary(runtimeModule);
         return 7;
     }
 
-    veyra::gfx::ComPtr<IDXGIFactory2> swapFactory;
+    lumivo::gfx::ComPtr<IDXGIFactory2> swapFactory;
     HRESULT result = CreateDXGIFactory2(0, IID_PPV_ARGS(&swapFactory));
     if (FAILED(result)) {
-        veyra::log::error("probe", std::format("full: swapchain CreateDXGIFactory2 failed hr={}", veyra::hresultString(result)));
+        lumivo::log::error("probe", std::format("full: swapchain CreateDXGIFactory2 failed hr={}", lumivo::hresultString(result)));
         DestroyWindow(window);
         context.shutdown();
         FreeLibrary(runtimeModule);
@@ -453,18 +453,18 @@ int runFullProbe(const ProbeArgs& args)
     swapDesc.Scaling = DXGI_SCALING_NONE;
     swapDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     swapDesc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
-    veyra::gfx::ComPtr<IDXGISwapChain3> swapchain;
-    veyra::gfx::ComPtr<IDXGISwapChain1> swapchain1;
+    lumivo::gfx::ComPtr<IDXGISwapChain3> swapchain;
+    lumivo::gfx::ComPtr<IDXGISwapChain1> swapchain1;
     result = swapFactory->CreateSwapChainForHwnd(context.directQueue(), window, &swapDesc, nullptr, nullptr, &swapchain1);
     if (SUCCEEDED(result)) {
         const HRESULT qiResult = swapchain1.As(&swapchain);
         if (FAILED(qiResult)) {
-            veyra::log::error("probe", std::format("full: swapchain QI to IDXGISwapChain3 failed hr={}", veyra::hresultString(qiResult)));
+            lumivo::log::error("probe", std::format("full: swapchain QI to IDXGISwapChain3 failed hr={}", lumivo::hresultString(qiResult)));
             result = qiResult;
         }
     }
     if (FAILED(result)) {
-        veyra::log::error("probe", std::format("full: CreateSwapChainForHwnd failed hr={}", veyra::hresultString(result)));
+        lumivo::log::error("probe", std::format("full: CreateSwapChainForHwnd failed hr={}", lumivo::hresultString(result)));
         DestroyWindow(window);
         context.shutdown();
         FreeLibrary(runtimeModule);
@@ -473,14 +473,14 @@ int runFullProbe(const ProbeArgs& args)
     (void)swapFactory->MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER);
 
     constexpr UINT kBufferCount = 3;
-    veyra::gfx::ComPtr<ID3D12Resource> backBuffers[kBufferCount];
+    lumivo::gfx::ComPtr<ID3D12Resource> backBuffers[kBufferCount];
     D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
     rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
     rtvHeapDesc.NumDescriptors = kBufferCount;
-    veyra::gfx::ComPtr<ID3D12DescriptorHeap> rtvHeap;
+    lumivo::gfx::ComPtr<ID3D12DescriptorHeap> rtvHeap;
     result = context.device()->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&rtvHeap));
     if (FAILED(result)) {
-        veyra::log::error("probe", std::format("full: CreateDescriptorHeap failed hr={}", veyra::hresultString(result)));
+        lumivo::log::error("probe", std::format("full: CreateDescriptorHeap failed hr={}", lumivo::hresultString(result)));
         DestroyWindow(window);
         context.shutdown();
         FreeLibrary(runtimeModule);
@@ -491,7 +491,7 @@ int runFullProbe(const ProbeArgs& args)
     for (UINT i = 0; i < kBufferCount; ++i) {
         result = swapchain->GetBuffer(i, IID_PPV_ARGS(&backBuffers[i]));
         if (FAILED(result)) {
-            veyra::log::error("probe", std::format("full: GetBuffer {} failed hr={}", i, veyra::hresultString(result)));
+            lumivo::log::error("probe", std::format("full: GetBuffer {} failed hr={}", i, lumivo::hresultString(result)));
             DestroyWindow(window);
             context.shutdown();
             FreeLibrary(runtimeModule);
@@ -502,10 +502,10 @@ int runFullProbe(const ProbeArgs& args)
         context.device()->CreateRenderTargetView(backBuffers[i].Get(), nullptr, rtv);
     }
 
-    veyra::gfx::CommandSlotRing ring;
-    status = veyra::Status::Ok;
+    lumivo::gfx::CommandSlotRing ring;
+    status = lumivo::Status::Ok;
     if (!ring.initialize(context.device(), context.directQueue(), context.fence(), context.fenceEvent(), 4, status)) {
-        veyra::log::error("probe", std::format("full: slot ring init failed status={}", veyra::statusString(status)));
+        lumivo::log::error("probe", std::format("full: slot ring init failed status={}", lumivo::statusString(status)));
         DestroyWindow(window);
         context.shutdown();
         FreeLibrary(runtimeModule);
@@ -550,7 +550,7 @@ int runFullProbe(const ProbeArgs& args)
         const uint32_t slot = static_cast<uint32_t>(frameIndex % 4);
         ID3D12GraphicsCommandList* list = ring.acquire(slot, status);
         if (list == nullptr) {
-            veyra::log::error("probe", std::format("full: slot acquire failed frame={} status={}", frameIndex, veyra::statusString(status)));
+            lumivo::log::error("probe", std::format("full: slot acquire failed frame={} status={}", frameIndex, lumivo::statusString(status)));
             break;
         }
 
@@ -574,7 +574,7 @@ int runFullProbe(const ProbeArgs& args)
         list->ResourceBarrier(1, &barriers[1]);
 
         if (!ring.submitAndSignal(slot)) {
-            veyra::log::error("probe", std::format("full: slot submit failed frame={}", frameIndex));
+            lumivo::log::error("probe", std::format("full: slot submit failed frame={}", frameIndex));
             break;
         }
 
@@ -583,7 +583,7 @@ int runFullProbe(const ProbeArgs& args)
             ++framesPresented;
         }
         else {
-            veyra::log::error("probe", std::format("full: Present failed hr={} frame={}", veyra::hresultString(presentResult), frameIndex));
+            lumivo::log::error("probe", std::format("full: Present failed hr={} frame={}", lumivo::hresultString(presentResult), frameIndex));
             deviceRemovedReason = static_cast<uint32_t>(presentResult);
             deviceRemoved = true;
             break;
@@ -607,7 +607,7 @@ int runFullProbe(const ProbeArgs& args)
     summary.windowFramesPresented = framesPresented;
     summary.windowDeviceRemoved = deviceRemoved;
     summary.windowDeviceRemovedReason = deviceRemovedReason;
-    veyra::log::info("probe", std::format("full: window loop finished seconds={:.3} requested={} frames={} deviceRemoved={} reason=0x{:08X} closeRequested={}",
+    lumivo::log::info("probe", std::format("full: window loop finished seconds={:.3} requested={} frames={} deviceRemoved={} reason=0x{:08X} closeRequested={}",
         totalSeconds, args.windowSeconds, framesPresented, deviceRemoved, deviceRemovedReason, gCloseRequested));
 
     // --- Reverse-order cleanup.
@@ -625,61 +625,61 @@ int runFullProbe(const ProbeArgs& args)
     FreeLibrary(runtimeModule);
 
     if (deviceRemoved) {
-        veyra::log::error("probe", std::format("full: device removed reason={}", veyra::hresultString(static_cast<long>(deviceRemovedReason))));
+        lumivo::log::error("probe", std::format("full: device removed reason={}", lumivo::hresultString(static_cast<long>(deviceRemovedReason))));
         return 8;
     }
     if (gCloseRequested && totalSeconds < static_cast<double>(args.windowSeconds)) {
-        veyra::log::error("probe", "full: window closed before the requested duration");
+        lumivo::log::error("probe", "full: window closed before the requested duration");
         return 9;
     }
 
     if (!args.jsonFile.empty()) {
         if (!writeTextFile(args.jsonFile, buildJson(summary))) {
-            veyra::log::error("probe", std::format("full: json write failed path={}", narrow(args.jsonFile)));
+            lumivo::log::error("probe", std::format("full: json write failed path={}", narrow(args.jsonFile)));
             return 10;
         }
-        veyra::log::info("probe", std::format("full: json written path={}", narrow(args.jsonFile)));
+        lumivo::log::info("probe", std::format("full: json written path={}", narrow(args.jsonFile)));
     }
-    veyra::log::info("probe", "full: PASS");
+    lumivo::log::info("probe", "full: PASS");
     return 0;
 }
 
 // ---------------------------------------------------------------------------
-// --self-test: veyra_base primitive verification
+// --self-test: lumivo_base primitive verification
 // ---------------------------------------------------------------------------
 int runSelfTest(const std::wstring& runtimeDir)
 {
     const std::wstring exe = ownExePath();
     if (exe.empty()) {
-        veyra::log::error("probe", "self-test: GetModuleFileNameW failed");
+        lumivo::log::error("probe", "self-test: GetModuleFileNameW failed");
         return 2;
     }
 
-    const std::string hrOk = veyra::hresultString(0);
-    const std::string hrRemoved = veyra::hresultString(0x887A0005L);
-    const std::string hrUnknown = veyra::hresultString(0x8000FFFFL);
-    const std::string ngxOk = veyra::ngxResultString(0x1); // NVSDK_NGX_Result_Success per SDK 310.7 header
+    const std::string hrOk = lumivo::hresultString(0);
+    const std::string hrRemoved = lumivo::hresultString(0x887A0005L);
+    const std::string hrUnknown = lumivo::hresultString(0x8000FFFFL);
+    const std::string ngxOk = lumivo::ngxResultString(0x1); // NVSDK_NGX_Result_Success per SDK 310.7 header
     if (hrOk.find("S_OK") == std::string::npos ||
         hrRemoved.find("DXGI_ERROR_DEVICE_REMOVED") == std::string::npos ||
         hrUnknown.find("0x8000FFFF") == std::string::npos ||
         ngxOk.find("NVSDK_NGX_Result_Success") == std::string::npos) {
-        veyra::log::error("probe", std::format("self-test: result-string mapping broken hrOk={} hrRemoved={} hrUnknown={} ngxOk={}",
+        lumivo::log::error("probe", std::format("self-test: result-string mapping broken hrOk={} hrRemoved={} hrUnknown={} ngxOk={}",
             hrOk, hrRemoved, hrUnknown, ngxOk));
         return 3;
     }
-    veyra::log::info("probe", std::format("self-test: result-strings ok ({}, {}, {})", hrOk, hrRemoved, ngxOk));
+    lumivo::log::info("probe", std::format("self-test: result-strings ok ({}, {}, {})", hrOk, hrRemoved, ngxOk));
 
-    veyra::FileIdentity exeIdentity{};
-    veyra::IdentityError exeError = veyra::IdentityError::None;
-    if (!veyra::computeFileIdentity(exe, exeIdentity, exeError)) {
-        veyra::log::error("probe", std::format("self-test: exe identity failed error={}", veyra::identityErrorString(exeError)));
+    lumivo::FileIdentity exeIdentity{};
+    lumivo::IdentityError exeError = lumivo::IdentityError::None;
+    if (!lumivo::computeFileIdentity(exe, exeIdentity, exeError)) {
+        lumivo::log::error("probe", std::format("self-test: exe identity failed error={}", lumivo::identityErrorString(exeError)));
         return 4;
     }
     if (exeIdentity.sha256Upper.size() != 64) {
-        veyra::log::error("probe", std::format("self-test: exe sha256 malformed length={}", exeIdentity.sha256Upper.size()));
+        lumivo::log::error("probe", std::format("self-test: exe sha256 malformed length={}", exeIdentity.sha256Upper.size()));
         return 4;
     }
-    veyra::log::info("probe", std::format("self-test: exe identity ok size={} sha256={}", exeIdentity.sizeBytes, exeIdentity.sha256Upper));
+    lumivo::log::info("probe", std::format("self-test: exe identity ok size={} sha256={}", exeIdentity.sizeBytes, exeIdentity.sha256Upper));
 
     if (!runtimeDir.empty()) {
         std::wstring dllPath = runtimeDir;
@@ -688,11 +688,11 @@ int runSelfTest(const std::wstring& runtimeDir)
         }
         dllPath += L"nvngx_dlssnr.dll";
 
-        veyra::FileIdentity dllIdentity{};
-        veyra::IdentityError dllError = veyra::IdentityError::None;
-        if (!veyra::computeFileIdentity(dllPath, dllIdentity, dllError)) {
-            veyra::log::error("probe", std::format("self-test: runtime identity failed error={} path={}",
-                veyra::identityErrorString(dllError), narrow(dllPath)));
+        lumivo::FileIdentity dllIdentity{};
+        lumivo::IdentityError dllError = lumivo::IdentityError::None;
+        if (!lumivo::computeFileIdentity(dllPath, dllIdentity, dllError)) {
+            lumivo::log::error("probe", std::format("self-test: runtime identity failed error={} path={}",
+                lumivo::identityErrorString(dllError), narrow(dllPath)));
             return 5;
         }
         if (dllIdentity.sizeBytes != kExpectedDllSize ||
@@ -700,15 +700,15 @@ int runSelfTest(const std::wstring& runtimeDir)
             !dllIdentity.signatureValid ||
             !dllIdentity.signerIsNvidia ||
             dllIdentity.fileVersion != kExpectedDllFileVersion) {
-            veyra::log::error("probe", std::format("self-test: runtime identity mismatch size={} sha256={} valid={} nvidia={} version={}",
+            lumivo::log::error("probe", std::format("self-test: runtime identity mismatch size={} sha256={} valid={} nvidia={} version={}",
                 dllIdentity.sizeBytes, dllIdentity.sha256Upper, dllIdentity.signatureValid, dllIdentity.signerIsNvidia,
                 narrow(dllIdentity.fileVersion)));
             return 5;
         }
-        veyra::log::info("probe", "self-test: staged runtime identity matches the pinned contract");
+        lumivo::log::info("probe", "self-test: staged runtime identity matches the pinned contract");
     }
 
-    veyra::log::info("probe", "self-test: PASS");
+    lumivo::log::info("probe", "self-test: PASS");
     return 0;
 }
 
@@ -717,27 +717,27 @@ int runSelfTest(const std::wstring& runtimeDir)
 // ---------------------------------------------------------------------------
 int runDeviceInfo(bool debugLayer)
 {
-    veyra::gfx::D3D12DeviceContext context;
-    veyra::gfx::DeviceContextDesc desc{};
+    lumivo::gfx::D3D12DeviceContext context;
+    lumivo::gfx::DeviceContextDesc desc{};
     desc.enableDebugLayer = debugLayer;
     desc.commandSlotCount = 4;
 
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::Status status = lumivo::Status::Ok;
     if (!context.initialize(desc, status)) {
-        veyra::log::error("probe", std::format("device-info: initialize failed status={}", veyra::statusString(status)));
+        lumivo::log::error("probe", std::format("device-info: initialize failed status={}", lumivo::statusString(status)));
         return 6;
     }
 
-    const veyra::gfx::AdapterInfo& adapter = context.adapter();
-    veyra::log::info("probe", std::format("device-info: adapter={} vendor={} nvidia={} luid={} vramMiB={} driver={}",
+    const lumivo::gfx::AdapterInfo& adapter = context.adapter();
+    lumivo::log::info("probe", std::format("device-info: adapter={} vendor={} nvidia={} luid={} vramMiB={} driver={}",
         narrow(adapter.description), adapter.vendorIdHex, adapter.isNvidia, adapter.luidString,
         adapter.dedicatedVideoMemoryBytes / (1024 * 1024),
         narrow(adapter.driverVersion.empty() ? std::wstring(L"<none>") : adapter.driverVersion)));
-    veyra::log::info("probe", std::format("device-info: featureLevel={} debugLayer={} slots={}",
+    lumivo::log::info("probe", std::format("device-info: featureLevel={} debugLayer={} slots={}",
         context.featureLevelString(), context.debugLayerEnabled(), context.commandSlotCount()));
 
     if (!context.exerciseSlotRing()) {
-        veyra::log::error("probe", "device-info: slot ring exercise failed");
+        lumivo::log::error("probe", "device-info: slot ring exercise failed");
         return 7;
     }
 
@@ -745,10 +745,10 @@ int runDeviceInfo(bool debugLayer)
     const bool alive = context.checkDeviceAlive(removedReason);
     context.shutdown();
     if (!alive) {
-        veyra::log::error("probe", std::format("device-info: device removed reason={}", veyra::hresultString(static_cast<long>(removedReason))));
+        lumivo::log::error("probe", std::format("device-info: device removed reason={}", lumivo::hresultString(static_cast<long>(removedReason))));
         return 8;
     }
-    veyra::log::info("probe", "device-info: PASS");
+    lumivo::log::info("probe", "device-info: PASS");
     return 0;
 }
 
@@ -796,19 +796,19 @@ int wmain(int argc, wchar_t** argv)
     }
     if (!args.runtimeDir.empty()) {
         if (!args.logFile.empty()) {
-            (void)veyra::Logger::instance().openFile(args.logFile);
+            (void)lumivo::Logger::instance().openFile(args.logFile);
         }
         if (args.runId.empty()) {
             LARGE_INTEGER qpc{};
             QueryPerformanceCounter(&qpc);
-            args.runId = std::format(L"veyra-{:016X}-{:08X}",
+            args.runId = std::format(L"lumivo-{:016X}-{:08X}",
                 static_cast<uint64_t>(qpc.QuadPart), GetCurrentProcessId());
         }
         const int exitCode = runFullProbe(args);
-        veyra::Logger::instance().closeFile();
+        lumivo::Logger::instance().closeFile();
         return exitCode;
     }
 
-    veyra::log::info("probe", "no mode selected; use --self-test, --device-info, or --runtime-dir <abs> (full probe)");
+    lumivo::log::info("probe", "no mode selected; use --self-test, --device-info, or --runtime-dir <abs> (full probe)");
     return 0;
 }

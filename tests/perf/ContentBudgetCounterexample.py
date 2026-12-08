@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib
 import json
 
-base = Path('E:/项目/Veyra/logs/perf-nr-20261004')
+base = Path('E:/项目/Lumivo/logs/perf-nr-20261004')
 source = base / 'baseline-M1-summary.json'
 baseline = json.loads(source.read_text(encoding='utf-8'))
 cost = next(g for g in baseline['groups'] if g['setting'] == 'S4')['metrics']['enhancementProcessingMs']['medianOfThreeRuns']

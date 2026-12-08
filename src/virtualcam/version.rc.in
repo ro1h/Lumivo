@@ -11,14 +11,14 @@ BEGIN
  BEGIN
   BLOCK "040904B0"
   BEGIN
-   VALUE "CompanyName", "Veyra"
+   VALUE "CompanyName", "Lumivo"
    VALUE "FileDescription", "@VCAM_FILE_DESCRIPTION@"
    VALUE "FileVersion", "@VCAM_DISPLAY_VERSION@"
    VALUE "InternalName", "@VCAM_INTERNAL_NAME@"
-   VALUE "ProductName", "Veyra"
+   VALUE "ProductName", "Lumivo"
    VALUE "ProductVersion", "@VCAM_DISPLAY_VERSION@"
    VALUE "OriginalFilename", "@VCAM_ORIGINAL_FILENAME@"
-   VALUE "LegalCopyright", "Veyra contributors. GPL-3.0."
+   VALUE "LegalCopyright", "Lumivo contributors. GPL-3.0."
   END
  END
  BLOCK "VarFileInfo"

@@ -8,7 +8,7 @@
 
 #include <memory>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 struct GameSubAppearance;
 enum class GameSubSource;

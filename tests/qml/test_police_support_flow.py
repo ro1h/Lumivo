@@ -40,7 +40,7 @@ def main():
 import "overlay" as Display
 Window { width:1920; height:1080; visible:true; color:"#465363"
 Display.Hud { objectName:"hud"; anchors.fill:parent }
-}''', QUrl.fromLocalFile(str(ROOT / "qml/Veyra/PoliceSupportFlowTest.qml")))
+}''', QUrl.fromLocalFile(str(ROOT / "qml/Lumivo/PoliceSupportFlowTest.qml")))
     assert engine.rootObjects(), warnings
     win = engine.rootObjects()[0]
     host = win.findChild(QObject, "hud")

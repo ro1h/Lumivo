@@ -8,9 +8,9 @@
 #include <fstream>
 #include <vector>
 
-#include "veyra/FileIdentity.h"
+#include "lumivo/FileIdentity.h"
 
-namespace veyra::harness::util {
+namespace lumivo::harness::util {
 
 std::string narrowText(const std::wstring& text)
 {
@@ -235,4 +235,4 @@ RgbaStats analyzeRgba(const uint8_t* pixels, uint32_t width, uint32_t height, si
     return stats;
 }
 
-} // namespace veyra::harness::util
+} // namespace lumivo::harness::util

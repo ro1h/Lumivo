@@ -53,7 +53,7 @@ Window {
         NpcSubtitleModeRow { bridge: testBridge }
         Item { Layout.fillHeight: true }
     }
-}''',QUrl.fromLocalFile(str(ROOT/'qml/Veyra/NpcModeTest.qml')))
+}''',QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/NpcModeTest.qml')))
     if not engine.rootObjects(): raise AssertionError(warnings)
     win=engine.rootObjects()[0]
     QTest.qWait(100)

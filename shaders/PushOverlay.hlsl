@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 DosukaSOL and the PushFPS contributors. Part of PushFPS, a modified version of Veyra.
+// Copyright (C) 2026 DosukaSOL and the PushFPS contributors. Part of PushFPS, a modified version of Lumivo.
 // PushFPS Subtitle Hold, the steps of one real frame:
 //   0 blocks        t0 curr, t1 prev, t2 prevMask
 //                   u0 per 16x16 block: (moving, currCrisp, lostConfirmedSub, prevMovingLoose)

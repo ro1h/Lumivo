@@ -1,8 +1,8 @@
 // EffectChain: conversion fidelity and the ordering rules that both editing
 // modes must obey. These are the guards for the multi-NR and node-mode work.
-#include "veyra/engine/EffectChain.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/BackendRecovery.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/BackendRecovery.h"
 #include <type_traits>
 #include <algorithm>
 #include <random>
@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace veyra::engine;
+using namespace lumivo::engine;
 
 namespace {
 int failures = 0;
@@ -40,7 +40,7 @@ EnhancementSettings populated() {
     s.multiplier = 4;
     s.frameGenerationBackend = FrameGenerationBackend::Dlss;
     s.videoSrQuality = 3;
-    s.srTarget = veyra::pipeline::SrTarget::Uhd4K;
+    s.srTarget = lumivo::pipeline::SrTarget::Uhd4K;
     // Fields that are not stages: the chain must not disturb them.
     s.audioOffsetMs = 40;
     s.audioSync = AudioSyncMode::Manual;
@@ -56,7 +56,7 @@ __declspec(noinline) void testNodeEditorGraph() {
     document->mode = ChainMode::Node; document->nodeCount = 4;
     document->nodes[0].type = EffectType::NrEnhance; document->nodes[0].enabled = true;
     document->nodes[0].nr.model.intensity = 0.73f;
-    document->nodes[0].nr.sizePolicy = veyra::pipeline::NrSizePolicy::Native;
+    document->nodes[0].nr.sizePolicy = lumivo::pipeline::NrSizePolicy::Native;
     document->nodes[1].type = EffectType::Color; document->nodes[1].enabled = true;
     document->nodes[1].color.exposure = 0.63f;
     document->nodes[1].color.curves[0].points[1].y = 0.8f;
@@ -304,7 +304,7 @@ void testExistingChainContracts() {
           check(requiresGraphRebuild(base, next), "changing the NR/SR order rebuilds"); }
         { auto next = base; next.color.setLutName(L"Other.cube");
           check(requiresGraphRebuild(base, next), "switching the LUT rebuilds"); }
-        { auto next = base; next.nrPolicy = veyra::pipeline::NrSizePolicy::Native;
+        { auto next = base; next.nrPolicy = lumivo::pipeline::NrSizePolicy::Native;
           check(requiresGraphRebuild(base, next), "changing the NR size policy rebuilds"); }
     }
 
@@ -337,7 +337,7 @@ void testExistingChainContracts() {
         }
         EnhancementSettings settings; fromChain(chain,settings);
         settings.protection.enabled=true;settings.protection.regions[0]={0,0,0.3f,0.3f};
-        veyra::pipeline::EnhanceGraphDesc desc;
+        lumivo::pipeline::EnhanceGraphDesc desc;
         StageRequest request;request.nr=true;request.width=1920;request.height=1080;
         describeStages(request,settings,desc);
         check(desc.enableNr&&desc.nrLayersModel.size()==3&&desc.nrLayersModel[0]==chain.nodes[1].nr.model&&
@@ -374,7 +374,7 @@ void testExistingChainContracts() {
         check(!settings.validate().empty(),"oversized settings are rejected before allocation");
     }
     {
-        using namespace veyra::pipeline;
+        using namespace lumivo::pipeline;
         check(ChainNrParams{}.sizePolicy==NrSizePolicy::Realtime,"new NR instances default to 1080p");
         const NrSizePolicy policies[]={NrSizePolicy::Realtime,NrSizePolicy::Native,NrSizePolicy::P480,
             NrSizePolicy::P720,NrSizePolicy::P900,NrSizePolicy::P1440,NrSizePolicy::Auto};
@@ -471,7 +471,7 @@ void testExistingChainContracts() {
 void testExecutionPlans() {
     // Ordered execution planning is a preflight contract, not a GPU test.
     {
-        const ChainExecutionRequest request{{1280, 720}, veyra::pipeline::SrTarget::Uhd4K};
+        const ChainExecutionRequest request{{1280, 720}, lumivo::pipeline::SrTarget::Uhd4K};
         auto s = populated(); s.lowLatency = false;
         const auto fixed = toChain(s);
         ChainExecutionPlan plan;
@@ -491,7 +491,7 @@ void testExecutionPlans() {
         check(compileChainExecutionPlan(first, offline, plan).accepted &&
               plan.steps[1].type == EffectType::SuperResolution &&
               plan.steps[2].output == plan.steps[2].input &&
-              plan.steps[2].processing == veyra::pipeline::ResolutionPlan::make(plan.steps[2].input, false,
+              plan.steps[2].processing == lumivo::pipeline::ResolutionPlan::make(plan.steps[2].input, false,
                   exportNrSizePolicy(first.firstOf(EffectType::NrEnhance)->nr.runtime, first.firstOf(EffectType::NrEnhance)->nr.sizePolicy),
                   false).nr, "offline list stays SR-first with preset-sized NR");
         auto still = request; still.stillImage = true;
@@ -502,7 +502,7 @@ void testExecutionPlans() {
         auto node = fixed; node.mode = ChainMode::Node;
         removeLegacyNodeProtection(node);
         std::swap(node.nodes[0], node.nodes[2]); // NR -> SR -> Color
-        node.nodes[0].nr.sizePolicy = veyra::pipeline::NrSizePolicy::Native;
+        node.nodes[0].nr.sizePolicy = lumivo::pipeline::NrSizePolicy::Native;
         check(compileChainExecutionPlan(node, request, plan).accepted &&
               plan.steps[0].type == EffectType::NrEnhance && plan.steps[0].processing == request.source &&
               plan.steps[2].type == EffectType::Color && plan.steps[2].input.width == 3840,
@@ -546,12 +546,12 @@ void testGeneratedExecutionPlans() {
             const auto nrs = 1u + rng() % kMaxNrInstances;
             for (uint32_t i = 0; i < colors; ++i) add(EffectType::Color, rng() % 4 != 0);
             for (uint32_t i = 0; i < nrs; ++i)
-                add(EffectType::NrEnhance, rng() % 4 != 0).nr.sizePolicy = veyra::pipeline::NrSizePolicy(rng() % 6);
+                add(EffectType::NrEnhance, rng() % 4 != 0).nr.sizePolicy = lumivo::pipeline::NrSizePolicy(rng() % 6);
             add(EffectType::SuperResolution, sample % 3 != 0);
             std::shuffle(chain.nodes.begin(), chain.nodes.begin() + chain.nodeCount, rng);
             if (sample % 3) add(EffectType::VideoHdr, true);
             if (sample % 4) add(EffectType::FrameGeneration, true);
-            const ChainExecutionRequest request{{1280, 720}, veyra::pipeline::SrTarget::Uhd4K};
+            const ChainExecutionRequest request{{1280, 720}, lumivo::pipeline::SrTarget::Uhd4K};
             ChainExecutionPlan plan;
             bool ok = compileChainExecutionPlan(chain, request, plan).accepted;
             auto extent = request.source;
@@ -568,7 +568,7 @@ void testGeneratedExecutionPlans() {
                 if (n.type == EffectType::SuperResolution) { extent = {3840, 2160}; scaled = true; }
                 if (n.type == EffectType::NrEnhance) {
                     if (scaled) { ++afterSr; ++nrAfter; } else { ++beforeSr; ++nrBefore; }
-                    const auto limit = veyra::pipeline::nrHeightLimit(n.nr.sizePolicy);
+                    const auto limit = lumivo::pipeline::nrHeightLimit(n.nr.sizePolicy);
                     const auto expectedH = limit ? std::min(limit, extent.height) : extent.height;
                     ok = ok && p.processing.height == expectedH && p.processing.width == ((expectedH * 16 / 9) & ~1u);
                 } else ok = ok && p.processing == extent;
@@ -588,7 +588,7 @@ void testGeneratedExecutionPlans() {
 
 void testLegacyPlanDimensions() {
     bool all = true; uint32_t cases = 0;
-    const std::array<veyra::pipeline::Extent, 4> sources{{{1280, 720}, {3440, 1440}, {1080, 1920}, {3840, 2160}}};
+    const std::array<lumivo::pipeline::Extent, 4> sources{{{1280, 720}, {3440, 1440}, {1080, 1920}, {3840, 2160}}};
     for (const auto source : sources)
     for (uint32_t sr = 0; sr < 2; ++sr)
     for (uint32_t first = 0; first < 2; ++first)
@@ -597,8 +597,8 @@ void testLegacyPlanDimensions() {
     for (uint32_t target = 0; target < 3; ++target) {
         auto s = populated();
         s.sr = sr != 0; s.lowLatency = first != 0;
-        s.nrPolicy = veyra::pipeline::NrSizePolicy(policy);
-        s.srTarget = veyra::pipeline::SrTarget(target);
+        s.nrPolicy = lumivo::pipeline::NrSizePolicy(policy);
+        s.srTarget = lumivo::pipeline::SrTarget(target);
         const auto chain = toChain(s);
         ChainExecutionPlan plan;
         const ChainExecutionRequest request{source, s.srTarget, context == 1, context == 2};
@@ -607,18 +607,18 @@ void testLegacyPlanDimensions() {
         legacyRequest.width = source.width; legacyRequest.height = source.height;
         legacyRequest.nr = s.nr; legacyRequest.sr = s.sr; legacyRequest.fg = true;
         legacyRequest.stillImage = request.stillImage; legacyRequest.exportJob = request.exportJob;
-        veyra::pipeline::EnhanceGraphDesc legacy;
+        lumivo::pipeline::EnhanceGraphDesc legacy;
         describeStages(legacyRequest, s, legacy);
         // Independent sizing formula. Video SR can also restore at 1:1:
         // source-size restoration has no resize resource but keeps NR/SR order.
-        const auto oldPlan=veyra::pipeline::ResolutionPlan::make(source,s.sr,
+        const auto oldPlan=lumivo::pipeline::ResolutionPlan::make(source,s.sr,
             request.exportJob?exportNrSizePolicy(s.nrRuntime,s.nrPolicy):s.nrPolicy,
             request.stillImage,s.revision,s.srTarget,
             !request.exportJob&&s.lowLatency&&s.nr);
         const bool nativeVideoSr=false;
         const bool oldNrFirst=!request.stillImage&&!request.exportJob&&s.lowLatency&&s.nr&&(oldPlan.srApplied||nativeVideoSr);
         ok = ok && legacy.fixedExecutionPlan.has_value() && legacy.validateFixedExecutionPlan().empty() &&
-             plan.output == oldPlan.base && plan.output == veyra::pipeline::Extent{legacy.workWidth, legacy.workHeight} &&
+             plan.output == oldPlan.base && plan.output == lumivo::pipeline::Extent{legacy.workWidth, legacy.workHeight} &&
              legacy.nrBeforeSr==oldNrFirst && legacy.nrWidth==oldPlan.nr.width && legacy.nrHeight==oldPlan.nr.height &&
              plan.resourceCounts[size_t(EffectType::SuperResolution)] == uint32_t(oldPlan.srApplied);
         bool checkedNr = false;
@@ -639,7 +639,7 @@ void testLegacyPlanDimensions() {
 }
 
 void testProductionFixedPlanDescription() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     EnhancementSettings s;s.nr=true;s.sr=true;s.nrLayerCount=3;
     s.nrLayers[0].enabled=false;
     s.nrLayers[1].enabled=true;s.nrLayers[1].sizePolicy=NrSizePolicy::Native;
@@ -762,7 +762,7 @@ void testProductionFixedPlanDescription() {
 }
 
 void testRuntimeOrderTransport() {
-    namespace pipeline = veyra::pipeline;
+    namespace pipeline = lumivo::pipeline;
     EnhancementSettings settings;
     settings.nr=true;settings.sr=true;settings.srTarget=pipeline::SrTarget::Qhd;
     settings.color.enabled=true;settings.nrLayerCount=2;
@@ -816,8 +816,8 @@ void testRuntimeOrderTransport() {
 }
 
 void testNodeTailColorDescription() {
-    using namespace veyra;
-    using namespace veyra::engine;
+    using namespace lumivo;
+    using namespace lumivo::engine;
     EffectChain chain;chain.mode=ChainMode::Node;chain.nodeCount=4;
     chain.nodes[0].type=EffectType::Color;chain.nodes[0].enabled=true;chain.nodes[0].color.enabled=true;
     chain.nodes[1].type=EffectType::SuperResolution;chain.nodes[1].enabled=true;
@@ -862,8 +862,8 @@ void testNodeTailColorDescription() {
 }
 
 void testNodePreSrColorDescription() {
-    using namespace veyra;
-    using namespace veyra::engine;
+    using namespace lumivo;
+    using namespace lumivo::engine;
     EffectChain chain;chain.mode=ChainMode::Node;chain.nodeCount=6;
     chain.nodes[0].type=EffectType::Color;chain.nodes[0].enabled=false;chain.nodes[0].color.enabled=true;
     chain.nodes[1].type=EffectType::NrEnhance;chain.nodes[1].enabled=true;
@@ -898,7 +898,7 @@ void testNodePreSrColorDescription() {
 }
 
 void testNodeSplitNrDescription() {
-    using namespace veyra;using namespace veyra::engine;
+    using namespace lumivo;using namespace lumivo::engine;
     EffectChain chain;chain.mode=ChainMode::Node;chain.nodeCount=7;
     const EffectType types[]={EffectType::NrEnhance,EffectType::NrEnhance,EffectType::Color,
         EffectType::SuperResolution,EffectType::Color,EffectType::NrEnhance,EffectType::Color};
@@ -946,7 +946,7 @@ void testNodeSplitNrDescription() {
 }
 
 static void testNodePreSrProtectionDescription(){
-    using namespace veyra;using namespace veyra::engine;
+    using namespace lumivo;using namespace lumivo::engine;
     EffectChain chain;chain.mode=ChainMode::Node;chain.nodeCount=7;
     const EffectType types[]={EffectType::NrEnhance,EffectType::NrEnhance,EffectType::Protection,
         EffectType::Color,EffectType::SuperResolution,EffectType::NrEnhance,EffectType::NrEnhance};
@@ -974,7 +974,7 @@ static void testNodePreSrProtectionDescription(){
 }
 
 static void testNodeInterNrProtectionDescription(){
-    using namespace veyra;using namespace veyra::engine;
+    using namespace lumivo;using namespace lumivo::engine;
     const auto nr=EffectType::NrEnhance,sr=EffectType::SuperResolution;
     const auto mask=EffectType::Protection,color=EffectType::Color;
     for(const auto& types:std::vector<std::vector<EffectType>>{
@@ -1020,7 +1020,7 @@ static void testNodeInterNrProtectionDescription(){
 }
 
 static void testOutputControlNodes(){
-    using namespace veyra;using namespace veyra::engine;
+    using namespace lumivo;using namespace lumivo::engine;
     EnhancementSettings s;s.nr=true;s.sr=true;s.multiplier=3;
     s.nrHoldStrength=.63f;s.nrHoldTolerance=.04f;
     s.exclusion.enabled=true;s.exclusion.featherPixels=17;
@@ -1100,7 +1100,7 @@ __declspec(noinline) static void testReticleRegionMigration() {
 
 void testNrCorrectionDescription(){
     EnhancementSettings s;s.nr=true;s.nrMotion=MotionSource::Zero;
-    veyra::pipeline::EnhanceGraphDesc d;StageRequest request;request.nr=true;request.width=1280;request.height=720;
+    lumivo::pipeline::EnhanceGraphDesc d;StageRequest request;request.nr=true;request.width=1280;request.height=720;
     describeStages(request,s,d);
     check(!d.nrTemporal&&!d.enableNvofStandalone,"NR correction off retains zero-motion/no-history topology");
     auto corrected=s;corrected.residual.correction.enabled=true;
@@ -1136,7 +1136,7 @@ void testNrCorrectionDescription(){
           "controlled history is allocated per active layer");
 }
 void testPerLayerAntiFlickerSnapshot(){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     for(uint32_t count:{1u,2u}){
         EnhancementSettings settings;settings.nr=true;settings.nrLayerCount=count;
         settings.nrTemporal=false;settings.nrAntiFlicker=NrAntiFlicker::Flow;
@@ -1154,10 +1154,10 @@ __declspec(noinline) void testInactiveEffectEdits(){
     off.nrLayerCount=2;off.nrLayers={};off.additionalColorCount=2;
     auto edited=off;
     edited.model.style=2;edited.nrRuntime=NrRuntime::NvidiaOriginal;edited.nrTemporal=false;
-    edited.nrPolicy=veyra::pipeline::NrSizePolicy::P480;edited.nrMotion=MotionSource::Zero;
-    edited.nrLayers[0].temporal=true;edited.nrLayers[0].runtime=NrRuntime::LmxxfAmd;edited.nrLayers[0].sizePolicy=veyra::pipeline::NrSizePolicy::Native;
+    edited.nrPolicy=lumivo::pipeline::NrSizePolicy::P480;edited.nrMotion=MotionSource::Zero;
+    edited.nrLayers[0].temporal=true;edited.nrLayers[0].runtime=NrRuntime::LmxxfAmd;edited.nrLayers[0].sizePolicy=lumivo::pipeline::NrSizePolicy::Native;
     edited.nrLayers[1].residual.correction.enabled=true;
-    edited.videoSrQuality=5;edited.srTarget=veyra::pipeline::SrTarget::Qhd;edited.srMotion=MotionSource::Zero;
+    edited.videoSrQuality=5;edited.srTarget=lumivo::pipeline::SrTarget::Qhd;edited.srMotion=MotionSource::Zero;
     edited.frameGenerationBackend=FrameGenerationBackend::Vfg;edited.vfgQuality=2;edited.fgMotion=MotionSource::Zero;edited.fgStrictAdmission=true;
     edited.color.setLutName(L"missing-disabled.cube");edited.color.exposure=.7f;
     edited.additionalColors[0].setLutName(L"missing-second.cube");edited.additionalColors[1].exposure=-.8f;
@@ -1193,7 +1193,7 @@ __declspec(noinline) void testInactiveEffectEdits(){
             auto withBorderNext=withBorder;withBorderNext.flow=FlowQuality::Performance;
             check(!withBorder.sameVideoConfiguration(withBorderNext),"border guard activates shared flow for VFG");
         }
-        next=active;next.nrPolicy=veyra::pipeline::NrSizePolicy::Native;next.nrRuntime=NrRuntime::LmxxfAmd;
+        next=active;next.nrPolicy=lumivo::pipeline::NrSizePolicy::Native;next.nrRuntime=NrRuntime::LmxxfAmd;
         check(active.sameVideoConfiguration(next),"active FG does not activate stored NR parameters");
         // 边缘神盾 (fgMotionRefine) shapes every FG motion taken from optical flow (2026-11-13):
         // DLSS/FSR/ANR, and XeSS with the optical-flow source; VFG estimates its own.
@@ -1208,9 +1208,9 @@ __declspec(noinline) void testInactiveEffectEdits(){
     }
     auto stack=populated();stack.nrLayerCount=2;stack.nrLayers[0].enabled=false;stack.nrLayers[1].enabled=true;
     stack.nrLayers[1].runtime=stack.nrRuntime;stack.nrLayers[1].lowLatencyPairing=stack.lowLatency;
-    auto next=stack;next.nrLayers[0].runtime=NrRuntime::LmxxfAmd;next.nrLayers[0].sizePolicy=veyra::pipeline::NrSizePolicy::Native;next.nrLayers[0].temporal=true;
+    auto next=stack;next.nrLayers[0].runtime=NrRuntime::LmxxfAmd;next.nrLayers[0].sizePolicy=lumivo::pipeline::NrSizePolicy::Native;next.nrLayers[0].temporal=true;
     check(stack.sameActiveVideoParameters(next)&&!requiresGraphRebuild(stack,next),"a bypassed first NR layer does not change an active second layer");
-    next.nrLayers[1].sizePolicy=veyra::pipeline::NrSizePolicy::P720;
+    next.nrLayers[1].sizePolicy=lumivo::pipeline::NrSizePolicy::P720;
     check(!stack.sameVideoConfiguration(next)&&requiresGraphRebuild(stack,next),"active layer size still rebuilds after bypassed edits");
     auto live=populated();live.sr=false;live.multiplier=1;
     next=live;next.videoSrQuality=5;next.frameGenerationBackend=FrameGenerationBackend::XeSS;next.color.exposure+=.1f;
@@ -1229,9 +1229,9 @@ __declspec(noinline) void testInactiveEffectEdits(){
 // 2.0.7 runs RTX Video SR at native size to repair compression artifacts. Raw capture has
 // none, so a raw source already at the target skips SR as 2.0.6 did (5090 field log 57).
 static void testNativeVideoSrPolicy(){
-    EnhancementSettings s;s.nr=false;s.sr=true;s.multiplier=1;s.videoSrQuality=4;s.srTarget=veyra::pipeline::SrTarget::Uhd4K;
+    EnhancementSettings s;s.nr=false;s.sr=true;s.multiplier=1;s.videoSrQuality=4;s.srTarget=lumivo::pipeline::SrTarget::Uhd4K;
     StageRequest request;request.sr=true;request.width=3840;request.height=2160;
-    veyra::pipeline::EnhanceGraphDesc d;
+    lumivo::pipeline::EnhanceGraphDesc d;
     describeStages(request,s,d);
     check(!d.enableSr,"1:1 4K compressed source bypasses RTX Video SR by default (#357)");
     request.uncompressedSource=true;describeStages(request,s,d);
@@ -1245,8 +1245,8 @@ static void testNativeVideoSrPolicy(){
 // E0 (2026-10-18): anti-aliasing / beauty effect types, chains past 16 nodes and
 // the same-size insertion slots shared with Color.
 __declspec(noinline) void testAntiAliasSettingsChain() {
-    using namespace veyra;
-    using namespace veyra::engine;
+    using namespace lumivo;
+    using namespace lumivo::engine;
     const EnhancementSettings plain;
     auto chain = std::make_unique<EffectChain>(toChain(plain));
     check(chain->countOf(EffectType::AntiAliasing) == 0 && chain->countOf(EffectType::Beauty) == 0 && !chain->overflow,
@@ -1349,8 +1349,8 @@ __declspec(noinline) void testAntiAliasSettingsChain() {
 }
 
 __declspec(noinline) void testSameSizeSlots() {
-    using namespace veyra;
-    using namespace veyra::engine;
+    using namespace lumivo;
+    using namespace lumivo::engine;
     using Slot = pipeline::EnhanceGraphDesc::PassSlot;
     const auto describe = [](const std::vector<EffectType>& types, bool sr, pipeline::EnhanceGraphDesc& desc) {
         auto chain = std::make_unique<EffectChain>(); chain->mode = ChainMode::Node;
@@ -1420,8 +1420,8 @@ __declspec(noinline) void testSameSizeSlots() {
 }
 
 __declspec(noinline) void testBeautySettingsChain() {
-    using namespace veyra;
-    using namespace veyra::engine;
+    using namespace lumivo;
+    using namespace lumivo::engine;
     using Slot = pipeline::EnhanceGraphDesc::PassSlot;
     BeautySettings b;
     check(b.validate().empty() && !b.configured() && !b.effective(), "beauty: defaults validate and do nothing");
@@ -1537,7 +1537,7 @@ __declspec(noinline) void testBeautySettingsChain() {
 }
 
 __declspec(noinline) void testWideChains() {
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     auto chain = std::make_unique<EffectChain>(); chain->mode = ChainMode::Node;
     const auto add = [&](EffectType type, uint32_t count) {
         for (uint32_t i = 0; i < count; ++i) {
@@ -1563,7 +1563,7 @@ __declspec(noinline) void testWideChains() {
 // Three-step SR (2026-10-28): shrink, RTX Video SR, fit. Off/Target must stay the
 // single-step sizes; the plan, the chain step and the graph description agree.
 static void testThreeStepSr(){
-    using namespace veyra;using pipeline::Extent;using pipeline::SrPrescale;using pipeline::SrOutput;using pipeline::SrTarget;
+    using namespace lumivo;using pipeline::Extent;using pipeline::SrPrescale;using pipeline::SrOutput;using pipeline::SrTarget;
     bool same=true;unsigned cases=0;
     const std::array<Extent,7> sources{{{640,360},{1280,720},{1920,1080},{2560,1440},{3840,2160},{3840,1600},{1080,1920}}};
     for(const auto source:sources)for(uint32_t target=0;target<=uint32_t(SrTarget::Uhd7K);++target){
@@ -1686,7 +1686,7 @@ static void testThreeStepSr(){
 // Supersampling (2026-10-28): one RTX Video SR pass evaluates at its target and is
 // shrunk before every later effect, so NR and FG never run at the larger size.
 static void testSupersampleSr(){
-    using namespace veyra;using pipeline::Extent;using pipeline::SrOutput;using pipeline::SrTarget;
+    using namespace lumivo;using pipeline::Extent;using pipeline::SrOutput;using pipeline::SrTarget;
     EnhancementSettings s;s.sr=true;s.nr=true;s.lowLatency=false;s.nrPolicy=pipeline::NrSizePolicy::Native;
     s.videoSrQuality=4;s.srTarget=SrTarget::Uhd8K;s.srOutput=SrOutput::Uhd4K;s.multiplier=2;
     StageRequest r;r.width=1920;r.height=1080;r.sr=true;r.nr=true;r.fg=true;r.nvidiaAdapter=true;
@@ -1728,7 +1728,7 @@ static void testSupersampleSr(){
 // normalization and the graph description.
 // Smart SR reads the source's own scaled picture: what may run ahead of SR.
 __declspec(noinline) static void testSmartSrStages(){
-    using namespace veyra;using Slot=pipeline::EnhanceGraphDesc::PassSlot;using pipeline::Extent;
+    using namespace lumivo;using Slot=pipeline::EnhanceGraphDesc::PassSlot;using pipeline::Extent;
     auto list=std::make_unique<EnhancementSettings>();
     list->nr=false;list->sr=true;list->multiplier=1;list->videoSrQuality=4;list->srTarget=pipeline::SrTarget::Uhd4K;list->smartSr=true;
     list->antiAlias.enabled=true;list->antiAlias.method=AntiAliasMethod::Dlaa;
@@ -1792,7 +1792,7 @@ __declspec(noinline) static void testSmartSrStages(){
 }
 
 static void testSmartSr(){
-    using namespace veyra;using pipeline::Extent;using pipeline::SrOutput;using pipeline::SrTarget;
+    using namespace lumivo;using pipeline::Extent;using pipeline::SrOutput;using pipeline::SrTarget;
     {
         check(pipeline::smartSrRenderExtent({3840,2160},1080)==Extent{1920,1080}&&pipeline::smartSrRenderExtent({1920,1080},721)==Extent{1280,720}&&
               !pipeline::smartSrRenderExtent({3840,2160},2160).valid()&&!pipeline::smartSrRenderExtent({1920,1080},1440).valid(),
@@ -2032,7 +2032,7 @@ static void testNrResidualStackPlan() {
         chain.nodes[i].enabled=true;
         chain.nodes[i].type=i==2?EffectType::Color:EffectType::NrEnhance;
     }
-    chain.nodes[0].nr.sizePolicy=veyra::pipeline::NrSizePolicy::P480;
+    chain.nodes[0].nr.sizePolicy=lumivo::pipeline::NrSizePolicy::P480;
     chain.nodes[1].nr.residualStack=chain.nodes[4].nr.residualStack=true;
     chain.nodes[4].nr.stackStrength=.65f;
     chain.nodes[4].nr.stackLimit=.7f;
@@ -2101,7 +2101,7 @@ void testFsrSrVersionGlobals() {
     auto nonFsrOther=nonFsr;nonFsrOther.fsrSrVersion=FsrSrVersion::Fsr31;
     check(!requiresGraphRebuild(nonFsr,nonFsrOther),"inactive FSR SR provider changes do not rebuild non-FSR SR");
     StageRequest req;req.sr=true;req.width=1280;req.height=720;req.amdAdapter=true;
-    veyra::pipeline::EnhanceGraphDesc desc;
+    lumivo::pipeline::EnhanceGraphDesc desc;
     describeStages(req,s,desc);
     check(desc.enableSr&&desc.fsrSrVersion==FsrSrVersion::Fsr4,"describeStages forwards fsrSrVersion into EnhanceGraphDesc");
     auto arcFsr4=s;arcFsr4.videoSrQuality=kVideoSrFsr4;
@@ -2119,7 +2119,7 @@ int main() {
         previous.nr=next.nr=true;
         check(requiresGraphRebuild(previous,next),"NVIDIA NR optical flow rebuilds at the requested grid");
         StageRequest request;request.width=1920;request.height=1080;request.nr=true;request.exportJob=true;
-        veyra::pipeline::EnhanceGraphDesc desc;describeStages(request,next,desc);
+        lumivo::pipeline::EnhanceGraphDesc desc;describeStages(request,next,desc);
         check(desc.nvidiaFlowGrid==2&&desc.enableNvofStandalone,"export graph keeps the frozen NVIDIA flow grid");
         previous.opticalFlowBackend=next.opticalFlowBackend=OpticalFlowBackend::GpuDis;
         check(!requiresGraphRebuild(previous,next),"NVIDIA grid does not affect the GPU DIS graph");
@@ -2135,19 +2135,19 @@ int main() {
         on.videoDenoiseEnabled=true;
         on.color.enabled=true;
         on.sr=true;
-        on.srTarget=veyra::pipeline::SrTarget::Qhd;
+        on.srTarget=lumivo::pipeline::SrTarget::Qhd;
         const auto chain=toChain(on);
         EnhancementSettings restored;
         fromChain(chain,restored);
         check(restored.videoDenoiseEnabled&&restored.videoDenoise==on.videoDenoise,
               "video denoise: settings and list chain round trip");
         StageRequest request;request.width=1920;request.height=1080;request.sr=true;
-        veyra::pipeline::EnhanceGraphDesc desc;
+        lumivo::pipeline::EnhanceGraphDesc desc;
         describeStages(request,on,desc);
-        using Slot=veyra::pipeline::EnhanceGraphDesc::PassSlot;
+        using Slot=lumivo::pipeline::EnhanceGraphDesc::PassSlot;
         check(desc.fixedExecutionPlan&&desc.validateFixedExecutionPlan().empty()&&
               desc.fixedExecutionPlan->steps[0].type==EffectType::VideoDenoise&&
-              desc.fixedExecutionPlan->steps[0].output==veyra::pipeline::Extent{1920,1080}&&
+              desc.fixedExecutionPlan->steps[0].output==lumivo::pipeline::Extent{1920,1080}&&
               desc.slotOfStep(0)==Slot::SourcePost&&desc.slotOfStep(1)==Slot::SourcePost,
               "video denoise: source-sized stage before the grade and SR");
         auto edit=on;edit.videoDenoise.luma=.37f;edit.videoDenoise.chroma=.85f;
@@ -2188,7 +2188,7 @@ int main() {
         }
     }
     {
-        using namespace veyra;using namespace veyra::engine;
+        using namespace lumivo;using namespace lumivo::engine;
         EnhancementSettings original;original.nr=false;original.sr=true;original.videoSrQuality=0;
         check(original.dlssSrModel==0,"DLSS SR: original model remains the default");
         for(unsigned model=1;model<kDlssSrModelCount;++model){
@@ -2215,7 +2215,7 @@ int main() {
     }
     testInactiveEffectEdits();
     {
-        using namespace veyra;using namespace veyra::engine;
+        using namespace lumivo;using namespace lumivo::engine;
         for(const auto source:{pipeline::Extent{3840,2160},pipeline::Extent{2560,1440},pipeline::Extent{3840,1600}}){
             EnhancementSettings s;s.nr=true;s.nrRuntime=NrRuntime::LmxxfAmd;s.nrLayerCount=2;
             for(auto& n:s.nrLayers){n.enabled=true;n.runtime=NrRuntime::LmxxfAmd;n.sizePolicy=pipeline::NrSizePolicy::Native;}
@@ -2323,7 +2323,7 @@ int main() {
     testSmartSr();
     testSmartSrStages();
     {
-        using namespace veyra;using pipeline::SrTarget;using pipeline::SrPrescale;using pipeline::SrOutput;
+        using namespace lumivo;using pipeline::SrTarget;using pipeline::SrPrescale;using pipeline::SrOutput;
         EnhancementSettings s;s.sr=true;s.nr=false;s.videoSrQuality=2;s.srTarget=SrTarget::Uhd8K;
         s.srPrescale=SrPrescale::P1080;s.srOutput=SrOutput::Uhd4K;
         StageRequest r;r.width=2560;r.height=1440;r.sr=true;
@@ -2373,13 +2373,13 @@ int main() {
         auto noBase=s;noBase.nrLayers[0].enabled=false;
         check(!validateChain(toChain(noBase)).accepted,"NR stack: an enabled list stack must have an original layer above it");
         StageRequest request;request.width=3840;request.height=2160;request.nr=true;request.nvidiaAdapter=true;
-        veyra::pipeline::EnhanceGraphDesc desc;
+        lumivo::pipeline::EnhanceGraphDesc desc;
         describeStages(request,s,desc);
-        using Stack=veyra::pipeline::EnhanceGraphDesc::NrResidualStackControls;
+        using Stack=lumivo::pipeline::EnhanceGraphDesc::NrResidualStackControls;
         check(desc.validateFixedExecutionPlan().empty()&&desc.nrResidualStacks.size()==3&&!desc.nrResidualStacks[0]&&
             desc.nrResidualStacks[1]==Stack{1,0,0}&&desc.nrResidualStacks[2]==Stack{.5f,.25f,.75f}&&
             desc.nrLayersResidual[2].color==.5f&&desc.nrLayersResidual[2].darken==1.5f&&
-            desc.nrLayersExtent==std::vector<veyra::pipeline::Extent>{{1920,1080},{3840,2160},{3840,2160}}&&
+            desc.nrLayersExtent==std::vector<lumivo::pipeline::Extent>{{1920,1080},{3840,2160},{3840,2160}}&&
             desc.protection.enabled&&desc.nrHoldStrength==.8f&&desc.nrReuse==s.nrReuse,
             "NR stack: cumulative layers have full-size composites and retain global NR controls");
         auto node=list;node.mode=ChainMode::Node;
@@ -2414,20 +2414,20 @@ int main() {
         auto b=a;b.fgBorderGuard=false;
         check(requiresGraphRebuild(a,b),"BorderGuard: toggling fgBorderGuard triggers graph rebuild");
         StageRequest req;req.width=2560;req.height=1440;req.fg=true;req.fgMultiplier=2;req.nvidiaAdapter=true;
-        veyra::pipeline::EnhanceGraphDesc d;
+        lumivo::pipeline::EnhanceGraphDesc d;
         const auto plan=describeStages(req,a,d);
-        check(d.fgBorderGuard&&d.borderGuardOwnHalfFlow&&plan.flow==veyra::pipeline::Extent{960,540}&&d.flowWidth==960&&d.flowHeight==540,
+        check(d.fgBorderGuard&&d.borderGuardOwnHalfFlow&&plan.flow==lumivo::pipeline::Extent{960,540}&&d.flowWidth==960&&d.flowHeight==540,
             "BorderGuard: sole flow consumer (VFG without NR/SR) uses capped own-half flow extent (max 960x540)");
-        req.nr=true;a.nr=true;a.nrPolicy=veyra::pipeline::NrSizePolicy::P1440;
+        req.nr=true;a.nr=true;a.nrPolicy=lumivo::pipeline::NrSizePolicy::P1440;
         const auto sharedPlan=describeStages(req,a,d);
-        check(d.fgBorderGuard&&!d.borderGuardOwnHalfFlow&&sharedPlan.flow==veyra::pipeline::Extent{2560,1440},
+        check(d.fgBorderGuard&&!d.borderGuardOwnHalfFlow&&sharedPlan.flow==lumivo::pipeline::Extent{2560,1440},
             "BorderGuard: shares NR optical flow when NR is enabled");
         // AMD Flow Pyramid rebuild contract (Issue #391)
         EnhancementSettings p0;p0.multiplier=2;p0.opticalFlowBackend=OpticalFlowBackend::AmdFidelityFx;p0.amdFlowPyramid=false;
         auto p1=p0;p1.amdFlowPyramid=true;
         check(requiresGraphRebuild(p0,p1),"AmdFlowPyramid: toggling amdFlowPyramid triggers graph rebuild");
         StageRequest amdReq;amdReq.width=1920;amdReq.height=1080;amdReq.fg=true;amdReq.fgMultiplier=2;amdReq.amdAdapter=true;
-        veyra::pipeline::EnhanceGraphDesc amdDesc;
+        lumivo::pipeline::EnhanceGraphDesc amdDesc;
         describeStages(amdReq,p1,amdDesc);
         check(amdDesc.amdFlowPyramid,"AmdFlowPyramid: flows through describeStages into EnhanceGraphDesc");
         // FgAntiFlicker rebuild contract + zero extra optical flow requirement + XeSS canonicalization
@@ -2441,22 +2441,22 @@ int main() {
         auto afOff=af1;afOff.multiplier=1;
         check(!afOff.activeVideoSettings().fgAntiFlicker,"FgAntiFlicker: inactive when FG multiplier is 1");
         StageRequest afReq;afReq.width=1920;afReq.height=1080;afReq.fg=true;afReq.fgMultiplier=2;afReq.nvidiaAdapter=true;
-        veyra::pipeline::EnhanceGraphDesc afDesc;
+        lumivo::pipeline::EnhanceGraphDesc afDesc;
         describeStages(afReq,af1,afDesc);
         check(afDesc.fgAntiFlicker&&!afDesc.borderGuardOwnHalfFlow,"FgAntiFlicker: propagates into EnhanceGraphDesc without forcing optical flow");
     }
     {
         EnhancementSettings s;
-        s.nr=true;s.nrPolicy=veyra::pipeline::NrSizePolicy::Native;
+        s.nr=true;s.nrPolicy=lumivo::pipeline::NrSizePolicy::Native;
         s.color.enabled=true;s.videoDenoiseEnabled=true;
         s.frameGenerationBackend=FrameGenerationBackend::Vfg;s.multiplier=2;
         StageRequest r;
         r.width=3840;r.height=2160;r.nr=true;r.fg=true;r.baseCap={2560,1440};
-        veyra::pipeline::EnhanceGraphDesc d;
+        lumivo::pipeline::EnhanceGraphDesc d;
         auto plan=describeStages(r,s,d);
         check(d.previewDisplayReduced&&d.validateFixedExecutionPlan().empty()&&
-              plan.source==veyra::pipeline::Extent{3840,2160}&&plan.nr==veyra::pipeline::Extent{2560,1440}&&
-              plan.output==veyra::pipeline::Extent{2560,1440}&&d.nrLayersExtent.front()==plan.nr,
+              plan.source==lumivo::pipeline::Extent{3840,2160}&&plan.nr==lumivo::pipeline::Extent{2560,1440}&&
+              plan.output==lumivo::pipeline::Extent{2560,1440}&&d.nrLayersExtent.front()==plan.nr,
               "display cap reduces the working and NR extents while retaining the decoder extent");
         s.lowLatency=true;
         plan=describeStages(r,s,d);
@@ -2491,7 +2491,7 @@ int main() {
         request.fg = true;
         request.fgMultiplier = 2;
         request.amdAdapter = true;
-        veyra::pipeline::EnhanceGraphDesc desc;
+        lumivo::pipeline::EnhanceGraphDesc desc;
         describeStages(request, stock, desc);
         check(!stock.amdFlowObject && !desc.amdFlowObject && !desc.fgUsesFlow(),
               "AMD object flow: defaults off and preserves XeSS zero motion");
@@ -2596,7 +2596,7 @@ int main() {
         StageRequest req;
         req.width = 1920; req.height = 1080; req.fg = true; req.fgMultiplier = 2;
         req.nvidiaAdapter = true; req.liveSource = true;
-        veyra::pipeline::EnhanceGraphDesc desc;
+        lumivo::pipeline::EnhanceGraphDesc desc;
         describeStages(req, smoothOn, desc);
         check(desc.fgSmooth && desc.liveSource && desc.fgMultiplier == 3u,
               "fgSmooth: describeStages allocates 3X graph multiplier for live 2X VFG");

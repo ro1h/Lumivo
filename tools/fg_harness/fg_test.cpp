@@ -21,17 +21,17 @@
 #include <vector>
 
 #include "../nr_harness/harness_util.h"
-#include "veyra/Log.h"
-#include "veyra/NgxResult.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/ngx/NgxCoreHost.h"
-#include "veyra/ngx/DlssFgBackend.h"
-#include "veyra/ngx/DlssgTransfusion.h"
-#include "veyra/ngx/NgxParameters.h"
+#include "lumivo/Log.h"
+#include "lumivo/NgxResult.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/ngx/NgxCoreHost.h"
+#include "lumivo/ngx/DlssFgBackend.h"
+#include "lumivo/ngx/DlssgTransfusion.h"
+#include "lumivo/ngx/NgxParameters.h"
 
-namespace veyra::harness {
+namespace lumivo::harness {
 
 namespace {
 
@@ -247,22 +247,22 @@ std::string ptsJson(const std::vector<double>& pts)
 // GPU plumbing
 // ---------------------------------------------------------------------------
 struct GpuTextures {
-    veyra::gfx::ComPtr<ID3D12Resource> backbuffer;   // RGBA8 in
-    veyra::gfx::ComPtr<ID3D12Resource> depth;        // R32_FLOAT in
-    veyra::gfx::ComPtr<ID3D12Resource> mvecs;        // R16G16_FLOAT in
-    veyra::gfx::ComPtr<ID3D12Resource> outInterp;    // RGBA8 out (UAV)
-    veyra::gfx::ComPtr<ID3D12Resource> disableFlag;  // 256B buffer (UAV)
-    veyra::gfx::ComPtr<ID3D12Resource> uploadColor;  // upload heaps
-    veyra::gfx::ComPtr<ID3D12Resource> uploadMvec;
-    veyra::gfx::ComPtr<ID3D12Resource> uploadDepth;
-    veyra::gfx::ComPtr<ID3D12Resource> readbackInterp;
-    veyra::gfx::ComPtr<ID3D12Resource> readbackFlag;
+    lumivo::gfx::ComPtr<ID3D12Resource> backbuffer;   // RGBA8 in
+    lumivo::gfx::ComPtr<ID3D12Resource> depth;        // R32_FLOAT in
+    lumivo::gfx::ComPtr<ID3D12Resource> mvecs;        // R16G16_FLOAT in
+    lumivo::gfx::ComPtr<ID3D12Resource> outInterp;    // RGBA8 out (UAV)
+    lumivo::gfx::ComPtr<ID3D12Resource> disableFlag;  // 256B buffer (UAV)
+    lumivo::gfx::ComPtr<ID3D12Resource> uploadColor;  // upload heaps
+    lumivo::gfx::ComPtr<ID3D12Resource> uploadMvec;
+    lumivo::gfx::ComPtr<ID3D12Resource> uploadDepth;
+    lumivo::gfx::ComPtr<ID3D12Resource> readbackInterp;
+    lumivo::gfx::ComPtr<ID3D12Resource> readbackFlag;
     uint8_t* mappedColor = nullptr;
     uint8_t* mappedMvec = nullptr;
     uint8_t* mappedDepth = nullptr;
 };
 
-veyra::gfx::ComPtr<ID3D12Resource> makeDefaultTexture(
+lumivo::gfx::ComPtr<ID3D12Resource> makeDefaultTexture(
     ID3D12Device* device, uint32_t w, uint32_t h, DXGI_FORMAT fmt, bool uav)
 {
     D3D12_HEAP_PROPERTIES hp{};
@@ -272,7 +272,7 @@ veyra::gfx::ComPtr<ID3D12Resource> makeDefaultTexture(
     td.Width = w; td.Height = h; td.DepthOrArraySize = 1; td.MipLevels = 1;
     td.Format = fmt; td.SampleDesc.Count = 1;
     td.Flags = uav ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
-    veyra::gfx::ComPtr<ID3D12Resource> r;
+    lumivo::gfx::ComPtr<ID3D12Resource> r;
     if (FAILED(device->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &td,
             D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&r)))) {
         return nullptr;
@@ -280,7 +280,7 @@ veyra::gfx::ComPtr<ID3D12Resource> makeDefaultTexture(
     return r;
 }
 
-veyra::gfx::ComPtr<ID3D12Resource> makeBuffer(
+lumivo::gfx::ComPtr<ID3D12Resource> makeBuffer(
     ID3D12Device* device, D3D12_HEAP_TYPE type, uint64_t size, bool uav)
 {
     D3D12_HEAP_PROPERTIES hp{};
@@ -291,7 +291,7 @@ veyra::gfx::ComPtr<ID3D12Resource> makeBuffer(
     bd.MipLevels = 1; bd.SampleDesc.Count = 1;
     bd.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     bd.Flags = uav ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
-    veyra::gfx::ComPtr<ID3D12Resource> r;
+    lumivo::gfx::ComPtr<ID3D12Resource> r;
     if (FAILED(device->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &bd,
             type == D3D12_HEAP_TYPE_UPLOAD ? D3D12_RESOURCE_STATE_GENERIC_READ
                                            : (type == D3D12_HEAP_TYPE_READBACK
@@ -368,14 +368,14 @@ void copyUploadToTexture(ID3D12GraphicsCommandList* list, ID3D12Resource* dst,
 // to learn whether a pair over budget may run a smaller group and keep
 // history (F3 precondition, review 2026-09-22). Position/uniqueness checks
 // apply to every generated frame; group 1 expects the midpoint.
-static bool runPlanarSix(veyra::gfx::CommandSlotRing& ring,
-    veyra::ngx::NgxCoreHost& core, NVSDK_NGX_Parameter* params, GpuTextures& t, bool alternateGroups=false,
+static bool runPlanarSix(lumivo::gfx::CommandSlotRing& ring,
+    lumivo::ngx::NgxCoreHost& core, NVSDK_NGX_Parameter* params, GpuTextures& t, bool alternateGroups=false,
     const std::wstring& captureDir={})
 {
-    veyra::Status status = veyra::Status::Ok;
-    veyra::ngx::DlssFgBackend fg;
+    lumivo::Status status = lumivo::Status::Ok;
+    lumivo::ngx::DlssFgBackend fg;
     auto* list = ring.acquire(0, status);
-    veyra::ngx::DlssFgBackend::CreateDesc create{kWidth,kHeight,kWidth,kHeight,DXGI_FORMAT_R8G8B8A8_UNORM,false};
+    lumivo::ngx::DlssFgBackend::CreateDesc create{kWidth,kHeight,kWidth,kHeight,DXGI_FORMAT_R8G8B8A8_UNORM,false};
     if (!list || !fg.create(core,list,params,create,status) || !ring.submitAndSignal(0) || !ring.waitIdle()) return false;
     std::vector<uint8_t> previous(kRowPitch*kHeight), current(previous.size());
     unsigned generated=0, accurate=0, distinct=0;
@@ -405,7 +405,7 @@ static bool runPlanarSix(veyra::gfx::CommandSlotRing& ring,
             D3D12_RESOURCE_BARRIER barriers[5]{};
             for(unsigned j=0;j<5;++j){barriers[j].Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;barriers[j].Transition={resources[j],D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,D3D12_RESOURCE_STATE_COMMON,j<3?D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE:D3D12_RESOURCE_STATE_UNORDERED_ACCESS};}
             list->ResourceBarrier(5,barriers);
-            veyra::ngx::DlssFgBackend::EvalDesc evaluate{};
+            lumivo::ngx::DlssFgBackend::EvalDesc evaluate{};
             evaluate.backbuffer=t.backbuffer.Get();evaluate.depth=t.depth.Get();evaluate.mvecs=t.mvecs.Get();
             evaluate.outputInterpolated=t.outInterp.Get();evaluate.outputDisableInterpolation=t.disableFlag.Get();
             evaluate.reset=frame==0;evaluate.frameId=frame+1;evaluate.multiFrameCount=groupCount;evaluate.multiFrameIndex=sub;
@@ -466,8 +466,8 @@ static bool runPlanarSix(veyra::gfx::CommandSlotRing& ring,
 // Runs one DLSSG phase (translation or cut) for a given mvec convention.
 // The FG feature must already be created; textures must be initialized.
 static PhaseResult runPhase(
-    veyra::gfx::CommandSlotRing& ring,
-    veyra::ngx::DlssFgBackend& fg,
+    lumivo::gfx::CommandSlotRing& ring,
+    lumivo::ngx::DlssFgBackend& fg,
     NVSDK_NGX_Parameter* params,
     GpuTextures& t,
     const MvecConvention& conv,
@@ -486,7 +486,7 @@ static PhaseResult runPhase(
     double baselineSum = 0.0;
     int baselineCount = 0;
 
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::Status status = lumivo::Status::Ok;
     for (int n = 0; n < kRealFrames; ++n) {
         const int scene = cutPhase ? (n >= kCutFrame ? 1 : 0) : 0;
         const bool reset = (n == 0) || (cutPhase && n == kCutFrame);
@@ -541,7 +541,7 @@ static PhaseResult runPhase(
         toSrv[4].Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
         list->ResourceBarrier(5, toSrv);
 
-        veyra::ngx::DlssFgBackend::EvalDesc edesc{};
+        lumivo::ngx::DlssFgBackend::EvalDesc edesc{};
         edesc.backbuffer = t.backbuffer.Get();
         edesc.depth = t.depth.Get();
         edesc.mvecs = t.mvecs.Get();
@@ -723,19 +723,19 @@ static PhaseResult runPhase(
 
 int runFgTest(const FgTestArgs& args)
 {
-#if defined(VEYRA_D3D12_DEBUG)
+#if defined(LUMIVO_D3D12_DEBUG)
     constexpr bool kDebug = true;
 #else
     constexpr bool kDebug = false;
 #endif
-    veyra::gfx::D3D12DeviceContext context;
-    veyra::gfx::DeviceContextDesc desc{};
+    lumivo::gfx::D3D12DeviceContext context;
+    lumivo::gfx::DeviceContextDesc desc{};
     desc.enableDebugLayer = kDebug;
     desc.commandSlotCount = 4;
-    veyra::Status status = veyra::Status::Ok;
+    lumivo::Status status = lumivo::Status::Ok;
     if (!context.initialize(desc, status)) return 6;
 
-    veyra::gfx::CommandSlotRing ring;
+    lumivo::gfx::CommandSlotRing ring;
     if (!ring.initialize(context.device(), context.directQueue(), context.fence(),
             context.fenceEvent(), 4, status)) {
         context.shutdown(); return 7;
@@ -802,34 +802,34 @@ int runFgTest(const FgTestArgs& args)
     HMODULE transfusionProvider = nullptr;
     if (!args.transfusion.empty()) {
         const std::wstring provider = std::wstring(absRuntimeDir) + L"\\nvngx_dlssg.dll";
-        if (!veyra::ngx::DlssgTransfusion::moduleIsKnown(provider)) { log::error("fg-test", "transfusion: provider is not the pinned 310.9.1 build"); ring.shutdown(); context.shutdown(); return 13; }
+        if (!lumivo::ngx::DlssgTransfusion::moduleIsKnown(provider)) { log::error("fg-test", "transfusion: provider is not the pinned 310.9.1 build"); ring.shutdown(); context.shutdown(); return 13; }
         transfusionProvider = LoadLibraryExW(provider.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-        const auto target = args.transfusion == "ampere" ? veyra::ngx::DlssgTransfusion::Target::Ampere : veyra::ngx::DlssgTransfusion::Target::Ada;
-        const auto state = transfusionProvider ? veyra::ngx::DlssgTransfusion::apply(transfusionProvider, target,
-            veyra::ngx::DlssgTransfusion::defaultOptions(std::wstring(absRuntimeDir) + L"\\dlssg-kernels")) : veyra::ngx::DlssgTransfusion::State{};
+        const auto target = args.transfusion == "ampere" ? lumivo::ngx::DlssgTransfusion::Target::Ampere : lumivo::ngx::DlssgTransfusion::Target::Ada;
+        const auto state = transfusionProvider ? lumivo::ngx::DlssgTransfusion::apply(transfusionProvider, target,
+            lumivo::ngx::DlssgTransfusion::defaultOptions(std::wstring(absRuntimeDir) + L"\\dlssg-kernels")) : lumivo::ngx::DlssgTransfusion::State{};
         log::info("fg-test", std::format("transfusion target={} applied={} detail={}", args.transfusion, state.applied, narrowText(state.detail)));
         if (!state.applied) { ring.shutdown(); context.shutdown(); return 13; }
     }
     auto releaseTransfusion = [&]() {
         if (!transfusionProvider) return;
-        const auto c = veyra::ngx::DlssgTransfusion::counters();
+        const auto c = lumivo::ngx::DlssgTransfusion::counters();
         log::info("fg-test", std::format("transfusion counters nvapi={} modules accepted={} rejected={} rewritten={} exact={} networkReady={} networkFailed={} dl1Runs={} dl2Runs={}",
             c.nvapiResolutions, c.modulesAccepted, c.modulesRejected, c.modulesRewritten, c.exactProviderKernels, c.networkReady, c.networkFailed, c.optimizedDl1Runs, c.optimizedDl2Runs));
-        const bool restored = veyra::ngx::DlssgTransfusion::release();
+        const bool restored = lumivo::ngx::DlssgTransfusion::release();
         log::info("fg-test", std::format("transfusion release restored={}", restored));
         FreeLibrary(transfusionProvider);
         transfusionProvider = nullptr;
     };
 
-    veyra::ngx::NgxCoreHost coreHost;
+    lumivo::ngx::NgxCoreHost coreHost;
     if (!coreHost.initialize(context.device(), absRuntimeDir,
             projectId.c_str(), engineVersion.c_str(), status)) {
         releaseTransfusion(); ring.shutdown(); context.shutdown(); return 8;
     }
 
     // Capability query.
-    veyra::ngx::DlssFgBackend fgBackend;
-    veyra::ngx::DlssFgBackend::Capability caps{};
+    lumivo::ngx::DlssFgBackend fgBackend;
+    lumivo::ngx::DlssFgBackend::Capability caps{};
     const bool capAvailable = fgBackend.queryCapability(coreHost, caps, status);
     const std::string hagsEvidence = std::format("HwSchMode={} FG.Available={} NeedsUpdatedDriver={}",
         caps.hagsRegistryMode, caps.available, caps.needsUpdatedDriver);
@@ -838,7 +838,7 @@ int runFgTest(const FgTestArgs& args)
     if (args.capabilityOnly) {
         // --fg-cap: honest capability JSON, no feature creation.
         std::string json = "{\n";
-        json += std::format("  \"probe\": \"veyra_fg_harness\",\n");
+        json += std::format("  \"probe\": \"lumivo_fg_harness\",\n");
         json += std::format("  \"runId\": \"{}\",\n", jsonEscape(args.runId));
         json += std::format("  \"fgAvailable\": {},\n", caps.available ? "true" : "false");
         json += std::format("  \"featureInitResult\": {},\n", caps.featureInitResult);
@@ -855,7 +855,7 @@ int runFgTest(const FgTestArgs& args)
     if (!capAvailable) {
         // Fail closed: write JSON with the honest capability state.
         std::string json = "{\n";
-        json += std::format("  \"probe\": \"veyra_fg_harness\",\n");
+        json += std::format("  \"probe\": \"lumivo_fg_harness\",\n");
         json += std::format("  \"runId\": \"{}\",\n", jsonEscape(args.runId));
         json += std::format("  \"fgAvailable\": false,\n");
         json += std::format("  \"featureInitResult\": {},\n", caps.featureInitResult);
@@ -928,8 +928,8 @@ int runFgTest(const FgTestArgs& args)
             conv.name, conv.scaleX, conv.scaleY));
 
         // Create the FG feature for this candidate.
-        veyra::ngx::DlssFgBackend fg;
-        veyra::ngx::DlssFgBackend::CreateDesc cdesc{};
+        lumivo::ngx::DlssFgBackend fg;
+        lumivo::ngx::DlssFgBackend::CreateDesc cdesc{};
         cdesc.width = kWidth;
         cdesc.height = kHeight;
         cdesc.renderWidth = kWidth;
@@ -995,7 +995,7 @@ int runFgTest(const FgTestArgs& args)
 
     std::string json;
     json += "{\n";
-    json += std::format("  \"probe\": \"veyra_fg_harness\",\n");
+    json += std::format("  \"probe\": \"lumivo_fg_harness\",\n");
     json += std::format("  \"runId\": \"{}\",\n", jsonEscape(args.runId));
     json += std::format("  \"fgAvailable\": {},\n", caps.available ? "true" : "false");
     json += std::format("  \"featureInitResult\": {},\n", caps.featureInitResult);
@@ -1083,4 +1083,4 @@ int runFgTest(const FgTestArgs& args)
     return overallPass ? 0 : 12;
 }
 
-} // namespace veyra::harness
+} // namespace lumivo::harness

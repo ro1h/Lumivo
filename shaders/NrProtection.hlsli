@@ -1,5 +1,5 @@
-#ifndef VEYRA_NR_PROTECTION
-#define VEYRA_NR_PROTECTION
+#ifndef LUMIVO_NR_PROTECTION
+#define LUMIVO_NR_PROTECTION
 // A region with left and right swapped encodes the ellipse inscribed in the box.
 float ProtectionRegionWeight(float2 pixel,uint2 size,float feather,float4 region) {
     float4 r=region*float4(size,size);

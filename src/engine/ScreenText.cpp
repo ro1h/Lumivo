@@ -1,6 +1,6 @@
 // On-screen subtitle reading (ScreenText.h).
 // Ported from VI Translator's ocr.rs / main.rs (MIT License, Copyright (c) 2026 Fouad Almalki).
-#include "veyra/engine/ScreenText.h"
+#include "lumivo/engine/ScreenText.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -13,7 +13,7 @@
 #include <numeric>
 #include <unordered_set>
 
-namespace veyra::engine::screentext {
+namespace lumivo::engine::screentext {
 namespace {
 // Character classes (the Windows CT_CTYPE1 bits).
 constexpr uint16_t kUpper=0x0001,kLower=0x0002,kSpace=0x0008,kAlpha=0x0100;
@@ -426,7 +426,7 @@ std::vector<Word> centeredWords(const std::vector<Word>& words,double cropX,doub
         double x1=0;
         for(const auto& c:cols)x1=std::max(x1,c.x1);
         const double cx=(cropX+(x0+x1)/2.0)/frameW;
-        // Veyra: a block across the middle of the picture is a subtitle too when it is a
+        // Lumivo: a block across the middle of the picture is a subtitle too when it is a
         // little off-centre (a few words the OCR missed at one end, a game that does not
         // centre its lines exactly). VI Translator's 4% suits GTA VI's exactly centred lines.
         const bool across=(cropX+x0)/frameW<0.47&&(cropX+x1)/frameW>0.53;
@@ -558,4 +558,4 @@ bool LineTracker::feed(const std::wstring& text,bool sure,int64_t now){
 
 void LineTracker::reset(){candidate_.clear();current_.clear();candidateSince_=lastSeen_=-1;}
 
-} // namespace veyra::engine::screentext
+} // namespace lumivo::engine::screentext

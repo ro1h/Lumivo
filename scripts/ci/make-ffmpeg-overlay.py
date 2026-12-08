@@ -1,7 +1,7 @@
 """Build FFmpeg 9.0.2 with the pinned vcpkg 9.0.1#1 port's build recipe
-and Veyra's three pinned patches.
+and Lumivo's three pinned patches.
 
-usage: make-ffmpeg-overlay.py <vcpkg-root> <veyra-root> <overlay-dir>
+usage: make-ffmpeg-overlay.py <vcpkg-root> <lumivo-root> <overlay-dir>
 """
 import hashlib
 import re
@@ -21,7 +21,7 @@ FFMPEG_VERSION = '9.0.2'
 FFMPEG_SHA512 = '21bf3fbcdfd2f41ea6edeab40433fecfe362b09ecaa177a652471b54f9357011b4f74dab18245ab1c26f1a473b94205490baecb42289afd2effd603cd0b22b59'
 ANCHOR = '        0052-fix-disable-unstable-swscale-link.patch\n'
 
-vcpkg, veyra, overlay = (Path(a) for a in sys.argv[1:4])
+vcpkg, lumivo, overlay = (Path(a) for a in sys.argv[1:4])
 port = vcpkg / 'ports' / 'ffmpeg'
 manifest = (port / 'vcpkg.json').read_text(encoding='utf-8')
 if '"version": "9.0.1"' not in manifest or '"port-version": 1' not in manifest:
@@ -37,7 +37,7 @@ shutil.copytree(port, dest)
     encoding='utf-8', newline='\n')
 
 for name, expected in PATCHES.items():
-    data = (veyra / 'scripts' / 'ffmpeg' / name).read_text(encoding='utf-8').encode('utf-8')
+    data = (lumivo / 'scripts' / 'ffmpeg' / name).read_text(encoding='utf-8').encode('utf-8')
     got = hashlib.sha256(data).hexdigest()
     if got != expected:
         sys.exit(f'{name}: sha256 {got} != pinned {expected}')

@@ -1,4 +1,4 @@
-// Veyra .cube parser, shared with the portable malformed-input regression tests.
+// Lumivo .cube parser, shared with the portable malformed-input regression tests.
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
@@ -7,7 +7,7 @@
 #include <string.h>
 #include <math.h>
 #include <ctype.h>
-#define VEYRA_MAX_LUT_SIZE 64
+#define LUMIVO_MAX_LUT_SIZE 64
 struct cube_lut {
     int size;
     float domain_min[3], domain_max[3];
@@ -28,7 +28,7 @@ static bool cube_parse(const char *path, struct cube_lut *out)
         if(!strncmp(p,"TITLE",5) && isspace((unsigned char)p[5])) continue;
         if(!strncmp(p,"LUT_3D_SIZE",11)) {
             int n=0,size=0;
-            if(out->rgba || sscanf(p,"LUT_3D_SIZE %d %n",&size,&n)!=1 || !n || p[n] || size<2 || size>VEYRA_MAX_LUT_SIZE) goto done;
+            if(out->rgba || sscanf(p,"LUT_3D_SIZE %d %n",&size,&n)!=1 || !n || p[n] || size<2 || size>LUMIVO_MAX_LUT_SIZE) goto done;
             out->size=size;
             out->rgba=(uint8_t*)malloc((size_t)size*size*size*4);
             if(!out->rgba) goto done;

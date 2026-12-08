@@ -1,6 +1,6 @@
-#include "veyra/pipeline/ColorGradeTables.h"
+#include "lumivo/pipeline/ColorGradeTables.h"
 #include <algorithm>
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 constexpr float kMidGrey=0.18f;
 constexpr float kLogStops=10.0f;   // -5..+5 EV around 18% grey
@@ -295,4 +295,4 @@ ColorGradeTables ColorGradeTables::bake(const engine::ColorSettings& s){
     }
     return out;
 }
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

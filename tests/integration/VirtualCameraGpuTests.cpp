@@ -1,9 +1,9 @@
 // Tests the product GPU output, transport and lifetime, with independent CPU
 // colour references. Fixture uploads/readback are restricted to this test.
-#include "veyra/engine/VirtualCamera.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/engine/VirtualCamera.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 #include "shared-memory-queue.h"
 #include "tiny-nv12-scale.h"
 #include <d3d12sdklayers.h>
@@ -19,7 +19,7 @@
 #include <string_view>
 #include <thread>
 #include <vector>
-using namespace veyra;
+using namespace lumivo;
 using Microsoft::WRL::ComPtr;
 static unsigned checks=0;
 static void require(bool ok,const char* why){++checks;if(!ok)throw std::runtime_error(why);}
@@ -30,7 +30,7 @@ static bool startCamera(engine::VirtualCamera& camera,unsigned fps,std::wstring&
     // Use the ordinary producer with a private registration root.
     // A DirectShow test consumer binds the module by path and needs no registry edits.
     struct Registry {
-        std::wstring keyName=L"VeyraCameraTest-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
+        std::wstring keyName=L"LumivoCameraTest-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
         HKEY key=nullptr;
         bool isNew=false,redirected=false;
         ~Registry(){
@@ -50,9 +50,9 @@ static bool startCamera(engine::VirtualCamera& camera,unsigned fps,std::wstring&
 }
 struct PullSpec {unsigned width,height,internalWidth,internalHeight,hdr,seconds;bool fine;};
 static void run(const std::filesystem::path& fixtureDir={},const PullSpec* pull=nullptr){
-    if(!GetEnvironmentVariableW(L"VEYRA_TEST_VIRTUALCAM_NAMESPACE",nullptr,0)){
+    if(!GetEnvironmentVariableW(L"LUMIVO_TEST_VIRTUALCAM_NAMESPACE",nullptr,0)){
         const auto suffix=L"gpu-"+std::to_wstring(GetCurrentProcessId());
-        SetEnvironmentVariableW(L"VEYRA_TEST_VIRTUALCAM_NAMESPACE",suffix.c_str());
+        SetEnvironmentVariableW(L"LUMIVO_TEST_VIRTUALCAM_NAMESPACE",suffix.c_str());
     }
     if(!fixtureDir.empty())std::filesystem::create_directories(fixtureDir);
     gfx::D3D12DeviceContext ctx;Status status{};gfx::DeviceContextDesc desc;desc.enableDebugLayer=true;

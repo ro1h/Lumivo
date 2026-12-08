@@ -1,7 +1,7 @@
 # Private frame trace
 
-Set `VEYRA_PRIVATE_FRAME_TRACE_FILE` to a new absolute CSV path before launching
-Veyra. Set `VEYRA_PRIVATE_FRAME_TRACE_MS` to an integer from 250 to 120000
+Set `LUMIVO_PRIVATE_FRAME_TRACE_FILE` to a new absolute CSV path before launching
+Lumivo. Set `LUMIVO_PRIVATE_FRAME_TRACE_MS` to an integer from 250 to 120000
 milliseconds. The default is 30000. The first event starts the single capture
 interval for the process. The timer continues when playback pauses or stops.
 A clean earlier exit writes a shorter trace. If no event was recorded, the
@@ -10,7 +10,7 @@ header has zero records and zero start and end stamps.
 The writer retains up to 262144 fixed-size events. The `dropped` counter records
 events that exceeded capacity. It writes a sibling `.partial` file and renames
 it to the requested path. Both creation and the final rename refuse to overwrite
-an existing file. A valid trace has the `veyra-frame-trace/1` header and the
+an existing file. A valid trace has the `lumivo-frame-trace/1` header and the
 `# complete=1` footer. GPU work near either end can have incomplete observations.
 
 | Event | Observation |
@@ -44,10 +44,10 @@ readable `<path>.partial` with zero counters. It adds the `Mark` event (user
 mark, `detail` is the mark number) and the header keys `writer`,
 `started_utc_ms` and `finalized`. See [性能诊断](PERF_DIAGNOSTICS.md).
 
-The source-only tool `tools/frame_analyzer/veyra_frame_analyzer.py` reads the
+The source-only tool `tools/frame_analyzer/lumivo_frame_analyzer.py` reads the
 CSV locally with Python 3.10 or later and produces HTML, JSON and a frame table.
 Use a fresh output directory.
 
 ```powershell
-py -3.11 -B tools/frame_analyzer/veyra_frame_analyzer.py D:/tests/frames.csv --output-dir D:/tests/analysis
+py -3.11 -B tools/frame_analyzer/lumivo_frame_analyzer.py D:/tests/frames.csv --output-dir D:/tests/analysis
 ```

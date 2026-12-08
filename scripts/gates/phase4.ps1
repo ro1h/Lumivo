@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$Root)
 
-# Veyra Phase 4 gate: DLSS Super Resolution (Playbook section 16 Phase 4).
+# Lumivo Phase 4 gate: DLSS Super Resolution (Playbook section 16 Phase 4).
 # Encodes every completion threshold:
 #   - SR runtime (nvngx_dlss.dll) from the official 310.7 manifest;
 #   - 1:1 bypass: SR backend skips entirely (bypass11=true, handle=null);
@@ -26,7 +26,7 @@ function Add-GateCheck {
 }
 function Test-GateEnd {
     if ($script:failures.Count -gt 0) {
-        Write-Host ("VEYRA PHASE 4 GATE FAILED: {0} of {1} checks." -f $script:failures.Count, $script:checkCount)
+        Write-Host ("LUMIVO PHASE 4 GATE FAILED: {0} of {1} checks." -f $script:failures.Count, $script:checkCount)
         Write-Host ("Failed: {0}" -f ($script:failures -join ", "))
         exit 1
     }
@@ -55,7 +55,7 @@ Add-GateCheck "build:x64-release" ($LASTEXITCODE -eq 0) "exitCode=$LASTEXITCODE"
 Test-GateEnd
 
 # 3. Run SR test.
-$harnessExe = Join-Path $Root "out\build\x64-release\veyra_nr_harness.exe"
+$harnessExe = Join-Path $Root "out\build\x64-release\lumivo_nr_harness.exe"
 Add-GateCheck "harness:exe" (Test-Path -LiteralPath $harnessExe -PathType Leaf) "present"
 Test-GateEnd
 
@@ -84,9 +84,9 @@ Add-GateCheck "sr:resize-recreate" ([bool]$sr.resizeRecreate -eq $true) "resize=
 
 # 7. Debug-layer d3d12va run (Phase 3 Reviewer deferred P2: d3d12va GPU path
 #    was never executed under the D3D12 debug layer / InfoQueue).
-$mediaProbe = Join-Path $Root "out\build\x64-debug\veyra_media_probe.exe"
+$mediaProbe = Join-Path $Root "out\build\x64-debug\lumivo_media_probe.exe"
 if (Test-Path -LiteralPath $mediaProbe -PathType Leaf) {
-    $ffmpegBin = "C:\veyra-deps\installed\x64-windows\bin"
+    $ffmpegBin = "C:\lumivo-deps\installed\x64-windows\bin"
     if (Test-Path -LiteralPath $ffmpegBin -PathType Container) {
         $env:PATH = "$ffmpegBin;" + $env:PATH
     }
@@ -109,8 +109,8 @@ else {
 
 # 8. Proprietary paths remain ignored.
 $ignoreTargets = @("nvngx_dlssnr.dll", "renodx-dlss5-1.addon64",
-    "runtime_local/.veyra-ignore-probe", "third_party_local/.veyra-ignore-probe",
-    "captures/.veyra-ignore-probe", "logs/.veyra-ignore-probe")
+    "runtime_local/.lumivo-ignore-probe", "third_party_local/.lumivo-ignore-probe",
+    "captures/.lumivo-ignore-probe", "logs/.lumivo-ignore-probe")
 foreach ($target in $ignoreTargets) {
     & git -C $Root check-ignore -q --no-index -- $target
     Add-GateCheck ("git-ignore:{0}" -f $target) ($LASTEXITCODE -eq 0) "exitCode=$LASTEXITCODE"
@@ -118,5 +118,5 @@ foreach ($target in $ignoreTargets) {
 
 Write-Host ("Phase 4 gate run-id {0}; logs: {1}" -f $runId, $logDir)
 Test-GateEnd
-Write-Host ("VEYRA PHASE 4 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
+Write-Host ("LUMIVO PHASE 4 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
 exit 0

@@ -20,16 +20,16 @@ try:
 except Exception:
     pass
 
-REPO = r"D:\项目\Veyra-NV\Veyra-NRVideo"
+REPO = r"D:\项目\Lumivo-NV\Lumivo"
 
 # 只属于本地、绝不该进上游的文件
 LOCAL_ONLY = {
     "CUSTOM_LEDGER.md",
-    "docs/VeyraNV_LOCAL_BUILD_NOTES.md",
+    "docs/LumivoNV_LOCAL_BUILD_NOTES.md",
     "docs/DOVI_WORK_HANDOFF.md",
     "docs/DOVI_P5_VERIFICATION.md",
     "docs/DOLBY_BL_EL_COMPOSITING.md",
-    "tools/veyra-switch/make_switch.py",
+    "tools/lumivo-switch/make_switch.py",
     "tools/dovi_p5_probe/main.cpp",
     "tools/dovi_p5_probe/compare_raw.py",
 }

@@ -1,7 +1,7 @@
-#include "veyra/Log.h"
-#include "veyra/engine/EngineController.h"
-#include "veyra/gfx/GpuSchedulingPriority.h"
-#include "veyra/ui/QmlPlayerBridge.h"
+#include "lumivo/Log.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/gfx/GpuSchedulingPriority.h"
+#include "lumivo/ui/QmlPlayerBridge.h"
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -24,7 +24,7 @@ QJsonObject readPrefs(const QString& directory) {
     return QJsonDocument::fromJson(file.readAll()).object();
 }
 QString readLog(const QString& path) {
-    veyra::Logger::instance().flush();
+    lumivo::Logger::instance().flush();
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) return {};
     return QString::fromUtf8(file.readAll());
@@ -41,16 +41,16 @@ int main(int argc, char** argv) {
     if (!QDir::isAbsolutePath(root) || QFile::exists(root) || !QDir().mkpath(root)) return 2;
     const QString profile = root + "/profile";
     const QString logPath = root + "/bridge.log";
-    if (!veyra::Logger::instance().openFile(logPath.toStdWString(), false)) return 2;
+    if (!lumivo::Logger::instance().openFile(logPath.toStdWString(), false)) return 2;
 
-    auto engine = std::make_unique<veyra::engine::EngineController>();
+    auto engine = std::make_unique<lumivo::engine::EngineController>();
     auto makeBridge = [&](const QString& directory) {
-        return std::make_unique<veyra::ui::QmlPlayerBridge>(*engine, std::filesystem::path(directory.toStdWString()));
+        return std::make_unique<lumivo::ui::QmlPlayerBridge>(*engine, std::filesystem::path(directory.toStdWString()));
     };
-    using veyra::gfx::GpuPriority;
-    const auto checkPriority = [](const veyra::ui::QmlPlayerBridge& bridge, const QString& mode,
+    using lumivo::gfx::GpuPriority;
+    const auto checkPriority = [](const lumivo::ui::QmlPlayerBridge& bridge, const QString& mode,
                                   GpuPriority requested, bool automatic, const char* message) {
-        const auto status = veyra::gfx::gpuPriorityStatus();
+        const auto status = lumivo::gfx::gpuPriorityStatus();
         check(bridge.property("gpuPriorityMode").toString() == mode &&
               status.requested == requested && status.automatic == automatic, message);
     };
@@ -158,7 +158,7 @@ int main(int argc, char** argv) {
     }
     // fgSmooth <-> ContentRate::Capture60To30 (5) binding across toggles, presets, and restart.
     {
-        using veyra::engine::ContentRate;
+        using lumivo::engine::ContentRate;
         const int compat60To30 = int(ContentRate::Capture60To30);
         const int fixed60To30 = int(ContentRate::Capture60To30Original);
         const int dedupOff = int(ContentRate::Transport);

@@ -1,11 +1,11 @@
-#include "veyra/engine/GpuOverlayPass.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/GpuOverlayPass.h"
+#include "lumivo/Log.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <format>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 
 using Microsoft::WRL::ComPtr;
@@ -553,4 +553,4 @@ void GpuOverlayCompositor::discardUploads() {
     hasActiveSlot_ = false;
 }
 
-} // namespace veyra::engine
+} // namespace lumivo::engine

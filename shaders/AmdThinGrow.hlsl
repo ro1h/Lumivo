@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Adapted from elefterian's Veyra AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
-// Veyra-AMD flow pyramid planes, VEYRA_AMD_THIN_GROW=1: the thin part's own vector (helicopter
+// Adapted from elefterian's Lumivo AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
+// Lumivo-AMD flow pyramid planes, LUMIVO_AMD_THIN_GROW=1: the thin part's own vector (helicopter
 // tail, a head) searched around the object it belongs to. GPU port of variant B of
 // tools/fast_proto.py (Fable, 27.11): every candidate of the pyramid matches blocks over 16-32 px
 // of context, so a thin part in front of a fast background ends up with the background's vector;
@@ -44,11 +44,11 @@ RWTexture2D<float4> rnd : register(u13);         // this round: (flags 1 candida
 RWTexture2D<float4> objF : register(u14);        // (vector dy, dx, is object, 0)
 RWTexture2D<float2> baseField : register(u15);   // plane, or pyramid on object blocks far from plane
 RWTexture2D<float2> outField : register(u16);    // result (dy, dx)
-RWTexture2D<float> uiMaskOut : register(u18);     // VEYRA_AMD_THIN_UI: block mask (object blocks + 1 block) for the local protection
-RWTexture2D<float> zoneOut : register(u20);       // VEYRA_AMD_ZONE_DEBUG: 0..1 per block, the zone treated as the object
-RWTexture2D<float2> marginOut : register(u19);   // VEYRA_AMD_THIN_MARGIN: the object's vector carried M blocks around it
+RWTexture2D<float> uiMaskOut : register(u18);     // LUMIVO_AMD_THIN_UI: block mask (object blocks + 1 block) for the local protection
+RWTexture2D<float> zoneOut : register(u20);       // LUMIVO_AMD_ZONE_DEBUG: 0..1 per block, the zone treated as the object
+RWTexture2D<float2> marginOut : register(u19);   // LUMIVO_AMD_THIN_MARGIN: the object's vector carried M blocks around it
 RWTexture2D<uint> candList : register(u17);      // CAND_MAX x 1 candidate block indices of this round (count in misc[3])
-// VEYRA_AMD_THIN_MEMORY=1: the object block memory across frames (ping-pong by memP), the last valid object model
+// LUMIVO_AMD_THIN_MEMORY=1: the object block memory across frames (ping-pong by memP), the last valid object model
 // (2x1: as `model`, age in [1].w) and per-component sums for the choice of the object part (4 x gridW per row:
 // sum x, sum y, blocks next to the remembered object, blocks inside the centre ellipse)
 RWTexture2D<float> mem0 : register(u21);
@@ -57,13 +57,13 @@ RWTexture2D<float4> memModel : register(u23);
 RWTexture2D<uint> compSums : register(u24);
 RWTexture2D<float4> camModel : register(u25);
 RWTexture2D<float4> confState : register(u26);
-// VEYRA_AMD_THIN_FILL (with memory): closing ping-pong and the filled, single-part object mask the outputs use
+// LUMIVO_AMD_THIN_FILL (with memory): closing ping-pong and the filled, single-part object mask the outputs use
 RWTexture2D<float> fill0 : register(u27);
 RWTexture2D<float> fill1 : register(u28);
 RWTexture2D<float> fillOut : register(u29);
 RWTexture2D<float> coarse : register(u30);
 RWTexture2D<float4> ownVec : register(u31);
-RWTexture2D<float> pinMap : register(u32);       // VEYRA_AMD_THIN_PIN: 1 pinned to the screen, 0.5 no pattern (undecided), 0 not      // VEYRA_AMD_THIN_VECSEL: object blocks' own vectors (dy, dx, has one, its cost)       // fill: 1/4 block grid, 0 empty, 1 object, 2 reached from the frame edge   // 1x1: (object confidence C, centre x, centre y of the object box in blocks, had an object)   // VEYRA_AMD_THIN_GLOBAL_BG: 2x1 camera affine model (dx coeffs, valid), (dy coeffs, residual scale)
+RWTexture2D<float> pinMap : register(u32);       // LUMIVO_AMD_THIN_PIN: 1 pinned to the screen, 0.5 no pattern (undecided), 0 not      // LUMIVO_AMD_THIN_VECSEL: object blocks' own vectors (dy, dx, has one, its cost)       // fill: 1/4 block grid, 0 empty, 1 object, 2 reached from the frame edge   // 1x1: (object confidence C, centre x, centre y of the object box in blocks, had an object)   // LUMIVO_AMD_THIN_GLOBAL_BG: 2x1 camera affine model (dx coeffs, valid), (dy coeffs, residual scale)
 
 SamplerState pointClamp : register(s0);
 SamplerState linearClamp : register(s1);
@@ -76,11 +76,11 @@ cbuffer Constants : register(b0)
     uint nBlob;
     uint workW, workH;      // unused
     float margin, marginZero;  // stage 21: margin in blocks (999: the object model for every block); marginZero 1: flat zero in the zone
-    float memOn, memDecay, centreEdge;   // VEYRA_AMD_THIN_MEMORY: on, decay per frame (0 = forget, after a reset), part weight at the frame edge
+    float memOn, memDecay, centreEdge;   // LUMIVO_AMD_THIN_MEMORY: on, decay per frame (0 = forget, after a reset), part weight at the frame edge
     uint memP;                           // which of mem0 / mem1 is this frame's memory
     float tTex, tGap, ellRx, ellRy;      // with memory: seed texture floor, seed gap over the background, centre ellipse (0 = off)
     float globalOn, confOn, confForce, detector;   // camera-model background; object confidence (else C = 1), C forced (>= 0); detector 2
-    float fillOn, fillR, fillD, tVeto;   // VEYRA_AMD_THIN_FILL: closing radius; fillD > 0: holes enclosed on 4 sides within fillD blocks,
+    float fillOn, fillR, fillD, tVeto;   // LUMIVO_AMD_THIN_FILL: closing radius; fillD > 0: holes enclosed on 4 sides within fillD blocks,
                                          // memory before the fill; fillD 0: holes unreachable from the frame edge, memory after; veto
     float seedBg, resT, vecSel, pinOn;   // seed background (0 41x41, 1 camera, 2 either, 3 camera if its residual < resT); vector choice; pinned
     float pinK, pinMin, pinAgree, pinProj;   // pinned: |v| <= pinK |camera| (or, pinProj > 0, v along the camera <= pinProj |camera|),
@@ -88,9 +88,9 @@ cbuffer Constants : register(b0)
     float bypassOn, bypassCam, edgeCost, flatSearched;   // flatSearched: a block without a pattern prefers the nearest searched vector
     float colOn, tCol, tieOn, bgRestore;   // COLSEARCH: growth search over pixels like the block centre (|luma - centre| < tCol);
                                            // TIE: zero only when strictly better; BG_RESTORE: blocks of background restored around the zone
-    float recheck, fillCur, pinFused, roiM;   // pinFused (budget): stage 38 also writes the pinned flags (stage 39); roiM: VEYRA_AMD_THIN_ROI   // fillCur (VEYRA_AMD_THIN_FILL_CUR): fill from this frame's object only, memory over it after   // VEYRA_AMD_THIN_RECHECK: remembered / filled patterned blocks the camera explains better leave the mask
+    float recheck, fillCur, pinFused, roiM;   // pinFused (budget): stage 38 also writes the pinned flags (stage 39); roiM: LUMIVO_AMD_THIN_ROI   // fillCur (LUMIVO_AMD_THIN_FILL_CUR): fill from this frame's object only, memory over it after   // LUMIVO_AMD_THIN_RECHECK: remembered / filled patterned blocks the camera explains better leave the mask
                                                  // edgeCost: object blocks near the mask edge - 1 cost over mask pixels only, 2 window 8x8
-    float testModel, pad57, pad58, pad59;   // object-3 test only (VEYRA_AMD_TEST_MODEL): 1 the object model's solution x 1e7, 2 the same without the sanity check
+    float testModel, pad57, pad58, pad59;   // object-3 test only (LUMIVO_AMD_TEST_MODEL): 1 the object model's solution x 1e7, 2 the same without the sanity check
 };
 
 static const uint LIST_MAX = 4096;
@@ -114,10 +114,10 @@ uint jfaAt(uint p, int2 q) { return p ? jfa1[q] : jfa0[q]; }
 float4 stAt(uint p, int2 q) { return p ? st1[q] : st0[q]; }
 void stPut(uint p, int2 q, float4 v) { if (p) st1[q] = v; else st0[q] = v; }
 float2 pyrAt(int2 q) { const int2 v = pyrField[q]; return float2(v.y, v.x); }
-// the seed's own vector: the pyramid's, or with VEYRA_AMD_THIN_DETECTOR=2 the stay vector found by the seed (costs.xz)
+// the seed's own vector: the pyramid's, or with LUMIVO_AMD_THIN_DETECTOR=2 the stay vector found by the seed (costs.xz)
 float2 seedAt(int2 q) { if (memOn > 0.5 && detector > 1.5) { const float4 c = costs[q]; return float2(c.x, c.z); } return pyrAt(q); }
 bool fillEnclose() { return fillOn > 0.5 && fillD > 0; }   // fill mode 1 (enclosed holes)
-// VEYRA_AMD_THIN_ROI=<M blocks> (budget, with memory): seeds and the 41x41 median only in a box - the previous frame's object
+// LUMIVO_AMD_THIN_ROI=<M blocks> (budget, with memory): seeds and the 41x41 median only in a box - the previous frame's object
 // part box (blobList[4090..4093], valid [4094]) + M while the previous C > 0.5, else the centre ellipse's box + M
 static const uint ROI_AT = 4090;
 void roiBox(out int2 lo, out int2 hi)
@@ -178,7 +178,7 @@ float costHalf(int2 b, float2 v)
     return s / 64.0;
 }
 
-// VEYRA_AMD_THIN_EDGECOST: the matching cost of an object block near the mask edge, without the background around it:
+// LUMIVO_AMD_THIN_EDGECOST: the matching cost of an object block near the mask edge, without the background around it:
 // 1 - over the window pixels whose block is in the object mask only (normalised; < 24 of 64 counted: 1e9),
 // 2 - over the central 4x4 half-res samples (8x8 px) only
 float costEdge(int2 b, float2 v, uint p)
@@ -198,7 +198,7 @@ float costEdge(int2 b, float2 v, uint p)
     return n >= (edgeCost > 1.5 ? 16.0 : 24.0) ? s / n : 1e9;
 }
 
-// VEYRA_AMD_THIN_COLSEARCH: costHalf over the window samples whose luma is within tCol of the block centre's (the part of
+// LUMIVO_AMD_THIN_COLSEARCH: costHalf over the window samples whose luma is within tCol of the block centre's (the part of
 // the object the block is on, not the background behind a fin); normalised; < 16 of 64 such samples: the plain cost
 float costHalfCol(int2 b, float2 v)
 {
@@ -453,7 +453,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
         // 0: background median per CELL x CELL-block cell; 1: median deviation of plane from it
         const int2 cell = int2(gid.xy);
         const int2 c0 = cell * CELL + CELL / 2;
-        if (roiM > 0 && memOn > 0.5)   // VEYRA_AMD_THIN_ROI: only cells the ROI's seeds read (uniform per group)
+        if (roiM > 0 && memOn > 0.5)   // LUMIVO_AMD_THIN_ROI: only cells the ROI's seeds read (uniform per group)
         {
             int2 lo, hi; roiBox(lo, hi);
             const int G = stage == 0 ? 24 : 0;
@@ -480,7 +480,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 26)
     {
-        // camera model (VEYRA_AMD_THIN_GLOBAL_BG): affine fit of the plane field over patterned blocks outside the centre
+        // camera model (LUMIVO_AMD_THIN_GLOBAL_BG): affine fit of the plane field over patterned blocks outside the centre
         // ellipse, every 8th block; least squares, then 5 IRLS passes with Cauchy weights (scale 16 -> 3 px), cut at 4 x scale
         const uint sw = (gridW + 7) / 8, sh = (gridH + 7) / 8, nS = sw * sh;
         // budget 29.11: the first pass lists each thread's samples (k, in its order) in blobList, the later passes go over
@@ -547,7 +547,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 37)
     {
-        // VEYRA_AMD_THIN_VECSEL: the object model refitted robustly (least squares, then 4 IRLS passes, Cauchy 8 -> 3 px)
+        // LUMIVO_AMD_THIN_VECSEL: the object model refitted robustly (least squares, then 4 IRLS passes, Cauchy 8 -> 3 px)
         // over the object blocks with their own vector and a good cost (< tOwn), within the object box + 32 blocks;
         // replaces `model` when it fits
         if (misc[uint2(1, 0)] < 3) return;
@@ -684,7 +684,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
         const int2 w0 = int2(cb.x * 2 - 1, cb.y * 2 - 1);
         float4 cg[4], cw[4];
         [unroll] for (int i = 0; i < 4; ++i) cg[i] = curQuarter.GatherRed(pointClamp, (float2(w0 + int2(i % 2, i / 2) * 2) + 1.0) * qs);
-        // VEYRA_AMD_THIN_COLSEARCH: weights 1 on the quarter samples like the block centre (>= 6 of 16, else all)
+        // LUMIVO_AMD_THIN_COLSEARCH: weights 1 on the quarter samples like the block centre (>= 6 of 16, else all)
         {
             const float cc = curQuarter.SampleLevel(linearClamp, (float2(cb * 2) + 1.0) * qs, 0);
             float nw = 0;
@@ -819,7 +819,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
         // seed
         const float2 pyr = pyrAt(b), plane = planeField[b];
         // the background a block would have: gc moving with the camera model (spread = its residual scale), gl the 41x41
-        // median; VEYRA_AMD_THIN_SEED_BG: 0 gl, 1 gc (the median is not computed then), 2 either differs, 3 gc while the
+        // median; LUMIVO_AMD_THIN_SEED_BG: 0 gl, 1 gc (the median is not computed then), 2 either differs, 3 gc while the
         // model's residual < resT, else gl
         const bool memCam = memOn > 0.5 && globalOn > 0.5;
         const float4 m0c = camModel[uint2(0, 0)], m1c = camModel[uint2(1, 0)];
@@ -836,7 +836,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
         const float cPlane = costHalf(b, plane);
         if (memOn > 0.5 && detector > 1.5)
         {
-            // VEYRA_AMD_THIN_DETECTOR=2: E_bg = the block's error moved with the camera model, E_stay = the least error
+            // LUMIVO_AMD_THIN_DETECTOR=2: E_bg = the block's error moved with the camera model, E_stay = the least error
             // within +-16 px of no motion (step 8); an object block stays on screen: E_stay clearly below E_bg
             float eStay = 1e9; float2 vStay = 0;
             const bool test = !noBg && length(g.xy) > 16.0 && (tex = texHalf(b)) >= tTex;
@@ -1125,7 +1125,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
             }
         if (best > margin + 2.0) { marginOut[b] = own; return; }
         const float w = best <= margin ? 1.0 : 1.0 - (best - margin) / 3.0;   // margin+1: 2/3, margin+2: 1/3
-        marginOut[b] = lerp(own, marginZero > 0 ? float2(0, 0) : outField[nb], w);   // VEYRA_AMD_THIN_MARGIN_ZERO: a flat zero zone
+        marginOut[b] = lerp(own, marginZero > 0 ? float2(0, 0) : outField[nb], w);   // LUMIVO_AMD_THIN_MARGIN_ZERO: a flat zero zone
         return;
     }
     if (stage == 34)
@@ -1166,7 +1166,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 28 || stage == 29)
     {
-        // VEYRA_AMD_THIN_FILL closing of this frame's object (state flags 1 | 2): 28 dilate by fillR blocks into fill0,
+        // LUMIVO_AMD_THIN_FILL closing of this frame's object (state flags 1 | 2): 28 dilate by fillR blocks into fill0,
         // 29 erode into fill1; arg = state parity
         const int R = int(fillR);
         float v = stage == 28 ? 0.0 : 1.0;
@@ -1244,7 +1244,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 27)
     {
-        // the object confidence C for the soft fallback to the plain blur (VEYRA_AMD_THIN_CONF): the chosen part's size
+        // the object confidence C for the soft fallback to the plain blur (LUMIVO_AMD_THIN_CONF): the chosen part's size
         // (>= nBlob, rising to 4 nBlob, falling above a quarter of the frame) x the stability of its box centre
         // (shift 8 -> 30 blocks from the previous frame), smoothed over time (up 0.5, down 0.35 per frame)
         if (idx != 0) return;
@@ -1274,7 +1274,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 36)
     {
-        // VEYRA_AMD_THIN_VECSEL: each object block's own vector (grown: its search; seed part: the base field = the pyramid
+        // LUMIVO_AMD_THIN_VECSEL: each object block's own vector (grown: its search; seed part: the base field = the pyramid
         // where it differs from plane) and its cost; arg = state parity
         const float4 s = stAt(arg, b); const uint f = uint(s.x);
         if (!(f & 3u)) { ownVec[b] = float4(0, 0, 0, 1e9); return; }
@@ -1315,7 +1315,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 49)
     {
-        // VEYRA_AMD_THIN_RECHECK: a block of the final mask that is not this frame's object (remembered or filled) and has
+        // LUMIVO_AMD_THIN_RECHECK: a block of the final mask that is not this frame's object (remembered or filled) and has
         // a pattern is matched with its chosen (object) vector and with the camera's; if the camera explains it better it
         // is background (a facade next to the fin): out of the mask, the base field back, forgotten. Smooth blocks stay.
         if (!objOut(arg, b) || (uint(stAt(arg, b).x) & 3u)) return;
@@ -1330,7 +1330,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 48)
     {
-        // offline (VEYRA_TYPES_OUT): what each block of the final object mask is - 1/3 this frame's seed part or growth,
+        // offline (LUMIVO_TYPES_OUT): what each block of the final object mask is - 1/3 this frame's seed part or growth,
         // 2/3 filled, 3/3 remembered only, 0 not in the mask; into the zone texture; arg = state parity
         float code = 0;
         if (objOut(arg, b)) code = (uint(stAt(arg, b).x) & 3u) ? 1.0 : (memCur(b) > 0.5 ? 3.0 : 2.0);
@@ -1339,7 +1339,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 45 || stage == 46)
     {
-        // VEYRA_AMD_THIN_BG_RESTORE: the band within bgRestore blocks of the final object mask, separable max:
+        // LUMIVO_AMD_THIN_BG_RESTORE: the band within bgRestore blocks of the final object mask, separable max:
         // 45 rows (object -> fill0), 46 columns (fill0 -> fill1)
         const int R = int(bgRestore);
         float v = 0;
@@ -1430,7 +1430,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 38)
     {
-        // VEYRA_AMD_THIN_VECSEL: the vector of every block of the final object mask, by the matching cost among its own,
+        // LUMIVO_AMD_THIN_VECSEL: the vector of every block of the final object mask, by the matching cost among its own,
         // up to 8 own vectors of object blocks within 3 blocks, the object model and zero; a block without a pattern takes
         // its own or the nearest object block's vector (smoothness over a cost that cannot tell them apart); arg = state parity
         if (!objOut(arg, b)) { if (pinFused > 0.5) pinMap[b] = 0; return; }
@@ -1472,7 +1472,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
         if (best >= 1e8 && nd < 1e9) bv = nv;   // too few object pixels to compare: the nearest object block's vector
         // nearly a tie with the nearest own vector (within 5 %): that one (smoothness)
         if (tieOn > 0.5 && nd < 1e9 && best < 1e8) { const float cn = edge ? costEdge(b, nv, arg) : costHalf(b, nv); if (cn <= best * 1.05) { best = cn; bv = nv; } }
-        // zero: with VEYRA_AMD_THIN_TIE only when strictly better (not on a tie of a flat block)
+        // zero: with LUMIVO_AMD_THIN_TIE only when strictly better (not on a tie of a flat block)
         { const float c = edge ? costEdge(b, float2(0, 0), arg) : costHalf(b, float2(0, 0)); if (c < (tieOn > 0.5 ? 0.8 : 1.0) * best) { best = c; bv = float2(0, 0); } }
         outField[b] = bv;
         if (pinFused > 0.5) pinMap[b] = tex < tTex ? 0.5 : (pinnedAt(b, outField[b]) ? 1.0 : 0.0);   // stage 39
@@ -1480,7 +1480,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 24)
     {
-        // VEYRA_AMD_THIN_MEMORY: keep the last valid object model (age in frames in [1].w)
+        // LUMIVO_AMD_THIN_MEMORY: keep the last valid object model (age in frames in [1].w)
         if (idx != 0) return;
         const float4 m0 = model[uint2(0, 0)], m1 = model[uint2(1, 0)];
         if (memDecay <= 0 && m0.w <= 0)
@@ -1495,7 +1495,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
     }
     if (stage == 23)
     {
-        // VEYRA_AMD_THIN_MEMORY: memory = max(object now, the previous memory moved by the object's motion x decay);
+        // LUMIVO_AMD_THIN_MEMORY: memory = max(object now, the previous memory moved by the object's motion x decay);
         // a block kept only by the memory takes the object model's vector (not the background's); arg = state parity
         const bool cur = (fillOn > 0.5 && !memFirst()) ? fillOut[b] > 0.5 : (uint(stAt(arg, b).x) & 3u) != 0;   // memory over the filled mask (mode 2, FILL_CUR)
         const float4 m0 = memModel[uint2(0, 0)], m1 = memModel[uint2(1, 0)];
@@ -1505,7 +1505,7 @@ void main(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint tid : SV_
         const int2 q = b + int2(round(v.y / 8.0), round(v.x / 8.0));
         const float prev = memDecay > 0 && inGrid(q) ? memPrev(q) : 0;
         float m = max(cur ? 1.0 : 0.0, prev * memDecay);
-        // background veto (VEYRA_AMD_THIN_VETO): a remembered block with a pattern that the camera model explains well is
+        // background veto (LUMIVO_AMD_THIN_VETO): a remembered block with a pattern that the camera model explains well is
         // background now - forget it at once (no trail behind the fin over a facade)
         float2 cv;
         if (!cur && m > 0.5 && tVeto > 0 && camAt(b, cv) && texHalf(b) >= tTex && costHalf(b, cv) < tVeto) m = 0;

@@ -1,6 +1,6 @@
 // PresetLibrary: one store for chain/colour/frame-generation/audio content,
 // with per-preset contents, built-ins, and safe migration from the old stores.
-#include "veyra/engine/PresetLibrary.h"
+#include "lumivo/engine/PresetLibrary.h"
 
 #include <algorithm>
 #include <chrono>
@@ -11,7 +11,7 @@
 #include <sstream>
 #include <string_view>
 
-using namespace veyra::engine;
+using namespace lumivo::engine;
 
 namespace {
 int failures = 0;
@@ -27,7 +27,7 @@ std::filesystem::path scratch(const wchar_t* name) {
             const auto parent=std::filesystem::temp_directory_path();
             const auto stamp=std::chrono::steady_clock::now().time_since_epoch().count();
             for(unsigned attempt=0;;++attempt){
-                path=parent/(L"veyra-preset-library-tests-"+std::to_wstring(stamp)+L"-"+std::to_wstring(attempt));
+                path=parent/(L"lumivo-preset-library-tests-"+std::to_wstring(stamp)+L"-"+std::to_wstring(attempt));
                 if(std::filesystem::create_directory(path))break;
             }
         }
@@ -94,7 +94,7 @@ __declspec(noinline) void testNodeEditorSession() {
           "editor session: selected detached copy is absent from runtime");
     check(session->valid() && writer.save(*session),
           "editor session: incomplete document saves alongside last accepted runtime");
-    check(readBytes(path) == original && readBytes(sidecar).starts_with("VEYRA_CHAIN_SESSION 2"),
+    check(readBytes(path) == original && readBytes(sidecar).starts_with("LUMIVO_CHAIN_SESSION 2"),
           "editor session: new schema sidecar never overwrites v1 file");
     auto restored = std::make_unique<ChainSession>(ChainSession::initial({}));
     ChainSessionStore reopened(path);
@@ -605,7 +605,7 @@ __declspec(noinline) int testExistingPresets() {
     // 6. A corrupt file is preserved, never overwritten.
     {
         const auto path = scratch(L"corrupt.v1");
-        { std::ofstream f(path, std::ios::binary); f << "VEYRA_PRESET_LIBRARY 99 nonsense\n"; }
+        { std::ofstream f(path, std::ios::binary); f << "LUMIVO_PRESET_LIBRARY 99 nonsense\n"; }
         PresetLibrary library(path);
         check(!library.load(), "a corrupt library reports failure");
         check(library.corrupt(), "the corruption flag is set");
@@ -618,7 +618,7 @@ __declspec(noinline) int testExistingPresets() {
     {
         auto s=sample();s.nrLayerCount=4;s.additionalColorCount=1;s.additionalColors[0].exposure=.7f;
         for(unsigned i=0;i<4;++i){auto& n=s.nrLayers[i];n.enabled=i!=1;
-            n.sizePolicy=static_cast<veyra::pipeline::NrSizePolicy>(i);n.model.tone=.2f*float(i+1);}
+            n.sizePolicy=static_cast<lumivo::pipeline::NrSizePolicy>(i);n.model.tone=.2f*float(i+1);}
         PresetEntry entry;entry.name=L"NR四层尺寸";entry.contents=kPresetLegacyContent;entry.chain=toChain(s);entry.color=s.color;
         PresetLibrary library(scratch(L"nr-size.v3"));
         check(library.load()&&library.put(entry)&&library.load(),"NR per-instance library v3 reloads");
@@ -635,7 +635,7 @@ __declspec(noinline) int testExistingPresets() {
         check(session.select(ChainMode::Node), "session initializes node configuration");
         auto& node = session.configurations[1];
         node.videoSrQuality = 4;
-        node.chain.firstOf(EffectType::NrEnhance)->nr.sizePolicy = veyra::pipeline::NrSizePolicy::Native;
+        node.chain.firstOf(EffectType::NrEnhance)->nr.sizePolicy = lumivo::pipeline::NrSizePolicy::Native;
         node.chain.firstOf(EffectType::Color)->color.exposure = 1.7f;
         node.chain.nodes[0].viewX = 341.25f;
         node.selectedColour = 0;
@@ -653,7 +653,7 @@ __declspec(noinline) int testExistingPresets() {
         { std::ofstream keep(temporary / L"sentinel"); keep << "occupied"; }
         check(!reopened.save(session) && read() == validBytes, "write failure preserves original session bytes");
         std::filesystem::remove(temporary / L"sentinel"); std::filesystem::remove(temporary);
-        { std::ofstream file(path, std::ios::binary | std::ios::trunc); file << "VEYRA_CHAIN_SESSION 999\ncorrupt"; }
+        { std::ofstream file(path, std::ios::binary | std::ios::trunc); file << "LUMIVO_CHAIN_SESSION 999\ncorrupt"; }
         ChainSessionStore corrupt(path);
         const auto before = restored;
         check(!corrupt.load(restored) && restored == before, "corrupt session does not partially mutate live state");
@@ -685,7 +685,7 @@ void testEditorPresetStorage() {
     PresetEntry entry; entry.name = L"editor-complete"; entry.kind = ChainMode::Node;
     entry.chain = runtime; entry.color = settings.color; entry.fg = {settings.multiplier, settings.frameGenerationBackend};
     entry.nodeConfiguration = ChainConfiguration::capture(runtime, settings); entry.nodeConfiguration->editor = doc;
-    check(library.put(entry) && readBytes(path) == oldBytes && readBytes(sidecar).starts_with("VEYRA_PRESET_LIBRARY 4"),
+    check(library.put(entry) && readBytes(path) == oldBytes && readBytes(sidecar).starts_with("LUMIVO_PRESET_LIBRARY 4"),
           "editor preset store: sidecar saves without overwriting legacy");
     PresetLibrary reopened(path); check(reopened.load(), "editor preset store: reopen");
     const auto found = std::find_if(reopened.entries().begin(), reopened.entries().end(), [&](const auto& e) {return e.name == entry.name;});
@@ -781,7 +781,7 @@ __declspec(noinline) void testEditorGlobalSettings() {
     check(writer.save(*session), "globals: write legacy editor v2");
     const auto v2 = readBytes(editorPath);
     document->globals = static_cast<const ChainGlobalSettings&>(c);
-    document->globals->srTarget = veyra::pipeline::SrTarget::Qhd;
+    document->globals->srTarget = lumivo::pipeline::SrTarget::Qhd;
     document->globals->videoSrQuality = 3;
     document->nodes.fgMultiplier = 4;
     document->globals->fgBackend = FrameGenerationBackend::XeSS;
@@ -789,7 +789,7 @@ __declspec(noinline) void testEditorGlobalSettings() {
     const auto runtimeGlobals = static_cast<const ChainGlobalSettings&>(c);
     check(session->valid() && writer.save(*session), "globals: write disconnected draft v3");
     check(readBytes(path) == v1 && readBytes(editorPath) == v2 &&
-          readBytes(draftPath).starts_with("VEYRA_CHAIN_SESSION 3"), "globals: preserve both legacy files");
+          readBytes(draftPath).starts_with("LUMIVO_CHAIN_SESSION 3"), "globals: preserve both legacy files");
     auto restored = std::make_unique<ChainSession>();
     ChainSessionStore reader(path);
     check(reader.load(*restored) && *restored == *session, "globals: reopen exact runtime and draft");
@@ -810,7 +810,7 @@ __declspec(noinline) void testEditorGlobalSettings() {
     const auto presetDraft = std::filesystem::path(presetEditor).concat(L".p3-globals");
     std::filesystem::remove(presetEditor); std::filesystem::remove(presetDraft);
     PresetLibrary library(presetPath); library.load();
-    check(library.put(*entry) && readBytes(presetDraft).starts_with("VEYRA_PRESET_LIBRARY 5"),
+    check(library.put(*entry) && readBytes(presetDraft).starts_with("LUMIVO_PRESET_LIBRARY 5"),
           "globals: preset v5 writes independent file");
     PresetLibrary reopened(presetPath);
     check(reopened.load(), "globals: reload preset v5");
@@ -879,7 +879,7 @@ void testFsrBackendStorage() {
 }
 
 __declspec(noinline) void testRenderingChoices(){
-    auto s=sample();s.videoHdr.enabled=false;s.srTarget=veyra::pipeline::SrTarget::Uhd6K;
+    auto s=sample();s.videoHdr.enabled=false;s.srTarget=lumivo::pipeline::SrTarget::Uhd6K;
     s.hdrOutputMode=HdrOutputMode::ScRgb;s.fgMotion=s.srMotion=s.nrMotion=MotionSource::Zero;
     const auto path=scratch(L"field-rendering.v1");
     std::filesystem::remove(std::filesystem::path(path).concat(L".field-render"));
@@ -943,7 +943,7 @@ void testNrCorrectionStorage() {
         PresetLibrary writer(path);writer.setIncludeBuiltins(false);
         PresetEntry entry;entry.name=L"strength five";entry.chain=toChain(s);
         check(writer.load()&&writer.put(entry),"NR correction: preset save");
-        check(readBytes(path).starts_with(extended?"VEYRA_PRESET_LIBRARY 9\n":"VEYRA_PRESET_LIBRARY 8\n"),"NR correction: lowest compatible schema");
+        check(readBytes(path).starts_with(extended?"LUMIVO_PRESET_LIBRARY 9\n":"LUMIVO_PRESET_LIBRARY 8\n"),"NR correction: lowest compatible schema");
         PresetLibrary reader(path);reader.setIncludeBuiltins(false);
         check(reader.load()&&reader.entries().size()==1&&reader.entries()[0]==entry,
               "NR correction: enabled/mode/manual values survive reload");
@@ -985,7 +985,7 @@ __declspec(noinline) void testFlowStorage() {
     entry.contents=presetContentMask(PresetContent::Flow);
     entry.flow=PresetFlowSettings{OpticalFlowBackend::AmdFidelityFx,FlowQuality::Quality,true,ContentRate::Capture60To30};
     check(writer.put(entry),"flow storage: save into unified preset library");
-    check(readBytes(path)==original&&readBytes(sidecar).starts_with("VEYRA_PRESET_LIBRARY 10\n"),
+    check(readBytes(path)==original&&readBytes(sidecar).starts_with("LUMIVO_PRESET_LIBRARY 10\n"),
           "flow storage: v10 sidecar preserves original library bytes");
     PresetLibrary reader(path);reader.setIncludeBuiltins(false);
     check(reader.load()&&reader.entries().size()==2&&reader.entries()[0]==old&&reader.entries()[1]==entry,
@@ -1101,7 +1101,7 @@ __declspec(noinline) void testDlssSrModels() {
     entry.globals=ChainGlobalSettings::capture(source);
     check(writer.load()&&writer.put(entry),"DLSS presets: save original K library");
     const auto rollback=readBytes(legacyLibrary);
-    check(!rollback.empty()&&rollback.starts_with("VEYRA_PRESET_LIBRARY 6"),"DLSS presets: K keeps the old format");
+    check(!rollback.empty()&&rollback.starts_with("LUMIVO_PRESET_LIBRARY 6"),"DLSS presets: K keeps the old format");
     for(unsigned model=1;model<kDlssSrModelCount;++model){
         entry.globals->dlssSrModel=model;
         check(writer.put(entry,true),"DLSS presets: save M/L model");
@@ -1121,7 +1121,7 @@ __declspec(noinline) void testDlssSrModels() {
     }
     const auto exported=scratch(L"dlss-model-export.v12");
     check(writer.exportEntry(0,exported),"DLSS presets: export selected model");
-    const auto encoded=readBytes(exported);check(encoded.starts_with("VEYRA_PRESET_LIBRARY 12"),"DLSS presets: new model declares v12");
+    const auto encoded=readBytes(exported);check(encoded.starts_with("LUMIVO_PRESET_LIBRARY 12"),"DLSS presets: new model declares v12");
     PresetLibrary imported(scratch(L"dlss-model-import.v1"));imported.setIncludeBuiltins(false);std::wstring name;
     check(imported.load()&&imported.importFile(exported,name)&&imported.entries()[0].globals->dlssSrModel==2,
           "DLSS presets: import preserves the selected model");
@@ -1158,10 +1158,10 @@ __declspec(noinline) void testDualSrStorage() {
     auto e=std::make_unique<PresetEntry>();e->name=L"base";e->chain=toChain(sample());
     check(writer.load()&&writer.put(*e),"dual storage seeds an ordinary library");
     const auto original=readBytes(path);
-    auto s=sample();s.dualSrEnabled=true;s.srPrescale=veyra::pipeline::SrPrescale::P1080;s.dualSrTarget=veyra::pipeline::SrTarget::Uhd8K;s.dualSrQuality=2;
+    auto s=sample();s.dualSrEnabled=true;s.srPrescale=lumivo::pipeline::SrPrescale::P1080;s.dualSrTarget=lumivo::pipeline::SrTarget::Uhd8K;s.dualSrQuality=2;
     e->name=L"two passes";e->globals=ChainGlobalSettings::capture(s);
     check(writer.put(*e)&&readBytes(path)==original,"dual library preserves the original file");
-    check(readBytes(std::filesystem::path(path).concat(L".dual-sr")).starts_with("VEYRA_PRESET_LIBRARY 17"),"dual library uses the independent v17 sidecar");
+    check(readBytes(std::filesystem::path(path).concat(L".dual-sr")).starts_with("LUMIVO_PRESET_LIBRARY 17"),"dual library uses the independent v17 sidecar");
     PresetLibrary reader(path);reader.setIncludeBuiltins(false);auto out=sample();
     const bool loaded=reader.load()&&reader.entries().size()==2;
     if(loaded)PresetLibrary::apply(reader.entries()[1],out);
@@ -1170,7 +1170,7 @@ __declspec(noinline) void testDualSrStorage() {
     ChainSessionStore sessions(sessionPath);check(sessions.save(*session),"dual session seeds ordinary configuration");
     const auto old=readBytes(sessionPath);session->configurations[0]=ChainConfiguration::capture(toChain(s),s,-1,-1);
     check(sessions.save(*session)&&readBytes(sessionPath)==old,"dual session preserves the older file");
-    check(readBytes(std::filesystem::path(sessionPath).concat(L".dual-sr")).starts_with("VEYRA_CHAIN_SESSION 12"),"dual session uses v12 sidecar");
+    check(readBytes(std::filesystem::path(sessionPath).concat(L".dual-sr")).starts_with("LUMIVO_CHAIN_SESSION 12"),"dual session uses v12 sidecar");
     auto back=std::make_unique<ChainSession>();ChainSessionStore reload(sessionPath);
     check(reload.load(*back)&&back->configurations[0].dualSrEnabled&&back->configurations[0].dualSrQuality==2&&back->configurations[0].dualSrTarget==s.dualSrTarget,"session reload preserves independent second target and quality");
 }
@@ -1187,16 +1187,16 @@ __declspec(noinline) void testSmartSrStorage() {
     check(writer.load()&&writer.put(entry),"smart SR presets: save a library without it");
     const auto legacyLibrary=std::filesystem::path(libraryPath).concat(L".field-render");
     const auto rollback=readBytes(legacyLibrary);
-    check(!rollback.empty()&&!rollback.starts_with("VEYRA_PRESET_LIBRARY 29"),"smart SR presets: off keeps the older format");
+    check(!rollback.empty()&&!rollback.starts_with("LUMIVO_PRESET_LIBRARY 29"),"smart SR presets: off keeps the older format");
     entry.globals->smartSr=true;entry.globals->fsrSrSharpness=35;
     check(writer.put(entry,true)&&readBytes(legacyLibrary)==rollback,"smart SR presets: the older library keeps its bytes");
-    check(readBytes(std::filesystem::path(libraryPath).concat(L".smart-sr")).starts_with("VEYRA_PRESET_LIBRARY 29"),"smart SR presets: v29 sidecar");
+    check(readBytes(std::filesystem::path(libraryPath).concat(L".smart-sr")).starts_with("LUMIVO_PRESET_LIBRARY 29"),"smart SR presets: v29 sidecar");
     PresetLibrary reader(libraryPath);reader.setIncludeBuiltins(false);
     check(reader.load()&&reader.entries().size()==1&&reader.entries()[0].globals&&reader.entries()[0].globals->smartSr,"smart SR presets: a fresh reader finds the sidecar");
     auto applied=source;if(!reader.entries().empty())PresetLibrary::apply(reader.entries()[0],applied);
     check(applied.smartSr&&applied.fsrSrSharpness==35,"smart SR presets: applying the chain restores the switch");
     const auto exported=scratch(L"smart-sr-export.v29");
-    check(writer.exportEntry(0,exported)&&readBytes(exported).starts_with("VEYRA_PRESET_LIBRARY 29"),"smart SR presets: export declares v29");
+    check(writer.exportEntry(0,exported)&&readBytes(exported).starts_with("LUMIVO_PRESET_LIBRARY 29"),"smart SR presets: export declares v29");
     entry.globals->smartSr=false;
     check(writer.put(entry,true)&&readBytes(legacyLibrary)==rollback,"smart SR presets: turning it off stays in the sidecar");
 
@@ -1209,7 +1209,7 @@ __declspec(noinline) void testSmartSrStorage() {
     const auto sessionRollback=readBytes(sessionPath);
     session->configurations[0].smartSr=true;session->configurations[0].fsrSrSharpness=35;
     check(sessions.save(*session)&&readBytes(sessionPath)==sessionRollback,"smart SR session: the older session keeps its bytes");
-    check(readBytes(std::filesystem::path(sessionPath).concat(L".smart-sr")).starts_with("VEYRA_CHAIN_SESSION 24"),"smart SR session: v24 sidecar");
+    check(readBytes(std::filesystem::path(sessionPath).concat(L".smart-sr")).starts_with("LUMIVO_CHAIN_SESSION 24"),"smart SR session: v24 sidecar");
     auto restored=std::make_unique<ChainSession>();ChainSessionStore reopened(sessionPath);
     check(reopened.load(*restored)&&*restored==*session&&restored->configurations[0].smartSr&&!restored->configurations[1].smartSr,
           "smart SR session: List and Node values round-trip independently");
@@ -1225,18 +1225,18 @@ __declspec(noinline) void testSrStageStorage() {
     entry.globals=ChainGlobalSettings::capture(source);
     check(writer.load()&&writer.put(entry),"SR stage presets: save a single-step library");
     const auto rollback=readBytes(legacyLibrary);
-    check(!rollback.empty()&&rollback.starts_with("VEYRA_PRESET_LIBRARY 6"),"SR stage presets: single step keeps the old format");
-    entry.globals->srPrescale=veyra::pipeline::SrPrescale::P1080;entry.globals->srOutput=veyra::pipeline::SrOutput::Uhd4K;
+    check(!rollback.empty()&&rollback.starts_with("LUMIVO_PRESET_LIBRARY 6"),"SR stage presets: single step keeps the old format");
+    entry.globals->srPrescale=lumivo::pipeline::SrPrescale::P1080;entry.globals->srOutput=lumivo::pipeline::SrOutput::Uhd4K;
     check(writer.put(entry,true),"SR stage presets: save prescale and output");
     check(readBytes(legacyLibrary)==rollback,"SR stage presets: original library is retained for rollback");
     PresetLibrary reader(libraryPath);reader.setIncludeBuiltins(false);
-    check(reader.load()&&reader.entries().size()==1&&reader.entries()[0].globals->srPrescale==veyra::pipeline::SrPrescale::P1080&&
-          reader.entries()[0].globals->srOutput==veyra::pipeline::SrOutput::Uhd4K,"SR stage presets: fresh reader finds the sidecar");
+    check(reader.load()&&reader.entries().size()==1&&reader.entries()[0].globals->srPrescale==lumivo::pipeline::SrPrescale::P1080&&
+          reader.entries()[0].globals->srOutput==lumivo::pipeline::SrOutput::Uhd4K,"SR stage presets: fresh reader finds the sidecar");
     auto applied=source;PresetLibrary::apply(reader.entries()[0],applied);
-    check(applied.srPrescale==veyra::pipeline::SrPrescale::P1080&&applied.srOutput==veyra::pipeline::SrOutput::Uhd4K,"SR stage presets: applying the chain restores both");
+    check(applied.srPrescale==lumivo::pipeline::SrPrescale::P1080&&applied.srOutput==lumivo::pipeline::SrOutput::Uhd4K,"SR stage presets: applying the chain restores both");
     const auto exported=scratch(L"sr-stage-export.v16");
-    check(writer.exportEntry(0,exported)&&readBytes(exported).starts_with("VEYRA_PRESET_LIBRARY 16"),"SR stage presets: export declares v16");
-    entry.name=L"invalid stage";entry.globals->srPrescale=veyra::pipeline::SrPrescale(5);
+    check(writer.exportEntry(0,exported)&&readBytes(exported).starts_with("LUMIVO_PRESET_LIBRARY 16"),"SR stage presets: export declares v16");
+    entry.name=L"invalid stage";entry.globals->srPrescale=lumivo::pipeline::SrPrescale(5);
     check(!writer.put(entry),"SR stage presets: an invalid prescale is rejected atomically");
 
     const auto sessionPath=scratch(L"sr-stage-session.v1");
@@ -1247,10 +1247,10 @@ __declspec(noinline) void testSrStageStorage() {
     ChainSessionStore sessions(sessionPath);
     check(sessions.save(*session),"SR stage session: save single-step rollback file");
     const auto sessionRollback=readBytes(sessionPath);
-    session->configurations[0].srPrescale=veyra::pipeline::srPrescaleForPercent(75);
-    session->configurations[1].srOutput=veyra::pipeline::SrOutput::Source;
+    session->configurations[0].srPrescale=lumivo::pipeline::srPrescaleForPercent(75);
+    session->configurations[1].srOutput=lumivo::pipeline::SrOutput::Source;
     check(sessions.save(*session)&&readBytes(sessionPath)==sessionRollback,"SR stage session: save the new format beside the original");
-    check(readBytes(std::filesystem::path(sessionPath).concat(L".sr-stage")).starts_with("VEYRA_CHAIN_SESSION 11"),"SR stage session: the sidecar declares v11");
+    check(readBytes(std::filesystem::path(sessionPath).concat(L".sr-stage")).starts_with("LUMIVO_CHAIN_SESSION 11"),"SR stage session: the sidecar declares v11");
     auto restored=std::make_unique<ChainSession>();ChainSessionStore reopened(sessionPath);
     check(reopened.load(*restored)&&*restored==*session,"SR stage session: List and Node values round-trip independently");
 }
@@ -1264,7 +1264,7 @@ __declspec(noinline) void testBeautyNodeStorage() {
     auto old = std::make_unique<PresetEntry>(); old->name = L"before beauty"; old->chain = toChain(sample());
     check(writer.load() && writer.put(*old), "beauty storage: seed a library without beauty");
     const auto original = readBytes(path);
-    check(!original.starts_with("VEYRA_PRESET_LIBRARY 15") && !std::filesystem::exists(sidecar),
+    check(!original.starts_with("LUMIVO_PRESET_LIBRARY 15") && !std::filesystem::exists(sidecar),
           "beauty storage: untouched beauty keeps the older format");
     auto settings = sample();
     settings.beauty.enabled = true; settings.beauty.restore = true; settings.beauty.restoreStrength = 0.8f; settings.beauty.feather = 0.12f;
@@ -1276,7 +1276,7 @@ __declspec(noinline) void testBeautyNodeStorage() {
     check(settings.validate().empty(), "beauty storage: two beauty layers validate");
     auto entry = std::make_unique<PresetEntry>(); entry->name = L"beauty"; entry->chain = toChain(settings);
     check(writer.put(*entry), "beauty storage: save a chain with beauty");
-    check(readBytes(path) == original && readBytes(sidecar).starts_with("VEYRA_PRESET_LIBRARY 15\n"),
+    check(readBytes(path) == original && readBytes(sidecar).starts_with("LUMIVO_PRESET_LIBRARY 15\n"),
           "beauty storage: v15 goes to its own file and keeps the older library intact");
     {
         PresetLibrary reader(path); reader.setIncludeBuiltins(false);
@@ -1290,7 +1290,7 @@ __declspec(noinline) void testBeautyNodeStorage() {
     }
     // A v14 reader (anti-aliasing build) cannot take the beauty payload; it refuses the file.
     auto downgraded = readBytes(sidecar);
-    downgraded.replace(0, std::string("VEYRA_PRESET_LIBRARY 15").size(), "VEYRA_PRESET_LIBRARY 14");
+    downgraded.replace(0, std::string("LUMIVO_PRESET_LIBRARY 15").size(), "LUMIVO_PRESET_LIBRARY 14");
     const auto downgradedPath = scratch(L"beauty-downgraded.v1");
     { std::ofstream f(downgradedPath, std::ios::binary); f << downgraded; }
     {
@@ -1305,7 +1305,7 @@ __declspec(noinline) void testBeautyNodeStorage() {
     const auto rollback = readBytes(sessionPath);
     session->configurations[0].chain = toChain(settings);
     check(sessions.save(*session) && readBytes(sessionPath) == rollback &&
-          readBytes(std::filesystem::path(sessionPath).concat(L".beauty")).starts_with("VEYRA_CHAIN_SESSION 10"),
+          readBytes(std::filesystem::path(sessionPath).concat(L".beauty")).starts_with("LUMIVO_CHAIN_SESSION 10"),
           "beauty session: v10 goes to its own file");
     auto restored = std::make_unique<ChainSession>();
     ChainSessionStore reload(sessionPath);
@@ -1321,14 +1321,14 @@ __declspec(noinline) void testEffectNodeStorage() {
     auto old = std::make_unique<PresetEntry>(); old->name = L"before effects"; old->chain = toChain(sample());
     check(writer.load() && writer.put(*old), "effects storage: seed a library without anti-aliasing");
     const auto original = readBytes(path);
-    check(!original.starts_with("VEYRA_PRESET_LIBRARY 14") && !std::filesystem::exists(sidecar),
+    check(!original.starts_with("LUMIVO_PRESET_LIBRARY 14") && !std::filesystem::exists(sidecar),
           "effects storage: untouched anti-aliasing keeps the older format");
     auto settings = sample();
     settings.antiAlias.enabled = true; settings.antiAlias.method = AntiAliasMethod::Mlaa; settings.antiAlias.quality = 0;
     settings.antiAlias.mlaaThreshold = 0.15f; settings.antiAlias.mlaaStrength = 0.7f;
     auto entry = std::make_unique<PresetEntry>(); entry->name = L"anti-aliased"; entry->chain = toChain(settings);
     check(writer.put(*entry), "effects storage: save an anti-aliasing chain");
-    check(readBytes(path) == original && readBytes(sidecar).starts_with("VEYRA_PRESET_LIBRARY 14\n"),
+    check(readBytes(path) == original && readBytes(sidecar).starts_with("LUMIVO_PRESET_LIBRARY 14\n"),
           "effects storage: v14 goes to its own file and keeps the older library intact");
     {
         PresetLibrary reader(path); reader.setIncludeBuiltins(false);
@@ -1341,7 +1341,7 @@ __declspec(noinline) void testEffectNodeStorage() {
     }
     // A v13 header cannot smuggle the new node type; a newer version is refused outright.
     auto downgraded = readBytes(sidecar);
-    downgraded.replace(0, std::string("VEYRA_PRESET_LIBRARY 14").size(), "VEYRA_PRESET_LIBRARY 13");
+    downgraded.replace(0, std::string("LUMIVO_PRESET_LIBRARY 14").size(), "LUMIVO_PRESET_LIBRARY 13");
     const auto downgradedPath = scratch(L"effects-downgraded.v1");
     { std::ofstream f(downgradedPath, std::ios::binary); f << downgraded; }
     {
@@ -1349,7 +1349,7 @@ __declspec(noinline) void testEffectNodeStorage() {
         check(!reader.load() || reader.entries().empty(), "effects storage: anti-aliasing nodes under a v13 header are refused");
     }
     auto future = readBytes(sidecar);
-    future.replace(0, std::string("VEYRA_PRESET_LIBRARY 14").size(), "VEYRA_PRESET_LIBRARY 16");
+    future.replace(0, std::string("LUMIVO_PRESET_LIBRARY 14").size(), "LUMIVO_PRESET_LIBRARY 16");
     const auto futurePath = scratch(L"effects-future.v1");
     { std::ofstream f(futurePath, std::ios::binary); f << future; }
     {
@@ -1385,7 +1385,7 @@ __declspec(noinline) void testEffectNodeStorage() {
     const auto rollback = readBytes(sessionPath);
     session->configurations[0].chain = toChain(settings);
     check(sessions.save(*session) && readBytes(sessionPath) == rollback &&
-          readBytes(std::filesystem::path(sessionPath).concat(L".effects")).starts_with("VEYRA_CHAIN_SESSION 9"),
+          readBytes(std::filesystem::path(sessionPath).concat(L".effects")).starts_with("LUMIVO_CHAIN_SESSION 9"),
           "effects session: v9 goes to its own file beside the older session");
     auto restored = std::make_unique<ChainSession>();
     ChainSessionStore reopened(sessionPath);
@@ -1419,12 +1419,12 @@ __declspec(noinline) void testDlaaStorage() {
     const auto original = readBytes(path);
     const auto before = std::filesystem::path(path).concat(L".effects");
     const auto seeded = std::filesystem::exists(before) ? readBytes(before) : original;
-    check(!seeded.starts_with("VEYRA_PRESET_LIBRARY 20") && !std::filesystem::exists(sidecar), "dlaa storage: no DLAA keeps the older version and files");
+    check(!seeded.starts_with("LUMIVO_PRESET_LIBRARY 20") && !std::filesystem::exists(sidecar), "dlaa storage: no DLAA keeps the older version and files");
     settings.antiAlias = dlaa;
     auto entry = std::make_unique<PresetEntry>(); entry->name = L"dlaa"; entry->chain = toChain(settings);
     check(writer.put(*entry), "dlaa storage: save a DLAA chain");
     const auto written = std::filesystem::exists(std::filesystem::path(before).concat(L".dlaa")) ? std::filesystem::path(before).concat(L".dlaa") : sidecar;
-    check(readBytes(written).starts_with("VEYRA_PRESET_LIBRARY 20\n") && readBytes(path) == original &&
+    check(readBytes(written).starts_with("LUMIVO_PRESET_LIBRARY 20\n") && readBytes(path) == original &&
           (!std::filesystem::exists(before) || readBytes(before) == seeded),
           "dlaa storage: v20 goes to its own file and the older libraries stay intact");
     {
@@ -1436,7 +1436,7 @@ __declspec(noinline) void testDlaaStorage() {
     }
     // A v19 header cannot carry method 3.
     auto downgraded = readBytes(written);
-    downgraded.replace(0, std::string("VEYRA_PRESET_LIBRARY 20").size(), "VEYRA_PRESET_LIBRARY 19");
+    downgraded.replace(0, std::string("LUMIVO_PRESET_LIBRARY 20").size(), "LUMIVO_PRESET_LIBRARY 19");
     const auto downgradedPath = scratch(L"dlaa-downgraded.v1");
     { std::ofstream f(downgradedPath, std::ios::binary); f << downgraded; }
     {
@@ -1451,7 +1451,7 @@ __declspec(noinline) void testDlaaStorage() {
     const auto rollback = readBytes(sessionPath);
     session->configurations[0].chain = toChain(settings);
     check(sessions.save(*session) && readBytes(sessionPath) == rollback &&
-          readBytes(std::filesystem::path(sessionPath).concat(L".dlaa")).starts_with("VEYRA_CHAIN_SESSION 15"),
+          readBytes(std::filesystem::path(sessionPath).concat(L".dlaa")).starts_with("LUMIVO_CHAIN_SESSION 15"),
           "dlaa session: v15 goes to its own file beside the older session");
     auto restored = std::make_unique<ChainSession>();
     ChainSessionStore reopened(sessionPath);
@@ -1477,7 +1477,7 @@ __declspec(noinline) void testOutputControlStorage() {
     const auto original=readBytes(sessionPath);
     const auto sessionSidecar=std::filesystem::path(sessionPath).concat(L".output-controls");
     check(writer.save(*session)&&readBytes(sessionPath)==original&&
-          readBytes(sessionSidecar).starts_with("VEYRA_CHAIN_SESSION 16"),
+          readBytes(sessionSidecar).starts_with("LUMIVO_CHAIN_SESSION 16"),
           "output controls: session16 sidecar preserves old session");
     auto restored=std::make_unique<ChainSession>();ChainSessionStore reader(sessionPath);
     check(reader.load(*restored)&&*restored==*session,
@@ -1495,7 +1495,7 @@ __declspec(noinline) void testOutputControlStorage() {
     entry.chain=session->configurations[1].chain;entry.nodeConfiguration=session->configurations[1];
     const auto librarySidecar=std::filesystem::path(libraryPath).concat(L".output-controls");
     check(library.put(entry,true)&&readBytes(libraryPath)==libraryOriginal&&
-          readBytes(librarySidecar).starts_with("VEYRA_PRESET_LIBRARY 21"),
+          readBytes(librarySidecar).starts_with("LUMIVO_PRESET_LIBRARY 21"),
           "output controls: library21 with editor uses one upgrade sidecar");
     PresetLibrary reopened(libraryPath);reopened.setIncludeBuiltins(false);
     check(reopened.load()&&reopened.entries().size()==1&&reopened.entries()[0]==entry,
@@ -1563,7 +1563,7 @@ __declspec(noinline) void testHalfRateVariants() {
     original.contents|=presetContentMask(PresetContent::Chain)|presetContentMask(PresetContent::FrameGeneration);
     check(!oldBytes.empty()&&library.put(original),"half-rate variants: store original alongside value 5");
     const auto sidePath=std::filesystem::path(oldPath).concat(L".fg-options");
-    check(readBytes(sidePath).starts_with("VEYRA_PRESET_LIBRARY 25\n")&&readBytes(oldPath)==oldBytes,
+    check(readBytes(sidePath).starts_with("LUMIVO_PRESET_LIBRARY 25\n")&&readBytes(oldPath)==oldBytes,
           "half-rate variants: library v25 sidecar preserves rollback copy");
     PresetLibrary reopened(path);reopened.setIncludeBuiltins(false);
     check(reopened.load()&&reopened.entries().size()==2&&reopened.entries()[0]==entry&&reopened.entries()[1]==original,
@@ -1613,7 +1613,7 @@ __declspec(noinline) void testHalfRateVariants() {
     session->configurations[0].fgBackend=FrameGenerationBackend::Rife;
     check(!oldSession.empty()&&writer.save(*session),"half-rate variants: save v20 session with RIFE and HUD");
     const auto sessionSide=std::filesystem::path(sessionPath).concat(L".fg-options");
-    check(readBytes(sessionPath)==oldSession&&readBytes(sessionSide).starts_with("VEYRA_CHAIN_SESSION 20\n"),
+    check(readBytes(sessionPath)==oldSession&&readBytes(sessionSide).starts_with("LUMIVO_CHAIN_SESSION 20\n"),
           "half-rate variants: separate session leaves old session intact");
     ChainSessionStore reader(sessionPath);
     auto restored=std::make_unique<ChainSession>();
@@ -1743,7 +1743,7 @@ __declspec(noinline) void testVideoDenoiseStorage() {
     filtered.name=L"Video Denoise";
     filtered.chain=chain;
     const auto newer=std::filesystem::path(path).concat(L".video-denoise");
-    check(library.put(filtered)&&readBytes(newer).starts_with("VEYRA_PRESET_LIBRARY 26\n")&&
+    check(library.put(filtered)&&readBytes(newer).starts_with("LUMIVO_PRESET_LIBRARY 26\n")&&
           readBytes(path)==oldBytes,"video denoise: v26 sidecar preserves the prior library");
     PresetLibrary reopened(path);
     reopened.setIncludeBuiltins(false);
@@ -1772,7 +1772,7 @@ __declspec(noinline) void testVideoDenoiseStorage() {
           "video denoise: leave a configured node disconnected");
     session->configurations[1].editor=doc;
     const auto next=std::filesystem::path(sessionPath).concat(L".video-denoise");
-    check(writer.save(*session)&&readBytes(sessionPath)==saved&&readBytes(next).starts_with("VEYRA_CHAIN_SESSION 21\n"),
+    check(writer.save(*session)&&readBytes(sessionPath)==saved&&readBytes(next).starts_with("LUMIVO_CHAIN_SESSION 21\n"),
           "video denoise: editor-only payload upgrades without touching the old session");
     ChainSessionStore reader(sessionPath);
     auto loaded=std::make_unique<ChainSession>();
@@ -1802,7 +1802,7 @@ __declspec(noinline) void testNrResidualStackStorage() {
     entry.contents=presetContentMask(PresetContent::Chain);
     entry.chain=toChain(settings);
     const auto librarySidecar=std::filesystem::path(libraryPath).concat(L".nr-lab");
-    check(library.load()&&library.put(entry)&&readBytes(librarySidecar).starts_with("VEYRA_PRESET_LIBRARY 31\n"),
+    check(library.load()&&library.put(entry)&&readBytes(librarySidecar).starts_with("LUMIVO_PRESET_LIBRARY 31\n"),
           "NR residual layer uses the NR editing library sidecar");
     PresetLibrary reopened(libraryPath);
     reopened.setIncludeBuiltins(false);
@@ -1814,18 +1814,18 @@ __declspec(noinline) void testNrResidualStackStorage() {
     ChainSessionStore writer(sessionPath),reader(sessionPath);
     const auto restored=std::make_unique<ChainSession>();
     const auto sessionSidecar=std::filesystem::path(sessionPath).concat(L".nr-lab");
-    check(writer.save(*session)&&readBytes(sessionSidecar).starts_with("VEYRA_CHAIN_SESSION 26\n")&&
+    check(writer.save(*session)&&readBytes(sessionSidecar).starts_with("LUMIVO_CHAIN_SESSION 26\n")&&
           reader.load(*restored)&&*restored==*session,"NR residual layer is restored into an editing session");
 }
 
 __declspec(noinline) void testLegacyNrResidualStackStorage(const std::filesystem::path& fixture) {
     const auto original=readBytes(fixture);
-    check(original.starts_with("VEYRA_CHAIN_SESSION 25"),"archived NR stack session uses v25");
+    check(original.starts_with("LUMIVO_CHAIN_SESSION 25"),"archived NR stack session uses v25");
     std::istringstream probe(original);
     std::string line,nestedLibrary;
     for(unsigned i=0;i<4;++i)std::getline(probe,line);
     probe>>std::quoted(nestedLibrary);
-    check(bool(probe)&&nestedLibrary.starts_with("VEYRA_PRESET_LIBRARY 30"),"archived session embeds a v30 library");
+    check(bool(probe)&&nestedLibrary.starts_with("LUMIVO_PRESET_LIBRARY 30"),"archived session embeds a v30 library");
     const auto sessionPath=scratch(L"legacy-nr-residual-session.v1");
     const auto libraryPath=scratch(L"legacy-nr-residual-library.v1");
     const auto oldSession=std::filesystem::path(sessionPath).concat(L".nr-residual-stack");
@@ -1847,13 +1847,13 @@ __declspec(noinline) void testLegacyNrResidualStackStorage(const std::filesystem
     check(library.load()&&library.entries().size()==2&&hasResidualLayer(library.entries().front().chain),
           "archived v30 library recovers the residual layer");
     check(library.save()&&readBytes(oldLibrary)==nestedLibrary&&
-          readBytes(std::filesystem::path(libraryPath).concat(L".nr-lab")).starts_with("VEYRA_PRESET_LIBRARY 31\n"),
+          readBytes(std::filesystem::path(libraryPath).concat(L".nr-lab")).starts_with("LUMIVO_PRESET_LIBRARY 31\n"),
           "legacy v30 library is preserved by the migrated save");
 
     const auto reset=std::make_unique<ChainSession>(ChainSession::initial(EnhancementSettings{}));
     ChainSessionStore current(sessionPath);
     check(migration.save(*reset)&&readBytes(oldSession)==original&&
-          readBytes(std::filesystem::path(sessionPath).concat(L".nr-lab")).starts_with("VEYRA_CHAIN_SESSION 26\n")&&
+          readBytes(std::filesystem::path(sessionPath).concat(L".nr-lab")).starts_with("LUMIVO_CHAIN_SESSION 26\n")&&
           current.load(*loaded)&&*loaded==*reset,"deleting the old residual layer saves v26 and preserves the v25 session");
 }
 
@@ -1901,12 +1901,12 @@ __declspec(noinline) void testFsrSrProviderStorage() {
     auto entry=plain;entry.name=L"FSR SR";entry.chain=toChain(source);
     entry.globals=ChainGlobalSettings::capture(source);
     check(library.put(entry),"FSR SR presets: store a provider generation and strength");
-    check(readBytes(fsrSrPath).starts_with("VEYRA_PRESET_LIBRARY 33\n")&&readBytes(path)==oldBytes,
+    check(readBytes(fsrSrPath).starts_with("LUMIVO_PRESET_LIBRARY 33\n")&&readBytes(path)==oldBytes,
           "FSR SR presets: v33 upgrades into .fsr-sr-ver and leaves the old library intact");
     EnhancementSettings arcSource;arcSource.nr=false;arcSource.sr=true;arcSource.videoSrQuality=kVideoSrFsr4;
     auto arcEntry=plain;arcEntry.name=L"Arc FSR4";arcEntry.chain=toChain(arcSource);
     arcEntry.globals=ChainGlobalSettings::capture(arcSource);
-    check(library.put(arcEntry)&&readBytes(fsrSrPath).starts_with("VEYRA_PRESET_LIBRARY 33\n")&&readBytes(path)==oldBytes,
+    check(library.put(arcEntry)&&readBytes(fsrSrPath).starts_with("LUMIVO_PRESET_LIBRARY 33\n")&&readBytes(path)==oldBytes,
           "FSR SR presets: kVideoSrFsr4 = 28 stays in v33 .fsr-sr-ver");
     PresetLibrary reader(path);reader.setIncludeBuiltins(false);
     check(reader.load()&&reader.entries().size()==3&&
@@ -1923,7 +1923,7 @@ __declspec(noinline) void testFsrSrProviderStorage() {
     check(applied.fsrSrVersion==FsrSrVersion::Auto&&applied.fsrSrSharpness==0u,
           "FSR SR presets: a preset without the rendering part leaves the live choice alone");
     const auto exported=scratch(L"fsr-sr-export.vpreset");
-    check(reader.exportEntry(1,exported)&&readBytes(exported).starts_with("VEYRA_PRESET_LIBRARY 33\n"),
+    check(reader.exportEntry(1,exported)&&readBytes(exported).starts_with("LUMIVO_PRESET_LIBRARY 33\n"),
           "FSR SR presets: a single .vpreset carries v33");
     PresetLibrary imported(scratch(L"fsr-sr-import.v1"));imported.setIncludeBuiltins(false);std::wstring importedName;
     check(imported.load()&&imported.importFile(exported,importedName)&&imported.entries().size()==1&&
@@ -1931,7 +1931,7 @@ __declspec(noinline) void testFsrSrProviderStorage() {
           imported.entries().front().globals->fsrSrSharpness==50u,
           "FSR SR presets: importing the .vpreset keeps the provider and the sharpening");
     auto bad=entry;bad.name=L"Bad FSR";bad.globals->fsrSrVersion=FsrSrVersion(kFsrSrVersionCount);
-    check(!library.put(bad)&&readBytes(fsrSrPath).starts_with("VEYRA_PRESET_LIBRARY 33\n")&&readBytes(path)==oldBytes,
+    check(!library.put(bad)&&readBytes(fsrSrPath).starts_with("LUMIVO_PRESET_LIBRARY 33\n")&&readBytes(path)==oldBytes,
           "FSR SR presets: a version past the enum is rejected without touching either file");
 
     // Prior sidecars (.video-denoise) survive upgrading to .fsr-sr-ver untouched.
@@ -1942,12 +1942,12 @@ __declspec(noinline) void testFsrSrProviderStorage() {
     const auto denoiseSidecar=std::filesystem::path(denoisePath).concat(L".video-denoise");
     const auto denoiseFsrSr=std::filesystem::path(denoisePath).concat(L".fsr-sr-ver");
     check(denoiseLibrary.load()&&denoiseLibrary.put(plain)&&denoiseLibrary.put(denoiseEntry)&&
-          readBytes(denoiseSidecar).starts_with("VEYRA_PRESET_LIBRARY 26\n")&&
+          readBytes(denoiseSidecar).starts_with("LUMIVO_PRESET_LIBRARY 26\n")&&
           !std::filesystem::exists(denoiseFsrSr),
           "FSR SR presets: plain video denoise stays library v26 without an FSR SR payload");
     const auto denoiseBytes=readBytes(denoiseSidecar);
     check(denoiseLibrary.put(entry)&&readBytes(denoiseSidecar)==denoiseBytes&&
-          readBytes(denoiseFsrSr).starts_with("VEYRA_PRESET_LIBRARY 33\n"),
+          readBytes(denoiseFsrSr).starts_with("LUMIVO_PRESET_LIBRARY 33\n"),
           "FSR SR presets: upgrading never overwrites the v26 denoise sidecar");
     PresetLibrary denoiseReader(denoisePath);denoiseReader.setIncludeBuiltins(false);
     check(denoiseReader.load()&&denoiseReader.entries().size()==3&&
@@ -1962,7 +1962,7 @@ __declspec(noinline) void testFsrSrProviderStorage() {
     const auto sessionRollback=readBytes(sessionPath);
     session->configurations[0].fsrSrVersion=FsrSrVersion::Fsr31;session->configurations[0].fsrSrSharpness=25u;
     check(sessions.save(*session)&&readBytes(sessionPath)==sessionRollback&&
-          readBytes(std::filesystem::path(sessionPath).concat(L".fsr-sr-ver")).starts_with("VEYRA_CHAIN_SESSION 28\n"),
+          readBytes(std::filesystem::path(sessionPath).concat(L".fsr-sr-ver")).starts_with("LUMIVO_CHAIN_SESSION 28\n"),
           "FSR SR session: v28 saves beside the older session and leaves it byte-identical");
     check(session->select(ChainMode::Node),"FSR SR session: initialize the node configuration");
     auto document=std::make_shared<NodeEditorDocument>();document->nodes=session->configurations[1].chain;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/moonlight/IdentityStore.h"
+#include "lumivo/moonlight/IdentityStore.h"
 
 #include <windows.h>
 #include <shlobj.h>
@@ -11,7 +11,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace veyra::moonlight {
+namespace lumivo::moonlight {
 
 namespace {
 
@@ -50,13 +50,13 @@ bool take(const uint8_t*& cursor, const uint8_t* end, std::string& text) {
 std::filesystem::path dataDirectory() {
     // Tests and demos point this somewhere disposable; it is not a user setting.
     wchar_t override[MAX_PATH] = {};
-    if (GetEnvironmentVariableW(L"VEYRA_MOONLIGHT_DATA", override, MAX_PATH) > 0) return std::filesystem::path(override);
+    if (GetEnvironmentVariableW(L"LUMIVO_MOONLIGHT_DATA", override, MAX_PATH) > 0) return std::filesystem::path(override);
     PWSTR raw = nullptr;
     if (FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &raw)))
         throw std::runtime_error("Cannot resolve the user data directory");
     std::filesystem::path result(raw);
     CoTaskMemFree(raw);
-    return result / L"Veyra" / L"moonlight";
+    return result / L"Lumivo" / L"moonlight";
 }
 
 std::optional<Identity> loadIdentity(const std::filesystem::path& file) {
@@ -87,7 +87,7 @@ bool saveIdentity(const std::filesystem::path& file, const Identity& identity) {
     put(plain.bytes, identity.keyPem);
     DATA_BLOB input{DWORD(plain.bytes.size()), plain.bytes.data()};
     Blob encrypted;
-    if (!CryptProtectData(&input, L"Veyra Moonlight identity", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &encrypted.value)) return false;
+    if (!CryptProtectData(&input, L"Lumivo Moonlight identity", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &encrypted.value)) return false;
 
     std::error_code ec;
     std::filesystem::create_directories(file.parent_path(), ec);
@@ -116,4 +116,4 @@ Identity loadOrCreateIdentity(const std::filesystem::path& file, bool* created) 
     return fresh;
 }
 
-} // namespace veyra::moonlight
+} // namespace lumivo::moonlight

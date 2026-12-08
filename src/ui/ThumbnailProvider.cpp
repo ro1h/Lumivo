@@ -1,9 +1,9 @@
-#include "veyra/ui/ThumbnailProvider.h"
+#include "lumivo/ui/ThumbnailProvider.h"
 
 #include <QImage>
 
-#include "veyra/engine/PosterFrame.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/PosterFrame.h"
+#include "lumivo/Log.h"
 
 #include <format>
 
@@ -18,7 +18,7 @@ extern "C" {
 #include <cstdint>
 #include <vector>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 AVPixelFormat softwareFormat(AVCodecContext*, const AVPixelFormat* formats) {
     for (const AVPixelFormat* format = formats; *format != AV_PIX_FMT_NONE; ++format) {
@@ -88,7 +88,7 @@ QImage ThumbnailProvider::coverArt(const QString& path) {
         const auto fromBytes = [&]() {
             QImage image = QImage::fromData(stream->attached_pic.data, stream->attached_pic.size);
             if (!image.isNull()) result = image.scaled(160, 160, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-            veyra::log::info("thumb-cover", std::format("stream={} qt-decoded={}", i, !result.isNull()));
+            lumivo::log::info("thumb-cover", std::format("stream={} qt-decoded={}", i, !result.isNull()));
         };
         if (!codec) { fromBytes(); continue; }
         decoder = avcodec_alloc_context3(codec);
@@ -102,7 +102,7 @@ QImage ThumbnailProvider::coverArt(const QString& path) {
             received = avcodec_receive_frame(decoder, frame);
             if (received == AVERROR(EAGAIN)) { avcodec_send_packet(decoder, nullptr); received = avcodec_receive_frame(decoder, frame); }
         }
-        veyra::log::info("thumb-cover", std::format("stream={} codec={} decoded={}", i, codec->name, received >= 0));
+        lumivo::log::info("thumb-cover", std::format("stream={} codec={} decoded={}", i, codec->name, received >= 0));
         if (received < 0) fromBytes();
         else {
             std::vector<uint8_t> rgba;
@@ -178,4 +178,4 @@ done:
     return result;
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 DosukaSOL and the PushFPS contributors (https://github.com/DosukaSOL/PushFPS).
-// Ported into Veyra on 2026-11-19 from PushFPS shaders/PushHudLockCompose.hlsl (commit 3be641ca) and adapted: renamed and wired
-// into Veyra's settings, engine and interface.
+// Ported into Lumivo on 2026-11-19 from PushFPS shaders/PushHudLockCompose.hlsl (commit 3be641ca) and adapted: renamed and wired
+// into Lumivo's settings, engine and interface.
 float stillOf(float4 s) { return smoothstep(0.80, 0.95, s.x); }
 float edgeOf(float4 s, uint outputMode) {
     const float edge = outputMode == 1 ? 0.03 : 0.04;

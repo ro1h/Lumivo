@@ -1,5 +1,5 @@
 #include "NrExperimentalFixture.h"
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 #include <d3d12sdklayers.h>
 
 // E1: maximum-created feature vs independently-created exact-size feature.

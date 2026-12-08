@@ -1,17 +1,17 @@
 // QML bridge: Hardware responsibilities.
 #include "../QmlPlayerBridge_p.h"
-#include "veyra/pipeline/Rdna3NrBackend.h"
-#include "veyra/pipeline/AmdNrProvider.h"
-#include "veyra/pipeline/VfxSrBackend.h"
-#include "veyra/pipeline/VfgAmdDmlBackend.h"
-#include "veyra/ngx/AnrProvider.h"
-#include "veyra/gfx/AmfFrcBackend.h"
-#include "veyra/gfx/RifeDmlBackend.h"
-#include "veyra/gfx/AmfVideoSrBackend.h"
-#include "veyra/gfx/XessSrBackend.h"
-#include "veyra/gfx/Fsr4SrBackend.h"
+#include "lumivo/pipeline/Rdna3NrBackend.h"
+#include "lumivo/pipeline/AmdNrProvider.h"
+#include "lumivo/pipeline/VfxSrBackend.h"
+#include "lumivo/pipeline/VfgAmdDmlBackend.h"
+#include "lumivo/ngx/AnrProvider.h"
+#include "lumivo/gfx/AmfFrcBackend.h"
+#include "lumivo/gfx/RifeDmlBackend.h"
+#include "lumivo/gfx/AmfVideoSrBackend.h"
+#include "lumivo/gfx/XessSrBackend.h"
+#include "lumivo/gfx/Fsr4SrBackend.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 // The first hardware adapter, the one the engine opens (gfx adapter[0]): 0x10DE NVIDIA,
 // 0x1002 AMD, 0x8086 Intel, 0 unknown.
@@ -227,7 +227,7 @@ static QVariantMap scanEffectCapabilities() {
         fsr4Cap["agilityPresent"] = agilityPresent;
         out["fsr4"] = fsr4Cap;
     }
-    // AMD FRC uses the AMF runtime the AMD driver installs; nothing ships with Veyra.
+    // AMD FRC uses the AMF runtime the AMD driver installs; nothing ships with Lumivo.
     add("amdfrc", H::AmdFrc, gfx::AmfFrcBackend::runtimeInstalled(), QObject::tr("需要 AMD 显卡（驱动自带 AMF 运行库）"));
     const bool rifeHardware = ui::hardwareSupports(H::CrossVendor, gpu);
     const bool rifeRuntime = gfx::RifeDmlBackend::runtimeInstalled();
@@ -315,7 +315,7 @@ QString disableUnavailableEffects(engine::ChainConfiguration& configuration) {
             else if (globals.fgBackend==engine::FrameGenerationBackend::XeSS)
                 chain.fgMultiplier=normalizeFgMultiplier(chain.fgMultiplier,globals.fgBackend,2);
             else chain.fgMultiplier=normalizeFgMultiplier(chain.fgMultiplier,globals.fgBackend,6);
-            veyra::log::warn("fg-default",std::format("unavailable saved backend={} selected={} rememberedMultiplier={} enabled flags preserved",
+            lumivo::log::warn("fg-default",std::format("unavailable saved backend={} selected={} rememberedMultiplier={} enabled flags preserved",
                 engine::frameGenerationBackendName(savedBackend),engine::frameGenerationBackendName(globals.fgBackend),chain.fgMultiplier));
         }
         for (uint32_t i = 0; i < chain.nodeCount; ++i) {
@@ -345,7 +345,7 @@ QString disableUnavailableEffects(engine::ChainConfiguration& configuration) {
             const auto saved = globals.dualSrQuality;
             if (runs(globals.videoSrQuality)) globals.dualSrQuality = globals.videoSrQuality;
             else globals.dualSrEnabled = false;
-            veyra::log::warn("effect-availability", std::format("double SR second quality={} unavailable; second={} enabled={}",
+            lumivo::log::warn("effect-availability", std::format("double SR second quality={} unavailable; second={} enabled={}",
                 saved, globals.dualSrQuality, globals.dualSrEnabled));
         }
     };
@@ -421,4 +421,4 @@ QVariantList QmlPlayerBridge::srBackendChoices() const {
 }
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

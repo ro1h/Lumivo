@@ -7,11 +7,11 @@
 #include <cstring>
 #include <vector>
 
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/guidance/ZeroGuidanceProvider.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/guidance/ZeroGuidanceProvider.h"
 
-using namespace veyra;
-using namespace veyra::guidance;
+using namespace lumivo;
+using namespace lumivo::guidance;
 
 namespace {
 

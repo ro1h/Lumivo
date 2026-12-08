@@ -26,7 +26,7 @@ def display(seq):
     return out + segment(0x80,b'')
 
 ebml = e(0x1A45DFA3,b''.join(e(t,v) for t,v in [(0x4286,1),(0x42F7,1),(0x42F2,4),(0x42F3,8),(0x4282,'matroska'),(0x4287,4),(0x4285,2)]))
-info = e(0x1549A966,e(0x2AD7B1,1000000)+e(0x4489,struct.pack('>d',121000))+e(0x4D80,'Veyra cache regression')+e(0x5741,'Veyra cache regression'))
+info = e(0x1549A966,e(0x2AD7B1,1000000)+e(0x4489,struct.pack('>d',121000))+e(0x4D80,'Lumivo cache regression')+e(0x5741,'Lumivo cache regression'))
 tracks = b''
 for i in range(1,6):
     entry = b''.join(e(t,v) for t,v in [(0xD7,i),(0x73C5,i),(0x83,17),(0x86,'S_HDMV/PGS'),(0x536E,f'PGS cache {i}')])

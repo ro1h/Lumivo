@@ -5,11 +5,11 @@
     "xal-node": { "repo": "https://github.com/unknownskl/xal-node", "commit": "a17a526b1d00e8456251908324ad51c9b24faa1a", "license": "MIT", "use": "MSAL device-code sign-in sequence (src/msal.ts); ported, not linked" }
   },
   "vcpkg": {
-    "checkout": "C:/veyra-deps/vcpkg",
+    "checkout": "C:/lumivo-deps/vcpkg",
     "commit": "30ef65cad98f08e7197c9a1656fbd871bcb72f2d",
     "triplet": "x64-windows-static",
-    "install_root": "C:/veyra-deps/xbox-installed (a copy of remoteplay-installed plus the packages below; same OpenSSL 3.6.4)",
-    "command": "vcpkg install \"libdatachannel[srtp]:x64-windows-static\" --overlay-ports=scripts/xbox/vcpkg-overlay --x-install-root=C:/veyra-deps/xbox-installed --classic",
+    "install_root": "C:/lumivo-deps/xbox-installed (a copy of remoteplay-installed plus the packages below; same OpenSSL 3.6.4)",
+    "command": "vcpkg install \"libdatachannel[srtp]:x64-windows-static\" --overlay-ports=scripts/xbox/vcpkg-overlay --x-install-root=C:/lumivo-deps/xbox-installed --classic",
     "packages": {
       "libdatachannel": { "version": "0.24.5", "license": "MPL-2.0", "features": ["srtp", "ws"] },
       "libjuice": { "version": "1.7.2", "license": "MPL-2.0", "patched": "scripts/xbox/vcpkg-overlay/libjuice/ipv4-interrupt.diff" },

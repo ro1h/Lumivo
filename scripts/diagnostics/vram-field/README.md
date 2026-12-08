@@ -1,10 +1,10 @@
-# Veyra 2.0.6 NVIDIA 显存诊断包
+# Lumivo 2.0.6 NVIDIA 显存诊断包
 
 这是收集证据的程序，**不是已经修复显存增长的新版本**。基于当前 2.0.6 / VFG 优化后的产品代码，增加低频内存与资源生命周期记录，没有像素回读、显存压力负载、SDK/vtable hook、驱动修改或自动清缓存。原运行库不变。
 
 ## 给测试用户
 
-1. 先退出 Veyra。将本包的 `veyra-vram-diagnostic.exe`、`Start-VRAM-Diagnostic.cmd`、`Start-VRAM-Diagnostic.ps1`、`Summarize-VRAM-Diagnostic.ps1`、`Pack-VRAM-Diagnostic.cmd`、`Pack-VRAM-Diagnostic.ps1` **放到已解压的 Veyra 2.0.6 NVIDIA 目录内，与原主程序并排**。不用覆盖或重命名原主程序，也不用管理员权限。不能直接在 ZIP 内运行。
+1. 先退出 Lumivo。将本包的 `lumivo-vram-diagnostic.exe`、`Start-VRAM-Diagnostic.cmd`、`Start-VRAM-Diagnostic.ps1`、`Summarize-VRAM-Diagnostic.ps1`、`Pack-VRAM-Diagnostic.cmd`、`Pack-VRAM-Diagnostic.ps1` **放到已解压的 Lumivo 2.0.6 NVIDIA 目录内，与原主程序并排**。不用覆盖或重命名原主程序，也不用管理员权限。不能直接在 ZIP 内运行。
 2. 双击 `Start-VRAM-Diagnostic.cmd`，在弹出的诊断播放器里，用原来会出问题的输入、NR 版本和设置正常播放。先保持条件不变；如果以前要几分钟才涨，就继续观察，不要每几分钟重启程序。控制台可以最小化，**不要关掉**。诊断没有默认倒计时，也不会替你开关效果。
 3. 一旦确认显存持续涨或明显卡顿，不必等到爆显存。可以先关闭 NR 观察约 20 秒，再**停止播放、保持播放器打开约 30 秒**，最后正常退出播放器。若情况已经很卡，直接停止播放即可。关闭播放器后，控制台会生成 `logs/vram-diagnostic-日期时间.zip`；把这个 ZIP 发回来。
 

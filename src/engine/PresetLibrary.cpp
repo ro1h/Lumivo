@@ -1,8 +1,8 @@
-#include "veyra/engine/PresetLibrary.h"
-#include "veyra/engine/AmdVfgSettingsCodec.h"
-#include "veyra/engine/NrCorrectionCodec.h"
-#include "veyra/engine/NrEditingCodec.h"
-#include "veyra/engine/ProtectionCodec.h"
+#include "lumivo/engine/PresetLibrary.h"
+#include "lumivo/engine/AmdVfgSettingsCodec.h"
+#include "lumivo/engine/NrCorrectionCodec.h"
+#include "lumivo/engine/NrEditingCodec.h"
+#include "lumivo/engine/ProtectionCodec.h"
 
 #include <windows.h>
 
@@ -12,7 +12,7 @@
 #include <limits>
 #include <sstream>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 // Six full grades per entry (plus the legacy first-grade field), up to 64
 // entries. Never remove the file-size guard as LUT names are external input.
@@ -403,7 +403,7 @@ bool PresetLibrary::importFile(const std::filesystem::path& source, std::wstring
     std::vector<PresetEntry> loaded;
     std::wstring def, parseError;
     if (!parse(data, loaded, def, parseError) || loaded.empty()) {
-        error_ = parseError.empty() ? L"不是 Veyra 预设文件" : parseError;
+        error_ = parseError.empty() ? L"不是 Lumivo 预设文件" : parseError;
         return false;
     }
     auto entry = loaded.front();
@@ -438,48 +438,48 @@ bool PresetLibrary::save() {
     const bool amdVfgSidecar=fsrSrVerSidecarActive||path_==amdVfgPath_;
     const bool nrEditingSidecar=amdVfgSidecar||path_==nrEditingPath_;
     const bool smartSidecar=nrEditingSidecar||path_==smartSrPath_;
-    const bool upgradeHdr=!compactFile&&!hdrSidecar&&data.starts_with("VEYRA_PRESET_LIBRARY 34\n");
-    const bool upgradeFsrSrVer=!compactFile&&!fsrSrVerSidecarActive&&data.starts_with("VEYRA_PRESET_LIBRARY 33\n");
-    const bool upgradeAmdVfg=!compactFile&&!amdVfgSidecar&&data.starts_with("VEYRA_PRESET_LIBRARY 32\n");
-    const bool upgradeNrEditing=!compactFile&&!nrEditingSidecar&&data.starts_with("VEYRA_PRESET_LIBRARY 31\n");
-    const bool upgradeSmart=!compactFile&&!smartSidecar&&data.starts_with("VEYRA_PRESET_LIBRARY 29\n");
+    const bool upgradeHdr=!compactFile&&!hdrSidecar&&data.starts_with("LUMIVO_PRESET_LIBRARY 34\n");
+    const bool upgradeFsrSrVer=!compactFile&&!fsrSrVerSidecarActive&&data.starts_with("LUMIVO_PRESET_LIBRARY 33\n");
+    const bool upgradeAmdVfg=!compactFile&&!amdVfgSidecar&&data.starts_with("LUMIVO_PRESET_LIBRARY 32\n");
+    const bool upgradeNrEditing=!compactFile&&!nrEditingSidecar&&data.starts_with("LUMIVO_PRESET_LIBRARY 31\n");
+    const bool upgradeSmart=!compactFile&&!smartSidecar&&data.starts_with("LUMIVO_PRESET_LIBRARY 29\n");
     const bool rcasSidecar=smartSidecar||path_==fsrRcasPath_;
     const bool srSidecar=rcasSidecar||path_==xessSrPath_;
-    const bool upgradeRcas=!compactFile&&!rcasSidecar&&data.starts_with("VEYRA_PRESET_LIBRARY 28\n");
-    const bool upgradeXessSr=!compactFile&&!srSidecar&&data.starts_with("VEYRA_PRESET_LIBRARY 27\n");
+    const bool upgradeRcas=!compactFile&&!rcasSidecar&&data.starts_with("LUMIVO_PRESET_LIBRARY 28\n");
+    const bool upgradeXessSr=!compactFile&&!srSidecar&&data.starts_with("LUMIVO_PRESET_LIBRARY 27\n");
     const bool denoiseSidecar=path_.wstring().ends_with(L".video-denoise");
-    const bool upgradeDenoise=!compactFile&&!srSidecar&&!denoiseSidecar&&data.starts_with("VEYRA_PRESET_LIBRARY 26\n");
+    const bool upgradeDenoise=!compactFile&&!srSidecar&&!denoiseSidecar&&data.starts_with("LUMIVO_PRESET_LIBRARY 26\n");
     const bool separate=srSidecar||denoiseSidecar||path_.wstring().ends_with(L".fg-options");
-    const bool upgrade=!compactFile&&!separate&&data.starts_with("VEYRA_PRESET_LIBRARY 25\n");
+    const bool upgrade=!compactFile&&!separate&&data.starts_with("LUMIVO_PRESET_LIBRARY 25\n");
     if(!compactFile&&!separate&&!upgradeHdr&&!upgradeFsrSrVer&&!upgradeAmdVfg&&!upgradeNrEditing&&!upgradeSmart&&!upgrade&&!upgradeDenoise&&!upgradeXessSr&&!upgradeRcas&&!path_.wstring().ends_with(L".exclusion-modes")&&
        !path_.wstring().ends_with(L".half-rate-variants")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 22")&&!path_.wstring().ends_with(L".auto-fg"))path_=std::filesystem::path(path_).concat(L".auto-fg");
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 21")&&!path_.wstring().ends_with(L".output-controls"))path_=std::filesystem::path(path_).concat(L".output-controls");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 22")&&!path_.wstring().ends_with(L".auto-fg"))path_=std::filesystem::path(path_).concat(L".auto-fg");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 21")&&!path_.wstring().ends_with(L".output-controls"))path_=std::filesystem::path(path_).concat(L".output-controls");
     if(!path_.wstring().ends_with(L".auto-fg")&&!path_.wstring().ends_with(L".output-controls")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 20")&&!path_.wstring().ends_with(L".dlaa"))path_=std::filesystem::path(path_).concat(L".dlaa");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 20")&&!path_.wstring().ends_with(L".dlaa"))path_=std::filesystem::path(path_).concat(L".dlaa");
     if(!path_.wstring().ends_with(L".dlaa")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 19")&&!path_.wstring().ends_with(L".dual-sr-any"))path_=std::filesystem::path(path_).concat(L".dual-sr-any");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 19")&&!path_.wstring().ends_with(L".dual-sr-any"))path_=std::filesystem::path(path_).concat(L".dual-sr-any");
     if(!path_.wstring().ends_with(L".dual-sr-any")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 18")&&!path_.wstring().ends_with(L".video-ai"))path_=std::filesystem::path(path_).concat(L".video-ai");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 18")&&!path_.wstring().ends_with(L".video-ai"))path_=std::filesystem::path(path_).concat(L".video-ai");
     if(!path_.wstring().ends_with(L".video-ai")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 17")&&!path_.wstring().ends_with(L".dual-sr"))path_=std::filesystem::path(path_).concat(L".dual-sr");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 17")&&!path_.wstring().ends_with(L".dual-sr"))path_=std::filesystem::path(path_).concat(L".dual-sr");
     if(!path_.wstring().ends_with(L".dual-sr")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 16")&&!path_.wstring().ends_with(L".sr-stage"))path_=std::filesystem::path(path_).concat(L".sr-stage");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 16")&&!path_.wstring().ends_with(L".sr-stage"))path_=std::filesystem::path(path_).concat(L".sr-stage");
     if(!path_.wstring().ends_with(L".sr-stage")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 15")&&!path_.wstring().ends_with(L".beauty"))path_=std::filesystem::path(path_).concat(L".beauty");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 15")&&!path_.wstring().ends_with(L".beauty"))path_=std::filesystem::path(path_).concat(L".beauty");
     if(!path_.wstring().ends_with(L".beauty")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 14")&&!path_.wstring().ends_with(L".effects"))path_=std::filesystem::path(path_).concat(L".effects");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 14")&&!path_.wstring().ends_with(L".effects"))path_=std::filesystem::path(path_).concat(L".effects");
     if(!path_.wstring().ends_with(L".effects")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 13")&&!path_.wstring().ends_with(L".nr-model"))path_=std::filesystem::path(path_).concat(L".nr-model");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 13")&&!path_.wstring().ends_with(L".nr-model"))path_=std::filesystem::path(path_).concat(L".nr-model");
     if(!path_.wstring().ends_with(L".nr-model")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 12")&&!path_.wstring().ends_with(L".dlss-sr"))path_=std::filesystem::path(path_).concat(L".dlss-sr");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 12")&&!path_.wstring().ends_with(L".dlss-sr"))path_=std::filesystem::path(path_).concat(L".dlss-sr");
     if(!path_.wstring().ends_with(L".dlss-sr")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 11")&&!path_.wstring().ends_with(L".hdr-output"))path_=std::filesystem::path(path_).concat(L".hdr-output");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 11")&&!path_.wstring().ends_with(L".hdr-output"))path_=std::filesystem::path(path_).concat(L".hdr-output");
     if(!path_.wstring().ends_with(L".hdr-output")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 10")&&!path_.wstring().ends_with(L".flow"))path_=std::filesystem::path(path_).concat(L".flow");
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 7")&&!path_.wstring().ends_with(L".vfg")&&!path_.wstring().ends_with(L".flow"))path_=std::filesystem::path(path_).concat(L".vfg");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 10")&&!path_.wstring().ends_with(L".flow"))path_=std::filesystem::path(path_).concat(L".flow");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 7")&&!path_.wstring().ends_with(L".vfg")&&!path_.wstring().ends_with(L".flow"))path_=std::filesystem::path(path_).concat(L".vfg");
     if(!path_.wstring().ends_with(L".vfg")&&!path_.wstring().ends_with(L".flow")){
-    if(data.starts_with("VEYRA_PRESET_LIBRARY 6")&&!path_.wstring().ends_with(L".field-render"))path_=std::filesystem::path(path_).concat(L".field-render");
+    if(data.starts_with("LUMIVO_PRESET_LIBRARY 6")&&!path_.wstring().ends_with(L".field-render"))path_=std::filesystem::path(path_).concat(L".field-render");
     if (std::any_of(entries_.begin(), entries_.end(), [](const auto& e) { return e.nodeConfiguration.has_value(); }) &&
         !path_.wstring().ends_with(L".field-render")&&!path_.wstring().ends_with(L".p3-editor") && !path_.wstring().ends_with(L".p3-globals"))
         path_ = std::filesystem::path(path_).concat(L".p3-editor");
@@ -1101,7 +1101,7 @@ std::string PresetLibrary::encodeEntries(const std::vector<PresetEntry>& entries
         return hasHdrProtection(entry.chain)||(entry.nodeConfiguration&&configurationHasHdrProtection(*entry.nodeConfiguration));
     });
     const int version=std::max(minimumVersion, hdrProtection?kHdrProtectionPresetVersion:fsrSrVer?kFsrSrVersionPresetVersion:amdVfg?kAmdVfgPresetVersion:nrEditing?kNrEditingPresetVersion:smart?29:rcas?28:xessSr?27:denoise?26:(individualModes||originalHalfRate||rife)?25:outputControls?21:dlaa?20:anySr?19:videoAi?18:dual?17:srStage?16:beauty?15:effects?14:nrModel?13:dlss?12:tuning?11:flow?10:correctionExtended?9:correction?8:vfg?7:rendering?6:globals?5:editor?4:layerSizes?3:multi?2:1);
-    o << "VEYRA_PRESET_LIBRARY " << version << '\n' << std::quoted(utf8(defaultName_)) << ' ' << entries_.size() << '\n';
+    o << "LUMIVO_PRESET_LIBRARY " << version << '\n' << std::quoted(utf8(defaultName_)) << ' ' << entries_.size() << '\n';
     for (const auto& e : entries_) {
         o << std::quoted(utf8(e.name)) << ' ' << std::quoted(utf8(e.note)) << ' '
           << int(e.kind) << ' ' << (e.builtin ? 1 : 0) << ' ' << e.contents << ' '
@@ -1191,7 +1191,7 @@ bool PresetLibrary::parse(const std::string& data, std::vector<PresetEntry>& out
     // v23 adds region modes and the standalone v24 adds cadence value 6.
     // v25 combines both layouts and adds RIFE as a provider.
     const int allowedVersion=maxVersion>0?std::min(maxVersion,kHdrProtectionPresetVersion):kHdrProtectionPresetVersion;
-    if (!(in >> magic >> version) || magic != "VEYRA_PRESET_LIBRARY" || version < 1 || version > allowedVersion) {
+    if (!(in >> magic >> version) || magic != "LUMIVO_PRESET_LIBRARY" || version < 1 || version > allowedVersion) {
         error = L"预设库格式或版本不支持"; return false;
     }
     if (!(in >> std::quoted(quoted) >> count) || count > 64) { error = L"预设库条目数非法"; return false; }
@@ -1454,7 +1454,7 @@ std::string ChainSessionStore::encode(const ChainSession& session, bool forceNrE
     const bool nrEditing=forceNrEditing||std::any_of(session.configurations.begin(),session.configurations.end(),hasNrEditing);
     const bool hdrProtection=forceHdrProtection||std::any_of(session.configurations.begin(),session.configurations.end(),configurationHasHdrProtection);
     const int version = hdrProtection?kHdrProtectionSessionVersion:fsrSrVer?kFsrSrVersionSessionVersion:amdVfg?kAmdVfgSessionVersion:nrEditing?kNrEditingSessionVersion:smart?24:rcas?23:xessSr?22:denoise?21:(individualModes||session.originalHalfRate||rife)?20:outputControls?16:dlaa?15:anySr?14:videoAi?13:dual?12:srStage?11:beauty?10:effects?9:nrModel?8:dlss?7:tuning?6:vfg?5:rendering?4:editor ? (editor->globals ? 3 : 2) : 1;
-    out << "VEYRA_CHAIN_SESSION " << version << '\n' << int(session.active) << ' ' << session.initialized[0] << ' ' << session.initialized[1];
+    out << "LUMIVO_CHAIN_SESSION " << version << '\n' << int(session.active) << ' ' << session.initialized[0] << ' ' << session.initialized[1];
     if(version>=4)out<<' '<<bool(editor);
     if(version>=20)out<<' '<<session.originalHalfRate;
     out<<'\n';
@@ -1508,7 +1508,7 @@ bool ChainSessionStore::decode(const std::string& data, ChainSession& session, b
     if (data.size() > kMaxPresetBytes) return false;
     std::istringstream in(data); in.imbue(std::locale::classic());
     std::string magic, body; int version = 0, active = 0, list = 0, node = 0;
-    if (!(in >> magic >> version >> active >> list >> node) || magic != "VEYRA_CHAIN_SESSION" ||
+    if (!(in >> magic >> version >> active >> list >> node) || magic != "LUMIVO_CHAIN_SESSION" ||
         (version < 1 || version > kHdrProtectionSessionVersion) || active < 0 || active > 1 || list != 1 || node < 0 || node > 1) return false;
     int hasEditor=version>=2?1:0;
     if(version>=4&&(!(in>>hasEditor)||hasEditor<0||hasEditor>1))return false;
@@ -1719,50 +1719,50 @@ bool ChainSessionStore::save(const ChainSession& session) {
     const bool amdVfgSidecar=fsrSrVerSidecarActive||path_==amdVfgPath_;
     const bool nrEditingSidecar=amdVfgSidecar||path_==nrEditingPath_;
     const bool smartSidecar=nrEditingSidecar||path_==smartSrPath_;
-    const bool upgradeHdr=!compactFile&&!hdrSidecar&&data.starts_with("VEYRA_CHAIN_SESSION 29\n");
-    const bool upgradeFsrSrVer=!compactFile&&!fsrSrVerSidecarActive&&data.starts_with("VEYRA_CHAIN_SESSION 28\n");
-    const bool upgradeAmdVfg=!compactFile&&!amdVfgSidecar&&data.starts_with("VEYRA_CHAIN_SESSION 27\n");
-    const bool upgradeNrEditing=!compactFile&&!nrEditingSidecar&&data.starts_with("VEYRA_CHAIN_SESSION 26\n");
-    const bool upgradeSmart=!compactFile&&!smartSidecar&&data.starts_with("VEYRA_CHAIN_SESSION 24\n");
+    const bool upgradeHdr=!compactFile&&!hdrSidecar&&data.starts_with("LUMIVO_CHAIN_SESSION 29\n");
+    const bool upgradeFsrSrVer=!compactFile&&!fsrSrVerSidecarActive&&data.starts_with("LUMIVO_CHAIN_SESSION 28\n");
+    const bool upgradeAmdVfg=!compactFile&&!amdVfgSidecar&&data.starts_with("LUMIVO_CHAIN_SESSION 27\n");
+    const bool upgradeNrEditing=!compactFile&&!nrEditingSidecar&&data.starts_with("LUMIVO_CHAIN_SESSION 26\n");
+    const bool upgradeSmart=!compactFile&&!smartSidecar&&data.starts_with("LUMIVO_CHAIN_SESSION 24\n");
     const bool rcasSidecar=smartSidecar||path_==fsrRcasPath_;
     const bool srSidecar=rcasSidecar||path_==xessSrPath_;
-    const bool upgradeRcas=!compactFile&&!rcasSidecar&&data.starts_with("VEYRA_CHAIN_SESSION 23\n");
-    const bool upgradeXessSr=!compactFile&&!srSidecar&&data.starts_with("VEYRA_CHAIN_SESSION 22\n");
+    const bool upgradeRcas=!compactFile&&!rcasSidecar&&data.starts_with("LUMIVO_CHAIN_SESSION 23\n");
+    const bool upgradeXessSr=!compactFile&&!srSidecar&&data.starts_with("LUMIVO_CHAIN_SESSION 22\n");
     const bool denoiseSidecar=path_.wstring().ends_with(L".video-denoise");
-    const bool upgradeDenoise=!compactFile&&!srSidecar&&!denoiseSidecar&&data.starts_with("VEYRA_CHAIN_SESSION 21\n");
+    const bool upgradeDenoise=!compactFile&&!srSidecar&&!denoiseSidecar&&data.starts_with("LUMIVO_CHAIN_SESSION 21\n");
     const bool separate=srSidecar||denoiseSidecar||path_.wstring().ends_with(L".fg-options");
-    const bool upgrade=!compactFile&&!separate&&data.starts_with("VEYRA_CHAIN_SESSION 20\n");
+    const bool upgrade=!compactFile&&!separate&&data.starts_with("LUMIVO_CHAIN_SESSION 20\n");
     if(!compactFile&&!separate&&!upgradeHdr&&!upgradeFsrSrVer&&!upgradeAmdVfg&&!upgradeNrEditing&&!upgradeSmart&&!upgrade&&!upgradeDenoise&&!upgradeXessSr&&!upgradeRcas&&!path_.wstring().ends_with(L".exclusion-modes")&&
        !path_.wstring().ends_with(L".half-rate-variants")){
     // v17 (「自动」倍率标记) gets its own file like library v22, so a v16 build
     // never finds a version it cannot read in its .output-controls session.
-    if(data.starts_with("VEYRA_CHAIN_SESSION 17")&&!path_.wstring().ends_with(L".auto-fg"))path_=std::filesystem::path(path_).concat(L".auto-fg");
-    if(data.starts_with("VEYRA_CHAIN_SESSION 16")&&!path_.wstring().ends_with(L".output-controls"))path_=std::filesystem::path(path_).concat(L".output-controls");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 17")&&!path_.wstring().ends_with(L".auto-fg"))path_=std::filesystem::path(path_).concat(L".auto-fg");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 16")&&!path_.wstring().ends_with(L".output-controls"))path_=std::filesystem::path(path_).concat(L".output-controls");
     if(!path_.wstring().ends_with(L".auto-fg")&&!path_.wstring().ends_with(L".output-controls")){
 
-    if(data.starts_with("VEYRA_CHAIN_SESSION 15")&&!path_.wstring().ends_with(L".dlaa"))path_=std::filesystem::path(path_).concat(L".dlaa");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 15")&&!path_.wstring().ends_with(L".dlaa"))path_=std::filesystem::path(path_).concat(L".dlaa");
     if(!path_.wstring().ends_with(L".dlaa")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 14")&&!path_.wstring().ends_with(L".dual-sr-any"))path_=std::filesystem::path(path_).concat(L".dual-sr-any");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 14")&&!path_.wstring().ends_with(L".dual-sr-any"))path_=std::filesystem::path(path_).concat(L".dual-sr-any");
     if(!path_.wstring().ends_with(L".dual-sr-any")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 13")&&!path_.wstring().ends_with(L".video-ai"))path_=std::filesystem::path(path_).concat(L".video-ai");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 13")&&!path_.wstring().ends_with(L".video-ai"))path_=std::filesystem::path(path_).concat(L".video-ai");
     if(!path_.wstring().ends_with(L".video-ai")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 12")&&!path_.wstring().ends_with(L".dual-sr"))path_=std::filesystem::path(path_).concat(L".dual-sr");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 12")&&!path_.wstring().ends_with(L".dual-sr"))path_=std::filesystem::path(path_).concat(L".dual-sr");
     if(!path_.wstring().ends_with(L".dual-sr")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 11")&&!path_.wstring().ends_with(L".sr-stage"))path_=std::filesystem::path(path_).concat(L".sr-stage");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 11")&&!path_.wstring().ends_with(L".sr-stage"))path_=std::filesystem::path(path_).concat(L".sr-stage");
     if(!path_.wstring().ends_with(L".sr-stage")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 10")&&!path_.wstring().ends_with(L".beauty"))path_=std::filesystem::path(path_).concat(L".beauty");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 10")&&!path_.wstring().ends_with(L".beauty"))path_=std::filesystem::path(path_).concat(L".beauty");
     if(!path_.wstring().ends_with(L".beauty")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 9")&&!path_.wstring().ends_with(L".effects"))path_=std::filesystem::path(path_).concat(L".effects");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 9")&&!path_.wstring().ends_with(L".effects"))path_=std::filesystem::path(path_).concat(L".effects");
     if(!path_.wstring().ends_with(L".effects")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 8")&&!path_.wstring().ends_with(L".nr-model"))path_=std::filesystem::path(path_).concat(L".nr-model");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 8")&&!path_.wstring().ends_with(L".nr-model"))path_=std::filesystem::path(path_).concat(L".nr-model");
     if(!path_.wstring().ends_with(L".nr-model")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 7")&&!path_.wstring().ends_with(L".dlss-sr"))path_=std::filesystem::path(path_).concat(L".dlss-sr");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 7")&&!path_.wstring().ends_with(L".dlss-sr"))path_=std::filesystem::path(path_).concat(L".dlss-sr");
     if(!path_.wstring().ends_with(L".dlss-sr")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 6")&&!path_.wstring().ends_with(L".hdr-output"))path_=std::filesystem::path(path_).concat(L".hdr-output");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 6")&&!path_.wstring().ends_with(L".hdr-output"))path_=std::filesystem::path(path_).concat(L".hdr-output");
     if(!path_.wstring().ends_with(L".hdr-output")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 5")&&!path_.wstring().ends_with(L".vfg"))path_=std::filesystem::path(path_).concat(L".vfg");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 5")&&!path_.wstring().ends_with(L".vfg"))path_=std::filesystem::path(path_).concat(L".vfg");
     if(!path_.wstring().ends_with(L".vfg")){
-    if(data.starts_with("VEYRA_CHAIN_SESSION 4")&&!path_.wstring().ends_with(L".field-render"))path_=std::filesystem::path(path_).concat(L".field-render");
+    if(data.starts_with("LUMIVO_CHAIN_SESSION 4")&&!path_.wstring().ends_with(L".field-render"))path_=std::filesystem::path(path_).concat(L".field-render");
     // A v1 reader must never reinterpret or overwrite the new editor graph.
     // Preserve the original session as a rollback point during this opt-in.
     if (session.configurations[1].editor && !path_.wstring().ends_with(L".field-render")&&!path_.wstring().ends_with(L".p3-editor") &&

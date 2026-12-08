@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 QString windowsSystemExecutable(const wchar_t* name);
 int runLiveCaptionReader();
 }

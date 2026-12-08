@@ -1,6 +1,6 @@
 /* Screenshot page for the design prototype.
  *
- * Build aid, not part of the design. Mounts exactly ONE VeyraApp with the config
+ * Build aid, not part of the design. Mounts exactly ONE LumivoApp with the config
  * named in ?f=<id>, on a plain page, with no board, no pan and no zoom. The board's
  * own fit animation is what defeated earlier attempts: it moves and scales the
  * world over 650ms, so a capture landed mid-flight and framed the whole canvas
@@ -53,7 +53,7 @@
     document.body.appendChild(stage);
 
     // The real component, with the frame's own config.
-    const app = window.VeyraApp(stage, Object.assign({}, frame.cfg));
+    const app = window.LumivoApp(stage, Object.assign({}, frame.cfg));
     // Static references are taken in the final state. A dialog fades in over the page
     // with a CSS transition; headless Edge captured mid-fade, so the dialog and the page
     // under it were drawn over each other. ?motion=1 keeps the transitions for motion work.

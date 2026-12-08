@@ -1,12 +1,12 @@
-#include "veyra/diagnostics/GpuTimer.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/diagnostics/GpuTimer.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include <chrono>
 #include <iostream>
 #include <thread>
 
 int main(){
-    using namespace veyra;
+    using namespace lumivo;
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status status=Status::Ok;
     if(!ctx.initialize({},status)||!ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),6,status))return 2;
     diagnostics::GpuTimer timer;if(!timer.initialize(ctx.device(),ctx.directQueue()))return 2;timer.recordCompleted();

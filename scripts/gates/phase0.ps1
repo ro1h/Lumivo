@@ -1,10 +1,10 @@
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$Root)
 
-# Veyra Phase 0 gate: runtime probe + D3D12 skeleton.
+# Lumivo Phase 0 gate: runtime probe + D3D12 skeleton.
 # Encodes Playbook section 16 Phase 0 acceptance:
 #   - Debug and Release both configure/build through the tracked wrapper;
-#   - veyra_runtime_probe runs in both configurations from THIS run-id;
+#   - lumivo_runtime_probe runs in both configurations from THIS run-id;
 #   - staged nvngx_dlssnr.dll identity (size/SHA256/Authenticode/signer) matches
 #     both the pinned constants and runtime-manifest.json;
 #   - all five required D3D12 exports are reported present;
@@ -56,7 +56,7 @@ foreach ($relative in $requiredInputs) {
     }
 }
 if ($failures.Count -gt 0) {
-    Write-Host ("VEYRA PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
+    Write-Host ("LUMIVO PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
     Write-Host ("Failed checks: {0}" -f ($failures -join ", "))
     exit 1
 }
@@ -110,7 +110,7 @@ if (-not [string]::IsNullOrWhiteSpace($vsRoot)) {
 Add-GateCheck "toolchain:cl-x64" (-not [string]::IsNullOrWhiteSpace($clExe)) $("path={0}" -f $clExe)
 
 if ($failures.Count -gt 0) {
-    Write-Host ("VEYRA PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
+    Write-Host ("LUMIVO PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
     Write-Host ("Failed checks: {0}" -f ($failures -join ", "))
     exit 1
 }
@@ -176,7 +176,7 @@ if ($manifestExists) {
 }
 
 if ($failures.Count -gt 0) {
-    Write-Host ("VEYRA PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
+    Write-Host ("LUMIVO PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
     Write-Host ("Failed checks: {0}" -f ($failures -join ", "))
     exit 1
 }
@@ -198,7 +198,7 @@ $releaseBuildExit = $LASTEXITCODE
 Add-GateCheck "build:x64-release" ($releaseBuildExit -eq 0) ("exitCode={0}" -f $releaseBuildExit)
 
 if ($failures.Count -gt 0) {
-    Write-Host ("VEYRA PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
+    Write-Host ("LUMIVO PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
     Write-Host ("Failed checks: {0}" -f ($failures -join ", "))
     exit 1
 }
@@ -206,14 +206,14 @@ if ($failures.Count -gt 0) {
 # ---------------------------------------------------------------------------
 # 5. Probe executables exist; record the exact binaries under test
 # ---------------------------------------------------------------------------
-$probeDebugExe = Join-Path $Root "out\build\x64-debug\veyra_runtime_probe.exe"
-$probeReleaseExe = Join-Path $Root "out\build\x64-release\veyra_runtime_probe.exe"
+$probeDebugExe = Join-Path $Root "out\build\x64-debug\lumivo_runtime_probe.exe"
+$probeReleaseExe = Join-Path $Root "out\build\x64-release\lumivo_runtime_probe.exe"
 $debugExeExists = Test-Path -LiteralPath $probeDebugExe -PathType Leaf
 $releaseExeExists = Test-Path -LiteralPath $probeReleaseExe -PathType Leaf
 Add-GateCheck "probe:exe-debug" $debugExeExists $("path={0}" -f $probeDebugExe)
 Add-GateCheck "probe:exe-release" $releaseExeExists $("path={0}" -f $probeReleaseExe)
 if (-not ($debugExeExists -and $releaseExeExists)) {
-    Write-Host ("VEYRA PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
+    Write-Host ("LUMIVO PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
     Write-Host ("Failed checks: {0}" -f ($failures -join ", "))
     exit 1
 }
@@ -257,7 +257,7 @@ if (Test-Path -LiteralPath $releaseJson -PathType Leaf) { $releaseLogFound = $tr
 Add-GateCheck "probe:json-release-exists" $releaseLogFound $("path={0}" -f $releaseJson)
 
 if ($failures.Count -gt 0) {
-    Write-Host ("VEYRA PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
+    Write-Host ("LUMIVO PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
     Write-Host ("Failed checks: {0}" -f ($failures -join ", "))
     Write-Host ("Log directory: {0}" -f $logDir)
     exit 1
@@ -283,7 +283,7 @@ function Test-ProbeJson {
         Add-GateCheck ("json:{0}:parse" -f $Label) $false $_.Exception.Message
         return
     }
-    Add-GateCheck ("json:{0}:probe-name" -f $Label) ([string]$summary.probe -eq "veyra_runtime_probe") ("actual={0}" -f $summary.probe)
+    Add-GateCheck ("json:{0}:probe-name" -f $Label) ([string]$summary.probe -eq "lumivo_runtime_probe") ("actual={0}" -f $summary.probe)
     Add-GateCheck ("json:{0}:run-id" -f $Label) ([string]$summary.runId -eq $ExpectedRunId) ("actual={0} expected={1}" -f $summary.runId, $ExpectedRunId)
     Add-GateCheck ("json:{0}:exe-sha256" -f $Label) ([string]$summary.exeSha256 -ceq $ExpectedExeSha256) ("actual={0}" -f $summary.exeSha256)
 
@@ -357,11 +357,11 @@ Test-ProbeJson -Label "release" -JsonPath $releaseJson -ExpectedRunId $runId -Ex
 $ignoreTargets = @(
     "nvngx_dlssnr.dll",
     "renodx-dlss5-1.addon64",
-    "runtime_local/.veyra-ignore-probe",
-    "third_party_local/.veyra-ignore-probe",
-    "reference_local/.veyra-ignore-probe",
-    "captures/.veyra-ignore-probe",
-    "logs/.veyra-ignore-probe"
+    "runtime_local/.lumivo-ignore-probe",
+    "third_party_local/.lumivo-ignore-probe",
+    "reference_local/.lumivo-ignore-probe",
+    "captures/.lumivo-ignore-probe",
+    "logs/.lumivo-ignore-probe"
 )
 foreach ($target in $ignoreTargets) {
     & git -C $Root check-ignore -q --no-index -- $target
@@ -379,10 +379,10 @@ $elapsed = ((Get-Date) - $gateStart).TotalSeconds
 Write-Host ("Phase 0 gate run-id {0} finished in {1:N1} s; logs: {2}" -f $runId, $elapsed, $logDir)
 
 if ($failures.Count -gt 0) {
-    Write-Host ("VEYRA PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
+    Write-Host ("LUMIVO PHASE 0 GATE FAILED: {0} of {1} checks failed." -f $failures.Count, $checkCount)
     Write-Host ("Failed checks: {0}" -f ($failures -join ", "))
     exit 1
 }
 
-Write-Host ("VEYRA PHASE 0 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
+Write-Host ("LUMIVO PHASE 0 GATE PASSED: {0} checks (run-id {1})." -f $checkCount, $runId)
 exit 0

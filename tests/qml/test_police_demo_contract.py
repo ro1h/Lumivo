@@ -21,7 +21,7 @@ def value(obj, key):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--qml-root", type=Path, default=Path(__file__).resolve().parents[2]/"qml/Veyra")
+    parser.add_argument("--qml-root", type=Path, default=Path(__file__).resolve().parents[2]/"qml/Lumivo")
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument("--measure-only", action="store_true")
     args = parser.parse_args()

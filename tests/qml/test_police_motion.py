@@ -40,7 +40,7 @@ def main():
 import "overlay" as Display
 Window { width:1920; height:1080; visible:true; color:"transparent"
     Display.PoliceChannelOverlay { anchors.fill:parent; reducedMotion:true }
-}''', QUrl.fromLocalFile(str(ROOT/'qml/Veyra/PoliceMotionTest.qml')))
+}''', QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/PoliceMotionTest.qml')))
     assert engine.rootObjects(), warnings
     win = engine.rootObjects()[0]
     hud = win.findChild(QObject, 'policeOverlay')

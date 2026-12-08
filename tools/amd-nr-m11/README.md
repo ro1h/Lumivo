@@ -1,6 +1,6 @@
 # AMD RDNA3 Native D3D12 Direct ELF Passthrough Worker (`DLSSNR-AMD v0.0.9m11`)
 
-Source-only integration for building an isolated `veyra_amd_nr_m11_worker.exe` (or optional `--drop-in` `veyra_amd_nr_worker.exe`) powered by `mochizuki0323/DLSSNR-AMD` (`v0.0.9m11`, MIT License) Native D3D12 Direct ELF Passthrough (`amdxc64.dll`, `gfx11_mach=0x941`, `-DNR_INT4=1`).
+Source-only integration for building an isolated `lumivo_amd_nr_m11_worker.exe` (or optional `--drop-in` `lumivo_amd_nr_worker.exe`) powered by `mochizuki0323/DLSSNR-AMD` (`v0.0.9m11`, MIT License) Native D3D12 Direct ELF Passthrough (`amdxc64.dll`, `gfx11_mach=0x941`, `-DNR_INT4=1`).
 
 ## Key Benefits Over the Legacy ZLUDA + HIP 7 Worker
 
@@ -23,18 +23,18 @@ set DLSSNR_AMD_SRC=C:\path\to\DLSSNR-AMD
 python tools/amd-nr-m11/build_m11.py
 ```
 
-By default, `build_m11.py` outputs `tools/amd-nr-m11/out/veyra_amd_nr_m11_worker.exe` and writes `tools/amd-nr-m11/out/mochi/dlssnr-amd/native-d3d12-worker.marker`:
+By default, `build_m11.py` outputs `tools/amd-nr-m11/out/lumivo_amd_nr_m11_worker.exe` and writes `tools/amd-nr-m11/out/mochi/dlssnr-amd/native-d3d12-worker.marker`:
 
-- **Dedicated side-by-side binary (default, recommended)**: copy `veyra_amd_nr_m11_worker.exe` into `runtime/amd-nr-rdna3/` alongside the `mochi/dlssnr-amd/` runtime assets. Existing ZLUDA `veyra_amd_nr_worker.exe` files stay untouched, and `Rdna3NrBackend` automatically launches `veyra_amd_nr_m11_worker.exe` when all native assets are present.
-- **Explicit drop-in replacement (`--drop-in`)**: pass `--drop-in` to build `veyra_amd_nr_worker.exe` instead:
+- **Dedicated side-by-side binary (default, recommended)**: copy `lumivo_amd_nr_m11_worker.exe` into `runtime/amd-nr-rdna3/` alongside the `mochi/dlssnr-amd/` runtime assets. Existing ZLUDA `lumivo_amd_nr_worker.exe` files stay untouched, and `Rdna3NrBackend` automatically launches `lumivo_amd_nr_m11_worker.exe` when all native assets are present.
+- **Explicit drop-in replacement (`--drop-in`)**: pass `--drop-in` to build `lumivo_amd_nr_worker.exe` instead:
   ```powershell
-  python tools/amd-nr-m11/build_m11.py --drop-in --out-dir C:\path\to\Veyra\runtime\amd-nr-rdna3
+  python tools/amd-nr-m11/build_m11.py --drop-in --out-dir C:\path\to\Lumivo\runtime\amd-nr-rdna3
   ```
-  In drop-in mode, `mochi/dlssnr-amd/native-d3d12-worker.marker` MUST be deployed beside the worker so Veyra can unambiguously distinguish the native D3D12 worker from a standard ZLUDA `veyra_amd_nr_worker.exe`.
+  In drop-in mode, `mochi/dlssnr-amd/native-d3d12-worker.marker` MUST be deployed beside the worker so Lumivo can unambiguously distinguish the native D3D12 worker from a standard ZLUDA `lumivo_amd_nr_worker.exe`.
 
-Veyra detects native D3D12 readiness (`Rdna3NrBackend::nativeD3d12RuntimeAvailable`) only when **both** conditions hold under `runtime/amd-nr-rdna3/`:
+Lumivo detects native D3D12 readiness (`Rdna3NrBackend::nativeD3d12RuntimeAvailable`) only when **both** conditions hold under `runtime/amd-nr-rdna3/`:
 
-1. An unambiguous native worker is present: either `veyra_amd_nr_m11_worker.exe`, or (`veyra_amd_nr_worker.exe` **and** `mochi/dlssnr-amd/native-d3d12-worker.marker`).
+1. An unambiguous native worker is present: either `lumivo_amd_nr_m11_worker.exe`, or (`lumivo_amd_nr_worker.exe` **and** `mochi/dlssnr-amd/native-d3d12-worker.marker`).
 2. Complete native assets are present: non-empty `mochi/dlssnr-amd/aco/rdna3/d3d12_outer.nra`, directory `mochi/dlssnr-amd/aco/rdna3/records/`, and at least one non-empty model file (`mochi/dlssnr-amd/CC_SMALL_FP8.bin` or `mochi/dlssnr-amd/CC_SILVER_AARDWOLD.bin`).
 
 ## Attribution

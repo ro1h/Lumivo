@@ -1,17 +1,17 @@
-#include "veyra/engine/PreviewGpuSession.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/AutoNrController.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/FileIdentity.h"
+#include "lumivo/engine/PreviewGpuSession.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/AutoNrController.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/FileIdentity.h"
 #include <d3d12sdklayers.h>
 #include <chrono>
 #include <fstream>
 #include <iostream>
 
 int wmain(int argc,wchar_t** argv) {
-    using namespace veyra;if(argc!=5)return 2;
+    using namespace lumivo;if(argc!=5)return 2;
     const bool pooled=std::wstring(argv[3])==L"pool",fixed=std::wstring(argv[3])==L"fixed";
     if(!pooled&&!fixed&&std::wstring(argv[3])!=L"reference")return 2;
     const unsigned count=_wtoi(argv[4]);if(count<1||count>2)return 2;

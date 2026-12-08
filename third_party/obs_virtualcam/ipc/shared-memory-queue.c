@@ -1,6 +1,6 @@
 // Adapted from OBS Studio 7e3aa99811798255bd1a13a6da7260ada76a4d95,
 // shared/obs-shared-memory-queue/shared-memory-queue.c; GPL-2.0-or-later.
-// Veyra: own namespace, padded rows, bounded locking, multiple consumers,
+// Lumivo: own namespace, padded rows, bounded locking, multiple consumers,
 // validation and crash heartbeat. Protocol 2 (2026-11-17): a six-frame ring in
 // write order with sequence numbers, camera-grid timestamps and write times, and
 // readers announcing their consumer's frame interval. 2026-11-24: size, interval
@@ -74,12 +74,12 @@ uint64_t video_queue_now_100ns(void){
 }
 static void object_name(wchar_t* out,const wchar_t* kind){
     wchar_t suffix[65]={0};
-    const DWORD n=GetEnvironmentVariableW(L"VEYRA_TEST_VIRTUALCAM_NAMESPACE",suffix,65);
+    const DWORD n=GetEnvironmentVariableW(L"LUMIVO_TEST_VIRTUALCAM_NAMESPACE",suffix,65);
     if(n>=65)suffix[0]=0;
     for(size_t i=0;suffix[i];++i)
         if(!((suffix[i]>=L'a'&&suffix[i]<=L'z')||(suffix[i]>=L'A'&&suffix[i]<=L'Z')||(suffix[i]>=L'0'&&suffix[i]<=L'9')||suffix[i]==L'-')){suffix[0]=0;break;}
     /* V2: a protocol-1 camera module finds no queue (its placeholder) instead of misreading this one. */
-    _snwprintf_s(out,192,_TRUNCATE,L"Local\\VeyraVirtualCamera%sV2%s%s",kind,suffix[0]?L"-":L"",suffix);
+    _snwprintf_s(out,192,_TRUNCATE,L"Local\\LumivoVirtualCamera%sV2%s%s",kind,suffix[0]?L"-":L"",suffix);
 }
 static bool valid_extent(uint32_t cx,uint32_t cy){
     return cx>=2&&cy>=2&&cx<=8192&&cy<=8192&&!(cx&1)&&!(cy&1)&&(uint64_t)cx*cy<=33554432u;

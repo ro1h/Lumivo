@@ -1,12 +1,12 @@
-#include "veyra/engine/DisplayStateService.h"
-#include "veyra/gfx/PresentSink.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/DisplayStateService.h"
+#include "lumivo/gfx/PresentSink.h"
+#include "lumivo/Log.h"
 #include <algorithm>
 #include <exception>
 #include <format>
 #include <string>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 constexpr unsigned kRetries=2;
 std::string monitorName(HMONITOR monitor){return std::format("0x{:X}",reinterpret_cast<uintptr_t>(monitor));}
@@ -52,7 +52,7 @@ DisplayStateService::~DisplayStateService(){
 uint64_t DisplayStateService::invalidate(const char* reason){
     std::lock_guard lock(mutex_);
     ++generation_;
-    veyra::log::info("display-query",std::format("invalidate reason={} generation={} (stored states are stale; each monitor in use is queried once more)",reason,generation_));
+    lumivo::log::info("display-query",std::format("invalidate reason={} generation={} (stored states are stale; each monitor in use is queried once more)",reason,generation_));
     return generation_;
 }
 uint64_t DisplayStateService::generation()const{std::lock_guard lock(mutex_);return generation_;}
@@ -83,7 +83,7 @@ bool DisplayStateService::request(HWND window,const char* reason,bool force){
 }
 
 void DisplayStateService::startLocked(Job job){
-    veyra::log::info("display-query",std::format("query reason={} monitor={} generation={} force={} (background thread; nothing waits for it)",
+    lumivo::log::info("display-query",std::format("query reason={} monitor={} generation={} force={} (background thread; nothing waits for it)",
         job.reason,monitorName(job.monitor),job.generation,job.force));
     try{
         result_=std::async(std::launch::async,[query=query_,job]{return query(job.window,job.monitor);}).share();
@@ -97,7 +97,7 @@ void DisplayStateService::startLocked(Job job){
 void DisplayStateService::failedLocked(Entry& entry,const Job& job,const std::string& why){
     if(entry.failedGeneration!=job.generation){entry.failedGeneration=job.generation;entry.failures=0;}
     ++entry.failures;entry.retryAt=Clock::now()+retryDelay_;
-    veyra::log::warn("display-query",std::format("query failed reason={} monitor={} generation={} attempt={} {} ({})",
+    lumivo::log::warn("display-query",std::format("query failed reason={} monitor={} generation={} attempt={} {} ({})",
         job.reason,monitorName(job.monitor),job.generation,entry.failures,why,
         entry.failures>kRetries?"no more automatic retries in this generation; a display change or the re-check button asks again":"retried on the next request after the delay"));
 }
@@ -118,7 +118,7 @@ void DisplayStateService::collectLocked(){
                 // driver fill, which is exactly the confusion this change fixes.
                 static constexpr const char* kPeakSource[]={"none","edid","dxgi"};
                 const char* peakSource=(state.color.peakSource<3)?kPeakSource[state.color.peakSource]:"?";
-                veyra::log::info("display-query",std::format("result reason={} monitor={} generation={} refreshHz={:.3f} vrrLevel={} status={} hdr={} peakNits={} peakSource={} edid={} refreshMs={:.3f} vrrMs={:.3f} colorMs={:.3f} (driver wall time on the worker thread; peakSource=edid means the panel's CTA-861 Desired Content Max Lum, dxgi means MaxLuminance judged real, none means the caller's default applies)",
+                lumivo::log::info("display-query",std::format("result reason={} monitor={} generation={} refreshHz={:.3f} vrrLevel={} status={} hdr={} peakNits={} peakSource={} edid={} refreshMs={:.3f} vrrMs={:.3f} colorMs={:.3f} (driver wall time on the worker thread; peakSource=edid means the panel's CTA-861 Desired Content Max Lum, dxgi means MaxLuminance judged real, none means the caller's default applies)",
                     job.reason,monitorName(job.monitor),job.generation,state.refreshHz,gfx::vrrLevel(state.vrr),state.vrr.status,
                     state.color.hdr?(*state.color.hdr?"on":"off"):"unknown",state.color.peakValid?int(state.color.peakNits):-1,
                     peakSource,state.color.edidName.empty()?"unknown":state.color.edidName.c_str(),

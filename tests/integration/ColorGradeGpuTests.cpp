@@ -6,16 +6,16 @@
 //   * point curve        -> the control point lands where the model says
 //   * saturation -100    -> a saturated input collapses to grey
 // The optional .cube LUT is exercised once its importer lands (T5).
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/AmfVideoSrBackend.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/ColorSettings.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/engine/ColorLut.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/AmfVideoSrBackend.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/ColorSettings.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/engine/ColorLut.h"
 #include <filesystem>
 #include <fstream>
 #include <array>
@@ -32,7 +32,7 @@ extern "C" {
 #include <libavutil/pixfmt.h>
 }
 namespace {
-using namespace veyra;
+using namespace lumivo;
 int failures=0;
 void check(bool ok,const std::string& label){
     std::printf("%s %s\n",ok?"PASS":"FAIL",label.c_str());
@@ -93,7 +93,7 @@ struct Graph {
     bool startColors(const engine::EnhancementSettings& settings,bool hdrInput=false,bool hdrOutput=false,int size=kSize){
         if(!up){
             gfx::DeviceContextDesc device;Status st;
-            device.enableDebugLayer=std::getenv("VEYRA_COLOR_GPU_DEBUG")!=nullptr;
+            device.enableDebugLayer=std::getenv("LUMIVO_COLOR_GPU_DEBUG")!=nullptr;
             if(!ctx.initialize(device,st)||!ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),4,st))return false;
             up=true;
         }else {ring.drainQueue();g.shutdown();}
@@ -149,7 +149,7 @@ struct Graph {
     }
     ~Graph(){if(up){
         ring.drainQueue();g.shutdown();ring.shutdown();
-        if(std::getenv("VEYRA_COLOR_GPU_DEBUG")){
+        if(std::getenv("LUMIVO_COLOR_GPU_DEBUG")){
             Microsoft::WRL::ComPtr<ID3D12InfoQueue> info;
             const bool available=SUCCEEDED(ctx.device()->QueryInterface(IID_PPV_ARGS(&info)));
             check(available,"D3D12 debug info queue is actually available");
@@ -1030,7 +1030,7 @@ int wmain(int argc,wchar_t** argv){
     // 4. A real .cube file, imported into runtime_local/luts and resolved by name
     // when the graph is built - the same path the UI importer uses.
     {
-        const engine::ColorLutStore store(veyra::runtime::localDataDirectory());
+        const engine::ColorLutStore store(lumivo::runtime::localDataDirectory());
         std::error_code ec;std::filesystem::create_directories(store.folder(),ec);
         const auto source=store.folder()/L"gpu-probe-halve.cube";
         {
@@ -1051,7 +1051,7 @@ int wmain(int argc,wchar_t** argv){
         if(ok)check(center(graded).r<center(baseline).r-20,"the imported halving LUT darkens the frame through the 3D sampler");
         // A PQ input space means nothing on SDR content: it must be refused with
         // a visible notice, and the frame must come out exactly as without a LUT.
-        if(getenv("VEYRA_SKIP_LUT_SPACE_CASE")==nullptr){
+        if(getenv("LUMIVO_SKIP_LUT_SPACE_CASE")==nullptr){
             Graph mismatched;
             Frame third;
             sink::RgbaImage ungraded;

@@ -16,11 +16,11 @@ on:
       - 'src/ui/GameSub*'
       - 'src/ui/QmlPlayerBridge.cpp'
       - 'src/ui/bridge/Preferences.cpp'
-      - 'include/veyra/ui/GameSub*'
+      - 'include/lumivo/ui/GameSub*'
       - 'src/ui/bridge/Subtitles.cpp'
       - 'tests/unit/GameSubSubtitlePolicyTests.cpp'
-      - 'apps/veyra-qml/GameSubSelfTest*'
-      - 'apps/veyra/ui/SubtitleOverlay*'
+      - 'apps/lumivo-qml/GameSubSelfTest*'
+      - 'apps/lumivo/ui/SubtitleOverlay*'
       - 'tests/integration/SubtitleOverlayTests.cpp'
 permissions:
   contents: read

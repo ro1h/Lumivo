@@ -1,16 +1,16 @@
 // Instant replay buffer (#103): GOP trimming, the memory cap, clip selection,
 // sound alongside the picture, coverage and the end of a segment; the
 // recording audio tap with two listeners (a recording and the replay buffer).
-#include "veyra/engine/ReplayBuffer.h"
-#include "veyra/engine/RecordingGrid.h"
-#include "veyra/sink/RecordingAudioTap.h"
+#include "lumivo/engine/ReplayBuffer.h"
+#include "lumivo/engine/RecordingGrid.h"
+#include "lumivo/sink/RecordingAudioTap.h"
 
 #include <cstdio>
 #include <memory>
 #include <vector>
 
-using veyra::engine::ReplayBuffer;
-using veyra::engine::RecordingGrid;
+using lumivo::engine::ReplayBuffer;
+using lumivo::engine::RecordingGrid;
 namespace {
 int failures=0,passes=0;
 void check(bool ok,const char* what){std::printf("%s %s\n",ok?"PASS":"FAIL",what);ok?++passes:++failures;}
@@ -30,9 +30,9 @@ void feed(ReplayBuffer& buffer,int frames,int firstFrame=0,size_t size=1000,int6
     }
 }
 ReplayBuffer::VideoFormat format(){ReplayBuffer::VideoFormat f;f.width=1920;f.height=1080;f.fps=60;f.extradata={0,0,0,1};return f;}
-struct Collect final : veyra::sink::RecordingAudioSink {
+struct Collect final : lumivo::sink::RecordingAudioSink {
     size_t frames=0;int calls=0;
-    void renderedPcm(const float*,size_t n,const veyra::sink::AudioFormat&,int64_t,const void*) override {frames+=n;++calls;}
+    void renderedPcm(const float*,size_t n,const lumivo::sink::AudioFormat&,int64_t,const void*) override {frames+=n;++calls;}
 };
 }
 
@@ -80,7 +80,7 @@ int main(){
     }
     {
         ReplayBuffer empty(10'000'000,size_t(64)<<20);
-        empty.setFormat(format(),{{nullptr,"Veyra sound"}});
+        empty.setFormat(format(),{{nullptr,"Lumivo sound"}});
         check(!empty.coverage().picture&&empty.coverage().seconds==0,"empty buffer holds nothing");
         empty.pushVideo({bytes(100),0,0,false});
         check(!empty.coverage().picture,"pictures before the first keyframe are not kept");
@@ -89,7 +89,7 @@ int main(){
     {
         // 30 s at 60 fps into a 10 s buffer.
         ReplayBuffer buffer(10'000'000,size_t(64)<<20);
-        buffer.setFormat(format(),{{nullptr,"Veyra sound"}});
+        buffer.setFormat(format(),{{nullptr,"Lumivo sound"}});
         buffer.setOrigin(5'000'000);
         int64_t audioPts=-1024;
         feed(buffer,1800,0,1000,&audioPts);
@@ -163,7 +163,7 @@ int main(){
     }
     {
         ReplayBuffer audioHeavy(60'000'000,8192);
-        audioHeavy.setFormat(format(),{{nullptr,"Veyra sound"}});
+        audioHeavy.setFormat(format(),{{nullptr,"Lumivo sound"}});
         audioHeavy.pushVideo(video(0));
         for(int i=0;i<100;++i)audioHeavy.pushAudio(0,sound(i*1024));
         check(audioHeavy.coverage().bytes<=8192&&audioHeavy.coverage().limited,
@@ -182,16 +182,16 @@ int main(){
     {
         // Two listeners on the rendered-sound tap; removing one leaves the other.
         auto first=std::make_shared<Collect>(),second=std::make_shared<Collect>();
-        check(!veyra::sink::recordingAudioActive()&&!veyra::sink::recordingAudioSink(),"tap is idle without listeners");
-        veyra::sink::addRecordingAudioSink(first);veyra::sink::addRecordingAudioSink(second);veyra::sink::addRecordingAudioSink(first);
+        check(!lumivo::sink::recordingAudioActive()&&!lumivo::sink::recordingAudioSink(),"tap is idle without listeners");
+        lumivo::sink::addRecordingAudioSink(first);lumivo::sink::addRecordingAudioSink(second);lumivo::sink::addRecordingAudioSink(first);
         const float pcm[4]{};
-        veyra::sink::recordingAudioSink()->renderedPcm(pcm,2,{},0,nullptr);
+        lumivo::sink::recordingAudioSink()->renderedPcm(pcm,2,{},0,nullptr);
         check(first->calls==1&&second->calls==1,"both listeners get each block once");
-        veyra::sink::removeRecordingAudioSink(first.get());
-        veyra::sink::recordingAudioSink()->renderedPcm(pcm,2,{},0,nullptr);
-        check(first->calls==1&&second->calls==2&&veyra::sink::recordingAudioActive(),"a removed listener gets nothing more");
-        veyra::sink::removeRecordingAudioSink(second.get());
-        check(!veyra::sink::recordingAudioActive()&&!veyra::sink::recordingAudioSink(),"tap is idle again");
+        lumivo::sink::removeRecordingAudioSink(first.get());
+        lumivo::sink::recordingAudioSink()->renderedPcm(pcm,2,{},0,nullptr);
+        check(first->calls==1&&second->calls==2&&lumivo::sink::recordingAudioActive(),"a removed listener gets nothing more");
+        lumivo::sink::removeRecordingAudioSink(second.get());
+        check(!lumivo::sink::recordingAudioActive()&&!lumivo::sink::recordingAudioSink(),"tap is idle again");
     }
     std::printf("Totals: %d passed, %d failed\n",passes,failures);
     return failures?1:0;

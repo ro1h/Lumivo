@@ -12,18 +12,18 @@ static BOOL captureLayer(HWND,HDC,POINT*,SIZE* size,HDC source,POINT*,COLORREF,B
     return TRUE;
 }
 #define UpdateLayeredWindow captureLayer
-#include "../../apps/veyra/ui/SubtitleOverlay.cpp"
+#include "../../apps/lumivo/ui/SubtitleOverlay.cpp"
 #undef UpdateLayeredWindow
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra::ui;
+    using namespace lumivo::ui;
     Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok)return 1;
     HWND parent=CreateWindowExW(0,L"STATIC",L"overlay test",WS_OVERLAPPEDWINDOW,0,0,800,600,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     // Test executables do not carry the app's Windows 8+ manifest, which is
     // required for layered child windows. Use the same renderer in a popup.
     HWND registered=createSubtitleOverlay(parent);if(registered)DestroyWindow(registered);
-    HWND overlay=CreateWindowExW(WS_EX_LAYERED,L"VeyraSubtitleOverlay",L"",WS_POPUP,0,0,640,480,parent,nullptr,GetModuleHandleW(nullptr),nullptr);
+    HWND overlay=CreateWindowExW(WS_EX_LAYERED,L"LumivoSubtitleOverlay",L"",WS_POPUP,0,0,640,480,parent,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(!overlay)return 2;
     int failures=0;
     auto check=[&](bool ok,const char* name){std::cout<<(ok?"PASS ":"FAIL ")<<name<<'\n';failures+=!ok;};
@@ -150,7 +150,7 @@ int wmain(int argc,wchar_t** argv){
     red.style.bold=true;updateSubtitleOverlay(overlay,{red},view);
     check(updates==count+1&&pixels!=before,"bold change repaints actual raster");
     if(argc>1){
-        const auto track=veyra::engine::loadSubtitleFile(argv[1]);
+        const auto track=lumivo::engine::loadSubtitleFile(argv[1]);
         check(track.cues.size()==2&&track.cues[0].bitmap,"real decoded SUP feeds the production overlay");
         if(track.cues.size()==2&&track.cues[0].bitmap){
             SubtitleLine image;image.bitmap=track.cues[0].bitmap;

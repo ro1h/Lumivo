@@ -1,4 +1,4 @@
-#include "veyra/ngx/NvOfSession.h"
+#include "lumivo/ngx/NvOfSession.h"
 
 #include <windows.h>
 #include <d3d12.h>
@@ -12,9 +12,9 @@
 #include <format>
 #include <memory>
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 
 using NvOfHandleT = NvOFHandle;
 using NvOfBufferT = NvOFGPUBufferHandle;
@@ -343,7 +343,7 @@ bool NvOfSession::initialize(ID3D12Device* device,
     // Default-inert diagnostic: exercise partial registration rollback without
     // changing a driver DLL or creating an artificial GPU load.
     wchar_t rejectText[16]{};
-    const DWORD rejectLength = GetEnvironmentVariableW(L"VEYRA_TEST_NVOF_REGISTER_FAILURE", rejectText, 16);
+    const DWORD rejectLength = GetEnvironmentVariableW(L"LUMIVO_TEST_NVOF_REGISTER_FAILURE", rejectText, 16);
     const unsigned rejectAt = rejectLength > 0 && rejectLength < 16 ? unsigned(_wtoi(rejectText)) : 0;
 
     // Unified registration with rollback: whichever of inputA/inputB/flowOut/
@@ -545,4 +545,4 @@ void NvOfSession::shutdown()
     nextOutValue_ = 1;
 }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

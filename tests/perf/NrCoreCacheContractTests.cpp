@@ -1,27 +1,27 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/ngx/FgCompatibilitySession.h"
-#include "veyra/ngx/NgxCoreCache.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/ngx/FgCompatibilitySession.h"
+#include "lumivo/ngx/NgxCoreCache.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <iostream>
 #include <array>
 
 // Real GPU + SDK lifetime exercises. Intentional rejected operations below
 // are caller contract tests; they do not simulate a real TDR or SDK failure.
 int wmain(){
-    using namespace veyra;
+    using namespace lumivo;
     Logger::instance().openFile((runtime::logsDirectory()/L"core-cache-contract.log").wstring());
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status status;
     gfx::DeviceContextDesc device;device.enableDebugLayer=true;
     if(!ctx.initialize(device,status)||!ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),6,status))return 2;
     // Exercise an Ada-eligible adapter even on other RTX test machines.
     // This graph never opens the DLSS-G compatibility session.
-    SetEnvironmentVariableW(L"VEYRA_DISABLE_ADA_MFG_UNLOCK",nullptr);
-    if(!SetEnvironmentVariableW(L"VEYRA_TEST_FORCE_ADA_UNLOCK",L"1")||
+    SetEnvironmentVariableW(L"LUMIVO_DISABLE_ADA_MFG_UNLOCK",nullptr);
+    if(!SetEnvironmentVariableW(L"LUMIVO_TEST_FORCE_ADA_UNLOCK",L"1")||
        !ngx::FgCompatibilitySession::requested(ctx.adapter().vendorId,ctx.adapter().deviceId))return 2;
     ngx::NgxCoreCache cache;pipeline::EnhanceGraph graph(ctx,ring,&cache);
     engine::EnhancementSettings settings;settings.nr=true;settings.multiplier=1;
@@ -54,9 +54,9 @@ int wmain(){
     std::cout<<"CONTRACT capacityRefused="<<capacityRefused<<" unhealthyEvicted="<<unhealthyEvicted<<std::endl;
     pass=pass&&graph.initialize(desc)&&graph.createViews();graph.shutdown();
     // Failure before initNgxFeatures/borrow must also close the previous core.
-    SetEnvironmentVariableW(L"VEYRA_TEST_NR_INIT_FAILURE",L"1");
+    SetEnvironmentVariableW(L"LUMIVO_TEST_NR_INIT_FAILURE",L"1");
     const bool earlyFailed=!graph.initialize(desc);graph.shutdown();
-    SetEnvironmentVariableW(L"VEYRA_TEST_NR_INIT_FAILURE",nullptr);
+    SetEnvironmentVariableW(L"LUMIVO_TEST_NR_INIT_FAILURE",nullptr);
     const bool earlyEvicted=!cache.borrow();pass=pass&&earlyFailed&&earlyEvicted;
     std::cout<<"CONTRACT earlyFailure="<<earlyFailed<<" previousCoreEvicted="<<earlyEvicted<<std::endl;
     pass=pass&&graph.initialize(desc)&&graph.createViews();graph.shutdown();

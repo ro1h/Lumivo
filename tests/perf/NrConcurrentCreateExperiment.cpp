@@ -1,10 +1,10 @@
 #include "NrExperimentalFixture.h"
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 #include <atomic>
 #include <thread>
 #include <dxgi1_4.h>
 #include <d3d12sdklayers.h>
-#include "veyra/gfx/PresentSink.h"
+#include "lumivo/gfx/PresentSink.h"
 
 // E2. Foreground Feature18 Evaluate and background independent Feature18
 // Create/Evaluate/Release share one device, one queue and one snippet session.
@@ -32,7 +32,7 @@ int wmain(int argc,wchar_t** argv) {
     {
         gfx::PresentSink sink;
         if(actualPresent){gfx::PresentSink::Desc desc;desc.width=1920;desc.height=1080;
-            desc.vsync=false;desc.tearing=false;desc.title=L"Veyra owned concurrent NR experiment";Status status;
+            desc.vsync=false;desc.tearing=false;desc.title=L"Lumivo owned concurrent NR experiment";Status status;
             if(!sink.initialize(s.device.device(),s.device.directQueue(),desc,status))return 2;}
         std::ofstream presentCsv;if(actualPresent){presentCsv.open(out/L"present.csv");presentCsv<<"sequence,presentCount,returnedMs,intervalMs,evalGpuMs\n";}
         Feature foreground(s),background(s); // Parameter tracking is mutated only on this thread.

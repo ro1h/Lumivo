@@ -1,9 +1,9 @@
-#include "veyra/sink/HdmiBitstreamOutput.h"
+#include "lumivo/sink/HdmiBitstreamOutput.h"
 #include "HdmiCarrierQueue.h"
 #include "../Ac3CarrierIntegrity.h"
 
-#ifdef VEYRA_HDMI_BITSTREAM_DIAGNOSTICS
-#include "veyra/Log.h"
+#ifdef LUMIVO_HDMI_BITSTREAM_DIAGNOSTICS
+#include "lumivo/Log.h"
 #include <format>
 #endif
 
@@ -24,7 +24,7 @@
 #include <mutex>
 #include <thread>
 
-namespace veyra::sink {
+namespace lumivo::sink {
 namespace {
 using Microsoft::WRL::ComPtr;
 using Clock = std::chrono::steady_clock;
@@ -168,7 +168,7 @@ struct DefaultOutputWatch {
         notification.Attach(new DefaultOutputNotification);
         const HRESULT hr = owner->RegisterEndpointNotificationCallback(notification.Get());
         if (SUCCEEDED(hr)) enumerator = owner;
-#ifdef VEYRA_HDMI_BITSTREAM_DIAGNOSTICS
+#ifdef LUMIVO_HDMI_BITSTREAM_DIAGNOSTICS
         else log::warn("bitstream-output", std::format("default output notification unavailable hr=0x{:08X}", unsigned(hr)));
 #endif
     }
@@ -208,7 +208,7 @@ struct Stream {
     ComPtr<IAudioRenderClient> render;
     UINT32 frames = 0;
     bool started = false;
-#ifdef VEYRA_HDMI_BITSTREAM_DIAGNOSTICS
+#ifdef LUMIVO_HDMI_BITSTREAM_DIAGNOSTICS
     Clock::time_point lastGapReport;
 #endif
     ~Stream() { if (started) client->Stop(); }
@@ -280,7 +280,7 @@ struct HdmiBitstreamOutput::Impl {
     detail::HdmiCarrierQueue queue;
     std::vector<uint8_t> lastValidAc3;
     Clock::time_point lastBurst;
-#ifdef VEYRA_HDMI_BITSTREAM_DIAGNOSTICS
+#ifdef LUMIVO_HDMI_BITSTREAM_DIAGNOSTICS
     Clock::time_point lastDropReport;
     Clock::time_point lastInvalidReport;
     size_t unreportedDrops = 0;
@@ -330,7 +330,7 @@ struct HdmiBitstreamOutput::Impl {
         if (silentBytes && codec == BitstreamKind::Ac3)
             writeAc3PauseBursts(output.last(silentBytes));
         const HRESULT result = stream.render->ReleaseBuffer(stream.frames, 0);
-#ifdef VEYRA_HDMI_BITSTREAM_DIAGNOSTICS
+#ifdef LUMIVO_HDMI_BITSTREAM_DIAGNOSTICS
         if (silentBytes && Clock::now() - stream.lastGapReport >= 1s) {
             stream.lastGapReport = Clock::now();
             log::warn("bitstream-output", std::format("carrier gap; inserted {} {} frames",
@@ -442,7 +442,7 @@ struct HdmiBitstreamOutput::Impl {
             if (SUCCEEDED(hr)) hr = stream.client->Start();
             stream.started = SUCCEEDED(hr);
             if (stream.started) update(revision, HdmiBitstreamStatus::Active, S_OK, name);
-#ifdef VEYRA_HDMI_BITSTREAM_DIAGNOSTICS
+#ifdef LUMIVO_HDMI_BITSTREAM_DIAGNOSTICS
             const auto periodMs = 1000.0 * stream.frames / input.rate;
             const char* stopReason = "capture or settings reset";
             if (stream.started)
@@ -476,13 +476,13 @@ struct HdmiBitstreamOutput::Impl {
                 }
                 if (defaultWatch.changed()) {
                     update(revision, HdmiBitstreamStatus::Connecting);
-#ifdef VEYRA_HDMI_BITSTREAM_DIAGNOSTICS
+#ifdef LUMIVO_HDMI_BITSTREAM_DIAGNOSTICS
                     stopReason = "default output changed";
 #endif
                     break;
                 }
             }
-#ifdef VEYRA_HDMI_BITSTREAM_DIAGNOSTICS
+#ifdef LUMIVO_HDMI_BITSTREAM_DIAGNOSTICS
             if (inputIdle) stopReason = "500 ms without a capture burst";
             if (FAILED(hr)) log::warn("bitstream-output", std::format("render interrupted hr=0x{:08X}", unsigned(hr)));
             else if (stream.started) log::info("bitstream-output", std::format("stopped: {}", stopReason));
@@ -570,7 +570,7 @@ void HdmiBitstreamOutput::submit(uint16_t pc, uint16_t pd, unsigned rate, std::s
     p_->lastBurst = now;
     if (p_->queue.bytes() >= carrierBytes(rate, carrierPrimeMs) && p_->state.status != HdmiBitstreamStatus::Active)
         SetEvent(p_->wake.handle);
-#ifdef VEYRA_HDMI_BITSTREAM_DIAGNOSTICS
+#ifdef LUMIVO_HDMI_BITSTREAM_DIAGNOSTICS
     const bool reportInvalid = invalidAc3 && now - p_->lastInvalidReport >= 1s;
     if (reportInvalid) p_->lastInvalidReport = now;
     p_->unreportedDrops += dropped;
@@ -622,4 +622,4 @@ std::vector<HdmiBitstreamEndpoint> HdmiBitstreamOutput::endpoints(unsigned rate)
     return result;
 }
 
-} // namespace veyra::sink
+} // namespace lumivo::sink

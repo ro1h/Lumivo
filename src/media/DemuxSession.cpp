@@ -1,4 +1,4 @@
-#include "veyra/media/DemuxSession.h"
+#include "lumivo/media/DemuxSession.h"
 
 #include <windows.h>
 
@@ -21,9 +21,9 @@ extern "C" {
 #include <libavutil/mathematics.h>
 }
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
-namespace veyra::media {
+namespace lumivo::media {
 namespace {
 using Clock = std::chrono::steady_clock;
 
@@ -73,7 +73,7 @@ bool remoteMediaPath(std::wstring_view path) {
 }
 
 bool forceDemuxSessionForTest() {
-    static const bool forced = GetEnvironmentVariableW(L"VEYRA_TEST_FORCE_DEMUX_SESSION", nullptr, 0) > 0;
+    static const bool forced = GetEnvironmentVariableW(L"LUMIVO_TEST_FORCE_DEMUX_SESSION", nullptr, 0) > 0;
     return forced;
 }
 
@@ -114,7 +114,7 @@ struct DemuxSession::Interrupt {
 // ---------------------------------------------------------------------------
 // FileAvio: reads a file (local test, UNC, mapped drive) through our own IO so
 // the transfer is counted, cancellable and, for tests, throttled
-// (VEYRA_TEST_SLOW_IO=<MB/s>[,<latency ms per read>] stands in for a slow NAS).
+// (LUMIVO_TEST_SLOW_IO=<MB/s>[,<latency ms per read>] stands in for a slow NAS).
 // ---------------------------------------------------------------------------
 struct DemuxSession::FileAvio {
     static constexpr int kBuffer = 1 << 20;
@@ -142,12 +142,12 @@ struct DemuxSession::FileAvio {
         LARGE_INTEGER length{};
         if (GetFileSizeEx(handle, &length)) size = length.QuadPart;
         wchar_t text[64]{};
-        if (const DWORD n = GetEnvironmentVariableW(L"VEYRA_TEST_SLOW_IO", text, 64); n > 0 && n < 64) {
+        if (const DWORD n = GetEnvironmentVariableW(L"LUMIVO_TEST_SLOW_IO", text, 64); n > 0 && n < 64) {
             wchar_t* end = nullptr;
             mbps = std::wcstod(text, &end);
             if (end && *end == L',') latencyMs = std::max(0, _wtoi(end + 1));
             if (mbps > 0 || latencyMs > 0)
-                log::warn("net-session", std::format("test slow IO active: {:.2f} MB/s, {} ms per read (VEYRA_TEST_SLOW_IO)", mbps, latencyMs));
+                log::warn("net-session", std::format("test slow IO active: {:.2f} MB/s, {} ms per read (LUMIVO_TEST_SLOW_IO)", mbps, latencyMs));
         }
         auto* buffer = static_cast<uint8_t*>(av_malloc(kBuffer));
         if (!buffer) return false;
@@ -469,7 +469,7 @@ std::shared_ptr<DemuxSession> DemuxSession::open(const OpenParams& params, std::
     s.network_ = networkMediaInput(params.path);
     s.irq_ = std::make_unique<Interrupt>();
     s.irq_->owner = params.cancelled;
-    s.reconnectBudgetMs_ = int64_t(envNumber(L"VEYRA_TEST_RECONNECT_BUDGET_MS", 60000));
+    s.reconnectBudgetMs_ = int64_t(envNumber(L"LUMIVO_TEST_RECONNECT_BUDGET_MS", 60000));
     std::wstring failure;
     if (!s.openContext(&failure, true)) {
         if (error) *error = failure;
@@ -1566,4 +1566,4 @@ bool DemuxSession::recover(int code, const char* why) {
     return false;
 }
 
-}  // namespace veyra::media
+}  // namespace lumivo::media

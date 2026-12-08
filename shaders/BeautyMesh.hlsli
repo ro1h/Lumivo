@@ -8,8 +8,8 @@
 //   convolution k x k: W[wOff + ((q * k + ky) * k + kx) * inQ * 4 + c] = (w[4q+0][ky][kx][c], .., w[4q+3][ky][kx][c])
 //   depthwise 3 x 3  : W[wOff + q * 9 + ky * 3 + kx]                    = (w[ky][kx][4q+0], .., w[ky][kx][4q+3])
 //   bias, slope      : W[bOff + q], W[aOff + q]
-#ifndef VEYRA_BEAUTY_MESH_HLSLI
-#define VEYRA_BEAUTY_MESH_HLSLI
+#ifndef LUMIVO_BEAUTY_MESH_HLSLI
+#define LUMIVO_BEAUTY_MESH_HLSLI
 #include "BeautyFaces.hlsli"
 
 cbuffer MeshParams : register(b0) {

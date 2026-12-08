@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// From elefterian's Veyra AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
-// Veyra-AMD flow pyramid: window motion search around the coarser level's field.
+// From elefterian's Lumivo AMD issue #391 object-8 patch, 32bd05cbbfbe2454e6bc5a488d5e147394e0d90e.
+// Lumivo-AMD flow pyramid: window motion search around the coarser level's field.
 // Windows of `win` full-res px, centres every win/2 (the last one aligned to the edge).
 // Every window takes the parent field (bilinear between the parent windows' centres) as its
 // prediction and tests all offsets within +-radius level px of it (mean |cur - prev(x + v)|

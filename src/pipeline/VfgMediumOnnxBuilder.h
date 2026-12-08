@@ -12,7 +12,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace veyra::pipeline::amd_vfg_detail {
+namespace lumivo::pipeline::amd_vfg_detail {
 
 // Computes FGX_Medium flow and padded geometry matching NVIDIA's Medium model:
 // align4 flow dimensions (landscape short-edge or portrait short-edge scaled to
@@ -77,4 +77,4 @@ bool buildFgxMediumStage2Onnx(const std::unordered_map<std::string, FgxTensor>& 
                               std::vector<uint8_t>& outBytes,
                               std::string& error);
 
-} // namespace veyra::pipeline::amd_vfg_detail
+} // namespace lumivo::pipeline::amd_vfg_detail

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 DosukaSOL and the PushFPS contributors (https://github.com/DosukaSOL/PushFPS).
-// Ported into Veyra on 2026-11-19 from PushFPS tests/unit/PushPacingRepairTests.cpp (commit 3be641ca) and adapted: renamed and wired
-// into Veyra's settings, engine and interface.
+// Ported into Lumivo on 2026-11-19 from PushFPS tests/unit/PushPacingRepairTests.cpp (commit 3be641ca) and adapted: renamed and wired
+// into Lumivo's settings, engine and interface.
 // Frame Pacing Repair (engine/FramePacingRepair.h) on synthetic capture streams.
-#include "veyra/engine/FramePacingRepair.h"
+#include "lumivo/engine/FramePacingRepair.h"
 #include <cmath>
 #include <cstdio>
 #include <random>
 #include <string>
 #include <vector>
 
-using namespace veyra::engine;
+using namespace lumivo::engine;
 static int failures = 0;
 static void check(bool ok, const std::string& label) {
     std::printf("%s %s\n", ok ? "PASS" : "FAIL", label.c_str());
@@ -19,7 +19,7 @@ static void check(bool ok, const std::string& label) {
 static const int64_t T60 = 166667, T120 = 83333;
 
 struct Run { std::vector<int64_t> out, in; uint64_t repaired = 0; int64_t maxLate = 0, maxEarly = 0; bool shiftsRight = true; };
-// samples: when each new picture arrived (on the capture grid). content = sample (Veyra's time
+// samples: when each new picture arrived (on the capture grid). content = sample (Lumivo's time
 // for an irregular frame).
 static Run run(const std::vector<int64_t>& samples, int64_t transport, std::vector<bool> boundary = {}) {
     FramePacingRepair p; Run r;

@@ -1,5 +1,5 @@
 // Interface language runtime (UiLanguage.h) against the real catalog.
-#include "veyra/ui/UiLanguage.h"
+#include "lumivo/ui/UiLanguage.h"
 
 #include <QCoreApplication>
 #include <QLocale>
@@ -16,7 +16,7 @@ void expect(const QString& got, const QString& want, const char* what) {
 
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
-    using namespace veyra::ui;
+    using namespace lumivo::ui;
 
     const struct { const char* code; const char* play; } languages[] = {
         {"es", "Reproducir"}, {"fr", "Lire"}, {"de", "Abspielen"},

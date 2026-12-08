@@ -10,7 +10,7 @@ extern "C" {
 #include <libswresample/swresample.h>
 }
 
-namespace veyra::ui::asr {
+namespace lumivo::ui::asr {
 void AudioTap::renderedPcm(const float* pcm, size_t frames, const sink::AudioFormat& format,
                            int64_t playoutUs, const void* renderer) {
     if (!pcm || !renderer || !format.valid() || !frames) return;

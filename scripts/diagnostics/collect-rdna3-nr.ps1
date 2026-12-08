@@ -13,7 +13,7 @@ $AppRoot = (Get-Item -LiteralPath $AppRoot).FullName
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) { $OutputRoot = Join-Path $AppRoot 'logs' }
 New-Item -ItemType Directory -Force -Path $OutputRoot | Out-Null
 $stamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + ([guid]::NewGuid().ToString('N').Substring(0,8))
-$stage = Join-Path $OutputRoot ('Veyra-NR-Diagnostics-' + $stamp)
+$stage = Join-Path $OutputRoot ('Lumivo-NR-Diagnostics-' + $stamp)
 New-Item -ItemType Directory -Path $stage | Out-Null
 $notes = [Collections.Generic.List[string]]::new()
 function Get-ComponentSHA256([string]$Path) {
@@ -41,7 +41,7 @@ foreach ($spec in @(@('runtime/amd-nr-rdna3/cache','worker-logs'), @('logs','app
     }
 }
 $components = foreach ($relative in @(
-    'runtime/amd-nr-rdna3/veyra_amd_nr_worker.exe',
+    'runtime/amd-nr-rdna3/lumivo_amd_nr_worker.exe',
     'runtime/amd-nr-rdna3/zluda/zluda_nvapi.dll',
     'runtime/amd-nr-rdna3/zluda/nvapi64.dll',
     'runtime/amd-nr-rdna3/zluda/nvcuda.dll',
@@ -60,7 +60,7 @@ $eventResult = @{ Skipped=[bool]$SkipWindowsEvents; Events=@(); Error=$null; Err
 if (-not $SkipWindowsEvents) {
     try {
         $eventResult.Events = @(Get-WinEvent -FilterHashtable @{LogName='Application';Id=1000,1001;StartTime=(Get-Date).AddHours(-3)} -ErrorAction Stop |
-            Where-Object { $_.ToXml().IndexOf('veyra_amd_nr_worker.exe', [StringComparison]::OrdinalIgnoreCase) -ge 0 } |
+            Where-Object { $_.ToXml().IndexOf('lumivo_amd_nr_worker.exe', [StringComparison]::OrdinalIgnoreCase) -ge 0 } |
             Select-Object -First 20 TimeCreated,Id,ProviderName,Message,@{Name='Xml';Expression={$_.ToXml()}})
     } catch { $eventResult.Error=$_.Exception.Message; $eventResult.ErrorId=$_.FullyQualifiedErrorId }
 }

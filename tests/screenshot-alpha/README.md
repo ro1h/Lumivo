@@ -21,7 +21,7 @@ cmake --build <build-dir> --config Release --parallel 2
 ctest --test-dir <build-dir> -C Release -V
 ```
 
-The root build also exposes `veyra_screenshot_alpha_tests` and CTest
+The root build also exposes `lumivo_screenshot_alpha_tests` and CTest
 `screenshot_alpha`. The standalone entry avoids the root project's optional SDK
 requirements. Each invocation creates a fresh results directory and retains its
 files and log. The deterministic fixtures do not use game screenshots.

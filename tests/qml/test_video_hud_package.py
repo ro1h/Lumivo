@@ -65,17 +65,17 @@ def main():
             module_names = package.namelist()
             check('combined code update touches only display and backend sources',
                   all(n.startswith(('GameSub/ui/', 'GameSub/app/gamesub/')) for n in module_names)
-                  and 'GameSub/app/gamesub/veyra_worker.py' in module_names
+                  and 'GameSub/app/gamesub/lumivo_worker.py' in module_names
                   and 'GameSub/app/gamesub/music.py' in module_names)
             check('combined code update contains the tested versioned worker',
-                  package.read('GameSub/app/gamesub/veyra_worker.py') ==
-                  (ROOT/'scripts/gamesub/python/gamesub/veyra_worker.py').read_bytes())
+                  package.read('GameSub/app/gamesub/lumivo_worker.py') ==
+                  (ROOT/'scripts/gamesub/python/gamesub/lumivo_worker.py').read_bytes())
         ui = work / 'GameSub/ui'
         source = ui / 'Hud.qml'
         engine.loadData(b'''import QtQuick
 Window { width:1920; height:1080; visible:true; color:"transparent"
     VideoHudHost { objectName:"host"; anchors.fill:parent }
-}''', QUrl.fromLocalFile(str(ROOT/'qml/Veyra/HudPackageHarness.qml')))
+}''', QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/HudPackageHarness.qml')))
         check('base host loads without the optional package', bool(engine.rootObjects()))
         window = engine.rootObjects()[0]
         host = window.findChild(QObject, 'host')

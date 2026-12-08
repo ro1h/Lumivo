@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace veyra::harness::util {
+namespace lumivo::harness::util {
 
 std::string narrowText(const std::wstring& text);
 std::string jsonEscape(const std::string& text);
@@ -27,4 +27,4 @@ struct RgbaStats {
 
 RgbaStats analyzeRgba(const uint8_t* pixels, uint32_t width, uint32_t height, size_t rowPitch);
 
-} // namespace veyra::harness::util
+} // namespace lumivo::harness::util

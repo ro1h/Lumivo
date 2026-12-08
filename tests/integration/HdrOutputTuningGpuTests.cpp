@@ -1,11 +1,11 @@
 // PR19 integration: real graph -> VideoPresenter -> native DXGI readback.
 // Readback/waits are diagnostic-only. This measures pixels, not panel light.
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/RuntimePaths.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/RuntimePaths.h"
 #include <DirectXPackedVector.h>
 #include <iostream>
 #include <array>
@@ -19,7 +19,7 @@ extern "C" {
 #include "CaptureFormatGpuCases.h"
 #include "HdrNativeRoundTripCases.h"
 
-using namespace veyra;
+using namespace lumivo;
 // Optional runtime-backed regression: an SDR source converted by TrueHDR must
 // keep the display curve, even though graph.hdrInput() is false. The regular
 // native HDR suite below remains independent of proprietary runtimes.

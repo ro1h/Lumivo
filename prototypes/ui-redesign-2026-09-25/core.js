@@ -1,4 +1,4 @@
-// Veyra prototype — shell, shared controls, dialogs.
+// Lumivo prototype — shell, shared controls, dialogs.
 (function () {
   const I = window.VI, R = window.VY_REG;
   const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -80,7 +80,7 @@
   window.VY = { h, I, R, clamp, fmt, scene, paintScene, slider, seg, sw, PAGES, DIALOGS };
 
   // ---------- app ----------
-  window.VeyraApp = function (host, cfg = {}) {
+  window.LumivoApp = function (host, cfg = {}) {
     const st = Object.assign({
       page: 'min', chain: VY_DEFAULT_CHAIN(), preset: 'max', tab: 'quality', accent: 'orange', reduced: false,
       status: ['ok', '已生效'], startPage: 'home', uid: Math.random().toString(36).slice(2, 7), open: new Set()

@@ -1,11 +1,11 @@
 // Real upstream modules and real D3D12 objects. No PrepareFrame/HIP inference.
-#include "veyra/pipeline/LmxxfNrBackend.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
+#include "lumivo/pipeline/LmxxfNrBackend.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
 #include <iostream>
 #include <memory>
 #include <cstdlib>
 #include <string_view>
-using namespace veyra;
+using namespace lumivo;
 int wmain(int argc,wchar_t** argv){
     if(argc!=3&&argc!=4)return 2;
     const std::filesystem::path runtime=argv[1],scratch=argv[2];
@@ -18,7 +18,7 @@ int wmain(int argc,wchar_t** argv){
     if(argc==4){
         if(std::wstring_view(argv[3])!=L"--reject-config")return 2;
         check(!smallBackend.open(runtime,ctx.device(),ctx.directQueue(),0x1002,true)&&
-            smallBackend.error().find("Veyra-owned history")!=std::string::npos,
+            smallBackend.error().find("Lumivo-owned history")!=std::string::npos,
             "real runtime config is checked inside its own CRT after Create");
         check(!smallBackend.ready(),"rejected real runtime context is fully closed");
         return failures?1:0;

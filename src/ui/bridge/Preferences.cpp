@@ -1,25 +1,25 @@
 // QML bridge: Preferences responsibilities.
 #include "../QmlPlayerBridge_p.h"
-#include "veyra/ui/InterfaceRenderer.h"
+#include "lumivo/ui/InterfaceRenderer.h"
 #include "../LoginStartup.h"
 #include "../GameSubController.h"
 #include "../GameSubSubtitlePolicy.h"
 #include "../LiveTranslation.h"
 #include <QColor>
 #include <QWindow>
-#include "veyra/ngx/AnrProvider.h"
-#include "veyra/gfx/AmfFrcBackend.h"
-#include "veyra/gfx/RifeDmlBackend.h"
-#include "veyra/pipeline/VfgAmdDmlBackend.h"
-#include "veyra/ui/UpdateChecker.h"
+#include "lumivo/ngx/AnrProvider.h"
+#include "lumivo/gfx/AmfFrcBackend.h"
+#include "lumivo/gfx/RifeDmlBackend.h"
+#include "lumivo/pipeline/VfgAmdDmlBackend.h"
+#include "lumivo/ui/UpdateChecker.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 // --- shell preferences -------------------------------------------------------
 bool QmlPlayerBridge::reducedMotion() const { return impl_->facade.reducedMotion(); }
 int QmlPlayerBridge::uiDeviceGeneration() const { return impl_->uiDeviceGeneration; }
 void QmlPlayerBridge::noteUiDeviceRecreated(const QString& window) {
     ++impl_->uiDeviceGeneration;
-    veyra::log::warn("ui-device", std::format("{} scene graph recreated after a lost graphics device; icons rebuilt generation={}",
+    lumivo::log::warn("ui-device", std::format("{} scene graph recreated after a lost graphics device; icons rebuilt generation={}",
                                               window.toStdString(), impl_->uiDeviceGeneration));
     emit uiDeviceGenerationChanged();
 }
@@ -94,7 +94,7 @@ QVariantList QmlPlayerBridge::readComponentList() const {
         (ngx::AnrProvider::downloadRoot() / ngx::AnrProvider::downloadVersion).wstring();
     out<<QVariantMap{{"id",QStringLiteral("anr")},{"name",QStringLiteral("ANR FG")},
         {"detail",QString::fromStdWString(anrDirectory)},{"loaded",anrInstalled},{"experimental",true}};
-    // AMD FRC: the AMF runtime of the AMD driver, never shipped with Veyra.
+    // AMD FRC: the AMF runtime of the AMD driver, never shipped with Lumivo.
     wchar_t systemDirectory[MAX_PATH]{};GetSystemDirectoryW(systemDirectory,MAX_PATH);
     out<<QVariantMap{{"name",QStringLiteral("AMD FRC (AMF)")},{"detail",QString::fromWCharArray(systemDirectory)+QStringLiteral("\\amfrt64.dll")},
         {"loaded",gfx::AmfFrcBackend::runtimeInstalled()}};
@@ -148,7 +148,7 @@ QVariantList QmlPlayerBridge::readComponentList() const {
 
 void QmlPlayerBridge::openProjectPage() {
     // 关于 → 交流群: the group QR codes are kept current in the project README.
-    if (!QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Likely7/Veyra-NRVideo#readme"))))
+    if (!QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/ro1h/Lumivo#readme"))))
         emit notice(tr("无法打开浏览器"), true);
 }
 
@@ -175,9 +175,9 @@ bool QmlPlayerBridge::launchAtLogin() const {
 }
 void QmlPlayerBridge::setLaunchAtLogin(bool enabled) {
     const auto status = login_startup::setEnabled(HKEY_CURRENT_USER, loginStartupExecutable(), enabled);
-    veyra::log::info("ui-startup", std::format("launch at login={} status={}", enabled, status));
+    lumivo::log::info("ui-startup", std::format("launch at login={} status={}", enabled, status));
     if (status == ERROR_ALREADY_EXISTS)
-        emit notice(tr("Veyra 启动项已指向其他位置。请先移除原来的启动项。"), true);
+        emit notice(tr("Lumivo 启动项已指向其他位置。请先移除原来的启动项。"), true);
     else if (status != ERROR_SUCCESS)
         emit notice(tr("没能更改 Windows 启动项（错误 %1）").arg(status), true);
     emit launchAtLoginChanged();
@@ -268,7 +268,7 @@ void QmlPlayerBridge::rememberWindowSize(int width, int height) {
     const QString v = QStringLiteral("%1x%2").arg(width).arg(height);
     if (impl_->prefs.value(QStringLiteral("lastWindow")).toString() == v) return;
     impl_->prefs[QStringLiteral("lastWindow")] = v;
-    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "last window size not saved");
+    if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "last window size not saved");
 }
 namespace {
 QString displayInterfaceId(const QScreen* screen, QString* description = nullptr) {
@@ -491,7 +491,7 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         if (v != QLatin1String("auto") && v != QLatin1String("off")) return false;
         stored = v;
     } else if (key == QLatin1String("uiRenderer")) {
-        // 设置 → 界面绘制 (veyra/ui/InterfaceRenderer.h); read by main.cpp before Qt starts.
+        // 设置 → 界面绘制 (lumivo/ui/InterfaceRenderer.h); read by main.cpp before Qt starts.
         const QString v = value.toString();
         if (v != QLatin1String("software") && v != QLatin1String("gpu")) return false;
         stored = v;
@@ -518,12 +518,17 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         const QString v = value.toString();
         if (v != QLatin1String("conceal") && v != QLatin1String("keyframe")) return false;
         stored = v;
-    } else if (key == QLatin1String("rememberPosition") || key == QLatin1String("dockPinned")) {
+    } else if (key == QLatin1String("rememberPosition") || key == QLatin1String("dockPinned")
+               || key == QLatin1String("autoUpdateCheck") || key == QLatin1String("tourSeen")) {
         stored = value.toBool();
     } else if (key == QLatin1String("updateDownloadRoute")) {
         const auto name = value.toString();
         if (!portable::parseDownloadRoute(name)) return false;
         stored = name;
+    } else if (key == QLatin1String("updateChannel")) {
+        const QString v = value.toString();
+        if (v != QLatin1String("stable") && v != QLatin1String("beta")) return false;
+        stored = v;
     } else if (key == QLatin1String("language")) {
         const QString v = value.toString();
         static const QStringList languages{"auto", "zh-CN", "zh-TW", "en", "ja", "ko", "es", "fr", "de", "pt-BR", "ru", "tr"};
@@ -553,7 +558,7 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         emit notice(tr("偏好保存失败，已保留原设置"), true);
         return false;
     }
-    veyra::log::info("ui-prefs", std::format("{}={}", key.toStdString(), stored.toString().toStdString()));
+    lumivo::log::info("ui-prefs", std::format("{}={}", key.toStdString(), stored.toString().toStdString()));
     applyPreference(key);
     updateGameSubGpuPriorityCap();
     emit preferencesChanged();
@@ -597,6 +602,10 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
     if (key == QLatin1String("updateDownloadRoute")) {
         const auto route = portable::parseDownloadRoute(impl_->prefString("updateDownloadRoute"));
         static_cast<UpdateChecker*>(updates_)->setDownloadRoute(route.value_or(portable::DownloadRoute::GitHub));
+        return;
+    }
+    if (key == QLatin1String("updateChannel")) {
+        static_cast<UpdateChecker*>(updates_)->setIncludePrereleases(impl_->prefString("updateChannel") == QLatin1String("beta"));
         return;
     }
     if(key==QLatin1String("virtualCameraFps")&&virtualCameraEnabled())setVirtualCameraEnabled(true);
@@ -726,7 +735,7 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
                     if (flow != engine::OpticalFlowBackend::Nvidia || runs(QStringLiteral("flow0"))) active.opticalFlowBackend = flow;
                     impl_->prefs.remove(QStringLiteral("computeFgMemory"));
                     restored = true;
-                    veyra::log::info("effect-availability", std::format("compute gpu switch restored backend={} multiplier={}",
+                    lumivo::log::info("effect-availability", std::format("compute gpu switch restored backend={} multiplier={}",
                         engine::frameGenerationBackendName(backend), active.chain.fgMultiplier));
                 }
             }
@@ -739,7 +748,7 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
             if (listMode && !restored && (before.fgBackend != active.fgBackend || before.opticalFlowBackend != active.opticalFlowBackend))
                 impl_->prefs[QStringLiteral("computeFgMemory")] = QVariantMap{{QStringLiteral("backend"), int(before.fgBackend)},
                     {QStringLiteral("multiplier"), int(before.chain.fgMultiplier)}, {QStringLiteral("flow"), int(before.opticalFlowBackend)}};
-            if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "compute gpu frame generation memory not saved");
+            if (!impl_->savePrefs()) lumivo::log::warn("ui-prefs", "compute gpu frame generation memory not saved");
             if (candidate != previous) {
                 auto next = impl_->facade.pendingSettings();
                 const auto& configuration = candidate.configurations[size_t(candidate.active)];
@@ -749,12 +758,12 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
                     impl_->restoreConfiguration(configuration);
                     impl_->revalidate();
                     impl_->options = engine::PlayerOptions::from(next, engine::runtimeOrder(impl_->activeRuntime()));
-                    if (!impl_->persistSession()) veyra::log::warn("effect-availability", "compute gpu refit not saved");
+                    if (!impl_->persistSession()) lumivo::log::warn("effect-availability", "compute gpu refit not saved");
                     emitChainChanged(); emit settingsChanged();
-                } else veyra::log::warn("effect-availability", "compute gpu refit not accepted; chain unchanged");
+                } else lumivo::log::warn("effect-availability", "compute gpu refit not accepted; chain unchanged");
                 if (!disabled.isEmpty()) {
                     const auto message = tr("已关闭当前硬件或包不支持的效果，参数仍保留：") + disabled.join("; ");
-                    veyra::log::warn("effect-availability", message.toStdString());
+                    lumivo::log::warn("effect-availability", message.toStdString());
                     emit notice(message, false);
                 }
             }
@@ -817,7 +826,7 @@ bool QmlPlayerBridge::audioOutputFallback() const { return impl_->audioActive.va
 void QmlPlayerBridge::refreshAudioDevices() {
     impl_->audioEndpoints = sink::enumerateRenderEndpoints();
     impl_->audioActive = sink::activeRenderEndpoint();
-    veyra::log::info("ui-audio", std::format("render endpoints={}", impl_->audioEndpoints.size()));
+    lumivo::log::info("ui-audio", std::format("render endpoints={}", impl_->audioEndpoints.size()));
     emit audioDevicesChanged();
 }
 // --- shortcuts (P4-f) --------------------------------------------------------
@@ -842,7 +851,7 @@ const QVariantMap& shortcutDefaults() {
     };
     return d;
 }
-// Typing into a text field (any Veyra window) never triggers a key action.
+// Typing into a text field (any Lumivo window) never triggers a key action.
 bool textFocus() {
     const QObject* focus = QGuiApplication::focusObject();
     return focus && (focus->inherits("QQuickTextInput") || focus->inherits("QQuickTextEdit"));
@@ -875,7 +884,7 @@ void QmlPlayerBridge::logShortcuts() {
                             it.value().toString().isEmpty() ? std::string("none") : it.value().toString().toStdString());
         if (custom.contains(it.key())) changed += (changed.empty() ? "" : ",") + it.key().toStdString();
     }
-    veyra::log::info("ui-shortcuts", std::format("{} custom={}", line, changed.empty() ? std::string("none") : changed));
+    lumivo::log::info("ui-shortcuts", std::format("{} custom={}", line, changed.empty() ? std::string("none") : changed));
 }
 bool QmlPlayerBridge::setShortcut(const QString& action, const QString& sequence) {
     if (!shortcutDefaults().contains(action)) return false;
@@ -898,7 +907,7 @@ bool QmlPlayerBridge::setShortcut(const QString& action, const QString& sequence
     const auto previous = impl_->prefs;
     impl_->prefs["shortcuts"] = custom;
     if (!impl_->savePrefs()) { impl_->prefs = previous; emit notice(tr("快捷键保存失败"), true); return false; }
-    veyra::log::info("ui-prefs", std::format("shortcut {}={}", action.toStdString(), text.toStdString()));
+    lumivo::log::info("ui-prefs", std::format("shortcut {}={}", action.toStdString(), text.toStdString()));
     logShortcuts();
     emit preferencesChanged();
     return true;
@@ -910,11 +919,11 @@ void QmlPlayerBridge::resetShortcuts() {
     logShortcuts();
     emit preferencesChanged();
 }
-bool QmlPlayerBridge::obsGameCaptureActive() const { return qApp && qApp->property("veyraObsGameCapture").toBool(); }
+bool QmlPlayerBridge::obsGameCaptureActive() const { return qApp && qApp->property("lumivoObsGameCapture").toBool(); }
 bool QmlPlayerBridge::obsCompatActive() const { return impl_->obsCompatCap; }
-// O1 (deep-perf 2026-11-30). Measured 2026-11-29: with the GPU fully loaded, Veyra at the
+// O1 (deep-perf 2026-11-30). Measured 2026-11-29: with the GPU fully loaded, Lumivo at the
 // Realtime class held other programs at 13-17 fps where High left them at 290-320; OBS
-// composes and encodes on the same GPU, so while streaming Veyra stays at High at most.
+// composes and encodes on the same GPU, so while streaming Lumivo stays at High at most.
 // The cap is shared with the Douyin live companion rule (setGpuPriorityCap).
 void QmlPlayerBridge::applyCoRunningCap() {
     const auto raw = impl_->prefString("obsCompat").toStdString();
@@ -932,15 +941,15 @@ void QmlPlayerBridge::applyCoRunningCap() {
     impl_->obsCompatCap=obs;
     impl_->obsJudderSamples=0;
     impl_->obsJudderHintShown=false;
-    veyra::log::info("gpu-priority",std::format("OBS compatibility active={} mode={} obsRunning={} hardCap={} autoCap={}",
+    lumivo::log::info("gpu-priority",std::format("OBS compatibility active={} mode={} obsRunning={} hardCap={} autoCap={}",
         obs,int(mode),impl_->obsRunning,hardCap?"High":"none",autoObsCap?"High":"none"));
     const auto status = gfx::gpuPriorityStatus();
     if(obs&&status.requested==gfx::GpuPriority::Realtime&&(mode==ObsCompatibility::On||status.automatic))
         emit notice(tr("直播 / OBS 兼容：GPU 优先级最高用“高”，不用“实时”，避免 OBS 合成和编码掉帧"),false);
     emit preferencesChanged();
 }
-bool QmlPlayerBridge::overlayCompatActive() const { return qApp && qApp->property("veyraOverlayCompat").toBool(); }
-bool QmlPlayerBridge::softwareUiActive() const { return qApp && qApp->property("veyraSoftwareUi").toBool(); }
+bool QmlPlayerBridge::overlayCompatActive() const { return qApp && qApp->property("lumivoOverlayCompat").toBool(); }
+bool QmlPlayerBridge::softwareUiActive() const { return qApp && qApp->property("lumivoSoftwareUi").toBool(); }
 bool QmlPlayerBridge::rivaTunerRunning() const { return gfx::rivaTunerRunning(); }
 bool QmlPlayerBridge::presentationOverlayRunning() const {
     return gfx::rivaTunerRunning() || gfx::nvidiaOverlayRunning() || gfx::gamePPRunning() || gfx::douyinLiveCompanionRunning();
@@ -962,7 +971,7 @@ void QmlPlayerBridge::updateGameSubGpuPriorityCap() {
     if (protect == i.gameSubGpuPriorityCap) return;
     i.gameSubGpuPriorityCap = protect;
     applyCoRunningCap();
-    veyra::log::info("gpu-priority",std::format("GameSub display automatic cap={} separateGpuOverlay={}",
+    lumivo::log::info("gpu-priority",std::format("GameSub display automatic cap={} separateGpuOverlay={}",
         protect?"High":"none", separateGpuOverlay));
 }
 
@@ -972,27 +981,27 @@ void QmlPlayerBridge::updateGameSubGpuPriorityCap() {
 // the companion runs, so neither program can hold the GPU off from the other.
 void QmlPlayerBridge::updateLiveCompanionCompat() {
     const bool automatic = impl_->prefString("overlayCompat") != QLatin1String("off");
-    const bool running = automatic && !GetEnvironmentVariableW(L"VEYRA_TEST_IGNORE_DOUYIN", nullptr, 0)
+    const bool running = automatic && !GetEnvironmentVariableW(L"LUMIVO_TEST_IGNORE_DOUYIN", nullptr, 0)
                          && gfx::douyinLiveCompanionRunning();
     if (running == impl_->liveCompanionCap) return;
     impl_->liveCompanionCap = running;
     applyCoRunningCap();
     const auto status = gfx::gpuPriorityStatus();
-    veyra::log::warn("overlay-hooks", std::format("Douyin live companion {}: GPU priority cap={} requested={} actual={}",
+    lumivo::log::warn("overlay-hooks", std::format("Douyin live companion {}: GPU priority cap={} requested={} actual={}",
         running ? "running" : "gone", running ? "high" : "none", int(status.requested), status.actual));
     if (running && status.coRunningCapped)
         emit notice(tr("检测到抖音直播伴侣：GPU 优先级暂时从“实时”降为“高”，避免两个程序争用显卡时卡死；直播伴侣退出后自动恢复"), false);
     emit preferencesChanged();
 }
 
-int QmlPlayerBridge::uiScaleActive() const { return qApp ? qApp->property("veyraUiScale").toInt() : 0; }
+int QmlPlayerBridge::uiScaleActive() const { return qApp ? qApp->property("lumivoUiScale").toInt() : 0; }
 void QmlPlayerBridge::openFeedbackPage() {
     copyDiagnostics();
-    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Likely7/Veyra-NRVideo/issues")));
+    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/ro1h/Lumivo/issues")));
     emit notice(tr("诊断信息已复制，可直接粘贴到反馈里"), false);
 }
 void QmlPlayerBridge::openReleasesPage() {
-    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Likely7/Veyra-NRVideo/releases")));
+    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/ro1h/Lumivo/releases")));
 }
 bool QmlPlayerBridge::openSponsorLink(const QString& id) {
     // The author's pages as the author gave them (2026-10-19); the page shows buttons,
@@ -1007,11 +1016,11 @@ bool QmlPlayerBridge::openSponsorLink(const QString& id) {
     };
     for (const auto& [name, url] : links) {
         if (id != QLatin1StringView(name)) continue;
-        veyra::log::info("ui-sponsor", std::format("open {}", name));
+        lumivo::log::info("ui-sponsor", std::format("open {}", name));
         // Acceptance runs click every card: they read the address from the log
         // instead of opening a browser on the test machine.
-        if (qEnvironmentVariableIsSet("VEYRA_TEST_SPONSOR_NO_BROWSER")) {
-            veyra::log::info("ui-sponsor", std::format("test url {}", url));
+        if (qEnvironmentVariableIsSet("LUMIVO_TEST_SPONSOR_NO_BROWSER")) {
+            lumivo::log::info("ui-sponsor", std::format("test url {}", url));
             return true;
         }
         if (QDesktopServices::openUrl(QUrl(QString::fromLatin1(url)))) return true;
@@ -1079,7 +1088,7 @@ QString QmlPlayerBridge::screenshotDirectory() const {
     const QString chosen = impl_->prefString("screenshotDir");
     if (!chosen.isEmpty()) return chosen;
     const QString pictures = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
-    return QDir(pictures.isEmpty() ? QDir::homePath() : pictures).filePath(QStringLiteral("Veyra"));
+    return QDir(pictures.isEmpty() ? QDir::homePath() : pictures).filePath(QStringLiteral("Lumivo"));
 }
 QString QmlPlayerBridge::hdrScreenshotMode() const {
     const QString mode = impl_->prefString("hdrScreenshotMode");
@@ -1089,7 +1098,7 @@ QString QmlPlayerBridge::hdrScreenshotMode() const {
 QString QmlPlayerBridge::lastScreenshot() const { return impl_->lastScreenshot; }
 QString QmlPlayerBridge::dataDirectory() const { return QString::fromStdWString(impl_->dataDir.wstring()); }
 // main() records the file it actually opened (it falls back to a per-process name).
-QString QmlPlayerBridge::logFile() const { return qApp ? qApp->property("veyraLogFile").toString() : QString(); }
+QString QmlPlayerBridge::logFile() const { return qApp ? qApp->property("lumivoLogFile").toString() : QString(); }
 void QmlPlayerBridge::chooseScreenshotDirectory() {
     const QString dir = QFileDialog::getExistingDirectory(nullptr, tr("选择截图目录"), screenshotDirectory());
     if (!dir.isEmpty()) setPreference(QStringLiteral("screenshotDir"), dir);
@@ -1184,7 +1193,7 @@ bool QmlPlayerBridge::colourUndo() {
         impl_->colourReplaying = false;
         if (ok) impl_->colourRedo.push_back({step.index, current});
         impl_->colourLastIndex = -1;
-        veyra::log::info("ui-colour", std::format("undo layer={} ok={} left={}", step.index, ok, impl_->colourUndo.size()));
+        lumivo::log::info("ui-colour", std::format("undo layer={} ok={} left={}", step.index, ok, impl_->colourUndo.size()));
         emit settingsChanged();
         return ok;
     }
@@ -1203,7 +1212,7 @@ bool QmlPlayerBridge::colourRedo() {
         impl_->colourReplaying = false;
         if (ok) impl_->colourUndo.push_back({step.index, current});
         impl_->colourLastIndex = -1;
-        veyra::log::info("ui-colour", std::format("redo layer={} ok={}", step.index, ok));
+        lumivo::log::info("ui-colour", std::format("redo layer={} ok={}", step.index, ok));
         emit settingsChanged();
         return ok;
     }
@@ -1213,7 +1222,7 @@ bool QmlPlayerBridge::colourRedo() {
 void QmlPlayerBridge::colourCopy() {
     if (impl_->colourIndex() < 0) { emit notice(tr("处理链中没有调色节点"), true); return; }
     impl_->colourClip = selectedColourSettings();
-    veyra::log::info("ui-colour", "copy");
+    lumivo::log::info("ui-colour", "copy");
     emit settingsChanged();
     emit notice(tr("已复制调色参数"), false);
 }
@@ -1223,7 +1232,7 @@ bool QmlPlayerBridge::colourPaste() {
     next.enabled = selectedColourSettings().enabled;   // paste the grade, not the switch
     impl_->colourLastIndex = -1;                        // a paste is its own step
     const bool ok = commitColour(next);
-    veyra::log::info("ui-colour", std::format("paste ok={}", ok));
+    lumivo::log::info("ui-colour", std::format("paste ok={}", ok));
     return ok;
 }
 
@@ -1309,7 +1318,7 @@ void QmlPlayerBridge::clearFinishedExportItems() {
 // A thumbnail of any file (export queue rows), through the same provider.
 QString QmlPlayerBridge::fileThumbnailId(const QString& path, double seconds) const {
     if (path.isEmpty()) return {};
-    return QStringLiteral("image://veyra-thumb/file/%1/%2/%3")
+    return QStringLiteral("image://lumivo-thumb/file/%1/%2/%3")
         .arg(impl_->thumbnailGeneration)
         .arg(QString::fromLatin1(path.toUtf8().toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals)))
         .arg(qint64(std::max(0.0, seconds) * 1000.0));
@@ -1350,14 +1359,14 @@ QString QmlPlayerBridge::captureSignalText() const {
 
 void QmlPlayerBridge::importPresetDialog() {
     const QString path = QFileDialog::getOpenFileName(nullptr, tr("导入预设"), QString(),
-                                                      tr("Veyra 预设 (*.vpreset);;所有文件 (*)"));
+                                                      tr("Lumivo 预设 (*.vpreset);;所有文件 (*)"));
     if (!path.isEmpty()) importPreset(path);
 }
 bool QmlPlayerBridge::importPreset(const QString& path) {
     std::wstring name;
     auto& library = impl_->facade.presets();
     const bool ok = library.importFile(std::filesystem::path(wideOf(path)), name);
-    veyra::log::info("ui-preset", std::format("import ok={} name={}", ok, utf8Of(name).toStdString()));
+    lumivo::log::info("ui-preset", std::format("import ok={} name={}", ok, utf8Of(name).toStdString()));
     if (!ok) { emit notice(tr("导入失败：%1").arg(uiText(library.error())), true); return false; }
     emit presetsChanged();
     emit notice(tr("已导入预设：%1").arg(utf8Of(name)), false);
@@ -1368,14 +1377,14 @@ void QmlPlayerBridge::exportPresetDialog(int index) {
     if (index < 0 || size_t(index) >= entries.size()) return;
     const QString path = QFileDialog::getSaveFileName(nullptr, tr("导出预设"),
                                                       utf8Of(entries[size_t(index)].name) + QStringLiteral(".vpreset"),
-                                                      tr("Veyra 预设 (*.vpreset)"));
+                                                      tr("Lumivo 预设 (*.vpreset)"));
     if (!path.isEmpty()) exportPreset(index, path);
 }
 bool QmlPlayerBridge::exportPreset(int index, const QString& path) {
     auto& library = impl_->facade.presets();
     if (index < 0 || size_t(index) >= library.entries().size()) return false;
     const bool ok = library.exportEntry(size_t(index), std::filesystem::path(wideOf(path)));
-    veyra::log::info("ui-preset", std::format("export index={} ok={}", index, ok));
+    lumivo::log::info("ui-preset", std::format("export index={} ok={}", index, ok));
     if (!ok) { emit notice(tr("导出失败：%1").arg(uiText(library.error())), true); return false; }
     emit notice(tr("预设已导出到：%1").arg(QDir::toNativeSeparators(path)), false);
     return true;
@@ -1386,7 +1395,7 @@ QString QmlPlayerBridge::liveOpeningText() const {
     const auto& s = impl_->snapshot;
     if (!s.running && s.captureDriverWaitMs) return statusText();
     if (s.running || s.failed || s.transport != engine::TransportState::Opening) return {};
-    const QString status = veyra::ui::i18n::text(s.status);
+    const QString status = lumivo::ui::i18n::text(s.status);
     if (s.remotePlay)
         return status.contains(QStringLiteral("PIN")) ? status : tr("正在连接 PS5 · %1").arg(impl_->liveLabel);
     if (impl_->liveKind == QLatin1String("screen")) return tr("正在开始屏幕捕获…");
@@ -1395,4 +1404,4 @@ QString QmlPlayerBridge::liveOpeningText() const {
 }
 
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

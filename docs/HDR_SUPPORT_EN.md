@@ -1,6 +1,6 @@
 # HDR Support: Dolby Vision, HDR10+, HDR Vivid
 
-This work makes Veyra a correct player for three dynamic-metadata HDR formats. It
+This work makes Lumivo a correct player for three dynamic-metadata HDR formats. It
 does not add a Dolby-licensed display pipeline: every format is decoded to
 HDR10/PQ (or SDR, for a profile 8.2 base layer) and handed to the existing tone
 mapping and presentation path.
@@ -77,7 +77,7 @@ Two worth calling out here:
   to "unsupported", while Dolby's bitstream table gives profile 10's CCID 0 base
   layer the VUI `1/9/16/15/1`, i.e. a PQ base layer.
 
-Unit tests: `veyra_repair_contract_tests` includes a CPU-reference parity check
+Unit tests: `lumivo_repair_contract_tests` includes a CPU-reference parity check
 for the profile 7 reconstruction (306 checks, 0 failures). Luma must match the
 ETSI reference exactly; chroma MMR is allowed rounding, since the reference uses
 20-bit fixed point and the shader uses floats.

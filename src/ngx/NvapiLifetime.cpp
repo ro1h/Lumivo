@@ -1,9 +1,9 @@
-#include "veyra/ngx/NvapiLifetime.h"
-#include "veyra/Log.h"
+#include "lumivo/ngx/NvapiLifetime.h"
+#include "lumivo/Log.h"
 #include <format>
 #include <string>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 HMODULE processNvapi()
 {
     // One load/pin per process, including concurrent callers and graph rebuilds.

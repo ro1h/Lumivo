@@ -7,7 +7,7 @@
 #include <iostream>
 #include <memory>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 struct RifeAvailabilityBridgeTest {
     static int run(QmlPlayerBridge& bridge) {
         const auto rife = QStringLiteral("rife");
@@ -88,7 +88,7 @@ int main(int argc, char** argv) {
     const auto profile = app.arguments().at(1);
     if (!QDir::isAbsolutePath(profile) || QDir(profile).exists() || !QDir().mkpath(profile)) return 2;
 
-    auto engine = std::make_unique<veyra::engine::EngineController>();
-    veyra::ui::QmlPlayerBridge bridge(*engine, std::filesystem::path(profile.toStdWString()));
-    return veyra::ui::RifeAvailabilityBridgeTest::run(bridge);
+    auto engine = std::make_unique<lumivo::engine::EngineController>();
+    lumivo::ui::QmlPlayerBridge bridge(*engine, std::filesystem::path(profile.toStdWString()));
+    return lumivo::ui::RifeAvailabilityBridgeTest::run(bridge);
 }

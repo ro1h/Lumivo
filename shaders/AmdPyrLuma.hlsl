@@ -1,4 +1,4 @@
-// Veyra-AMD flow pyramid: half-resolution luma (0..255, Rec.601, 2x2 box) of the
+// Lumivo-AMD flow pyramid: half-resolution luma (0..255, Rec.601, 2x2 box) of the
 // optical-flow input pair. Level 1 of the pyramid used by AmdPhaseFft / AmdWinSearch / AmdFlowFinal.
 Texture2D<float4> previousColor : register(t0);
 Texture2D<float4> currentColor : register(t1);

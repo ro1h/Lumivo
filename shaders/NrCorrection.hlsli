@@ -3,12 +3,12 @@
 // src/Magpie.Core/DLSSNRColorShader.h and DLSSNRDetailShader.h.
 // Oklab matrices: Bjorn Ottosson, public domain (2021-01-25),
 // https://bottosson.github.io/posts/oklab/ .
-// Veyra: already-linear FP16 input (no SDR decode/encode), optional controls,
+// Lumivo: already-linear FP16 input (no SDR decode/encode), optional controls,
 // chroma-delta budget, soft highlight shoulder, 16-step gamut ray search,
 // signed scRGB/BT.2020 HDR boundary, and post-temporal safety without a second
 // application of residual compression. No per-frame exposure adaptation.
-#ifndef VEYRA_NR_CORRECTION
-#define VEYRA_NR_CORRECTION
+#ifndef LUMIVO_NR_CORRECTION
+#define LUMIVO_NR_CORRECTION
 float3 NrLinearToLab(float3 c){
     float3 lms=float3(dot(c,float3(.4122214708,.5363325363,.0514459929)),
         dot(c,float3(.2119034982,.6806995451,.1073969566)),

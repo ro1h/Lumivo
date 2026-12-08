@@ -1,8 +1,8 @@
-#include "veyra/pipeline/ColorDetailPass.h"
+#include "lumivo/pipeline/ColorDetailPass.h"
 #include <algorithm>
 #include <bit>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 constexpr DXGI_FORMAT kFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 }
@@ -13,7 +13,7 @@ bool ColorDetailPass::prepare(ID3D12Device* device, ID3D12Resource* target)
     if (target == target_ && copy_ && uint32_t(desc.Width) == width_ && desc.Height == height_) return true;
     close();
     if (desc.Format != kFormat) {
-        veyra::log::warn("color-detail", std::format("target format {} is not RGBA16F; texture/clarity/dehaze skipped", unsigned(desc.Format)));
+        lumivo::log::warn("color-detail", std::format("target format {} is not RGBA16F; texture/clarity/dehaze skipped", unsigned(desc.Format)));
         return false;
     }
     width_ = uint32_t(desc.Width);
@@ -55,7 +55,7 @@ bool ColorDetailPass::prepare(ID3D12Device* device, ID3D12Resource* target)
     stager.stageSrv(lowA_.Get(), &srv, apply_.heap.Get(), 1);
     makeUav(device, target, kFormat, cpuHandleOf(apply_, 2));
     target_ = target;
-    veyra::log::info("color-detail", std::format("texture/clarity/dehaze pass {}x{} block={} low={}x{}",
+    lumivo::log::info("color-detail", std::format("texture/clarity/dehaze pass {}x{} block={} low={}x{}",
         width_, height_, block_, lowWidth_, lowHeight_));
     return true;
 }
@@ -68,7 +68,7 @@ bool ColorDetailPass::run(ID3D12GraphicsCommandList* list, StateTracker& tracker
     if (FAILED(list->GetDevice(IID_PPV_ARGS(&device))) || !prepare(device.Get(), target)) {
         // The grade itself is already written; the picture continues without the effects.
         failed_ = true;
-        veyra::log::error("color-detail", "texture/clarity/dehaze pass unavailable; continuing without it");
+        lumivo::log::error("color-detail", "texture/clarity/dehaze pass unavailable; continuing without it");
         return false;
     }
     const float workingToScene = hdrWorking ? 80.0f / 203.0f : 1.0f;
@@ -127,4 +127,4 @@ void ColorDetailPass::close()
     failed_ = false;
 }
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

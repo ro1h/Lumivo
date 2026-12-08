@@ -1,6 +1,6 @@
 // Unit tests for 完整 C 的 Dolby Vision trim 算子与 retention 表。
 //
-// 模块是纯头文件（include/veyra/pipeline/DoviCm4Trim.h），这里直接头文件测试，
+// 模块是纯头文件（include/lumivo/pipeline/DoviCm4Trim.h），这里直接头文件测试，
 // 不需要链接引擎：retention 表是 CPU 侧算出来交给下层的，先把它钉住，GPU/上层
 // 才有参照。
 //
@@ -14,7 +14,7 @@
 #include <limits>
 #include <string>
 
-#include "veyra/pipeline/DoviCm4Trim.h"
+#include "lumivo/pipeline/DoviCm4Trim.h"
 
 namespace {
 
@@ -30,16 +30,16 @@ bool close(double a, double b, double tolerance = 1e-6) {
     return std::fabs(a - b) <= tolerance * scale;
 }
 
-veyra::pipeline::DoviCm4Anchor anchorAt(double nits) {
-    veyra::pipeline::DoviCm4Anchor anchor;
+lumivo::pipeline::DoviCm4Anchor anchorAt(double nits) {
+    lumivo::pipeline::DoviCm4Anchor anchor;
     anchor.targetMaxPq =
-        uint16_t(std::lround(veyra::pipeline::cm4NitsToPq(nits) * 4095.0));
+        uint16_t(std::lround(lumivo::pipeline::cm4NitsToPq(nits) * 4095.0));
     return anchor;
 }
 
 // 只设一个 trim 字，其余留 0（= 不存在）。用来单独钉住某个字段的解码。
-veyra::pipeline::DoviCm4Anchor makeWord(uint16_t slope, uint16_t offset, uint16_t power) {
-    veyra::pipeline::DoviCm4Anchor anchor;
+lumivo::pipeline::DoviCm4Anchor makeWord(uint16_t slope, uint16_t offset, uint16_t power) {
+    lumivo::pipeline::DoviCm4Anchor anchor;
     anchor.trimSlope = slope;
     anchor.trimOffset = offset;
     anchor.trimPower = power;
@@ -47,7 +47,7 @@ veyra::pipeline::DoviCm4Anchor makeWord(uint16_t slope, uint16_t offset, uint16_
 }
 
 // 所有 12-bit trim 字都放在中性 2048（= 1.0）。
-void neutralise(veyra::pipeline::DoviCm4Anchor& anchor) {
+void neutralise(lumivo::pipeline::DoviCm4Anchor& anchor) {
     anchor.trimSlope = 2048;
     anchor.trimOffset = 2048;
     anchor.trimPower = 2048;
@@ -58,27 +58,27 @@ void neutralise(veyra::pipeline::DoviCm4Anchor& anchor) {
     anchor.clipTrim = 2048;
 }
 
-bool finiteTable(const std::array<float, veyra::pipeline::kDoviRetentionEntries>& r) {
+bool finiteTable(const std::array<float, lumivo::pipeline::kDoviRetentionEntries>& r) {
     for (float v : r)
         if (!std::isfinite(v)) return false;
     return true;
 }
 
-bool withinBounds(const std::array<float, veyra::pipeline::kDoviRetentionEntries>& r) {
+bool withinBounds(const std::array<float, lumivo::pipeline::kDoviRetentionEntries>& r) {
     for (float v : r)
         if (v < 0.5f - 1e-6f || v > 1.15f + 1e-6f) return false;
     return true;
 }
 
-bool allNeutral(const std::array<float, veyra::pipeline::kDoviRetentionEntries>& r) {
+bool allNeutral(const std::array<float, lumivo::pipeline::kDoviRetentionEntries>& r) {
     for (float v : r)
         if (!close(double(v), 1.0, 1e-6)) return false;
     return true;
 }
 
 // 单锚点、权重 1 的 selection。
-veyra::pipeline::DoviCm4Selection singleAnchor(const veyra::pipeline::DoviCm4Anchor& anchor) {
-    veyra::pipeline::DoviCm4Selection selection;
+lumivo::pipeline::DoviCm4Selection singleAnchor(const lumivo::pipeline::DoviCm4Anchor& anchor) {
+    lumivo::pipeline::DoviCm4Selection selection;
     selection.nearAnchor = &anchor;
     selection.nearWeight = 1.0;
     return selection;
@@ -88,7 +88,7 @@ veyra::pipeline::DoviCm4Selection singleAnchor(const veyra::pipeline::DoviCm4Anc
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
 
     // ---- 1) 中性锚点：retention 恒为 1，trim 算子是恒等 ----
     {
@@ -382,7 +382,7 @@ int main() {
     // curve (that is what makes a future A/B possible), and the defaults must be
     // exactly what the rest of this suite pins.
     {
-        using namespace veyra::pipeline;
+        using namespace lumivo::pipeline;
         DoviCm4Anchor anchor = anchorAt(1000.0);
         neutralise(anchor);
         anchor.fromLevel8 = true;

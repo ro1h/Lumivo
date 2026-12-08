@@ -1,9 +1,9 @@
-#include "veyra/RuntimePaths.h"
-#include "veyra/base/PortableLayout.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/base/PortableLayout.h"
 
 #include <windows.h>
 
-namespace veyra::runtime {
+namespace lumivo::runtime {
 namespace {
 std::filesystem::path executableDirectory()
 {
@@ -65,4 +65,4 @@ std::string pathUtf8(const std::filesystem::path& path)
     return text;
 }
 
-} // namespace veyra::runtime
+} // namespace lumivo::runtime

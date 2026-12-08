@@ -1,18 +1,18 @@
 #include "../../src/ui/GameSubSubtitlePolicy.h"
 #include "../../src/ui/GameSubDatabase.h"
-#include "veyra/ui/GameSubLayout.h"
+#include "lumivo/ui/GameSubLayout.h"
 
 #include <cstdio>
 #include <chrono>
 #include <fstream>
 #include <limits>
 
-using namespace veyra::ui;
+using namespace lumivo::ui;
 
 static bool gameSubDatabases() {
     namespace fs = std::filesystem;
     const auto root = fs::temp_directory_path() /
-        (L"veyra-gamesub-\u5b57\u5e55-" + std::to_wstring(
+        (L"lumivo-gamesub-\u5b57\u5e55-" + std::to_wstring(
             std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directory(root);
     const bool passed = [&] {
@@ -85,7 +85,7 @@ static bool gameSubDatabases() {
 
 static bool gameSubLayout() {
     using P = GameSubPosition;
-    veyra::engine::PreviewView preview;
+    lumivo::engine::PreviewView preview;
     auto band = [&](float w, float h, int size, P pos=P::BelowOfficial, float inset=0) {
         return gameSubBand(preview,w,h,1920,1080,inset,{size,pos});
     };

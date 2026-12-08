@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 import QtTest
-import Veyra
-import VeyraTest 1.0
+import Lumivo
+import LumivoTest 1.0
 
 Rectangle {
     id: fixture
@@ -69,7 +69,7 @@ Rectangle {
     }
     // VPage takes its parent and size from Main.qml's page stack (home) and only joins
     // the scene while it is the shown page; the fixture places it directly instead.
-    ExportPage { id: page; property var veyra: backend; pageId: "exp"; parent: fixture; width: fixture.width; height: fixture.height; visible: true; enabled: true }
+    ExportPage { id: page; property var lumivo: backend; pageId: "exp"; parent: fixture; width: fixture.width; height: fixture.height; visible: true; enabled: true }
     TestCase {
         name: "ExportPage"
         when: windowShown

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "NisScaler.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 
 #include <algorithm>
 #include <bit>
@@ -8,7 +8,7 @@
 #include <cstring>
 #include "../../third_party/nis/NIS_Config.h"
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 constexpr DXGI_FORMAT kWorking = DXGI_FORMAT_R16G16B16A16_FLOAT;
 constexpr DXGI_FORMAT kWeights = DXGI_FORMAT_R32G32B32A32_FLOAT;
@@ -162,4 +162,4 @@ void NisScaler::dispatch(ID3D12GraphicsCommandList* list, uint32_t slot, StateTr
     tracker.transition(list, output, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
 }
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

@@ -1,4 +1,4 @@
-#include "veyra/beauty/YuNetGpu.h"
+#include "lumivo/beauty/YuNetGpu.h"
 
 #include <algorithm>
 #include <cmath>
@@ -8,11 +8,11 @@
 #include <set>
 #include <unordered_map>
 
-#include "veyra/Log.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/beauty/OnnxLite.h"
+#include "lumivo/Log.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/beauty/OnnxLite.h"
 
-namespace veyra::beauty {
+namespace lumivo::beauty {
 namespace {
 
 template <typename T> using ComPtr = Microsoft::WRL::ComPtr<T>;
@@ -73,7 +73,7 @@ bool loadDxil(const char* name, std::vector<uint8_t>& bytes)
     const auto path = runtime::shaderDirectory() / name;
     FILE* f = nullptr;
     if (_wfopen_s(&f, path.c_str(), L"rb") != 0 || !f) {
-        log::error("beauty-detect", std::format("shader missing: {}", veyra::runtime::pathUtf8(path)));
+        log::error("beauty-detect", std::format("shader missing: {}", lumivo::runtime::pathUtf8(path)));
         return false;
     }
     fseek(f, 0, SEEK_END);
@@ -814,4 +814,4 @@ bool YuNetGpu::collect(uint32_t slot, std::vector<FaceBox>& faces, uint32_t* raw
     return true;
 }
 
-} // namespace veyra::beauty
+} // namespace lumivo::beauty

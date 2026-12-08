@@ -8,7 +8,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace veyra::diagnostics::analysis::detail {
+namespace lumivo::diagnostics::analysis::detail {
 using json::Array;
 using json::Object;
 using json::Value;
@@ -64,8 +64,8 @@ void writeSummary(const Analysis& a, const fs::path& path) {
     const Value& s = r["summary"];
     const Value& env = r["environment"];
     std::ostringstream o;
-    o << "# Veyra 性能诊断摘要\n\n";
-    o << "- 版本：" << text(env["veyraVersion"]) << "；记录 " << n(s["durationSeconds"], 0) << " 秒；来源 " << text(s["sourceKind"])
+    o << "# Lumivo 性能诊断摘要\n\n";
+    o << "- 版本：" << text(env["lumivoVersion"]) << "；记录 " << n(s["durationSeconds"], 0) << " 秒；来源 " << text(s["sourceKind"])
       << "（到达 " << n(s["sourceFps"], 2) << " fps）\n";
     o << "- " << text(s["headline"]) << "\n";
     o << "- 期望输出 " << n(s["expectedFps"], 2) << " fps，最长帧间隔 " << n(s["worstIntervalMs"], 1) << " ms，卡顿每分钟 "
@@ -210,9 +210,9 @@ void writeSummary(const Analysis& a, const fs::path& path) {
     for (const auto& [reason, count] : src["skipped"].object().items) o << "- 跳过 " << reason << "：" << n(count, 0) << "\n";
     const Value& tel = r["telemetry"];
     o << "\n## 系统采样（每秒）\n\n";
-    o << "- 系统 CPU 平均/P90 " << n(tel["cpu_total"]["mean"], 0) << "% / " << n(tel["cpu_total"]["p90"], 0) << "%，Veyra CPU 平均 "
-      << n(tel["cpu_veyra"]["mean"], 1) << "%\n";
-    o << "- GPU 最忙引擎平均 " << n(tel["gpu_busy_max"]["mean"], 0) << "%，Veyra " << n(tel["gpu_veyra_max"]["mean"], 0) << "%，其他进程 P90 "
+    o << "- 系统 CPU 平均/P90 " << n(tel["cpu_total"]["mean"], 0) << "% / " << n(tel["cpu_total"]["p90"], 0) << "%，Lumivo CPU 平均 "
+      << n(tel["cpu_lumivo"]["mean"], 1) << "%\n";
+    o << "- GPU 最忙引擎平均 " << n(tel["gpu_busy_max"]["mean"], 0) << "%，Lumivo " << n(tel["gpu_lumivo_max"]["mean"], 0) << "%，其他进程 P90 "
       << n(tel["gpu_others_max"]["p90"], 0) << "%\n";
     for (const auto& p : tel["topOtherGpuProcesses"].array())
         o << "  - " << p["process"].string() << "：" << n(p["seconds"], 0) << " 秒，峰值 " << n(p["peakPercent"], 0) << "%\n";
@@ -258,7 +258,7 @@ namespace {
 // SVG charts; no external files, works offline.
 const char* kPage = R"HTML(<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Veyra 性能诊断报告</title>
+<title>Lumivo 性能诊断报告</title>
 <style>
 :root{--bg:#101218;--card:#181b23;--line:#2a2f3b;--t1:#eef0f5;--t2:#a8afbf;--t3:#6f7787;--acc:#ff8a3d;--red:#ff5d6c;--yel:#f6c453;--grn:#4fd18b;--blu:#5aa9ff;--pur:#b88cff}
 @media (prefers-color-scheme:light){:root{--bg:#f5f6f8;--card:#fff;--line:#dfe2e8;--t1:#14161b;--t2:#4a5161;--t3:#8a91a0}}
@@ -281,7 +281,7 @@ const num=(v,d=1)=>typeof v==='number'&&isFinite(v)?v.toFixed(d):'—';
 const mmss=ms=>{if(!(ms>=0))return'—';const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const sev={high:'严重',medium:'注意',info:'提示',pass:'通过'};
 const S=R.summary||{},O=R.output||{},L=R.latency||{},D=R.display||{},SC=D.scanout||{},T=R.telemetry||{},E=R.environment||{};
-let h='<h1>Veyra 性能诊断报告</h1><div class="sub">'+esc(E.veyraVersion||'')+' · 记录 '+num(S.durationSeconds,0)+' 秒 · 来源 '+esc(S.sourceKind||'—')+' · '+esc(S.headline||'')+'</div>';
+let h='<h1>Lumivo 性能诊断报告</h1><div class="sub">'+esc(E.lumivoVersion||'')+' · 记录 '+num(S.durationSeconds,0)+' 秒 · 来源 '+esc(S.sourceKind||'—')+' · '+esc(S.headline||'')+'</div>';
 h+='<h2>主要发现</h2><div class="grid" style="grid-template-columns:1fr">';
 (R.findings||[]).forEach(f=>{h+='<div class="card find '+esc(f.severity)+'"><b>['+esc(f.id)+' · '+(sev[f.severity]||'')+'] '+esc(f.title)+'</b><p>证据：'+esc(f.evidence)+'</p><p>建议：'+esc(f.advice)+'</p></div>'});
 if(!(R.findings||[]).length)h+='<div class="card">没有发现。</div>';
@@ -322,8 +322,8 @@ if(F&&F.t&&F.t.length){const tgt=O.expectedIntervalMs||16.7;const ymax=Math.max(
  h+='<h2>逐帧间隔（ms）</h2><div class="card"><div class="legend"><span><i style="background:var(--acc)"></i>真实帧</span><span><i style="background:var(--pur)"></i>生成帧</span><span><i style="background:var(--red)"></i>卡顿</span><span>期望 '+num(tgt,2)+' ms</span>'+(F.thinned?'<span>（已抽样显示 '+F.t.length+' 帧）</span>':'')+'</div>';
  h+=chart(1100,300,[{dots:1,pts:pts}],{xmax:Math.max(1,secs||F.t[F.t.length-1]/1000),ymax:ymax,vlines:marks})+'</div>'}
 if(secs&&P.some(p=>p.cpu_total!=null||p.gpu_busy_max!=null)){
- h+='<h2>系统采样（%）</h2><div class="card"><div class="legend"><span><i style="background:var(--acc)"></i>系统 CPU</span><span><i style="background:var(--grn)"></i>Veyra GPU</span><span><i style="background:var(--red)"></i>其他进程 GPU</span><span><i style="background:var(--blu)"></i>GPU 最忙引擎</span></div>';
- h+=chart(1100,200,[{c:'var(--acc)',pts:P.map(p=>[p.s,p.cpu_total])},{c:'var(--grn)',pts:P.map(p=>[p.s,p.gpu_veyra_max])},{c:'var(--red)',pts:P.map(p=>[p.s,p.gpu_others_max])},{c:'var(--blu)',pts:P.map(p=>[p.s,p.gpu_busy_max]),w:1}],{xmax:secs,ymax:100,vlines:marks})+'</div>'}
+ h+='<h2>系统采样（%）</h2><div class="card"><div class="legend"><span><i style="background:var(--acc)"></i>系统 CPU</span><span><i style="background:var(--grn)"></i>Lumivo GPU</span><span><i style="background:var(--red)"></i>其他进程 GPU</span><span><i style="background:var(--blu)"></i>GPU 最忙引擎</span></div>';
+ h+=chart(1100,200,[{c:'var(--acc)',pts:P.map(p=>[p.s,p.cpu_total])},{c:'var(--grn)',pts:P.map(p=>[p.s,p.gpu_lumivo_max])},{c:'var(--red)',pts:P.map(p=>[p.s,p.gpu_others_max])},{c:'var(--blu)',pts:P.map(p=>[p.s,p.gpu_busy_max]),w:1}],{xmax:secs,ymax:100,vlines:marks})+'</div>'}
 h+='<h2>卡顿事件（按严重程度）</h2><div class="card scroll"><table><tr><th>时间</th><th>最长间隔</th><th>次数</th><th>额外时间</th><th>归因</th><th>阶段</th><th>标记</th></tr>';
 (R.events||[]).slice(0,40).forEach(e=>{h+='<tr><td>'+mmss(e.startMs)+'</td><td>'+num(e.worstIntervalMs,1)+' ms</td><td>'+e.hitches+'</td><td>'+num(e.extraMs,1)+' ms</td><td>'+esc(e.causeText)+'</td><td>'+esc(e.stage||'')+'</td><td>'+esc((e.marks||[]).join(','))+'</td></tr>'});
 h+='</table></div>';
@@ -370,7 +370,7 @@ void writeHtml(const Analysis& a, const fs::path& path) {
 
 void writeCompare(const Value& c, const fs::path& outDir) {
     std::ostringstream o;
-    o << "# Veyra 性能诊断对比\n\n";
+    o << "# Lumivo 性能诊断对比\n\n";
     o << "- A：" << text(c["a"]["folder"]) << "（" << text(c["a"]["version"]) << "）  " << text(c["a"]["summary"]["headline"]) << "\n";
     o << "- B：" << text(c["b"]["folder"]) << "（" << text(c["b"]["version"]) << "）  " << text(c["b"]["summary"]["headline"]) << "\n\n";
     o << "## 指标（B 相对 A）\n\n| 指标 | A | B | 变化 | 结论 |\n|---|---|---|---|---|\n";
@@ -395,7 +395,7 @@ void writeCompare(const Value& c, const fs::path& outDir) {
     for (const auto& f : c["findingsB"].array()) o << "- " << f.string() << "\n";
     writeText(outDir / "COMPARE.md", o.str());
     // A plain page with the same tables.
-    std::string md = o.str(), html = "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>Veyra 诊断对比</title>"
+    std::string md = o.str(), html = "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>Lumivo 诊断对比</title>"
         "<style>body{font:14px/1.5 system-ui,'Microsoft YaHei',sans-serif;max-width:1100px;margin:20px auto;padding:0 16px;background:#101218;color:#eef0f5}"
         "@media (prefers-color-scheme:light){body{background:#f5f6f8;color:#14161b}}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #2a2f3b;padding:5px 8px;text-align:left}</style>"
         "</head><body><pre style=\"white-space:pre-wrap;font:inherit\">";

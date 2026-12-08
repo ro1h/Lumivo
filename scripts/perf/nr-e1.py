@@ -11,14 +11,14 @@ import time
 import importlib.util
 
 ROOT=Path(__file__).resolve().parents[2]
-BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py')
 matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 label=sys.argv[1];assert label.replace('-','').isalnum()
 app=BASE/'tests'/TASK/(label+'-app');assert not app.exists()
-package=BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable'
+package=BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable'
 shutil.copytree(package,app,copy_function=matrix.copy_dependency)
-shutil.copy2(BASE/'build'/TASK/'E1/veyra_nr_dynamic_size_experiment.exe',app/'veyra_nr_dynamic_size_experiment.exe')
+shutil.copy2(BASE/'build'/TASK/'E1/lumivo_nr_dynamic_size_experiment.exe',app/'lumivo_nr_dynamic_size_experiment.exe')
 results=[]
 for runtime,expected in [('Lecram','f95feb54137ea11979f9b4ec4f00afd84b5c98a5624d3388fbf6a87714a39fcc'),
                          ('original','e16bcf15e16e13f527491cdf7845b2fe6521a738d8f7c9c721866a8496e1fc8e')]:
@@ -30,7 +30,7 @@ for runtime,expected in [('Lecram','f95feb54137ea11979f9b4ec4f00afd84b5c98a5624d
             out=BASE/'logs'/TASK/name;tmp=BASE/'tmp'/TASK/name
             out.mkdir(parents=True,exist_ok=False);tmp.mkdir(parents=True,exist_ok=False)
             env=os.environ.copy();env.update(TEMP=str(tmp),TMP=str(tmp))
-            cmd=[str(app/'veyra_nr_dynamic_size_experiment.exe'),str(directory),str(out),method,texture]
+            cmd=[str(app/'lumivo_nr_dynamic_size_experiment.exe'),str(directory),str(out),method,texture]
             print('START',name,flush=True);start=time.monotonic()
             with (out/'console.log').open('xb') as log:
                 try:rc=subprocess.run(cmd,cwd=app,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=180).returncode
@@ -38,7 +38,7 @@ for runtime,expected in [('Lecram','f95feb54137ea11979f9b4ec4f00afd84b5c98a5624d
             text=(out/'console.log').read_text(encoding='utf-8',errors='replace')
             rows=list(csv.DictReader((out/'observations.csv').open())) if (out/'observations.csv').exists() else []
             r={'runtime':runtime,'runtimeSha256':expected,'method':method,'textures':texture,'command':cmd,
-               'exeSha256':matrix.digest(app/'veyra_nr_dynamic_size_experiment.exe'),
+               'exeSha256':matrix.digest(app/'lumivo_nr_dynamic_size_experiment.exe'),
                'exitCode':rc,'wallSeconds':time.monotonic()-start,'observations':rows,
                'outputMatchesExactSizeReference':rc==0,'log':str(out/'console.log')}
             results.append(r);(out/'result.json').write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding='utf-8')

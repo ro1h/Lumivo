@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/gfx/AmfVideoSrBackend.h"
-#include "veyra/gfx/AmfFrcBackend.h"
-#include "veyra/Log.h"
+#include "lumivo/gfx/AmfVideoSrBackend.h"
+#include "lumivo/gfx/AmfFrcBackend.h"
+#include "lumivo/Log.h"
 #include <array>
 
-#ifdef VEYRA_HAS_AMF_HQ_SCALER
+#ifdef LUMIVO_HAS_AMF_HQ_SCALER
 #include "AmfDx12Interop.h"
 #include "components/HQScaler.h"
 #endif
 
-namespace veyra::gfx {
-#ifdef VEYRA_HAS_AMF_HQ_SCALER
+namespace lumivo::gfx {
+#ifdef LUMIVO_HAS_AMF_HQ_SCALER
 namespace {
 using namespace amfDx12;
 
@@ -29,7 +29,7 @@ bool dxOk(const char* step, HRESULT result) {
 #endif
 
 struct AmfVideoSrBackend::Impl {
-#ifdef VEYRA_HAS_AMF_HQ_SCALER
+#ifdef LUMIVO_HAS_AMF_HQ_SCALER
     static constexpr int kInputs = 3;
     amf::AMFContext2Ptr context;
     amf::AMFComponentPtr scaler;
@@ -60,7 +60,7 @@ AmfVideoSrBackend::AmfVideoSrBackend() : p_(std::make_unique<Impl>()) {}
 AmfVideoSrBackend::~AmfVideoSrBackend() = default;
 
 bool AmfVideoSrBackend::available() {
-#ifdef VEYRA_HAS_AMF_HQ_SCALER
+#ifdef LUMIVO_HAS_AMF_HQ_SCALER
     return AmfFrcBackend::runtimeInstalled();
 #else
     return false;
@@ -69,7 +69,7 @@ bool AmfVideoSrBackend::available() {
 
 bool AmfVideoSrBackend::initialize(ID3D12Device* device, ID3D12CommandQueue* queue, unsigned inWidth, unsigned inHeight,
                                   unsigned outWidth, unsigned outHeight, bool version11, bool fromLinearToSrgb, DXGI_FORMAT format) {
-#ifdef VEYRA_HAS_AMF_HQ_SCALER
+#ifdef LUMIVO_HAS_AMF_HQ_SCALER
     auto& p = *p_;
     switch (format) {
     case DXGI_FORMAT_R16G16B16A16_FLOAT: p.format = amf::AMF_SURFACE_RGBA_F16; break;
@@ -113,7 +113,7 @@ bool AmfVideoSrBackend::initialize(ID3D12Device* device, ID3D12CommandQueue* que
             !dxOk("attach input fence", p.input[i]->SetPrivateDataInterface(AMFFenceGUID, p.inputFence[i].Get()))) return false;
         setResourceState(p.input[i].Get(), D3D12_RESOURCE_STATE_COMMON);
         setFenceValue(p.inputFence[i].Get(), 0);
-        p.input[i]->SetName(std::format(L"Veyra AMF VideoSR input {}", i).c_str());
+        p.input[i]->SetName(std::format(L"Lumivo AMF VideoSR input {}", i).c_str());
     }
     p.next = 0; p.copied = -1;
     p.queue = queue;
@@ -130,7 +130,7 @@ bool AmfVideoSrBackend::initialize(ID3D12Device* device, ID3D12CommandQueue* que
 }
 
 bool AmfVideoSrBackend::copyIn(ID3D12GraphicsCommandList* list, ID3D12Resource* input) {
-#ifdef VEYRA_HAS_AMF_HQ_SCALER
+#ifdef LUMIVO_HAS_AMF_HQ_SCALER
     auto& p = *p_;
     const int slot = p.next;
     p.next = (p.next + 1) % Impl::kInputs;
@@ -151,7 +151,7 @@ bool AmfVideoSrBackend::copyIn(ID3D12GraphicsCommandList* list, ID3D12Resource* 
 }
 
 bool AmfVideoSrBackend::evaluate() {
-#ifdef VEYRA_HAS_AMF_HQ_SCALER
+#ifdef LUMIVO_HAS_AMF_HQ_SCALER
     auto& p = *p_;
     if (p.copied < 0) return false;
     const int slot = p.copied;
@@ -193,7 +193,7 @@ bool AmfVideoSrBackend::evaluate() {
 }
 
 bool AmfVideoSrBackend::copyOut(ID3D12GraphicsCommandList* list, ID3D12Resource* output) {
-#ifdef VEYRA_HAS_AMF_HQ_SCALER
+#ifdef LUMIVO_HAS_AMF_HQ_SCALER
     auto& p = *p_;
     if (!dxOk("wait for scaled frame", p.queue->Wait(p.outputFence.Get(), fenceValue(p.outputFence.Get()))))
         return false;
@@ -214,7 +214,7 @@ bool AmfVideoSrBackend::copyOut(ID3D12GraphicsCommandList* list, ID3D12Resource*
 }
 
 bool AmfVideoSrBackend::retireSubmitted() {
-#ifdef VEYRA_HAS_AMF_HQ_SCALER
+#ifdef LUMIVO_HAS_AMF_HQ_SCALER
     auto& p = *p_;
     if (!p.recordedOutput) return true;
     // Returning the surface to AMF before the consumer fence is submitted can
@@ -230,4 +230,4 @@ bool AmfVideoSrBackend::retireSubmitted() {
     return true;
 }
 
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

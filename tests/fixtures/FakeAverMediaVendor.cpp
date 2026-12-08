@@ -1,5 +1,5 @@
 // Test double for the fixed public x64 ABI; no vendor implementation/binary.
-#include "veyra/source/AverMediaVendorProtocol.h"
+#include "lumivo/source/AverMediaVendorProtocol.h"
 #include <windows.h>
 #include <objbase.h>
 #include <atomic>
@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <thread>
 #include <vector>
-using namespace veyra::source::avermedia;
+using namespace lumivo::source::avermedia;
 namespace {
 std::wstring mode;std::atomic<unsigned> starts=0,stops=0,callbacks=0,live=0;std::atomic<bool> sta=true;
 using Logger=void(*)(const char*,char*);Logger logger=nullptr;

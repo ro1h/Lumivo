@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Actual shared graph and shaders with GPU identity and marker providers. This checks
 // composition, chaining and reset, and does NOT execute HIP/AMD neural inference.
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/engine/GraphDescription.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/engine/GraphDescription.h"
 #include <iostream>
 #include <filesystem>
 #include <algorithm>
@@ -13,7 +13,7 @@
 extern "C" {
 #include <libavutil/frame.h>
 }
-using namespace veyra;
+using namespace lumivo;
 #include "AmdNrHdrCases.h"
 namespace {
 void checkSrHandoff(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,unsigned& checks,unsigned& failures){
@@ -30,7 +30,7 @@ void checkSrHandoff(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,unsi
         {"pre-fsr-zero-strength",1,false,false,true,true,128,72,60,0},
         {"off-fsr-flow",0,false,true,false,true,128,72,60}
     };
-    SetEnvironmentVariableA("VEYRA_TEST_LMXXF_MODE","marker");
+    SetEnvironmentVariableA("LUMIVO_TEST_LMXXF_MODE","marker");
     for(const auto& c:cases){
         AVFrame* frame=av_frame_alloc();frame->format=AV_PIX_FMT_RGBA;frame->width=int(c.width);frame->height=int(c.height);
         if(av_frame_get_buffer(frame,32)<0){av_frame_free(&frame);++failures;continue;}
@@ -78,7 +78,7 @@ void checkSrHandoff(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,unsi
             <<" fps="<<c.fps<<" nr="<<nr<<" sr="<<sr<<" firstError="<<first<<" lastError="<<last
             <<" worstCodeDifference="<<worst<<" executed="<<executed<<" pass="<<pass<<'\n';
     }
-    SetEnvironmentVariableA("VEYRA_TEST_LMXXF_MODE",nullptr);
+    SetEnvironmentVariableA("LUMIVO_TEST_LMXXF_MODE",nullptr);
 }
 }
 int main(){
@@ -102,8 +102,8 @@ int main(){
     HMODULE fakeOriginal=LoadLibraryExW((fakeDirectory/L"LmxxfNrRuntime-Original.dll").c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
     if(!fakeSmall||!fakeOriginal)return 2;
     using Counter=uint32_t(*)();
-    const auto smallCreates=reinterpret_cast<Counter>(GetProcAddress(fakeSmall,"VeyraTestLmxxfCreates"));
-    const auto originalCreates=reinterpret_cast<Counter>(GetProcAddress(fakeOriginal,"VeyraTestLmxxfCreates"));
+    const auto smallCreates=reinterpret_cast<Counter>(GetProcAddress(fakeSmall,"LumivoTestLmxxfCreates"));
+    const auto originalCreates=reinterpret_cast<Counter>(GetProcAddress(fakeOriginal,"LumivoTestLmxxfCreates"));
     if(!smallCreates||!originalCreates)return 2;
     sink::RgbaImage reference;
     for(unsigned layers:{0u,1u,2u,4u})for(bool temporal:{false,true}){

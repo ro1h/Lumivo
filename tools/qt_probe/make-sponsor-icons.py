@@ -1,4 +1,4 @@
-# The sponsor page's brand icons: qml/Veyra/sponsor/*.svg from Simple Icons glyphs.
+# The sponsor page's brand icons: qml/Lumivo/sponsor/*.svg from Simple Icons glyphs.
 #
 # usage: python -B tools/qt_probe/make-sponsor-icons.py [SIMPLE_ICONS_DIR]
 #
@@ -12,8 +12,8 @@ import pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parents[2]
 icons = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else
-                     "E:/项目/Veyra/deps/claude-sponsor-20261019/simple-icons-16.34.0") / "icons"
-out = root / "qml/Veyra/sponsor"
+                     "E:/项目/Lumivo/deps/claude-sponsor-20261019/simple-icons-16.34.0") / "icons"
+out = root / "qml/Lumivo/sponsor"
 out.mkdir(parents=True, exist_ok=True)
 
 

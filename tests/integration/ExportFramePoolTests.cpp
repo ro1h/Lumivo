@@ -1,7 +1,7 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/VideoEncoder.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/VideoEncoder.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -12,7 +12,7 @@ extern "C" {
 }
 
 int main(int argc,char** argv){
-    using namespace veyra;
+    using namespace lumivo;
     if(argc<2)return 2;
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;pipeline::EnhanceGraph graph(ctx,ring);
@@ -20,7 +20,7 @@ int main(int argc,char** argv){
     bool ok=ctx.initialize(device,status)&&ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),4,status);
     pipeline::EnhanceGraphDesc desc;desc.sourceWidth=desc.workWidth=640;desc.sourceHeight=desc.workHeight=360;
     desc.enableNr=desc.enableSr=false;desc.enableFg=true;desc.fgMultiplier=6;desc.rgbInput=true;
-    desc.runtimeAbsPath=(std::filesystem::path(VEYRA_PROJECT_ROOT)/"runtime_local/nvidia").wstring();
+    desc.runtimeAbsPath=(std::filesystem::path(LUMIVO_PROJECT_ROOT)/"runtime_local/nvidia").wstring();
     ok=ok&&graph.initialize(desc)&&graph.createViews();
     std::ofstream file(std::filesystem::path(argv[1]),std::ios::binary);
     sink::EncoderConfig config;config.fpsNum=60;config.fpsDen=1;config.hevc=argc>2;

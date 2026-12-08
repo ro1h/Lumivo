@@ -1,8 +1,8 @@
-#include "veyra/FileIdentity.h"
-#include "veyra/engine/CaptureReconnectBudget.h"
-#include "veyra/source/CaptureCardSource.h"
-#include "veyra/source/CaptureStartFallback.h"
-#include "veyra/source/CaptureDriverCadence.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/engine/CaptureReconnectBudget.h"
+#include "lumivo/source/CaptureCardSource.h"
+#include "lumivo/source/CaptureStartFallback.h"
+#include "lumivo/source/CaptureDriverCadence.h"
 #include <windows.h>
 #include <vfwmsgs.h>
 #include <cstdio>
@@ -21,7 +21,7 @@ void expect(bool ok, const char* description) {
 }
 
 void testDriverCadence(){
-    using veyra::source::CaptureDriverCadence;
+    using lumivo::source::CaptureDriverCadence;
     constexpr int64_t period=333333,second=CaptureDriverCadence::kSecond;
     auto simulate=[](int64_t callbackInterval,int64_t ptsStep,int64_t age,bool appDrops){
         CaptureDriverCadence watch;
@@ -54,7 +54,7 @@ void testDriverCadence(){
 }
 void testReconnectBudget() {
 
-    using Budget = veyra::engine::CaptureReconnectBudget;
+    using Budget = lumivo::engine::CaptureReconnectBudget;
     using namespace std::chrono_literals;
     auto now = Budget::Clock::time_point{};
     Budget noFrames;
@@ -114,7 +114,7 @@ void testReconnectBudget() {
 }
 
 int main(int argc, char** argv) {
-    using namespace veyra::source;
+    using namespace lumivo::source;
     testReconnectBudget();
     testDriverCadence();
     int runs = 0, detaches = 0;
@@ -147,9 +147,9 @@ int main(int argc, char** argv) {
     if (argc == 2) {
         const auto expected = std::format(L"PID {}", std::strtoul(argv[1], nullptr, 10));
         expect(captureFailureAdvice(HRESULT_FROM_WIN32(ERROR_NO_SYSTEM_RESOURCES)).find(expected)!=std::wstring::npos,
-               "resource exhaustion includes the other Veyra PID");
+               "resource exhaustion includes the other Lumivo PID");
         expect(captureFailureAdvice(HRESULT_FROM_WIN32(ERROR_BUSY)).find(expected)!=std::wstring::npos,
-               "busy device includes the other Veyra PID");
+               "busy device includes the other Lumivo PID");
         expect(captureFailureAdvice(E_ACCESSDENIED).find(expected)==std::wstring::npos,
                "access denied keeps the privacy advice");
     }
@@ -157,16 +157,16 @@ int main(int argc, char** argv) {
     const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(com)) return 2;
     // Fake moniker, so the test can reserve it without binding a real driver.
-    const auto path = std::format(L"veyra-test-capture-{}-{}", GetCurrentProcessId(), GetTickCount64());
-    const auto key = veyra::sha256Hex(reinterpret_cast<const uint8_t*>(path.data()), path.size() * sizeof(wchar_t));
-    const auto name = L"Local\\Veyra.Capture." + std::wstring(key.begin(), key.end());
+    const auto path = std::format(L"lumivo-test-capture-{}-{}", GetCurrentProcessId(), GetTickCount64());
+    const auto key = lumivo::sha256Hex(reinterpret_cast<const uint8_t*>(path.data()), path.size() * sizeof(wchar_t));
+    const auto name = L"Local\\Lumivo.Capture." + std::wstring(key.begin(), key.end());
     CaptureDevice device{L"fixture", path};
     SourceOpenDesc desc{CaptureCardSource::makeCapturePath(0, device, 1, kCaptureAudioDisabled, nullptr)};
     {
         CaptureCardSource capture;
         const HANDLE owner = CreateMutexW(nullptr, FALSE, name.c_str());
         expect(owner != nullptr, "mock reservation created");
-        expect(!capture.configure(desc) && capture.errorMessage().starts_with(L"另一个 Veyra"),
+        expect(!capture.configure(desc) && capture.errorMessage().starts_with(L"另一个 Lumivo"),
                "same-device reservation stops capture before driver negotiation");
         if (owner) CloseHandle(owner);
         expect(!capture.configure(desc)

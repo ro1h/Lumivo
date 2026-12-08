@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "veyra/pipeline/ContentPeakDetect.h"
+#include "lumivo/pipeline/ContentPeakDetect.h"
 
 namespace {
 
@@ -35,7 +35,7 @@ std::vector<double> flat(int n, double nits) { return std::vector<double>(size_t
 
 // --- 1) 均匀帧取到的就是那个亮度 ---
 void testFlatFrame() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     ContentPeakDetector d;
     auto samples = flat(kPeakDetectSamples, 200.0);
     const auto r = d.frame(samples.data(), int(samples.size()));
@@ -48,7 +48,7 @@ void testFlatFrame() {
 
 // --- 2) 分位点的作用：少数极亮样本不该主导峰值 ---
 void testPercentileIgnoresOutliers() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     // 99% 的样本在 100 nit，1% 在 4000 nit。
     // percentile=100 时峰值被拉到 4000；percentile=99 时应该仍是 100 附近。
     std::vector<double> samples(kPeakDetectSamples, 100.0);
@@ -74,7 +74,7 @@ void testPercentileIgnoresOutliers() {
 
 // --- 3) 平滑：一次跳变不会立刻完全生效 ---
 void testSmoothing() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     ContentPeakSettings s;
     s.percentile = 100.0;
     s.smoothingFrames = 20.0;
@@ -105,7 +105,7 @@ void testSmoothing() {
 
 // --- 4) 场景切换直通（不做拖尾）---
 void testSceneChange() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     ContentPeakSettings s;
     s.percentile = 100.0;
     s.smoothingFrames = 20.0;
@@ -127,7 +127,7 @@ void testSceneChange() {
 // over a small window"，因为硬阈值会在淡入淡出时产生不连续。这一条钉住"渐变"
 // 这个性质：PQ 差在 low 以下完全平滑、high 以上完全旁路、中间部分旁路。
 void testSceneWindowIsGradual() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     // 三个探测点，PQ 差分别落在 1% 以下、窗口内部、3% 以上。
     // 用 PQ 直接构造亮度，避免反算误差。
     const auto nitsAtPq = [](double pq) {
@@ -188,7 +188,7 @@ void testSceneWindowIsGradual() {
 
 // --- 4c) black_cutoff 的单位是 PQ，不是 nit ---
 void testBlackCutoffIsPq() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     // 1% PQ 的默认截断约等于 0.002 nit，所以 1 nit 的样本必须仍然计入。
     ContentPeakSettings s;
     s.percentile = 100.0;
@@ -212,7 +212,7 @@ void testBlackCutoffIsPq() {
 
 // --- 5) 黑场与黑边 ---
 void testBlackFrames() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     ContentPeakDetector d;
     auto black = flat(kPeakDetectSamples, 0.0);
     const auto r = d.frame(black.data(), int(black.size()));
@@ -231,7 +231,7 @@ void testBlackFrames() {
 
 // --- 6) 复位 ---
 void testReset() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     ContentPeakDetector d;
     auto mid = flat(kPeakDetectSamples, 200.0);
     d.frame(mid.data(), int(mid.size()));
@@ -246,7 +246,7 @@ void testReset() {
 
 // --- 7) 输入防护 ---
 void testMalformed() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     ContentPeakDetector d;
     check(!d.frame(nullptr, 0).valid, "null input: invalid");
     check(!d.frame(nullptr, 100).valid, "null input with a count: invalid");
@@ -265,7 +265,7 @@ void testMalformed() {
 
 // --- 8) 真实形态：渐变 + 高光 ---
 void testRealisticFrame() {
-    using namespace veyra::pipeline;
+    using namespace lumivo::pipeline;
     // 模拟一个真实场景：大部分画面 20-120 nit，中间调 300，一小块高光 900。
     std::vector<double> samples(kPeakDetectSamples);
     for (int i = 0; i < kPeakDetectSamples; ++i) {

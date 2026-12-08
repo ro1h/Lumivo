@@ -3,7 +3,7 @@
 // Drive the production callback adapter through a real DirectShow input pin,
 // allocator and IMediaSample. An error returned by Receive stops many producers.
 template<class Check> void captureVideoDeliveryCases(const AM_MEDIA_TYPE& type,const std::vector<uint8_t>& raw,Check check){
-    using namespace veyra::source;
+    using namespace lumivo::source;
     ComPtr<IBaseFilter> filter;ComPtr<IPin> input,output;
     ComPtr<IMemInputPin> memory;ComPtr<IMemAllocator> allocator;
     output.Attach(new OutputPin);

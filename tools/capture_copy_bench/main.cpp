@@ -1,14 +1,14 @@
 // N1 microbenchmark: per-frame cost of the DirectShow callback copy for the
 // 4K packed capture formats, with and without the legacy CPU per-pixel unpack.
 // CPU only; no device or capture card required.
-#include "veyra/source/CaptureMediaType.h"
+#include "lumivo/source/CaptureMediaType.h"
 #include <chrono>
 #include <cstdio>
 #include <vector>
 extern "C" {
 #include <libavutil/frame.h>
 }
-using namespace veyra::source;
+using namespace lumivo::source;
 namespace {
 GUID fourcc(const char* n){
     return GUID{captureFourcc(n[0],n[1],n[2],n[3]),0,0x10,{0x80,0,0,0xaa,0,0x38,0x9b,0x71}};

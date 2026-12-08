@@ -1,6 +1,6 @@
-#include "veyra/source/AverMediaVendorAudio.h"
-#include "veyra/source/AverMediaAudioSwitch.h"
-#include "veyra/Log.h"
+#include "lumivo/source/AverMediaVendorAudio.h"
+#include "lumivo/source/AverMediaAudioSwitch.h"
+#include "lumivo/Log.h"
 #include <windows.h>
 #include <objbase.h>
 #include <array>
@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 
-namespace veyra::source {
+namespace lumivo::source {
 namespace {
 double nowSeconds(){return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();}
 std::string narrow(const std::wstring& text){
@@ -230,4 +230,4 @@ void AverMediaVendorAudio::stop(){
 }
 bool AverMediaVendorAudio::running()const{std::lock_guard lock(p_->mutex);return p_->state.running;}
 AverMediaVendorAudioState AverMediaVendorAudio::state()const{std::lock_guard lock(p_->mutex);return p_->state;}
-} // namespace veyra::source
+} // namespace lumivo::source

@@ -3,7 +3,7 @@ from pathlib import Path
 import ctypes, hashlib, json, os, re, shutil, subprocess
 
 TASK='nv-vram-field-20261008'
-BASE=Path('E:/项目/Veyra')
+BASE=Path('E:/项目/Lumivo')
 HERE=Path(__file__).parent
 SOURCE=HERE.parents[2]
 BUILD=BASE/'build/vfg-next-20261007'
@@ -20,7 +20,7 @@ def args(s):
  n=ctypes.c_int();p=shell.CommandLineToArgvW(s,ctypes.byref(n))
  result=[p[i] for i in range(n.value)];ctypes.windll.kernel32.LocalFree(p);return result
 NINJA=r'C:/PROGRA~2/MICROS~3/2022/BUILDT~1/Common7/IDE/COMMON~1/MICROS~1/CMake/Ninja/ninja.exe'
-commands=subprocess.check_output([NINJA,'-t','commands','veyra_fg_presentation_tests'],cwd=BUILD).decode('utf-8')
+commands=subprocess.check_output([NINJA,'-t','commands','lumivo_fg_presentation_tests'],cwd=BUILD).decode('utf-8')
 compile_line=next(x for x in commands.splitlines() if ' -c ' in x and x.endswith('FgPresentationTests.cpp'))
 compile_args=args(compile_line)
 (LOG/'compile-template.json').write_text(json.dumps(compile_args,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -65,21 +65,21 @@ for name in ('gfx/D3D12DeviceContext.cpp','pipeline/EnhanceGraph.cpp','pipeline/
  build_commands.append(command);objects.append(obj);changes[str(output)]=sha(output)
 
 ninja=(BUILD/'build.ninja').read_text(encoding='utf-8')
-match=re.search(r'^build veyra_qml_ui.exe: .*?(?=\n\n)',ninja,re.M|re.S);assert match
+match=re.search(r'^build lumivo_qml_ui.exe: .*?(?=\n\n)',ninja,re.M|re.S);assert match
 lines=match.group().splitlines()
 def unescape(s):return s.replace('$ ',' ').replace('$:',':').replace('$$','$')
 original_objects=[BUILD/unescape(x) for x in lines[0].split('Release ',1)[1].split(' | ',1)[0].split(' ')]
 v=dict(re.match(r'  ([A-Z_]+) = (.*)',x).groups() for x in lines[1:] if re.match(r'  ([A-Z_]+) = (.*)',x))
 libraries=args(unescape(v['LINK_LIBRARIES']))
-for item in list(map(str,original_objects))+libraries+['veyra_qml_ui.exe','veyra-qml.manifest']:
+for item in list(map(str,original_objects))+libraries+['lumivo_qml_ui.exe','lumivo-qml.manifest']:
  p=Path(item);p=p if p.is_absolute() else BUILD/p
  if p.is_file():inputs[str(p)]=sha(p)
 rsp=OUT/'diagnostic-link.rsp'
 rsp.write_text('\n'.join(subprocess.list2cmdline([str(p)]) for p in objects+original_objects)+'\n'+unescape(v.get('LINK_PATH',''))+'\n'+unescape(v['LINK_LIBRARIES']),encoding='utf-8')
-exe=OUT/'veyra-vram-diagnostic.exe'
+exe=OUT/'lumivo-vram-diagnostic.exe'
 link=r'C:\PROGRA~2\MICROS~3\2022\BUILDT~1\VC\Tools\MSVC\1444~1.352\bin\Hostx64\x64\link.exe'
 cmake=r'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
-flags=[('/MANIFESTINPUT:'+str(BUILD/'veyra-qml.manifest')) if x.startswith('/MANIFESTINPUT:') else x for x in args(unescape(v['LINK_FLAGS']))]
+flags=[('/MANIFESTINPUT:'+str(BUILD/'lumivo-qml.manifest')) if x.startswith('/MANIFESTINPUT:') else x for x in args(unescape(v['LINK_FLAGS']))]
 (OUT/'manifest').mkdir(exist_ok=True)
 command=[cmake,'-E','vs_link_exe','--msvc-ver=1944','--intdir='+str(OUT/'manifest'),
  r'--rc=C:\PROGRA~2\WI3CF2~1\10\bin\100261~1.0\x64\rc.exe',r'--mt=C:\PROGRA~2\WI3CF2~1\10\bin\100261~1.0\x64\mt.exe','--manifests','--',link,'/nologo','@'+str(rsp),

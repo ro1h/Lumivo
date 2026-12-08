@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Veyra
+import Lumivo
 
 Item {
     id: root
@@ -36,8 +36,8 @@ Item {
             verify(applyButton && applyButton.enabled)
             mouseClick(applyButton)
             compare(editor.editing, false)
-            compare(veyra.appliedCrop.left, 58)
-            compare(veyra.appliedCrop.bottom, 26)
+            compare(lumivo.appliedCrop.left, 58)
+            compare(lumivo.appliedCrop.bottom, 26)
         }
     }
 }

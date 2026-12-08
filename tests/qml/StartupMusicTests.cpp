@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/ui/StartupMusic.h"
+#include "lumivo/ui/StartupMusic.h"
 #include <QCoreApplication>
 #include <QTimer>
 #include <QElapsedTimer>
@@ -10,7 +10,7 @@ int main(int argc,char** argv){
     QCoreApplication app(argc,argv);CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
     if(argc<3)return 2;
     const QString mode=QString::fromLocal8Bit(argv[1]),path=QString::fromLocal8Bit(argv[2]);
-    veyra::ui::StartupMusic music(path);music.setMuted(true); // BEFORE source or playback.
+    lumivo::ui::StartupMusic music(path);music.setMuted(true); // BEFORE source or playback.
     int failed=0,playing=0,ended=0;bool advanced=false;
     auto check=[&](bool ok,const char* text){std::printf("%s %s state=%s position=%.3f\n",ok?"PASS":"FAIL",text,qPrintable(music.state()),music.position());fflush(stdout);if(!ok)++failed;};
     if(mode=="before"){
@@ -19,7 +19,7 @@ int main(int argc,char** argv){
         check(!music.available(),"absent asset is optional");music.prepare(1);music.play();check(music.state()=="idle","missing asset does not play");
     }else{
         QElapsedTimer elapsed;elapsed.start();
-        QObject::connect(&music,&veyra::ui::StartupMusic::stateChanged,&app,[&]{
+        QObject::connect(&music,&lumivo::ui::StartupMusic::stateChanged,&app,[&]{
             std::printf("EVENT %s at %lld ms\n",qPrintable(music.state()),elapsed.elapsed());fflush(stdout);
             if(music.state()=="playing")++playing;
             if(music.state()=="ended"){++ended;QTimer::singleShot(1200,&app,&QCoreApplication::quit);}

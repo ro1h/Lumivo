@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/ui/StartupMusic.h"
-#include "veyra/Log.h"
+#include "lumivo/ui/StartupMusic.h"
+#include "lumivo/Log.h"
 #include <QFileInfo>
 #include <QMetaObject>
 #include <algorithm>
@@ -13,7 +13,7 @@
 #include <mfmediaengine.h>
 #include <wrl/client.h>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 using Microsoft::WRL::ComPtr;
 

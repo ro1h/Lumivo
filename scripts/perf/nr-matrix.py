@@ -13,9 +13,9 @@ import time
 import psutil
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Veyra')
+BASE = Path('E:/项目/Lumivo')
 TASK = 'perf-nr-20261004'
-PACKAGE = BASE / 'test-packages/playback-smoothness-20261004/Veyra-2.0.3-smoothfix-NVIDIA-win64-portable'
+PACKAGE = BASE / 'test-packages/playback-smoothness-20261004/Lumivo-2.0.3-smoothfix-NVIDIA-win64-portable'
 BUILD = BASE / 'build' / TASK
 SOURCES = {'M1': BASE / 'tests/hotfix-2.0.0-20261002/media/gta6-1080p30-60s.mp4'}
 CONFIGS = {
@@ -54,12 +54,12 @@ def assert_gpu_tests_idle(allowed_pids=()):
     for pid in allowed:
         owned=psutil.Process(pid)
         exe=owned.exe().replace('\\','/').lower()
-        assert exe.startswith(prefix) and Path(exe).name=='veyra_nr_gpu_competition_load.exe', 'Only this task competition fixture may overlap'
+        assert exe.startswith(prefix) and Path(exe).name=='lumivo_nr_gpu_competition_load.exe', 'Only this task competition fixture may overlap'
     active=[]
     for proc in psutil.process_iter(['pid','name','exe']):
         try:
             exe=(proc.info['exe'] or '').replace('\\','/').lower()
-            if proc.pid not in allowed and exe.startswith(prefix) and (proc.info['name'] or '').lower().startswith('veyra_'):
+            if proc.pid not in allowed and exe.startswith(prefix) and (proc.info['name'] or '').lower().startswith('lumivo_'):
                 active.append({'pid':proc.pid,'exe':exe})
         except psutil.Error:
             continue
@@ -92,21 +92,21 @@ def stage(variant,stageLabel=None):
     assert stageLabel is None or stageLabel.replace('-','').isalnum()
     path = BASE / 'tests' / TASK / ('app-' + variant+('-'+stageLabel if stageLabel else ''))
     if path.exists():
-        assert digest(path/'veyra_qml_ui.exe')==digest(BUILD/variant/'veyra_qml_ui.exe'), 'Existing stage executable is stale; use a fresh variant'
+        assert digest(path/'lumivo_qml_ui.exe')==digest(BUILD/variant/'lumivo_qml_ui.exe'), 'Existing stage executable is stale; use a fresh variant'
         return path
     shutil.copytree(PACKAGE, path, copy_function=copy_dependency,
                     ignore=shutil.ignore_patterns('*.log', 'logs', 'user-data-2.0.0', '*.dmp'))
-    assert digest(BUILD / variant / 'veyra_qml_ui.exe')
-    shutil.copy2(BUILD / variant / 'veyra_qml_ui.exe', path / 'veyra_qml_ui.exe')
+    assert digest(BUILD / variant / 'lumivo_qml_ui.exe')
+    shutil.copy2(BUILD / variant / 'lumivo_qml_ui.exe', path / 'lumivo_qml_ui.exe')
     if variant != 'A':
         shutil.copytree(ROOT / 'qml', path / 'qml', dirs_exist_ok=True)
-    shutil.copy2(ROOT / 'scripts/perf/nr-probe.qml', path / 'qml/Veyra/NrPerfProbe.qml')
-    main = path / 'qml/Veyra/Main.qml'
+    shutil.copy2(ROOT / 'scripts/perf/nr-probe.qml', path / 'qml/Lumivo/NrPerfProbe.qml')
+    main = path / 'qml/Lumivo/Main.qml'
     text = main.read_text(encoding='utf-8'); at = text.rfind('}')
-    text = text[:at] + '\n Loader { source: "NrPerfProbe.qml"; onLoaded: { item.media=veyra.testOptions.perfMedia; item.config=JSON.parse(veyra.testOptions.perfConfig); item.seconds=veyra.testOptions.perfSeconds } }\n' + text[at:]
+    text = text[:at] + '\n Loader { source: "NrPerfProbe.qml"; onLoaded: { item.media=lumivo.testOptions.perfMedia; item.config=JSON.parse(lumivo.testOptions.perfConfig); item.seconds=lumivo.testOptions.perfSeconds } }\n' + text[at:]
     # testOptions has no arbitrary CLI arguments; make only this owned loader
     # read a fixed per-run JSON via Qt's supported XMLHttpRequest API instead.
-    text = text.replace('item.media=veyra.testOptions.perfMedia; item.config=JSON.parse(veyra.testOptions.perfConfig); item.seconds=veyra.testOptions.perfSeconds',
+    text = text.replace('item.media=lumivo.testOptions.perfMedia; item.config=JSON.parse(lumivo.testOptions.perfConfig); item.seconds=lumivo.testOptions.perfSeconds',
                         'const r=new XMLHttpRequest(); r.open("GET", "' + (path / 'perf-run.json').as_uri() + '", false); r.send(); const c=JSON.parse(r.responseText); item.media=c.media; item.config=c.config; item.seconds=c.seconds')
     main.write_text(text, encoding='utf-8')
     return path
@@ -128,24 +128,24 @@ def run(variant, material, setting, label, seconds, gpuPriority=None, allowedGpu
     (profile / 'qml-preferences.v1.json').write_text(json.dumps({'overlayCompat': 'off'}), encoding='utf-8')
     env = os.environ.copy()
     for key in tuple(env):
-        if key.upper().startswith(('VEYRA_', 'QT_QUICK_BACKEND', 'QSG_RHI_BACKEND')):
+        if key.upper().startswith(('LUMIVO_', 'QT_QUICK_BACKEND', 'QSG_RHI_BACKEND')):
             env.pop(key)
-    env.update(TEMP=str(tmp), TMP=str(tmp), VEYRA_LOG_FILE=str(logs / 'player.log'),
+    env.update(TEMP=str(tmp), TMP=str(tmp), LUMIVO_LOG_FILE=str(logs / 'player.log'),
                QML_DISABLE_DISK_CACHE='1', QT_FORCE_STDERR_LOGGING='1', QML_XHR_ALLOW_FILE_READ='1',
-               VEYRA_VERBOSE_FRAME_LOGS='1')
+               LUMIVO_VERBOSE_FRAME_LOGS='1')
     if testEnv:
-        assert all(key.startswith('VEYRA_TEST_') for key in testEnv)
+        assert all(key.startswith('LUMIVO_TEST_') for key in testEnv)
         env.update(testEnv)
     before = gpu_query()
     receipt = {'variant': variant, 'material': material, 'setting': setting, 'config': config,
                'testEnv':testEnv or {},
-               'sourceSha256': digest(media), 'exeSha256': digest(app / 'veyra_qml_ui.exe'),
+               'sourceSha256': digest(media), 'exeSha256': digest(app / 'lumivo_qml_ui.exe'),
                'runtimeSha256': digest(app / 'runtime/experimental/nvngx_dlssnr.dll'),
                'beforeGpu': before, 'secondsRequested': seconds, 'measurement': 'GPU timestamps and CPU submission, not display scanout',
                'sourceCommit': subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD']).decode().strip()}
     start = time.monotonic();receipt['startUtc']=time.time()
     with (logs / 'console.log').open('xb') as out:
-        proc = subprocess.Popen([str(app / 'veyra_qml_ui.exe'), '--data-dir', str(profile),
+        proc = subprocess.Popen([str(app / 'lumivo_qml_ui.exe'), '--data-dir', str(profile),
                                  '--page', 'pro', '--size', '1280x800', '--exit-after', '270000'],
                                 cwd=app, env=env, stdout=out, stderr=subprocess.STDOUT)
         receipt['pid'] = proc.pid

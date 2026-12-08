@@ -1,4 +1,4 @@
-#include "veyra/source/MagewellCapture.h"
+#include "lumivo/source/MagewellCapture.h"
 #include "MagewellFramePump.h"
 
 #include <windows.h>
@@ -16,16 +16,16 @@
 #include <system_error>
 #include <thread>
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 
-#ifdef VEYRA_HAS_MAGEWELL
+#ifdef LUMIVO_HAS_MAGEWELL
 // Magewell's own headers (MWCapture SDK 3.3.1.1596, kept outside the source tree under
 // deps/magewell). Their licence lets the header files and library be used, modified and
 // redistributed with Magewell's copyright notice and disclaimer; see THIRD_PARTY_NOTICES.md.
 #include <LibMWCapture/MWCapture.h>
 #endif
 
-namespace veyra::source::magewell {
+namespace lumivo::source::magewell {
 
 namespace {
 
@@ -69,7 +69,7 @@ std::filesystem::path programDirectory() {
     return std::filesystem::path(std::wstring(buffer, length)).parent_path();
 }
 
-#ifdef VEYRA_HAS_MAGEWELL
+#ifdef LUMIVO_HAS_MAGEWELL
 struct Api {
     HMODULE module = nullptr;
     std::wstring where;
@@ -163,7 +163,7 @@ bool isProCaptureDevicePath(std::wstring_view directShowPath) {
 }
 
 bool runtimeAvailable(std::wstring* detail) {
-#ifdef VEYRA_HAS_MAGEWELL
+#ifdef LUMIVO_HAS_MAGEWELL
     auto& a = api();
     if (detail) *detail = a.where;
     return a.ready;
@@ -196,7 +196,7 @@ struct LowLatencyVideo::Impl {
     std::atomic<bool> running{false};
     mutable std::mutex statsMutex;
     VideoStats stats;
-#ifdef VEYRA_HAS_MAGEWELL
+#ifdef LUMIVO_HAS_MAGEWELL
     HCHANNEL channel = nullptr;
     void loop();
 #endif
@@ -216,7 +216,7 @@ bool LowLatencyVideo::start(const VideoRequest& request, Deliver deliver, std::w
 }
 
 bool LowLatencyVideo::startImpl(const VideoRequest& request, Deliver deliver, std::wstring& error) {
-#ifdef VEYRA_HAS_MAGEWELL
+#ifdef LUMIVO_HAS_MAGEWELL
     auto& a = api();
     if (!a.ready) { error = L"没有可用的美乐威运行库（" + a.where + L"）"; return false; }
     if (!request.width || !request.height || !request.stride || !request.frameBytes ||
@@ -293,7 +293,7 @@ bool LowLatencyVideo::startImpl(const VideoRequest& request, Deliver deliver, st
 void LowLatencyVideo::stop() {
     if (p_->stopEvent) SetEvent(p_->stopEvent);
     if (p_->thread.joinable()) p_->thread.join();
-#ifdef VEYRA_HAS_MAGEWELL
+#ifdef LUMIVO_HAS_MAGEWELL
     if (p_->channel) { api().closeChannel(p_->channel); p_->channel = nullptr; }
 #endif
     if (p_->stopEvent) { CloseHandle(p_->stopEvent); p_->stopEvent = nullptr; }
@@ -301,7 +301,7 @@ void LowLatencyVideo::stop() {
     p_->running = false;
 }
 
-#ifdef VEYRA_HAS_MAGEWELL
+#ifdef LUMIVO_HAS_MAGEWELL
 void LowLatencyVideo::Impl::loop() {
     using Clock = std::chrono::steady_clock;
     auto& a = api();
@@ -522,4 +522,4 @@ void LowLatencyVideo::Impl::loop() {
 }
 #endif
 
-} // namespace veyra::source::magewell
+} // namespace lumivo::source::magewell

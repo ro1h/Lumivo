@@ -1,8 +1,8 @@
-#include "veyra/pipeline/NrHoldPass.h"
+#include "lumivo/pipeline/NrHoldPass.h"
 #include <bit>
 #include <cmath>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 
 bool NrHoldPass::initialize(ID3D12Device* device, uint32_t width, uint32_t height,
                             ID3D12Resource* current, ID3D12Resource* base)
@@ -82,4 +82,4 @@ void NrHoldPass::close()
     valid_ = false;
 }
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

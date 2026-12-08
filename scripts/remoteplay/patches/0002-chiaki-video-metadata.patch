@@ -4,19 +4,19 @@
   */
  typedef bool (*ChiakiVideoSampleCallback)(uint8_t *buf, size_t buf_size, int32_t frames_lost, bool frame_recovered, void *user);
  
-+#define CHIAKI_VEYRA_VIDEO_METADATA_API 1
-+typedef enum { CHIAKI_VEYRA_SAMPLE_CONFIG = 0, CHIAKI_VEYRA_SAMPLE_FRAME = 1 } ChiakiVeyraSampleKind;
-+typedef struct chiaki_veyra_video_sample_info_t
++#define CHIAKI_LUMIVO_VIDEO_METADATA_API 1
++typedef enum { CHIAKI_LUMIVO_SAMPLE_CONFIG = 0, CHIAKI_LUMIVO_SAMPLE_FRAME = 1 } ChiakiLumivoSampleKind;
++typedef struct chiaki_lumivo_video_sample_info_t
 +{
-+	ChiakiVeyraSampleKind kind;
++	ChiakiLumivoSampleKind kind;
 +	bool frame_index_valid;
 +	uint16_t frame_index;
 +	uint32_t width;
 +	uint32_t height;
 +	int32_t frames_lost;
 +	bool reference_recovered;
-+} ChiakiVeyraVideoSampleInfo;
-+typedef bool (*ChiakiVeyraVideoSampleCallback)(uint8_t *buf, size_t buf_size, const ChiakiVeyraVideoSampleInfo *info, void *user);
++} ChiakiLumivoVideoSampleInfo;
++typedef bool (*ChiakiLumivoVideoSampleCallback)(uint8_t *buf, size_t buf_size, const ChiakiLumivoVideoSampleInfo *info, void *user);
 +
 +
  
@@ -26,8 +26,8 @@
  	void *event_cb_user;
  	ChiakiVideoSampleCallback video_sample_cb;
  	void *video_sample_cb_user;
-+	ChiakiVeyraVideoSampleCallback veyra_video_sample_cb;
-+	void *veyra_video_sample_cb_user;
++	ChiakiLumivoVideoSampleCallback lumivo_video_sample_cb;
++	void *lumivo_video_sample_cb_user;
  	ChiakiAudioSink audio_sink;
  	ChiakiAudioSink haptics_sink;
  	ChiakiCtrlDisplaySink display_sink;
@@ -36,10 +36,10 @@
   * @param sink contents are copied
   */
 +
-+static inline void chiaki_session_set_veyra_video_sample_cb(ChiakiSession *session, ChiakiVeyraVideoSampleCallback cb, void *user)
++static inline void chiaki_session_set_lumivo_video_sample_cb(ChiakiSession *session, ChiakiLumivoVideoSampleCallback cb, void *user)
 +{
-+	session->veyra_video_sample_cb = cb;
-+	session->veyra_video_sample_cb_user = user;
++	session->lumivo_video_sample_cb = cb;
++	session->lumivo_video_sample_cb_user = user;
 +}
 +
  static inline void chiaki_session_set_audio_sink(ChiakiSession *session, ChiakiAudioSink *sink)
@@ -52,13 +52,13 @@
  		ChiakiVideoProfile *profile = video_receiver->profiles + video_receiver->profile_cur;
  		CHIAKI_LOGI(video_receiver->log, "Switched to profile %d, resolution: %ux%u", video_receiver->profile_cur, profile->width, profile->height);
 -		if(video_receiver->session->video_sample_cb)
-+		if(video_receiver->session->veyra_video_sample_cb)
++		if(video_receiver->session->lumivo_video_sample_cb)
 +		{
-+			ChiakiVeyraVideoSampleInfo info = { 0 };
-+			info.kind = CHIAKI_VEYRA_SAMPLE_CONFIG;
++			ChiakiLumivoVideoSampleInfo info = { 0 };
++			info.kind = CHIAKI_LUMIVO_SAMPLE_CONFIG;
 +			info.width = profile->width;
 +			info.height = profile->height;
-+			video_receiver->session->veyra_video_sample_cb(profile->header, profile->header_sz, &info, video_receiver->session->veyra_video_sample_cb_user);
++			video_receiver->session->lumivo_video_sample_cb(profile->header, profile->header_sz, &info, video_receiver->session->lumivo_video_sample_cb_user);
 +		}
 +		else if(video_receiver->session->video_sample_cb)
  			video_receiver->session->video_sample_cb(profile->header, profile->header_sz, 0, false, video_receiver->session->video_sample_cb_user);
@@ -71,13 +71,13 @@
 -	if(succ && video_receiver->session->video_sample_cb)
 -	{
 -		bool cb_succ = video_receiver->session->video_sample_cb(frame, frame_size, video_receiver->frames_lost, recovered, video_receiver->session->video_sample_cb_user);
-+	if(succ && (video_receiver->session->veyra_video_sample_cb || video_receiver->session->video_sample_cb))
++	if(succ && (video_receiver->session->lumivo_video_sample_cb || video_receiver->session->video_sample_cb))
 +	{
 +		bool cb_succ;
-+		if(video_receiver->session->veyra_video_sample_cb)
++		if(video_receiver->session->lumivo_video_sample_cb)
 +		{
-+			ChiakiVeyraVideoSampleInfo info = { 0 };
-+			info.kind = CHIAKI_VEYRA_SAMPLE_FRAME;
++			ChiakiLumivoVideoSampleInfo info = { 0 };
++			info.kind = CHIAKI_LUMIVO_SAMPLE_FRAME;
 +			info.frame_index_valid = true;
 +			info.frame_index = (uint16_t)video_receiver->frame_index_cur;
 +			info.frames_lost = video_receiver->frames_lost;
@@ -87,7 +87,7 @@
 +				info.width = video_receiver->profiles[video_receiver->profile_cur].width;
 +				info.height = video_receiver->profiles[video_receiver->profile_cur].height;
 +			}
-+			cb_succ = video_receiver->session->veyra_video_sample_cb(frame, frame_size, &info, video_receiver->session->veyra_video_sample_cb_user);
++			cb_succ = video_receiver->session->lumivo_video_sample_cb(frame, frame_size, &info, video_receiver->session->lumivo_video_sample_cb_user);
 +		}
 +		else
 +			cb_succ = video_receiver->session->video_sample_cb(frame, frame_size, video_receiver->frames_lost, recovered, video_receiver->session->video_sample_cb_user);

@@ -1,4 +1,4 @@
-// Veyra-AMD flow pyramid, ADVICE-4 3.1-3.3: per-tile affine motion models over the final block field.
+// Lumivo-AMD flow pyramid, ADVICE-4 3.1-3.3: per-tile affine motion models over the final block field.
 // One group per tile of 16x16 blocks (128 px), one thread per block. Offline reference:
 // tools/proto_plane.py (same steps, same thresholds).
 //   model 1  affine v = P^T [X.y X.x 1] (X = block position in the tile / 16), first fitted to

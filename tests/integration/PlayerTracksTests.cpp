@@ -1,18 +1,18 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/Log.h"
 #include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <thread>
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
     using Clock=std::chrono::steady_clock;
     if(argc<3)return 2;
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     std::filesystem::create_directories(argv[2]);
-    veyra::Logger::instance().openFile((std::filesystem::path(argv[2])/L"engine.log").wstring());
-    veyra::Logger::instance().setConsoleEnabled(false);
+    lumivo::Logger::instance().openFile((std::filesystem::path(argv[2])/L"engine.log").wstring());
+    lumivo::Logger::instance().setConsoleEnabled(false);
     RECT windowRect{0,0,1155,741};AdjustWindowRect(&windowRect,WS_OVERLAPPEDWINDOW,FALSE);
     HWND window=CreateWindowExW(0,L"STATIC",L"Player track regression",WS_OVERLAPPEDWINDOW,0,0,windowRect.right-windowRect.left,windowRect.bottom-windowRect.top,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     ShowWindow(window,SW_SHOWNOACTIVATE);

@@ -4,9 +4,9 @@
 // gets the rounded integer vector (what FidelityFX's 8x8 grid delivers) and must
 // recover the fraction in textured areas, keep the input in a textureless area, and
 // not degrade an already exact integer vector.
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
 #include <DirectXPackedVector.h>
 #include <algorithm>
 #include <bit>
@@ -15,8 +15,8 @@
 #include <cstdio>
 #include <vector>
 
-using namespace veyra;
-using namespace veyra::pipeline;
+using namespace lumivo;
+using namespace lumivo::pipeline;
 using namespace DirectX::PackedVector;
 
 namespace {

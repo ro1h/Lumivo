@@ -4,14 +4,14 @@
 // Uses real DirectShow allocators and samples, not fake success callbacks.
 // OutputPin is the upstream direction fixture from CaptureColorContractTests.
 template<class Check> void bmdAllocatorCases(Check check){
-    using namespace veyra::source;
+    using namespace lumivo::source;
     VIDEOINFOHEADER2 vi{};vi.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
     vi.bmiHeader.biWidth=8;vi.bmiHeader.biHeight=4;vi.bmiHeader.biBitCount=16;
     vi.bmiHeader.biSizeImage=64;vi.AvgTimePerFrame=333333;
     AM_MEDIA_TYPE type{};type.majortype=MEDIATYPE_Video;type.subtype=MEDIASUBTYPE_UYVY;
     type.subtype.Data1=MAKEFOURCC('H','D','Y','C');type.formattype=FORMAT_VideoInfo2;
     type.cbFormat=sizeof(vi);type.pbFormat=reinterpret_cast<BYTE*>(&vi);
-#ifndef VEYRA_TEST_BMD_LEGACY_FACTORY
+#ifndef LUMIVO_TEST_BMD_LEGACY_FACTORY
     auto other=type;VIDEOINFOHEADER2 otherInfo=vi;other.pbFormat=reinterpret_cast<BYTE*>(&otherInfo);
     check(nativeCaptureContractsMatch(type,other),"BMD exact raw contract matches equivalent declaration");
     otherInfo.dwInterlaceFlags=AMINTERLACE_IsInterlaced|AMINTERLACE_Field1First;
@@ -25,7 +25,7 @@ template<class Check> void bmdAllocatorCases(Check check){
         BYTE* bytes=nullptr;if(FAILED(sample->GetPointer(&bytes))||!bytes)return E_FAIL;
         std::copy_n(bytes,observed.size(),observed.begin());++delivered;return S_OK;
     };
-#ifdef VEYRA_TEST_BMD_LEGACY_FACTORY
+#ifdef LUMIVO_TEST_BMD_LEGACY_FACTORY
     const auto create=createNativeCaptureSink(type,callback,filter,input);
 #else
     const auto create=createNativeCaptureSink(type,callback,filter,input,CaptureAllocatorMode::Upstream);

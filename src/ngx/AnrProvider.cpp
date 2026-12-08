@@ -1,6 +1,6 @@
-#include "veyra/ngx/AnrProvider.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+#include "lumivo/ngx/AnrProvider.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <windows.h>
 #include <nvsdk_ngx_params.h>
 #include <filesystem>
@@ -10,7 +10,7 @@
 #include <map>
 #include <mutex>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 namespace {
 // Typed implementation of the published NGX parameter interface. Unknown
 // values fail explicitly; numeric conversion follows the caller's Get type.

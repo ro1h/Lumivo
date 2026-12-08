@@ -40,7 +40,7 @@ def convert(source, target):
     graph.input.extend(
         helper.make_tensor_value_info(name, TensorProto.FLOAT, [1, channels, "height", "width"])
         for name, channels in (("img0", 3), ("img1", 3), ("timestep", 1)))
-    graph.node.insert(0, helper.make_node("Concat", ["img0", "img1", "timestep"], [joined], axis=1, name="veyra_input_concat"))
+    graph.node.insert(0, helper.make_node("Concat", ["img0", "img1", "timestep"], [joined], axis=1, name="lumivo_input_concat"))
     graph.output[0].type.tensor_type.ClearField("shape")
     onnx.save(convert_float_to_float16(model, keep_io_types=True, op_block_list=KEEP_FP32), target)
 

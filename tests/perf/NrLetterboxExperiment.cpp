@@ -1,11 +1,11 @@
 // Authored diagnostic stimulus, not a production crop/readback path.
-#include "veyra/engine/PreviewGpuSession.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/diagnostics/EnhancementProcessingTime.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/FileIdentity.h"
+#include "lumivo/engine/PreviewGpuSession.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/diagnostics/EnhancementProcessingTime.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/FileIdentity.h"
 #include <d3d12sdklayers.h>
 #include <cstring>
 #include <fstream>
@@ -16,7 +16,7 @@ extern "C" {
 }
 
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;if(argc!=5)return 2;
+    using namespace lumivo;if(argc!=5)return 2;
     const std::wstring mode=argv[3],shape=argv[4];
     if((mode!=L"none"&&mode!=L"full"&&mode!=L"crop")||(shape!=L"239"&&shape!=L"43"))return 2;
     const bool crop=mode==L"crop",nr=mode!=L"none";

@@ -40,8 +40,8 @@ function Get-ProjectSourceSnapshot {
             "README.md",
             ".gitignore",
             "AGENTS.md",
-            "VEYRA_PRODUCT_SPEC_V1.md",
-            "VEYRA_AGENT_EXECUTION_PLAYBOOK_V1.md",
+            "LUMIVO_PRODUCT_SPEC_V1.md",
+            "LUMIVO_AGENT_EXECUTION_PLAYBOOK_V1.md",
             "docs/COMPETITOR_AUDIT_2026-09-03.md",
             "docs/history/loop/LOOP_ENGINE.md",
             "docs/history/loop/REVIEW_PROMPT.md",
@@ -128,15 +128,15 @@ function Check-Binary {
 
 $stopPath = Join-Path $root "loop\STOP"
 if (Test-Path -LiteralPath $stopPath) {
-    Write-Host "VEYRA LOOP PAUSED: loop\STOP exists. Persist state and exit; do not delete it."
+    Write-Host "LUMIVO LOOP PAUSED: loop\STOP exists. Persist state and exit; do not delete it."
     exit 20
 }
 
 $requiredFiles = @(
     "README.md",
     "AGENTS.md",
-    "VEYRA_PRODUCT_SPEC_V1.md",
-    "VEYRA_AGENT_EXECUTION_PLAYBOOK_V1.md",
+    "LUMIVO_PRODUCT_SPEC_V1.md",
+    "LUMIVO_AGENT_EXECUTION_PLAYBOOK_V1.md",
     "docs/COMPETITOR_AUDIT_2026-09-03.md",
     ".gitignore",
     "docs\history\loop\LOOP_ENGINE.md",
@@ -169,8 +169,8 @@ if (Test-Path -LiteralPath $controlManifestPath -PathType Leaf) {
                 ".gitignore",
                 "AGENTS.md",
                 "README.md",
-                "VEYRA_AGENT_EXECUTION_PLAYBOOK_V1.md",
-                "VEYRA_PRODUCT_SPEC_V1.md",
+                "LUMIVO_AGENT_EXECUTION_PLAYBOOK_V1.md",
+                "LUMIVO_PRODUCT_SPEC_V1.md",
                 "docs/COMPETITOR_AUDIT_2026-09-03.md",
                 "docs/ACTIVE_DELIVERY_PLAN.md",
                 "docs/history/loop/LOOP_ENGINE.md",
@@ -221,7 +221,7 @@ $statePath = Join-Path $root "docs\history\loop\STATE.json"
 if (Test-Path -LiteralPath $statePath -PathType Leaf) {
     try {
         $state = Get-Content -Raw -Encoding UTF8 -LiteralPath $statePath | ConvertFrom-Json
-        $validSchema = ($state.schemaVersion -eq 1) -and ($state.engineVersion -eq "veyra-loop-v1")
+        $validSchema = ($state.schemaVersion -eq 1) -and ($state.engineVersion -eq "lumivo-loop-v1")
         Add-Check "state-json" $validSchema "schemaVersion=$($state.schemaVersion) engineVersion=$($state.engineVersion)"
 
         $allowedStatuses = @("ready", "running", "repairing", "needs_review", "paused", "blocked", "needs_handoff", "release_candidate", "distribution_blocked", "complete")
@@ -426,11 +426,11 @@ if (Test-Path -LiteralPath $gitDirectory) {
     $effectiveIgnoreTargets = @(
         "nvngx_dlssnr.dll",
         "renodx-dlss5-1.addon64",
-        "runtime_local/.veyra-ignore-probe",
-        "third_party_local/.veyra-ignore-probe",
-        "reference_local/.veyra-ignore-probe",
-        "captures/.veyra-ignore-probe",
-        "logs/.veyra-ignore-probe",
+        "runtime_local/.lumivo-ignore-probe",
+        "third_party_local/.lumivo-ignore-probe",
+        "reference_local/.lumivo-ignore-probe",
+        "captures/.lumivo-ignore-probe",
+        "logs/.lumivo-ignore-probe",
         "loop/STOP"
     )
     foreach ($target in $effectiveIgnoreTargets) {
@@ -484,9 +484,9 @@ $checks | Format-Table -AutoSize -Wrap
 $failed = @($checks | Where-Object { -not $_.Passed })
 
 if ($failed.Count -gt 0) {
-    Write-Host "VEYRA GATE FAILED: $($failed.Count) check(s) failed."
+    Write-Host "LUMIVO GATE FAILED: $($failed.Count) check(s) failed."
     exit 1
 }
 
-Write-Host "VEYRA GATE PASSED: $Gate ($($checks.Count) checks)"
+Write-Host "LUMIVO GATE PASSED: $Gate ($($checks.Count) checks)"
 exit 0

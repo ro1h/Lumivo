@@ -1,12 +1,12 @@
 """Whole natural graph/NVOF/FG pixel and timestamp equality before timing."""
 from pathlib import Path
 import csv,importlib.util,json,os,re,shutil,subprocess,sys,time
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];groups=sys.argv[3:] or ['nr','srnr','2x','3x'];matrix.assert_gpu_tests_idle()
 app=BASE/'tests'/TASK/(label+'-app');assert not app.exists()
-shutil.copytree(BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
-exe=app/'veyra_nr_graph_queue_experiment.exe';shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe);results=[]
+shutil.copytree(BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
+exe=app/'lumivo_nr_graph_queue_experiment.exe';shutil.copy2(BASE/'build'/TASK/variant/exe.name,exe);results=[]
 for group in groups:
  for repeat in range(1,4):
   for mode in ('direct','compute'):
@@ -14,9 +14,9 @@ for group in groups:
    for p in (out,tmp):p.mkdir(parents=True,exist_ok=False)
    env=os.environ.copy()
    for key in tuple(env):
-    if key.upper().startswith('VEYRA_'):env.pop(key)
+    if key.upper().startswith('LUMIVO_'):env.pop(key)
    env.update(TEMP=str(tmp),TMP=str(tmp))
-   if mode=='compute':env['VEYRA_TEST_GRAPH_COMPUTE']='1'
+   if mode=='compute':env['LUMIVO_TEST_GRAPH_COMPUTE']='1'
    command=[str(exe),str(matrix.SOURCES['M1']),str(out),group];print('START',name,flush=True);before=matrix.gpu_query();start=time.monotonic()
    with (out/'console.log').open('xb') as f:
     try:rc=subprocess.run(command,cwd=app,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=150).returncode

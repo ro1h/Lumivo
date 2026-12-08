@@ -1,9 +1,9 @@
 // Virtual camera controls; pixels and device lifetime are owned by the engine.
 #include "../QmlPlayerBridge_p.h"
-#include "veyra/ui/UiLanguage.h"
-#include "veyra/Log.h"
+#include "lumivo/ui/UiLanguage.h"
+#include "lumivo/Log.h"
 #include <exception>
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 template<class Action>
 void cameraAction(QmlPlayerBridge& bridge,Action&& action){
@@ -26,7 +26,7 @@ void QmlPlayerBridge::setVirtualCameraEnabled(bool enabled){
         const auto previousError=impl_->virtualCameraState.value("error").toString();
         if(enabled)impl_->engine.setVirtualCameraIncludeOverlays(impl_->prefBool("virtualCameraSubtitles",true));
         if(impl_->engine.setVirtualCamera(enabled,uint32_t(virtualCameraFps()),error)){
-            if(enabled&&!before)emit notice(tr("虚拟摄像机已启用，在直播软件中选择 Veyra Virtual Camera"),false);
+            if(enabled&&!before)emit notice(tr("虚拟摄像机已启用，在直播软件中选择 Lumivo Virtual Camera"),false);
             pollVirtualCamera();
             if(!enabled||!virtualCameraEnabled()){
                 impl_->captureSubtitleRasterizer.clearCache();
@@ -69,7 +69,7 @@ void QmlPlayerBridge::uninstallVirtualCamera(){
             if(previousError==translated||impl_->virtualCameraState.value("setupError").toString()!=translated)
                 emit notice(translated,true);
         }else{
-            if(!impl_->engine.virtualCameraSnapshot().installing)emit notice(tr("已卸载当前用户的 Veyra 虚拟摄像机"),false);
+            if(!impl_->engine.virtualCameraSnapshot().installing)emit notice(tr("已卸载当前用户的 Lumivo 虚拟摄像机"),false);
             pollVirtualCamera();
         }
     });

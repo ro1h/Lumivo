@@ -5,9 +5,9 @@
 // local H.264 clip; the decoder under test is the exact one the capture worker
 // uses, driven packet by packet like a live stream.
 
-#include "veyra/source/CaptureCompressedDecoder.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/media/FFmpegVideoDecoder.h"
+#include "lumivo/source/CaptureCompressedDecoder.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/media/FFmpegVideoDecoder.h"
 
 #include <iostream>
 #include <filesystem>
@@ -24,7 +24,7 @@ extern "C" {
 #include <libavutil/adler32.h>
 }
 
-using namespace veyra;
+using namespace lumivo;
 
 namespace {
 

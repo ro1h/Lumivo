@@ -1,5 +1,5 @@
-#include "veyra/base/PortableUpdateManifest.h"
-#include "veyra/base/PortableLayout.h"
+#include "lumivo/base/PortableUpdateManifest.h"
+#include "lumivo/base/PortableLayout.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -8,7 +8,7 @@
 #include <memory>
 #include <openssl/evp.h>
 
-namespace veyra::portable {
+namespace lumivo::portable {
 namespace {
 
 bool verify(const QByteArray& payload, const QByteArray& signature, const QByteArray& key) {
@@ -24,8 +24,8 @@ bool verify(const QByteArray& payload, const QByteArray& signature, const QByteA
 }
 
 QString origin() {
-#ifdef VEYRA_UPDATE_TEST_PORT
-    return QStringLiteral("http://127.0.0.1:") + QString::number(VEYRA_UPDATE_TEST_PORT);
+#ifdef LUMIVO_UPDATE_TEST_PORT
+    return QStringLiteral("http://127.0.0.1:") + QString::number(LUMIVO_UPDATE_TEST_PORT);
 #else
     return QStringLiteral("https://github.com");
 #endif
@@ -33,7 +33,7 @@ QString origin() {
 
 QUrl routedUrl(const QString& official, DownloadRoute route) {
     if (route == DownloadRoute::GitHub) return QUrl(official);
-#ifdef VEYRA_UPDATE_TEST_PORT
+#ifdef LUMIVO_UPDATE_TEST_PORT
     // Both routes stay on the same test server, with distinct paths.
     const auto base = origin();
     const auto prefix = route == DownloadRoute::GhProxy ? QStringLiteral("/mirror/gh-proxy")
@@ -48,7 +48,7 @@ QUrl routedUrl(const QString& official, DownloadRoute route) {
 
 } // namespace
 
-QByteArray updatePublicKey() { return QByteArray::fromHex(QByteArrayLiteral(VEYRA_UPDATE_PUBLIC_KEY)); }
+QByteArray updatePublicKey() { return QByteArray::fromHex(QByteArrayLiteral(LUMIVO_UPDATE_PUBLIC_KEY)); }
 
 QString releaseVersion(const QString& displayVersion) {
     const auto version = displayVersion.section(u'-', 0, 0);
@@ -65,23 +65,23 @@ std::optional<DownloadRoute> parseDownloadRoute(const QString& name) {
 QUrl releaseApiUrl(DownloadRoute route) {
     // GHFast only serves Release assets. Use the GitHub API on this route.
     if (route == DownloadRoute::GhFast) route = DownloadRoute::GitHub;
-#ifdef VEYRA_UPDATE_TEST_PORT
-    return routedUrl(origin() + QStringLiteral("/repos/Likely7/Veyra-NRVideo/releases/latest"), route);
+#ifdef LUMIVO_UPDATE_TEST_PORT
+    return routedUrl(origin() + QStringLiteral("/repos/ro1h/Lumivo/releases/latest"), route);
 #else
-    return routedUrl(QStringLiteral("https://api.github.com/repos/Likely7/Veyra-NRVideo/releases/latest"), route);
+    return routedUrl(QStringLiteral("https://api.github.com/repos/ro1h/Lumivo/releases/latest"), route);
 #endif
 }
 
 QUrl assetUrl(const QString& version, const QString& asset, DownloadRoute route) {
-    return routedUrl(origin() + QStringLiteral("/Likely7/Veyra-NRVideo/releases/download/v")
+    return routedUrl(origin() + QStringLiteral("/ro1h/Lumivo/releases/download/v")
         + version + u'/' + asset, route);
 }
 
 bool allowedRedirect(const QUrl& url) {
     if (!url.isValid() || !url.userInfo().isEmpty() || url.hasFragment()) return false;
-#ifdef VEYRA_UPDATE_TEST_PORT
+#ifdef LUMIVO_UPDATE_TEST_PORT
     return url.scheme() == QStringLiteral("http") && url.host() == QStringLiteral("127.0.0.1")
-        && url.port() == VEYRA_UPDATE_TEST_PORT;
+        && url.port() == LUMIVO_UPDATE_TEST_PORT;
 #else
     return url.scheme() == QStringLiteral("https") && url.port(-1) == -1
         && (url.host() == QStringLiteral("release-assets.githubusercontent.com")
@@ -90,7 +90,7 @@ bool allowedRedirect(const QUrl& url) {
 }
 
 QString packageAssetName(const QString& version, const QString& flavor) {
-    return QStringLiteral("Veyra-%1-%2-win64-portable.zip").arg(version, flavor);
+    return QStringLiteral("Lumivo-%1-%2-win64-portable.zip").arg(version, flavor);
 }
 
 std::optional<UpdatePackage> readUpdateManifest(
@@ -110,7 +110,7 @@ std::optional<UpdatePackage> readUpdateManifest(
     const auto to = parseVersion(version.toStdString());
     if (!from || !to || *to <= *from || (!selectedVersion.isEmpty() && version != selectedVersion)
         || object.value(QStringLiteral("schema")).toInt() != 1
-        || object.value(QStringLiteral("product")).toString() != QStringLiteral("Veyra-portable")
+        || object.value(QStringLiteral("product")).toString() != QStringLiteral("Lumivo-portable")
         || object.value(QStringLiteral("arch")).toString() != QStringLiteral("windows-x64")
         || object.value(QStringLiteral("channel")).toString() != QStringLiteral("stable")) return {};
 
@@ -132,4 +132,4 @@ std::optional<UpdatePackage> readUpdateManifest(
     return package;
 }
 
-} // namespace veyra::portable
+} // namespace lumivo::portable

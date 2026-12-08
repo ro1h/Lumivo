@@ -1,9 +1,9 @@
 // Verifies RecordHudNv12.dxil composites BOTH Layer-0 (subtitles) and Layer-1 (GameSub HUD)
 // post-enhancement in SDR and HDR10 PQ on real D3D12 hardware with debug layer enabled.
-#include "veyra/engine/GpuOverlay.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/engine/GpuOverlay.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 
 #include <bit>
 #include <cmath>
@@ -13,7 +13,7 @@
 #include <stdexcept>
 #include <vector>
 
-using namespace veyra;
+using namespace lumivo;
 using Microsoft::WRL::ComPtr;
 
 namespace {

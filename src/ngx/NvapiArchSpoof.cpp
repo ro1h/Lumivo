@@ -1,12 +1,12 @@
-#include "veyra/ngx/NvapiArchSpoof.h"
+#include "lumivo/ngx/NvapiArchSpoof.h"
 
-#include "veyra/Log.h"
+#include "lumivo/Log.h"
 #include "compat/RestoreMemory.h"
 
 #include <format>
 #include <mutex>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 namespace {
 
 // NV_GPU_ARCH_INFO_V1 from the public nvapi.h: version, architecture,
@@ -214,4 +214,4 @@ NvapiArchSpoof::State NvapiArchSpoof::snapshot() {
     return state;
 }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

@@ -20,7 +20,7 @@ def main():
 import "overlay" as Display
 Window { width:1920; height:1080; visible:true; color:"#465363"
 Display.Hud { id:hud; objectName:"hud"; anchors.fill:parent }
-}''',QUrl.fromLocalFile(str(ROOT/'qml/Veyra/PoliceConcurrentTest.qml')))
+}''',QUrl.fromLocalFile(str(ROOT/'qml/Lumivo/PoliceConcurrentTest.qml')))
     assert e.rootObjects(),warnings
     w=e.rootObjects()[0];h=w.findChild(QObject,'hud');police=w.findChild(QQuickItem,'policeOverlay')
     plates=police.findChildren(QQuickItem,'policeCaptionPlate') # Pin wrappers for the test lifetime.

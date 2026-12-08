@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-#include "veyra/gfx/EdidPeak.h"
+#include "lumivo/gfx/EdidPeak.h"
 
 namespace {
 
@@ -95,7 +95,7 @@ const char* kLgEdid =
 void testRealDisplays() {
     const auto xgimi = fromHex(kXgimiEdid);
     check(xgimi.size() == 256, "XGIMI blob is 256 bytes");
-    const auto x = veyra::gfx::parseEdidPeak(xgimi.data(), xgimi.size());
+    const auto x = lumivo::gfx::parseEdidPeak(xgimi.data(), xgimi.size());
     check(x.hasHdrBlock, "XGIMI: HDR Static Metadata block found");
     check(x.hasDesiredContentMax, "XGIMI: Desired Content Max Lum field found");
     checkEq(x.peakNits, 446, "XGIMI: peak = 446 nit (0x65 via CTA-861.3)");
@@ -104,7 +104,7 @@ void testRealDisplays() {
 
     const auto lg = fromHex(kLgEdid);
     check(lg.size() == 256, "LG blob is 256 bytes");
-    const auto l = veyra::gfx::parseEdidPeak(lg.data(), lg.size());
+    const auto l = lumivo::gfx::parseEdidPeak(lg.data(), lg.size());
     // The LG HDR block is `E3 06 0D 01` (len=3): only ext tag + EOTF + SMD.
     // SMD=0x01 claims a Desired Content Max Lum, but the block is truncated and
     // that byte is not there. This is a real "declared but absent" sample, so it
@@ -117,7 +117,7 @@ void testRealDisplays() {
 
 // --- 2) the luminance encoding ---
 void testLuminanceCode() {
-    using veyra::gfx::edid_detail::decodeLuminanceCode;
+    using lumivo::gfx::edid_detail::decodeLuminanceCode;
     // Zero and the extreme ends all follow 50 * 2^(code/32).
     check(std::abs(decodeLuminanceCode(0x00) - 50.0) < 1e-9,
           "encoding: 0x00 = 50 nit");
@@ -133,7 +133,7 @@ void testLuminanceCode() {
 
 // --- 3) malformed input and safety ---
 void testMalformed() {
-    using veyra::gfx::parseEdidPeak;
+    using lumivo::gfx::parseEdidPeak;
     checkEq(parseEdidPeak(nullptr, 0).peakNits, 0, "null data returns 0");
     checkEq(parseEdidPeak(nullptr, 256).peakNits, 0, "null data with size 256 still returns 0");
 
@@ -189,7 +189,7 @@ void testBlockWalkDoesNotDrift() {
     // The XGIMI HDR block sits at extension-block offset 211, behind Video(18),
     // Audio(15) and several vendor blocks - 8 data blocks in total. Reaching 211
     // exactly proves the stride is right.
-    const auto r = veyra::gfx::parseEdidPeak(xgimi.data(), xgimi.size());
+    const auto r = lumivo::gfx::parseEdidPeak(xgimi.data(), xgimi.size());
     check(r.hasHdrBlock && r.peakNits == 446,
           "reaches the HDR block after 8 preceding data blocks (stride is len+1)");
 }

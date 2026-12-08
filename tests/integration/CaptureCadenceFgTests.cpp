@@ -1,12 +1,12 @@
 // Log50 timestamps replayed through the actual graph and native presenter.
 // Test-only synchronous GPU waits/readback are not playback code or FPS data.
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <d3d12sdklayers.h>
 #include <filesystem>
 #include <iostream>
@@ -18,7 +18,7 @@ extern "C" {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    using namespace veyra;
+    using namespace lumivo;
     if (argc != 2 || FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 2;
     const std::filesystem::path output = argv[1];
     std::filesystem::create_directories(output);

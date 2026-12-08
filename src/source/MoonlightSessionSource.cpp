@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/source/MoonlightSessionSource.h"
+#include "lumivo/source/MoonlightSessionSource.h"
 
 #include <windows.h>
 #include <mmreg.h>
@@ -21,13 +21,13 @@ extern "C" {
 #include <format>
 #include <vector>
 
-#include "veyra/Log.h"
-#include "veyra/moonlight/Crypto.h"
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/sink/AudioFormat.h"
-#include "veyra/source/CaptureCompressedDecoder.h"
+#include "lumivo/Log.h"
+#include "lumivo/moonlight/Crypto.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/sink/AudioFormat.h"
+#include "lumivo/source/CaptureCompressedDecoder.h"
 
-namespace veyra::source {
+namespace lumivo::source {
 
 // The protocol layer repeats a few constants of Limelight.h so it can be tested without the C
 // library; if the library ever changes them, fail here rather than negotiate the wrong format.
@@ -948,4 +948,4 @@ uint64_t MoonlightSessionSource::skipped() const {
     return skipped_;
 }
 
-} // namespace veyra::source
+} // namespace lumivo::source

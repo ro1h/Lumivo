@@ -1,4 +1,4 @@
-"""Build a Windows Setup EXE from one audited Veyra GPU stage."""
+"""Build a Windows Setup EXE from one audited Lumivo GPU stage."""
 import argparse
 import importlib.util
 import json
@@ -14,7 +14,7 @@ from PIL import Image, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ARTIFACTS = Path("E:/项目/Veyra")
+ARTIFACTS = Path("E:/项目/Lumivo")
 
 
 def load_packaging_module(name, filename):
@@ -54,8 +54,8 @@ def read_stage(stage, build, local_test):
                 or portable.digest(source) != row["sha256"].lower()):
             raise ValueError(f"Stage file failed the publisher audit: {name}")
         payload[name] = source
-    missing = (qml.REQUIRED | {"virtualcam/veyra-camera-setup.exe", "virtualcam/veyra-virtualcam32.dll",
-                               "virtualcam/veyra-virtualcam64.dll"}) - payload.keys()
+    missing = (qml.REQUIRED | {"virtualcam/lumivo-camera-setup.exe", "virtualcam/lumivo-virtualcam32.dll",
+                               "virtualcam/lumivo-virtualcam64.dll"}) - payload.keys()
     if missing:
         raise ValueError("Required files missing: " + ", ".join(sorted(missing)))
     if portable.digest(payload[portable.PLAYER]) != portable.digest(build / portable.PLAYER):
@@ -69,7 +69,7 @@ def read_stage(stage, build, local_test):
 
 def compose_branding(directory):
     destination = directory / "brand-panel.png"
-    art = ROOT / "qml/Veyra"
+    art = ROOT / "qml/Lumivo"
     panel = ImageOps.fit(Image.open(art / "backdrop-dusk-strong.png").convert("RGBA"),
                          (492, 1050), centering=(0.62, 0.52))
     sun = Image.open(art / "intro-sun.png").convert("RGBA")
@@ -98,7 +98,7 @@ def installer_file(source, folder, name=None):
 
 def build_setup(args):
     version, flavor, payload, metadata = read_stage(args.stage, args.build, args.local_test)
-    output_name = f"Veyra-{version}-{flavor}-win64-setup.exe"
+    output_name = f"Lumivo-{version}-{flavor}-win64-setup.exe"
     destination = args.output / output_name
     args.output.mkdir(parents=True, exist_ok=True)
     if destination.exists():
@@ -109,14 +109,14 @@ def build_setup(args):
         temp_output = directory / "output"
         temp_output.mkdir()
         panel, icon = compose_branding(directory)
-        (directory / "portable-package.txt").write_bytes(f"VEYRA_PORTABLE_V1\n{flavor}\n".encode("ascii"))
-        (directory / "veyra-installation.txt").write_bytes(f"Veyra.Win64.{flavor}".encode("ascii"))
+        (directory / "portable-package.txt").write_bytes(f"LUMIVO_PORTABLE_V1\n{flavor}\n".encode("ascii"))
+        (directory / "lumivo-installation.txt").write_bytes(f"Lumivo.Win64.{flavor}".encode("ascii"))
         version_dir = r"\app"
         files = [
-            installer_file(args.build / "veyra_portable_launcher.exe", "", "Veyra.exe"),
+            installer_file(args.build / "lumivo_portable_launcher.exe", "", "Lumivo.exe"),
             installer_file(args.build / "portable-update-trust.json", ""),
             installer_file(directory / "portable-package.txt", ""),
-            installer_file(directory / "veyra-installation.txt", ""),
+            installer_file(directory / "lumivo-installation.txt", ""),
             installer_file(args.build / portable.WORKER, version_dir),
             installer_file(metadata, version_dir),
             installer_file(args.iscc.parent / "license.txt", version_dir + r"\licenses", "INNO-SETUP.txt"),
@@ -129,15 +129,15 @@ def build_setup(args):
         file_list.write_text("\n".join(files) + "\n", encoding="utf-8-sig")
 
         defines = dict(Flavor=flavor, AppVersion=version, OutputDir=temp_output,
-                       PayloadList=file_list, AppIcon=ROOT / "assets/veyra.ico",
-                       BrandBackground=ROOT / "qml/Veyra/backdrop-dusk.png",
+                       PayloadList=file_list, AppIcon=ROOT / "assets/lumivo.ico",
+                       BrandBackground=ROOT / "qml/Lumivo/backdrop-dusk.png",
                        BrandPanel=panel, BrandIcon=icon)
         command = [str(args.iscc), "/Qp"]
         if args.sign_tool:
             defines["PublisherSigning"] = "1"
             command.append("/Spublisher=" + args.sign_tool)
         command.extend(f"/D{key}={str(value).replace('/', os.sep)}" for key, value in defines.items())
-        command.append(str(ROOT / "scripts/installer/Veyra.iss"))
+        command.append(str(ROOT / "scripts/installer/Lumivo.iss"))
         environment = {**os.environ, "TEMP": str(directory), "TMP": str(directory)}
         with args.log.open("xb") as log:
             subprocess.run(command, cwd=directory, env=environment, stdout=log, stderr=subprocess.STDOUT,
@@ -163,7 +163,7 @@ def main():
     parser.add_argument("--sign-tool", help="Inno Setup SignTool command for Setup and its uninstaller")
     args = parser.parse_args()
     if not all(path.is_relative_to(ARTIFACTS.resolve()) for path in (args.output, args.work_dir, args.log)):
-        parser.error("Installer build files must stay in the Veyra artifact tree")
+        parser.error("Installer build files must stay in the Lumivo artifact tree")
     args.work_dir.mkdir(parents=True, exist_ok=True)
     args.log.parent.mkdir(parents=True, exist_ok=True)
     build_setup(args)

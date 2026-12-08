@@ -1,13 +1,13 @@
-#include "veyra/source/DeckLinkCapture.h"
-#include "veyra/source/DeckLinkInputConnection.h"
+#include "lumivo/source/DeckLinkCapture.h"
+#include "lumivo/source/DeckLinkInputConnection.h"
 #include <windows.h>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <thread>
 #include <vector>
-using namespace veyra::source::decklink;
-using namespace veyra::pipeline;
+using namespace lumivo::source::decklink;
+using namespace lumivo::pipeline;
 namespace {
 Mode makeMode(uint32_t id=1,unsigned width=1920){
     Mode m;m.id=id;m.width=width;m.height=1080;m.duration=1001;m.scale=60000;m.name=L"fixture";

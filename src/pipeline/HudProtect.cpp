@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 constexpr unsigned matchStride=7;
 constexpr unsigned detectStride=9;

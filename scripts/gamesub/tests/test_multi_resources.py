@@ -18,7 +18,7 @@ from gamesub.fingerprint import Library, Match
 from gamesub.multi import AudioWindow, MultiEngine
 from gamesub.resources import Resource, load_resources
 from gamesub.tracker import Timeline
-from gamesub import veyra_worker as worker
+from gamesub import lumivo_worker as worker
 from scripts.split_resource_pack import split
 
 

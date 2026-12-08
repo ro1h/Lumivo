@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // All HTTP replies are synthetic. No Sony endpoint, real account or console is contacted.
-#include "veyra/ui/PsnService.h"
-#include "veyra/ui/RemotePlayResume.h"
-#include "veyra/remoteplay/ChiakiBackend.h"
+#include "lumivo/ui/PsnService.h"
+#include "lumivo/ui/RemotePlayResume.h"
+#include "lumivo/remoteplay/ChiakiBackend.h"
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QElapsedTimer>
@@ -26,8 +26,8 @@
 #include <iostream>
 #include <stdexcept>
 
-using namespace veyra;
-namespace veyra::ui {
+using namespace lumivo;
+namespace lumivo::ui {
 struct PsnServiceTestAccess {
     static QUrl login(PsnService& p){return p.authorizationUrl();}
     static void expire(PsnService& p){p.account_.expiry=1;}

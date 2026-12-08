@@ -1,9 +1,9 @@
 """Preserve the approved dependency sources and add actual subtitle source inputs."""
 from pathlib import Path
 import hashlib,json,subprocess,zipfile,tarfile
-ROOT=Path(__file__).resolve().parents[1];BASE=Path('E:/项目/Veyra');TASK='publish-2.0.4-20261006'
-OUT=BASE/'releases'/TASK;OLD=BASE/'releases/release-2.0.3-20261004/Veyra-2.0.3-dependency-source.zip'
-DOWNLOAD=BASE/'downloads/vcpkg-libass-20261005';VCPKG=Path('C:/veyra-deps/vcpkg');INSTALLED=Path('E:/veyra-ascii-20261005/installed/x64-windows-static')
+ROOT=Path(__file__).resolve().parents[1];BASE=Path('E:/项目/Lumivo');TASK='publish-2.0.4-20261006'
+OUT=BASE/'releases'/TASK;OLD=BASE/'releases/release-2.0.3-20261004/Lumivo-2.0.3-dependency-source.zip'
+DOWNLOAD=BASE/'downloads/vcpkg-libass-20261005';VCPKG=Path('C:/lumivo-deps/vcpkg');INSTALLED=Path('E:/lumivo-ascii-20261005/installed/x64-windows-static')
 def sha(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def git(*a):return subprocess.check_output(['git','-C',str(VCPKG),*a],stderr=subprocess.PIPE).decode('utf8').strip()
@@ -12,7 +12,7 @@ assert git('rev-parse','HEAD')=='30ef65cad98f08e7197c9a1656fbd871bcb72f2d' and n
 sources=['libass-libass-0.17.5.tar.gz','freetype-freetype-VER-2-14-3.tar.gz','fribidi-fribidi-v1.0.16.tar.gz','harfbuzz-harfbuzz-14.4.0.tar.gz',
          'pnggroup-libpng-v1.6.58.tar.gz','madler-zlib-v1.3.2.tar.gz','google-brotli-v1.2.0.tar.gz','bzip2-1.0.8.tar.gz']
 ports=['libass','freetype','fribidi','harfbuzz','libpng','zlib','brotli','bzip2','vcpkg-cmake','vcpkg-cmake-config','vcpkg-cmake-get-vars','vcpkg-tool-meson']
-target=OUT/'Veyra-2.0.4-dependency-source.zip';assert not target.exists();records=[]
+target=OUT/'Lumivo-2.0.4-dependency-source.zip';assert not target.exists();records=[]
 def put(z,name,data):
     z.writestr(name,data);records.append(dict(path=name,size=len(data),sha256=hashlib.sha256(data).hexdigest()))
 with zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
@@ -39,7 +39,7 @@ with zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
     libs={p.name:sha(p) for p in (INSTALLED/'lib').glob('*.lib')}
     put(z,'subtitle-sources/linked-library-provenance.json',json.dumps(libs,indent=2).encode())
     put(z,'BUILD_2.0.4.md',(ROOT/'docs/BUILD_2.0.4.md').read_bytes())
-    put(z,'README.txt',b'Veyra2.0.4 corresponding open-source dependencies. Extract unchanged/Veyra-2.0.3-dependency-source.zip, then its nested 2.0.0 dependency source for Qt6.8.3, patched FFmpeg/dav1d, Chiaki, Moonlight, Xbox/WebRTC, OpenSSL, FidelityFX2.3.0 and existing MIT source. subtitle-sources contains the actual upstream libass/font/compression source archives, pinned vcpkg port recipes/patches/scripts and installed metadata. Rebuild/relink the tagged Veyra application with modified static libraries if desired. Preserve licenses and the PS5 slice patch. Proprietary NVIDIA SDKs, runtimes and model weights are excluded.\n')
+    put(z,'README.txt',b'Lumivo2.0.4 corresponding open-source dependencies. Extract unchanged/Lumivo-2.0.3-dependency-source.zip, then its nested 2.0.0 dependency source for Qt6.8.3, patched FFmpeg/dav1d, Chiaki, Moonlight, Xbox/WebRTC, OpenSSL, FidelityFX2.3.0 and existing MIT source. subtitle-sources contains the actual upstream libass/font/compression source archives, pinned vcpkg port recipes/patches/scripts and installed metadata. Rebuild/relink the tagged Lumivo application with modified static libraries if desired. Preserve licenses and the PS5 slice patch. Proprietary NVIDIA SDKs, runtimes and model weights are excluded.\n')
     z.writestr('source-manifest.json',json.dumps(records,ensure_ascii=False,indent=2))
 with zipfile.ZipFile(target) as z:
     assert z.testzip() is None

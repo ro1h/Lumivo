@@ -1,9 +1,9 @@
-#include "veyra/engine/ReplayBuffer.h"
+#include "lumivo/engine/ReplayBuffer.h"
 
 #include <algorithm>
 #include <climits>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 constexpr int64_t kAudioRate=48000;
 constexpr int64_t kAudioFrame=1024;
@@ -147,4 +147,4 @@ ReplayBuffer::Coverage ReplayBuffer::coverage() const {
     return out;
 }
 
-} // namespace veyra::engine
+} // namespace lumivo::engine

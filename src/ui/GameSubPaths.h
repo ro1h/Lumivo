@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
-#include "veyra/base/PortableLayout.h"
+#include "lumivo/base/PortableLayout.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 // Add-ons belong to the portable root, outside the launcher's replaceable versions.
 inline std::filesystem::path gameSubRoot(const std::filesystem::path& playerDirectory) {
@@ -18,4 +18,4 @@ inline std::filesystem::path findGameSubHud(const std::filesystem::path& root) {
     return std::filesystem::is_regular_file(file, error) ? file : std::filesystem::path{};
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

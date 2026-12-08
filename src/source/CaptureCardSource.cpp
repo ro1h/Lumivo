@@ -1,35 +1,35 @@
-#include "veyra/source/CaptureCardSource.h"
-#include "veyra/source/CaptureStartFallback.h"
-#include "veyra/sink/AudioGain.h"
-#include "veyra/source/DeckLinkCapture.h"
-#include "veyra/source/CaptureFrameRate.h"
-#include "veyra/source/WasapiAudioInput.h"
-#include "veyra/source/CaptureTiming.h"
-#include "veyra/source/CaptureMediaType.h"
-#include "veyra/source/DirectShowCaptureSetup.h"
-#include "veyra/source/CaptureSignalProbe.h"
-#include "veyra/pipeline/CaptureUploadFrame.h"
-#include "veyra/source/NativeCaptureSink.h"
-#include "veyra/source/CaptureDriverCadence.h"
+#include "lumivo/source/CaptureCardSource.h"
+#include "lumivo/source/CaptureStartFallback.h"
+#include "lumivo/sink/AudioGain.h"
+#include "lumivo/source/DeckLinkCapture.h"
+#include "lumivo/source/CaptureFrameRate.h"
+#include "lumivo/source/WasapiAudioInput.h"
+#include "lumivo/source/CaptureTiming.h"
+#include "lumivo/source/CaptureMediaType.h"
+#include "lumivo/source/DirectShowCaptureSetup.h"
+#include "lumivo/source/CaptureSignalProbe.h"
+#include "lumivo/pipeline/CaptureUploadFrame.h"
+#include "lumivo/source/NativeCaptureSink.h"
+#include "lumivo/source/CaptureDriverCadence.h"
 #include <unordered_set>
 #include <avrt.h>
-#include "veyra/source/CaptureBuffer.h"
-#include "veyra/source/CaptureFormatRank.h"
-#include "veyra/source/CaptureFrameIntervals.h"
-#include "veyra/source/DirectShowFormatDiscovery.h"
-#include "veyra/source/CaptureCodec.h"
-#include "veyra/source/CaptureCompressedDecoder.h"
-#include "veyra/source/AverMediaAudioSwitch.h"
-#include "veyra/source/AverMediaVendorAudio.h"
-#include "veyra/source/CaptureAudioDeliveryPolicy.h"
-#include "veyra/source/ElgatoHdrControl.h"
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/FileIdentity.h"
-#include "veyra/Log.h"
-#include "veyra/sink/AudioFormat.h"
-#include "veyra/sink/BitstreamAudio.h"
-#include "veyra/sink/BitstreamAudioSink.h"
-#include "veyra/sink/HdmiBitstreamOutput.h"
+#include "lumivo/source/CaptureBuffer.h"
+#include "lumivo/source/CaptureFormatRank.h"
+#include "lumivo/source/CaptureFrameIntervals.h"
+#include "lumivo/source/DirectShowFormatDiscovery.h"
+#include "lumivo/source/CaptureCodec.h"
+#include "lumivo/source/CaptureCompressedDecoder.h"
+#include "lumivo/source/AverMediaAudioSwitch.h"
+#include "lumivo/source/AverMediaVendorAudio.h"
+#include "lumivo/source/CaptureAudioDeliveryPolicy.h"
+#include "lumivo/source/ElgatoHdrControl.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/sink/AudioFormat.h"
+#include "lumivo/sink/BitstreamAudio.h"
+#include "lumivo/sink/BitstreamAudioSink.h"
+#include "lumivo/sink/HdmiBitstreamOutput.h"
 #include <windows.h>
 #include <cfgmgr32.h>
 #include <tlhelp32.h>
@@ -54,7 +54,7 @@ extern "C" {
 #include <optional>
 #include <format>
 #include <chrono>
-#include "veyra/source/CaptureAudioClock.h"
+#include "lumivo/source/CaptureAudioClock.h"
 #include <cmath>
 #include <cwctype>
 #include <string_view>
@@ -62,8 +62,8 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-#include "veyra/source/MagewellCapture.h"
-namespace veyra::source {
+#include "lumivo/source/MagewellCapture.h"
+namespace lumivo::source {
 using Microsoft::WRL::ComPtr;
 
 namespace {
@@ -134,7 +134,7 @@ private:
     }
 };
 
-DWORD otherVeyraPid() {
+DWORD otherLumivoPid() {
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot == INVALID_HANDLE_VALUE) return 0;
     const DWORD self = GetCurrentProcessId();
@@ -145,7 +145,7 @@ DWORD otherVeyraPid() {
         // Skip our own worker subprocesses. Existence of another process only
         // makes contention possible. The device reservation verifies ownership.
         if (entry.th32ProcessID != self && entry.th32ParentProcessID != self
-            && _wcsicmp(entry.szExeFile, L"veyra_qml_ui.exe") == 0) {
+            && _wcsicmp(entry.szExeFile, L"lumivo_qml_ui.exe") == 0) {
             pid = entry.th32ProcessID;
             break;
         }
@@ -167,12 +167,12 @@ std::wstring captureFailureAdvice(long code) {
     }
     switch (code) {
     case HRESULT_FROM_WIN32(ERROR_NO_SYSTEM_RESOURCES):
-        if (const auto pid = otherVeyraPid())
-            return std::format(L"驱动报告系统资源不足。另一个 Veyra（PID {}）可能正在使用采集卡，请关闭后重试。", pid);
+        if (const auto pid = otherLumivoPid())
+            return std::format(L"驱动报告系统资源不足。另一个 Lumivo（PID {}）可能正在使用采集卡，请关闭后重试。", pid);
         return L"驱动报告系统资源不足。请退出 OBS、Windows 相机或采集卡厂商软件后重试，并检查设备连接和驱动。";
     case HRESULT_FROM_WIN32(ERROR_BUSY):
-        if (const auto pid = otherVeyraPid())
-            return std::format(L"设备当前忙。另一个 Veyra（PID {}）可能正在使用采集卡，请关闭后重试。", pid);
+        if (const auto pid = otherLumivoPid())
+            return std::format(L"设备当前忙。另一个 Lumivo（PID {}）可能正在使用采集卡，请关闭后重试。", pid);
         return L"设备当前忙。请关闭可能正在采集的应用后重试。";
     case HRESULT_FROM_WIN32(ERROR_SHARING_VIOLATION):
         return L"设备当前忙。请关闭可能正在采集的应用后重试。";
@@ -231,7 +231,7 @@ std::wstring deviceLeaseName(std::wstring path) {
     if (path.empty()) return {};
     CharLowerBuffW(path.data(), DWORD(path.size()));
     const auto key = sha256Hex(reinterpret_cast<const uint8_t*>(path.data()), path.size() * sizeof(wchar_t));
-    return key.empty() ? std::wstring{} : L"Local\\Veyra.Capture." + std::wstring(key.begin(), key.end());
+    return key.empty() ? std::wstring{} : L"Local\\Lumivo.Capture." + std::wstring(key.begin(), key.end());
 }
 
 // Legacy qedit interfaces are intentionally declared without obsolete qedit.h,
@@ -243,7 +243,7 @@ const CLSID NullRendererClass={0xc1f400a4,0x3f08,0x11d3,{0x9f,0x0b,0x00,0x60,0x0
 void freeType(AM_MEDIA_TYPE* t,bool pointer=true){if(!t)return;CoTaskMemFree(t->pbFormat);if(t->pUnk)t->pUnk->Release();if(pointer)CoTaskMemFree(t);}
 // Adapted from obsproject/libdshowcapture c13d4b7b0c66979396ba0a9060c9aafc15bb7b22,
 // source/device-vendor.cpp SetTonemapperAvermedia (Lain Bailey, LGPL-2.1-or-later).
-// Veyra scopes the request to the selected AVerMedia PCI/USB filter, logs Set
+// Lumivo scopes the request to the selected AVerMedia PCI/USB filter, logs Set
 // and readback, and reissues it on EVERY connection (including after OBS).
 // Only the P010/P016 passthrough request is issued. Forcing the hardware
 // tonemapper ON for 8-bit formats is NOT done: on the reported GC573 the 4K
@@ -884,8 +884,8 @@ static bool copyCapturePixels(const CaptureMediaLayout& layout,const uint8_t* da
     // needs no copy: a still screen, a map or "no signal" wrote the same 12-25 MB
     // (4K) 60 times a second, 1-3 ms each on the capture thread. Only when the
     // selected target (upload memory or CPU planes) is the one holding it.
-    // VEYRA_TEST_CAPTURE_COPY_REPEATS=1 copies every sample (A/B).
-    static const bool copyRepeats=GetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_COPY_REPEATS",nullptr,0)>0;
+    // LUMIVO_TEST_CAPTURE_COPY_REPEATS=1 copies every sample (A/B).
+    static const bool copyRepeats=GetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_COPY_REPEATS",nullptr,0)>0;
     if(!copyRepeats&&upload&&upload->pictureValid&&upload->pictureRepeat&&upload->contentPictureId&&
        upload->pictureId==upload->contentPictureId&&upload->contentDirect==upload->direct&&upload->contentFlipped==flip){
         sampleProxy();
@@ -1160,10 +1160,10 @@ struct CaptureCardSource::Impl:ISampleGrabberCB {
     // frame (CaptureUploadFrame.h). Semiplanar and packed layouts keep their
     // format; planar I420/YV12 becomes NV12. Layouts that are converted per
     // pixel on the CPU (NV21, legacy rollback, 32-bit RGB) keep ordinary frames,
-    // as does VEYRA_TEST_CAPTURE_CPU_FRAMES=1 for A/B runs.
+    // as does LUMIVO_TEST_CAPTURE_CPU_FRAMES=1 for A/B runs.
     const bool packed10=p.layout.packing==CapturePacking::V210||p.layout.packing==CapturePacking::Rgb10xLE;
     AVPixelFormat uploadFormat=AV_PIX_FMT_NONE;
-    if(desc.d3d12Device&&!p.compressedPath&&GetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_CPU_FRAMES",nullptr,0)==0){
+    if(desc.d3d12Device&&!p.compressedPath&&GetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_CPU_FRAMES",nullptr,0)==0){
         const bool legacyYuy2=p.layout.format==AV_PIX_FMT_YUYV422&&(p.layout.packing==CapturePacking::Uyvy||p.layout.packing==CapturePacking::Yvyu);
         if(packed10)uploadFormat=AV_PIX_FMT_BGRA;
         else if(p.layout.planes==3&&p.layout.format==AV_PIX_FMT_YUV420P&&p.info.width%2==0&&p.info.height%2==0)uploadFormat=AV_PIX_FMT_NV12;
@@ -2149,13 +2149,13 @@ bool CaptureCardSource::configureDevice(const SourceOpenDesc& desc) {
         const auto result = GetLastError();
         if (!lease) {
             log::warn("capture-device", std::format("could not reserve device error={}", result));
-            setFailure(L"Veyra device reservation", HRESULT_FROM_WIN32(result));
+            setFailure(L"Lumivo device reservation", HRESULT_FROM_WIN32(result));
             return false;
         }
         if (result == ERROR_ALREADY_EXISTS) {
             CloseHandle(lease);
-            log::warn("capture-device", "this device is reserved by an existing Veyra capture session");
-            error_ = L"另一个 Veyra 采集会话正在使用此设备。请停止原会话中的采集后重试。";
+            log::warn("capture-device", "this device is reserved by an existing Lumivo capture session");
+            error_ = L"另一个 Lumivo 采集会话正在使用此设备。请停止原会话中的采集后重试。";
             return false;
         }
         p.deviceLease = lease;
@@ -2195,7 +2195,7 @@ bool CaptureCardSource::configureDevice(const SourceOpenDesc& desc) {
     log::info("capture-rate",std::format("requestFps={:.6f} interval100ns={} deviceNegotiation=1 softwareLimiter=0",expectedFps,interval));
     const auto deviceName=captureDeviceName(devicePath);p.signalProbeEnabled=isBlackmagicCaptureDevice(deviceName,devicePath);
     wchar_t legacyFlag[2]{};
-    const bool bmdLegacy=GetEnvironmentVariableW(L"VEYRA_BMD_DSHOW_LEGACY",legacyFlag,2)==1&&legacyFlag[0]==L'1';
+    const bool bmdLegacy=GetEnvironmentVariableW(L"LUMIVO_BMD_DSHOW_LEGACY",legacyFlag,2)==1&&legacyFlag[0]==L'1';
     const bool bmdCompat=p.signalProbeEnabled&&!bmdLegacy;
     if(p.signalProbeEnabled)log::info("capture-bmd-compat",std::format("enabled={} legacyOverride={} allocator={} bufferRequirements={} connectType={} dibOrientation={} notSignalDetection=1",bmdCompat,bmdLegacy,bmdCompat?"upstream":"sink-default",bmdCompat?"driver":"N4",bmdCompat?"output-selected":"explicit",bmdCompat?"driver":"request-top-down"));
     const auto upstream=dshow::connectCaptureCrossbar(p.graph.Get(),p.builder.Get(),p.device.Get());
@@ -2507,7 +2507,7 @@ bool CaptureCardSource::configureDevice(const SourceOpenDesc& desc) {
         // Keep a bounded 3-packet queue (matching 2.2.2) so USB bursts and
         // parallel MJPEG workers do not drop queue-head frames (#529).
         p.compressedQueueLimit=3u;
-        p.mjpegParallel=p.codec==CaptureCodec::Mjpeg&&cores>=4&&GetEnvironmentVariableW(L"VEYRA_TEST_MJPEG_SINGLE",nullptr,0)==0;
+        p.mjpegParallel=p.codec==CaptureCodec::Mjpeg&&cores>=4&&GetEnvironmentVariableW(L"LUMIVO_TEST_MJPEG_SINGLE",nullptr,0)==0;
         p.compressedOrder=p.lastPublishedOrder=p.reorderDrops=0;
         if(p.mjpegParallel){
             const unsigned wanted=std::clamp(cores/4,2u,4u);
@@ -2523,7 +2523,7 @@ bool CaptureCardSource::configureDevice(const SourceOpenDesc& desc) {
             av_frame_free(&p.frame);av_frame_free(&p.pendingFrame);
             unsigned uploadTargets=0;
             for(size_t i=0;i<p.extraDecoders.size()+3;++i){
-                AVFrame* frame=GetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_CPU_FRAMES",nullptr,0)==0?
+                AVFrame* frame=GetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_CPU_FRAMES",nullptr,0)==0?
                     pipeline::allocCaptureUploadFrame(static_cast<ID3D12Device*>(desc.d3d12Device),AV_PIX_FMT_NV12,p.layout.width,p.layout.height):nullptr;
                 if(frame)++uploadTargets;
                 else{
@@ -2538,7 +2538,7 @@ bool CaptureCardSource::configureDevice(const SourceOpenDesc& desc) {
             log::info("capture-decode",std::format("parallel MJPEG decode workers={} targets={} uploadBacked={} queue={}",1+p.extraDecoders.size(),p.compressedFree.size(),uploadTargets,p.compressedQueueLimit));
         }else{
         for(int i=0;i<2;++i){
-            AVFrame* frame=(p.codec==CaptureCodec::Mjpeg&&GetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_CPU_FRAMES",nullptr,0)==0)?
+            AVFrame* frame=(p.codec==CaptureCodec::Mjpeg&&GetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_CPU_FRAMES",nullptr,0)==0)?
                 pipeline::allocCaptureUploadFrame(static_cast<ID3D12Device*>(desc.d3d12Device),AV_PIX_FMT_NV12,p.layout.width,p.layout.height):nullptr;
             if(!frame){
                 frame=av_frame_alloc();if(!frame)return false;
@@ -2576,7 +2576,7 @@ bool CaptureCardSource::configureDevice(const SourceOpenDesc& desc) {
     // Log the upstream type after DirectShow has finished negotiation. The
     // RGB32 output's nominal FPS alone is not proof of actual callback cadence.
     AM_MEDIA_TYPE* actual=nullptr;const auto formatHr=p.config->GetFormat(&actual);
-    veyra::log::info("capture",std::format("configured {}x{} nominalFps={:.3f} upstreamSubtype=0x{:08X} formatHr=0x{:X} mailbox=1 ownedBuffers=2 deferredRun=1 audioDevice={}",
+    lumivo::log::info("capture",std::format("configured {}x{} nominalFps={:.3f} upstreamSubtype=0x{:08X} formatHr=0x{:X} mailbox=1 ownedBuffers=2 deferredRun=1 audioDevice={}",
         p.info.width,p.info.height,p.info.averageFps,actual?unsigned(actual->subtype.Data1):0,unsigned(formatHr),audio));freeType(actual);
     return true;
 }
@@ -2775,7 +2775,7 @@ bool CaptureCardSource::connectDirectShowAudio(const SourceOpenDesc& desc){
 std::vector<AudioType> audioTypes;std::vector<AudioType> bitstreamTypes;unsigned typeIndex=0;
 // Dolby/DTS bitstream capability probe: the capture card may expose AC-3 /
 // E-AC-3 (Dolby Digital Plus, includes Atmos over DD+) / TrueHD / DTS instead
-// of PCM. Veyra currently consumes PCM only, so a compressed stream is reported
+// of PCM. Lumivo currently consumes PCM only, so a compressed stream is reported
 // here (and then ignored) instead of being silently mis-parsed. Dolby passthrough
 // work builds on this inventory.
 unsigned bitstreamTypeCount=0;std::string bitstreamSummary;
@@ -2887,7 +2887,7 @@ if(surroundPins.empty()&&audioTypes.empty()&&(!allowBitstream||bitstreamTypes.em
                 }
                 return target->push(bytes,size_t(sample->GetActualDataLength()),pts,sample->IsDiscontinuity()==S_OK)?S_OK:E_FAIL;
             },candidate,terminal);
-            if(SUCCEEDED(hr))hr=p.graph->AddFilter(candidate.Get(),L"Veyra audio PCM");
+            if(SUCCEEDED(hr))hr=p.graph->AddFilter(candidate.Get(),L"Lumivo audio PCM");
             // Request small input blocks before connection; downstream
             // playback cannot undo time spent filling a driver buffer.
             // Some devices reject this advisory API, so do not fail capture.
@@ -2950,7 +2950,7 @@ if(surroundPins.empty()&&audioTypes.empty()&&(!allowBitstream||bitstreamTypes.em
                             if(FAILED(sample->GetPointer(&bytes)))return VFW_E_SAMPLE_TIME_NOT_SET;
                             return sink->write(bytes,size_t(sample->GetActualDataLength()))?S_OK:E_FAIL;
                         },candidate,terminal);
-                        if(SUCCEEDED(hr))hr=p.graph->AddFilter(candidate.Get(),L"Veyra audio bitstream passthrough");
+                        if(SUCCEEDED(hr))hr=p.graph->AddFilter(candidate.Get(),L"Lumivo audio bitstream passthrough");
                         if(SUCCEEDED(hr))hr=p.graph->ConnectDirect(audioPin.Get(),terminal.Get(),type);
                         if(SUCCEEDED(hr)){
                             p.audioSink=candidate;p.audioPassthrough=passthrough;
@@ -3024,7 +3024,7 @@ if(surroundPins.empty()&&audioTypes.empty()&&(!allowBitstream||bitstreamTypes.em
                 const double pts=clock.observe(timed?std::optional<double>(double(begin)/10000):std::nullopt,arrival,1000.0*pcmBuffer->size()/channels/rate,sample->IsDiscontinuity()==S_OK);
                 return target->push(pcmBuffer->data(),pcmBuffer->size()*sizeof(float),pts,sample->IsDiscontinuity()==S_OK)?S_OK:E_FAIL;
             },candidate,terminal);
-            if(SUCCEEDED(hr))hr=p.graph->AddFilter(candidate.Get(),L"Veyra audio bitstream");
+            if(SUCCEEDED(hr))hr=p.graph->AddFilter(candidate.Get(),L"Lumivo audio bitstream");
             if(SUCCEEDED(hr))hr=p.graph->ConnectDirect(audioPin.Get(),terminal.Get(),type);
             if(SUCCEEDED(hr)){
                 p.audioSink=candidate;p.audioSession=std::move(session);p.audioBitstream=decoder;
@@ -3145,7 +3145,7 @@ bool CaptureCardSource::start(){
     if(!p.info.opened&&p.magewell){p.magewell->stop();p.magewellDelivering=false;}
     if(p.vendorDelivering)p.vendorDelivering->store(p.info.opened);
     if(p.info.opened&&p.wasapi&&!p.wasapi->start())p.audioError=L"WASAPI 音频启动失败；视频继续运行";
-    veyra::log::info("capture",std::format("Run hr=0x{:08X} actual={}x{} nominalFps={:.3f} mailbox=1 ownedBuffers=2",unsigned(hr),p.info.width,p.info.height,p.info.averageFps));return p.info.opened;
+    lumivo::log::info("capture",std::format("Run hr=0x{:08X} actual={}x{} nominalFps={:.3f} mailbox=1 ownedBuffers=2",unsigned(hr),p.info.width,p.info.height,p.info.averageFps));return p.info.opened;
 }
 bool CaptureCardSource::audioRecoveryNeeded(){
     auto& p=*p_;

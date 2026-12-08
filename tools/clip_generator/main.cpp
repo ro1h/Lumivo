@@ -1,5 +1,5 @@
-// veyra_clip_gen - deterministic H.264 corpus clip generator (tool-only build).
-// Links the openh264-enabled FFmpeg from the local toolchain and veyra_base
+// lumivo_clip_gen - deterministic H.264 corpus clip generator (tool-only build).
+// Links the openh264-enabled FFmpeg from the local toolchain and lumivo_base
 // (SHA-256). The player never links these libraries.
 //
 // Scenarios (Playbook section 20; every renderer is a pure function of
@@ -23,7 +23,7 @@
 #include <string>
 #include <vector>
 
-#include <veyra/FileIdentity.h>
+#include <lumivo/FileIdentity.h>
 
 extern "C" {
 #include <libavformat/avformat.h>
@@ -432,7 +432,7 @@ int makeCorpus(const std::string& dir)
     const int seconds = 10;
 
     std::string manifest;
-    manifest += "{\n  \"generator\": \"veyra_clip_gen\",\n  \"generatorVersion\": 2,\n";
+    manifest += "{\n  \"generator\": \"lumivo_clip_gen\",\n  \"generatorVersion\": 2,\n";
     manifest += "  \"pathBase\": \"manifest-dir\",\n  \"clips\": [\n";
     bool first = true;
     for (const auto& sc : scenarios) {
@@ -445,10 +445,10 @@ int makeCorpus(const std::string& dir)
                 std::fprintf(stderr, "clip-gen: corpus generation failed rc=%d for %s\n", rc, path.c_str());
                 return rc;
             }
-            veyra::FileIdentity ident;
-            veyra::IdentityError err = veyra::IdentityError::None;
+            lumivo::FileIdentity ident;
+            lumivo::IdentityError err = lumivo::IdentityError::None;
             std::wstring wide(path.begin(), path.end());
-            if (!veyra::computeFileIdentity(wide, ident, err) || ident.sha256Upper.empty()) {
+            if (!lumivo::computeFileIdentity(wide, ident, err) || ident.sha256Upper.empty()) {
                 std::fprintf(stderr, "clip-gen: identity/hash failed for %s err=%d\n", path.c_str(), static_cast<int>(err));
                 return 10;
             }
@@ -456,7 +456,7 @@ int makeCorpus(const std::string& dir)
             first = false;
             manifest += std::format("    {{\"scenario\": \"{}\", \"width\": {}, \"height\": {}, \"fps\": {}, "
                 "\"durationSeconds\": {}, \"frames\": {}, \"path\": \"corpus/{}\", \"sizeBytes\": {}, "
-                "\"sha256\": \"{}\", \"command\": \"veyra_clip_gen --scenario {} --width {} --height {} "
+                "\"sha256\": \"{}\", \"command\": \"lumivo_clip_gen --scenario {} --width {} --height {} "
                 "--fps {} --seconds {} --output {}\"}}",
                 sc.name, ext.w, ext.h, fps, seconds, static_cast<long long>(frames), file,
                 static_cast<unsigned long long>(ident.sizeBytes), ident.sha256Upper,

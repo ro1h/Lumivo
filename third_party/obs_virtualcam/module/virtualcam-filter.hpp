@@ -1,4 +1,4 @@
-// Adapted for Veyra from OBS Studio 7e3aa99811798255bd1a13a6da7260ada76a4d95.
+// Adapted for Lumivo from OBS Studio 7e3aa99811798255bd1a13a6da7260ada76a4d95.
 // GPL-2.0-or-later; original attribution and exact file hashes: ../UPSTREAM.json.
 #pragma once
 
@@ -61,7 +61,7 @@ class VCamFilter : public DShow::OutputFilter {
 	inline uint64_t GetTime();
 
 	void Thread();
-	/* Veyra paced delivery (virtualcam-filter.cpp, 2026-11-17). Clock: video_queue_now_100ns. */
+	/* Lumivo paced delivery (virtualcam-filter.cpp, 2026-11-17). Clock: video_queue_now_100ns. */
 	uint64_t last_sequence = 0, latency = 0, next_grid = 0, next_repeat = 0, next_placeholder = 0, next_announce = 0;
 	uint64_t adapted_sequence = 0, trace_looked = 0;
 	int64_t window_peak = 0;

@@ -13,7 +13,7 @@ p.add_argument('--source',type=Path,required=True)
 p.add_argument('--dll',type=Path,required=True)
 p.add_argument('--out',type=Path,required=True)
 a=p.parse_args()
-a.out.resolve().relative_to(Path('E:/项目/Veyra').resolve())
+a.out.resolve().relative_to(Path('E:/项目/Lumivo').resolve())
 if a.out.exists():raise SystemExit('Output must be a new directory')
 if subprocess.check_output(['git','rev-parse','HEAD'],cwd=a.source,text=True).strip()!=PIN:
     raise SystemExit('Unexpected upstream source revision')
@@ -48,7 +48,7 @@ for line in (a.package/'DLSS5-AMD/native-game-flags.txt').read_text(encoding='ut
         keys.append(line)
 keys+=['DLSS5_FAST_NUMERIC=0','DLSS5_FRAME_STATS=0']
 (a.out/'assets/native-game-flags.txt').write_text('\n'.join(keys)+'\n',encoding='ascii')
-(a.out/'LOCAL-EXPERIMENT.txt').write_text('Veyra AMD NR local experiment\nRuntime code: lmxxf MIT, '+PIN+'\nAssets: user-provided Magpie-DLSS5-AMD 0.39 package. NVIDIA-derived model weights are not MIT code.\nRequires AMD RX 9000 and driver-provided amdhip64_7.dll; do not copy a driver from another machine.\nNo ReShade/Magpie injection module is loaded by Veyra. AMD inference/quality not verified on this RTX 5070.\nInternal input: height <=1080, <=1920x1080 pixels; native export above this budget is rejected.\nHDR is rejected. Keep process DLSS5_CODEC_SRGB/DLSS5_VIT_ADAPTIVE absent or 0.\n',encoding='utf8')
+(a.out/'LOCAL-EXPERIMENT.txt').write_text('Lumivo AMD NR local experiment\nRuntime code: lmxxf MIT, '+PIN+'\nAssets: user-provided Magpie-DLSS5-AMD 0.39 package. NVIDIA-derived model weights are not MIT code.\nRequires AMD RX 9000 and driver-provided amdhip64_7.dll; do not copy a driver from another machine.\nNo ReShade/Magpie injection module is loaded by Lumivo. AMD inference/quality not verified on this RTX 5070.\nInternal input: height <=1080, <=1920x1080 pixels; native export above this budget is rejected.\nHDR is rejected. Keep process DLSS5_CODEC_SRGB/DLSS5_VIT_ADAPTIVE absent or 0.\n',encoding='utf8')
 files=[{'path':f.relative_to(a.out).as_posix(),'size':f.stat().st_size,'sha256':sha(f)} for f in sorted(a.out.rglob('*')) if f.is_file()]
 report={'upstream':PIN,'asset_package':str(a.package.resolve()),'package_checksums':count,
         'weight_files':186,'mapping_files':2,'hip_modules':62,'architectures':['gfx1200','gfx1201'],

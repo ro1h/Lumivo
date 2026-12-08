@@ -1,11 +1,11 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/source/MediaFileSource.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/source/MediaFileSource.h"
 #include <filesystem>
 #include <DirectXPackedVector.h>
 #include <iostream>
@@ -13,8 +13,8 @@
 #include <cmath>
 #include <array>
 #include <wincodec.h>
-using namespace veyra;
-using namespace veyra::pipeline;
+using namespace lumivo;
+using namespace lumivo::pipeline;
 // Readback is confined to this test; production HDR remains GPU-resident.
 static bool read(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,ID3D12Resource* tex,std::vector<float>& values){
     const auto d=tex->GetDesc();D3D12_PLACED_SUBRESOURCE_FOOTPRINT fp{};UINT64 bytes;

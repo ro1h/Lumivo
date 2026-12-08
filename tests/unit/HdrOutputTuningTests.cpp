@@ -9,10 +9,10 @@
 #include <limits>
 #include <memory>
 
-#include "veyra/engine/EffectChain.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/engine/HdrOutputTuning.h"
-#include "veyra/engine/PresetLibrary.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/engine/HdrOutputTuning.h"
+#include "lumivo/engine/PresetLibrary.h"
 
 namespace {
 
@@ -28,7 +28,7 @@ void check(bool ok, const std::string& what) {
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    using namespace veyra::engine;
+    using namespace lumivo::engine;
 
     check(resolveHdrDisplayPeakNits(0, 10000, false) == 0, "untrusted peak leaves curve at its reference");
     check(resolveHdrDisplayPeakNits(0, 800, true) == 800, "plausible peak sets curve scaling");
@@ -493,7 +493,7 @@ int main() {
         entry.globals=ChainGlobalSettings::capture(s);entry.flow=PresetFlowSettings::capture(s);
         check(library.load()&&library.put(entry),"persist: save existing v10 Flow entry");
         const auto oldPath=std::filesystem::path(path).concat(L".flow");const auto before=read(oldPath);
-        check(before.starts_with("VEYRA_PRESET_LIBRARY 10"),"persist: existing Flow uses v10 without an HDR block");
+        check(before.starts_with("LUMIVO_PRESET_LIBRARY 10"),"persist: existing Flow uses v10 without an HDR block");
         const auto* preset=findHdrTuningPreset("darkAndBright");
         s.hdrCurve=preset->curve;s.hdrMetadata=preset->metadata;
         s.hdrCurve.strengthPercent=140;s.hdrCurve.displayPeakNits=1600;
@@ -514,7 +514,7 @@ int main() {
         auto loaded=std::make_unique<ChainSession>(ChainSession::initial({}));ChainSessionStore reader(sessionPath);
         check(writer.save(*session)&&reader.load(*loaded)&&*loaded==*session,"persist: session v6 restores independent list/node HDR and NR settings");
         const auto encoded=read(std::filesystem::path(sessionPath).concat(L".hdr-output"));
-        check(encoded.starts_with("VEYRA_CHAIN_SESSION 6"),"persist: HDR has its own session version, old v1-v5 retain their layout");
+        check(encoded.starts_with("LUMIVO_CHAIN_SESSION 6"),"persist: HDR has its own session version, old v1-v5 retain their layout");
     }
 
     std::printf(failures == 0 ? "hdr output tuning: all checks passed\n"

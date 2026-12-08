@@ -1,9 +1,9 @@
-#include "veyra/engine/VirtualCamera.h"
-#include "veyra/pipeline/GpuPassUtils.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/VirtualCamera.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
+#include "lumivo/Log.h"
 #include "../virtualcam/CameraRegistration.h"
 #include "shared-memory-queue.h"
-#include "veyra/engine/CameraGrid.h"
+#include "lumivo/engine/CameraGrid.h"
 #include <shellapi.h>
 #include <algorithm>
 #include <array>
@@ -19,7 +19,7 @@
 #include <thread>
 #include <vector>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr unsigned count=4; // readback slots: 4K at 120 fps keeps about 33 ms of readback in flight
@@ -62,7 +62,7 @@ bool sameFile(const std::filesystem::path& a,const std::filesystem::path& b){
 bool machineCurrent(){
     for(bool x86:{false,true}){
         const auto path=virtualcam::registeredModule(x86,true);
-        if(path.empty()||!sameFile(path,modules()/(x86?L"veyra-virtualcam32.dll":L"veyra-virtualcam64.dll")))return false;
+        if(path.empty()||!sameFile(path,modules()/(x86?L"lumivo-virtualcam32.dll":L"lumivo-virtualcam64.dll")))return false;
     }
     return true;
 }
@@ -302,14 +302,14 @@ struct VirtualCamera::State {
         else log::info("virtual-camera",std::format("setup completed remove={} machineRegistered={}",setupRemoves,systemInstalled.load()));
     }
     bool setup(bool remove,std::wstring& why){
-        const auto file=modules()/L"veyra-camera-setup.exe";
+        const auto file=modules()/L"lumivo-camera-setup.exe";
         {
             std::lock_guard lock(control);
             pollSetupLocked();
             if(installing){why=L"正在安装摄像机组件，请等待";return false;}
             std::error_code ec;
             if(!std::filesystem::is_regular_file(file,ec)){
-                why=L"虚拟摄像机组件不完整，请完整解压Veyra软件包";
+                why=L"虚拟摄像机组件不完整，请完整解压Lumivo软件包";
                 return false;
             }
             std::lock_guard text(textMutex);
@@ -464,15 +464,15 @@ bool VirtualCamera::start(uint32_t rate,std::wstring& error){
     if(s.installing){error=L"正在安装摄像机组件，请等待";return false;}
     s.releaseOwnership();
     const auto directory=modules();
-    const auto x64=directory/L"veyra-virtualcam64.dll",x86=directory/L"veyra-virtualcam32.dll";
+    const auto x64=directory/L"lumivo-virtualcam64.dll",x86=directory/L"lumivo-virtualcam32.dll";
     std::error_code ec;
     if(!std::filesystem::is_regular_file(x64,ec)||!std::filesystem::is_regular_file(x86,ec)){
-        error=L"虚拟摄像机组件不完整，请完整解压Veyra软件包";s.fail(error);return false;
+        error=L"虚拟摄像机组件不完整，请完整解压Lumivo软件包";s.fail(error);return false;
     }
-    SetLastError(0);HANDLE owner=CreateMutexW(nullptr,FALSE,L"Local\\VeyraVirtualCameraProducerV1");
+    SetLastError(0);HANDLE owner=CreateMutexW(nullptr,FALSE,L"Local\\LumivoVirtualCameraProducerV1");
     const DWORD last=GetLastError();
     if(!owner||last==ERROR_ALREADY_EXISTS){
-        if(owner)CloseHandle(owner);error=L"另一个Veyra实例已启用虚拟摄像机";s.fail(error);return false;
+        if(owner)CloseHandle(owner);error=L"另一个Lumivo实例已启用虚拟摄像机";s.fail(error);return false;
     }
     s.systemInstalled=machineRegistered();
     s.systemOutdated=s.systemInstalled.load()&&!machineCurrent();
@@ -574,9 +574,9 @@ bool VirtualCamera::record(ID3D12GraphicsCommandList* list,const Frame& frame){
     const int64_t stamp=s.grid.take(logicalNow,interval);
     s.presentedInterval=s.grid.period;
     s.noteCadence(logicalNow,stamp>=0,interval);
-    // Test only: every frame the camera saw (VEYRA_TEST_VIRTUALCAM_TRACE=<csv file>).
+    // Test only: every frame the camera saw (LUMIVO_TEST_VIRTUALCAM_TRACE=<csv file>).
     static FILE* trace=[]{wchar_t path[1024]{};FILE* f=nullptr;
-        if(GetEnvironmentVariableW(L"VEYRA_TEST_VIRTUALCAM_TRACE",path,1024)&&_wfopen_s(&f,path,L"w")==0&&f)std::fputs("now100ns,stamp100ns,interval100ns,generated\n",f);
+        if(GetEnvironmentVariableW(L"LUMIVO_TEST_VIRTUALCAM_TRACE",path,1024)&&_wfopen_s(&f,path,L"w")==0&&f)std::fputs("now100ns,stamp100ns,interval100ns,generated\n",f);
         return f;}();
     if(trace)std::fprintf(trace,"%lld,%lld,%lld,%d\n",(long long)now,(long long)stamp,(long long)interval,int(frame.generated));
     if(stamp<0)return false;

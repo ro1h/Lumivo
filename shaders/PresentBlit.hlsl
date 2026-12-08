@@ -5,7 +5,7 @@
 
 #include "HdrColor.hlsli"
 #include "PresentationRotation.hlsli"
-#ifdef VEYRA_ADAPTIVE_WIDTH
+#ifdef LUMIVO_ADAPTIVE_WIDTH
 #include "PresentationAdaptiveWidth.hlsli"
 #endif
 Texture2D<float4> sourceTex : register(t0);
@@ -18,7 +18,7 @@ cbuffer PresentBlitConstants : register(b0)
     float4 srcDims; // z flags: 1=sRGB encode, 2=fine, 4=PQ encode, 8=SDR white, 16=HDR curve, 32=PQ, 64/128=rotation, 256=dither decode
     float4 dstDims; // x/y=client extent z/w=view center
     // Custom: static HDR brightness curve, applied on absolute nits before the PQ
-    // encode. See veyra/engine/HdrOutputTuning.h for the contract; every field is
+    // encode. See lumivo/engine/HdrOutputTuning.h for the contract; every field is
     // a no-op at its default (lift 0, mid 203, start 0, cap 0).
     float4 curve0;  // x=shadow lift EV, y=shadow range nits, z=mid-gray nits, w=highlight start nits
     float4 curve1;  // x=roll-off scale nits, y=peak cap nits (0 = off)
@@ -35,7 +35,7 @@ cbuffer PresentBlitConstants : register(b0)
 // k&3) and sent as a constant-buffer root descriptor, not a texture: the host
 // rebuilds the whole table every frame, and a dynamic index into a cbuffer is a
 // constant load rather than a sampled fetch. The table is derived on the CPU
-// (veyra/pipeline/DoviEnhancedCurve.h) from the same L1 levels the follow curve
+// (lumivo/pipeline/DoviEnhancedCurve.h) from the same L1 levels the follow curve
 // uses, so nothing here has to know about Dolby Vision itself.
 cbuffer DoviExpansionTable : register(b1)
 {
@@ -159,7 +159,7 @@ float HdrCurveLuminance(float nits, float4 c0, float4 c1)
     }
     // Custom (2026-12-01): highlight roll-off shape, selectable like mpv's
     // --tone-mapping. c1.w carries the mode (the slot was always 0.0 before):
-    //   0 = the original rational soft knee (Veyra's own, kept as the default so
+    //   0 = the original rational soft knee (Lumivo's own, kept as the default so
     //       every saved setting renders exactly as before)
     //   1 = BT.2390 Hermite-spline roll-off, the construction mpv's `bt2390` uses
     //
@@ -418,7 +418,7 @@ float4 psMain(VSOut input) : SV_Target
         outside=any(uv<0)||any(uv>1);
     }
     uint flags=uint(srcDims.z+0.5);
-#ifdef VEYRA_ADAPTIVE_WIDTH
+#ifdef LUMIVO_ADAPTIVE_WIDTH
     uv.x=PresentationRemapWidth(uv.x,curve1.z);
 #endif
     uv=PresentationSourceUv(uv,(flags>>6)&3);

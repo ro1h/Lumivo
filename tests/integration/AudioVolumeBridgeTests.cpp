@@ -1,5 +1,5 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/ui/QmlPlayerBridge.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/ui/QmlPlayerBridge.h"
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -31,10 +31,10 @@ int main(int argc, char** argv) {
     const QString root = app.arguments().at(1);
     // Only a new, explicitly supplied fixture directory; no real player profile.
     if (!QDir::isAbsolutePath(root) || QFile::exists(root) || !QDir().mkpath(root)) return 2;
-    auto engine = std::make_unique<veyra::engine::EngineController>();
+    auto engine = std::make_unique<lumivo::engine::EngineController>();
     const QString profile = root + "/main";
     auto makeBridge = [&](const QString& directory) {
-        return std::make_unique<veyra::ui::QmlPlayerBridge>(*engine, std::filesystem::path(directory.toStdWString()));
+        return std::make_unique<lumivo::ui::QmlPlayerBridge>(*engine, std::filesystem::path(directory.toStdWString()));
     };
     {
         auto bridge = makeBridge(profile);

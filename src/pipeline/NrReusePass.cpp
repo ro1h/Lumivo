@@ -1,9 +1,9 @@
-#include "veyra/pipeline/NrReusePass.h"
+#include "lumivo/pipeline/NrReusePass.h"
 #include <algorithm>
 #include <bit>
 #include <format>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 // A texture CopyResource can fill from `like`: same extent, format and flags.
 ComPtr<ID3D12Resource> makeLike(ID3D12Device* device, ID3D12Resource* like)
@@ -16,7 +16,7 @@ ComPtr<ID3D12Resource> makeLike(ID3D12Device* device, ID3D12Resource* like)
     const HRESULT hr = device->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &desc,
         D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&r));
     if (FAILED(hr)) {
-        veyra::log::error("nr-reuse", std::format("key texture alloc failed {}x{} format={} hr=0x{:X}",
+        lumivo::log::error("nr-reuse", std::format("key texture alloc failed {}x{} format={} hr=0x{:X}",
             uint64_t(desc.Width), desc.Height, int(desc.Format), unsigned(hr)));
         return nullptr;
     }
@@ -40,7 +40,7 @@ bool NrReusePass::initialize(ID3D12Device* device, uint32_t width, uint32_t heig
     const auto sourceDesc = source->GetDesc(), outputDesc = output->GetDesc();
     if (sourceDesc.Width != width || sourceDesc.Height != height ||
         outputDesc.Width != width || outputDesc.Height != height) {
-        veyra::log::warn("nr-reuse", std::format("chain extents differ source={}x{} output={}x{} expected={}x{}",
+        lumivo::log::warn("nr-reuse", std::format("chain extents differ source={}x{} output={}x{} expected={}x{}",
             uint64_t(sourceDesc.Width), sourceDesc.Height, uint64_t(outputDesc.Width), outputDesc.Height, width, height));
         return false;
     }
@@ -163,4 +163,4 @@ void NrReusePass::close()
     bytes_ = 0;
 }
 
-} // namespace veyra::pipeline
+} // namespace lumivo::pipeline

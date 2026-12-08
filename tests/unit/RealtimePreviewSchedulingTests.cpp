@@ -3,14 +3,14 @@
 // engine's streaming candidate drop — decode is ordered and instantaneous
 // relative to enhancement cost; only the enhancement opportunity of an
 // expired candidate is dropped.
-#include "veyra/engine/RealtimePreviewScheduling.h"
-#include "veyra/engine/DisplayFgBudget.h"
+#include "lumivo/engine/RealtimePreviewScheduling.h"
+#include "lumivo/engine/DisplayFgBudget.h"
 #include <algorithm>
 #include <cstdint>
 #include <iostream>
 #include <vector>
 
-using namespace veyra::engine;
+using namespace lumivo::engine;
 
 namespace {
 int failures = 0;

@@ -8,7 +8,7 @@
 #include <iterator>
 #include <utility>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 constexpr qsizetype maxSentence = 200;
 constexpr qint64 stabilizationMs = 600;

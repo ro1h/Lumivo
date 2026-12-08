@@ -3,7 +3,7 @@
 usage: make-beta.py <base-stage> <build-dir> <package-dir> <zip-path> [<notes.md> <package label>]
 
 <base-stage>   a staged 2.0.0 app with its runtime (the 2026-09-30 candidate): Qt, FFmpeg, runtime/, shaders ...
-<build-dir>    the VEYRA_ENABLE_MOONLIGHT build: veyra_qml_ui.exe and the qml folder come from here
+<build-dir>    the LUMIVO_ENABLE_MOONLIGHT build: lumivo_qml_ui.exe and the qml folder come from here
 Test executables, test QML and logs are left out; every runtime is copied for real (no junctions).
 """
 import hashlib
@@ -18,11 +18,11 @@ from pathlib import Path
 
 base, build, pkg, zpath = (Path(a) for a in sys.argv[1:5])
 notes = sys.argv[5] if len(sys.argv) > 5 else 'docs/TEST_PACKAGE_2.0.0beta2_moonlight.md'
-label = sys.argv[6] if len(sys.argv) > 6 else 'Veyra 2.0.0beta2 (PC streaming)'
+label = sys.argv[6] if len(sys.argv) > 6 else 'Lumivo 2.0.0beta2 (PC streaming)'
 repo = Path(__file__).resolve().parents[2]
 if pkg.exists():
     raise SystemExit(f'refusing to reuse {pkg}')
-skip_files = {'veyra_qml_data_tests.exe', 'veyra_qml_easing_tests.exe', 'veyra_qml_quick_tests.exe', 'LOCAL_FIELD_FIXES.md'}
+skip_files = {'lumivo_qml_data_tests.exe', 'lumivo_qml_easing_tests.exe', 'lumivo_qml_quick_tests.exe', 'LOCAL_FIELD_FIXES.md'}
 skip_dirs = {'qml-tests', 'logs', 'data'}
 pkg.mkdir(parents=True)
 for item in base.iterdir():
@@ -33,10 +33,10 @@ for item in base.iterdir():
     else:
         shutil.copy2(item, pkg / item.name)
 
-# The new player and its QML (the base's Qt QML modules stay; only the Veyra module is replaced).
-shutil.copy2(build / 'veyra_qml_ui.exe', pkg / 'veyra_qml_ui.exe')
-shutil.rmtree(pkg / 'qml/Veyra')
-shutil.copytree(build / 'qml/Veyra', pkg / 'qml/Veyra')
+# The new player and its QML (the base's Qt QML modules stay; only the Lumivo module is replaced).
+shutil.copy2(build / 'lumivo_qml_ui.exe', pkg / 'lumivo_qml_ui.exe')
+shutil.rmtree(pkg / 'qml/Lumivo')
+shutil.copytree(build / 'qml/Lumivo', pkg / 'qml/Lumivo')
 
 # Documents and licences.
 for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
@@ -52,7 +52,7 @@ for sub in ('moonlight', 'xbox', 'magewell'):
         shutil.copytree(repo / 'licenses' / sub, pkg / 'licenses' / sub, dirs_exist_ok=True)
 
 # Magewell Pro Capture low-latency mode: the SDK library, unmodified (see licenses/magewell).
-magewell = Path('E:/项目/Veyra/deps/magewell/3.3.1.1596/bin/x64/LibMWCapture.dll')
+magewell = Path('E:/项目/Lumivo/deps/magewell/3.3.1.1596/bin/x64/LibMWCapture.dll')
 if magewell.exists():
     (pkg / 'runtime/magewell').mkdir(parents=True, exist_ok=True)
     shutil.copy2(magewell, pkg / 'runtime/magewell/LibMWCapture.dll')
@@ -78,8 +78,8 @@ names = {f['path'] for f in files}
 for bad in skip_files:
     if bad in names:
         problems.append(f'test file left in: {bad}')
-new_hash = hashlib.sha256((build / 'veyra_qml_ui.exe').read_bytes()).hexdigest().upper()
-if next(f for f in files if f['path'] == 'veyra_qml_ui.exe')['sha256'] != new_hash:
+new_hash = hashlib.sha256((build / 'lumivo_qml_ui.exe').read_bytes()).hexdigest().upper()
+if next(f for f in files if f['path'] == 'lumivo_qml_ui.exe')['sha256'] != new_hash:
     problems.append('player hash mismatch')
 commit = subprocess.run(['git', '-C', str(repo), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
 (pkg / 'package-manifest.json').write_text(json.dumps({

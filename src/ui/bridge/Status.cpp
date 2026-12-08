@@ -1,9 +1,9 @@
 // QML bridge: Status responsibilities.
-#include "veyra/media/FormatBadgeWindow.h"
+#include "lumivo/media/FormatBadgeWindow.h"
 #include "../QmlPlayerBridge_p.h"
 #include <unordered_map>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 struct FrameTimeTracker {
     uint64_t sessionId = 0;
@@ -438,7 +438,7 @@ void QmlPlayerBridge::startGpuSampler() {
         PDH_HQUERY query = nullptr; PDH_HCOUNTER counter = nullptr;
         if (PdhOpenQueryW(nullptr, 0, &query) != ERROR_SUCCESS) return;
         if (PdhAddEnglishCounterW(query, L"\\GPU Engine(*)\\Utilization Percentage", 0, &counter) != ERROR_SUCCESS) {
-            PdhCloseQuery(query); veyra::log::warn("perf", "GPU engine counters unavailable"); return;
+            PdhCloseQuery(query); lumivo::log::warn("perf", "GPU engine counters unavailable"); return;
         }
         PdhCollectQueryData(query);
         std::vector<unsigned char> buffer;
@@ -630,7 +630,7 @@ void QmlPlayerBridge::updateRunStatus() {
     // queried in the background on events only (startup, another monitor,
     // WM_DISPLAYCHANGE, the switch turned on, 刷新显示器状态), never on a timer.
     // The driver and Windows settings are the user's; the 可变刷新 switch decides
-    // how Veyra presents when it is possible.
+    // how Lumivo presents when it is possible.
     auto& displays=i.engine.displayStates();
     if(i.displayChanged){i.displayChanged=false;displays.invalidate("display-change");}
     HWND host=s.running&&i.videoWindow?i.videoWindow:owner;
@@ -894,7 +894,7 @@ void QmlPlayerBridge::syncAutoWindowsHdr(bool immediate) {
         if (shouldDisable && mon && gfx::PresentSink::setMonitorHdrEnabled(mon, false)) {
             i.autoHdrCooldownUntil = now + kCooldown;
             i.engine.displayStates().invalidate(reason);
-            veyra::log::info("display-color", std::format("auto-windows-hdr disabled ({})", reason));
+            lumivo::log::info("display-color", std::format("auto-windows-hdr disabled ({})", reason));
         }
     };
 
@@ -939,7 +939,7 @@ void QmlPlayerBridge::syncAutoWindowsHdr(bool immediate) {
             i.autoHdrSavedState = false;
             i.autoHdrCooldownUntil = now + kCooldown;
             i.engine.displayStates().invalidate("auto-windows-hdr-on");
-            veyra::log::info("display-color", "auto-windows-hdr enabled on fullscreen HDR");
+            lumivo::log::info("display-color", "auto-windows-hdr enabled on fullscreen HDR");
         }
     } else {
         restoreManaged("auto-windows-hdr-restore");
@@ -966,7 +966,7 @@ void QmlPlayerBridge::showFormatBadge(const engine::PlayerSnapshot& s) {
     if (!summary.isEmpty()) detailParts << summary.replace(QLatin1Char('x'), QString::fromUtf8("×"));
     const QString detail = detailParts.join(QString::fromUtf8(" · "));
     impl_->formatBadge->show(impl_->videoWindow, title.toStdWString(), detail.toStdWString());
-    veyra::log::info("format-badge", std::format("shown title={} detail={} session={}",
+    lumivo::log::info("format-badge", std::format("shown title={} detail={} session={}",
         title.toStdString(), detail.toStdString(), s.sessionId));
     const auto serial = ++impl_->formatBadgeSerial;
     QTimer::singleShot(3200, this, [this, serial]() {
@@ -974,4 +974,4 @@ void QmlPlayerBridge::showFormatBadge(const engine::PlayerSnapshot& s) {
     });
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

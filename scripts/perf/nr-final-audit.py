@@ -7,7 +7,7 @@ from pathlib import Path
 import hashlib, importlib.util, io, json, os, subprocess, sys, zipfile
 import pefile
 
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py')
 matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 app=Path(sys.argv[1]).resolve();label=sys.argv[2]
@@ -30,7 +30,7 @@ fsr={p.name for name,p in files.items() if name.startswith('runtime_local/amd/fi
 assert fsr=={'amd_fidelityfx_loader_dx12.dll','amd_fidelityfx_upscaler_dx12.dll','amd_fidelityfx_framegeneration_dx12.dll'}
 vfg={p.name for name,p in files.items() if name.startswith('runtime/nvidia-vfg/')}
 assert vfg=={'NVVideoEffects.dll','nvVFXVideoFrameGeneration.dll','NVCVImage.dll','cudart64_12.dll','nvngxruntime.dll'}
-baseline=BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable'
+baseline=BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable'
 runtime=json.loads((app/'release-runtime-manifest.json').read_text(encoding='utf-8'))
 assert runtime==json.loads((baseline/'release-runtime-manifest.json').read_text(encoding='utf-8'))
 assert runtime==json.loads((app/'runtime/experimental/release-runtime-manifest.json').read_text(encoding='utf-8'))
@@ -76,25 +76,25 @@ with zipfile.ZipFile(source_zip) as source, zipfile.ZipFile(io.BytesIO(git_archi
         assert actual.replace(b'\r\n',b'\n')==expected,name
         source_newlines.append(name)
     source_file_count=sum(not name.endswith('/') for name in source.namelist())
-    main_source=source.read('qml/Veyra/Main.qml')
-    assert main_source.replace(b'\r\n',b'\n')==(app/'qml/Veyra/Main.qml').read_bytes().replace(b'\r\n',b'\n')
+    main_source=source.read('qml/Lumivo/Main.qml')
+    assert main_source.replace(b'\r\n',b'\n')==(app/'qml/Lumivo/Main.qml').read_bytes().replace(b'\r\n',b'\n')
 runs=[]
 for mode in ('gpu','obs-compat'):
     matrix.assert_gpu_tests_idle()
     tmp=BASE/'tmp'/TASK/(label+'-'+mode);tmp.mkdir(exist_ok=False)
     profile=BASE/'tests'/TASK/(label+'-'+mode);profile.mkdir(exist_ok=False)
     (profile/'qml-preferences.v1.json').write_text(json.dumps({'overlayCompat':'off','gpuPriority':'normal','prewarmEnhancement':False}),encoding='utf-8')
-    env={k:v for k,v in os.environ.items() if not k.upper().startswith(('VEYRA_','QT_','QSG_','QML_'))}
+    env={k:v for k,v in os.environ.items() if not k.upper().startswith(('LUMIVO_','QT_','QSG_','QML_'))}
     log=out/(mode+'-player.log')
     env.update(TEMP=str(tmp),TMP=str(tmp),PATH=os.environ['WINDIR']+'/System32;'+os.environ['WINDIR'],
-               VEYRA_LOG_FILE=str(log),QT_FORCE_STDERR_LOGGING='1',QML_DISABLE_DISK_CACHE='1')
-    args=[str(app/'veyra_qml_ui.exe'),'--data-dir',str(profile),'--page','pro','--size','1280x800','--exit-after','7000']
+               LUMIVO_LOG_FILE=str(log),QT_FORCE_STDERR_LOGGING='1',QML_DISABLE_DISK_CACHE='1')
+    args=[str(app/'lumivo_qml_ui.exe'),'--data-dir',str(profile),'--page','pro','--size','1280x800','--exit-after','7000']
     if mode=='obs-compat':args.append('--obs-game-capture')
     args.append(str(matrix.SOURCES['M1']))
     with (out/(mode+'-console.log')).open('xb') as stream:
         rc=subprocess.run(args,cwd=app,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=40).returncode
     text=log.read_text(encoding='utf-8',errors='replace')
-    assert rc==0 and 'Veyra QML session started' in text and 'playback' in text.lower(),(mode,rc)
+    assert rc==0 and 'Lumivo QML session started' in text and 'playback' in text.lower(),(mode,rc)
     assert not any(value in text for value in ('[ERROR]','[FATAL]','ReferenceError:','TypeError:','no root object'))
     if mode=='obs-compat':assert 'OBS game capture compatibility: software UI' in text
     assert all(matrix.digest(app/row['path'])==row['sha256'] for row in manifest['files'])

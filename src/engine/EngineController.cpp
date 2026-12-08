@@ -1,86 +1,86 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/diagnostics/PresentCallTrace.h"
-#include "veyra/pipeline/HdrToneMap.h"
-#include "veyra/sink/AudioGain.h"
-#include "veyra/engine/BufferingGate.h"
-#include "veyra/engine/PlaybackRate.h"
-#include "veyra/engine/PreviewFrameReadiness.h"
-#include "veyra/engine/FgCompatibilityProbe.h"
-#include "veyra/engine/VideoPresenter.h"
-#include "veyra/engine/LiveRecorder.h"
-#include "veyra/engine/HdrDisplayState.h"
-#include "veyra/engine/VideoExportJob.h"
-#include "veyra/engine/LivePresentationTiming.h"
-#include "veyra/engine/PresentationScheduler.h"
-#include "veyra/engine/DeadlineWait.h"
-#include "veyra/engine/EnhancementDelayEstimate.h"
-#include "veyra/engine/LiveGpuScheduler.h"
-#include "veyra/engine/PreviewGpuCompletion.h"
-#include "veyra/engine/LivePresentationResetPolicy.h"
-#include "veyra/engine/TimingWindow.h"
-#include "veyra/gfx/GpuKeepWarm.h"
-#include "veyra/engine/FrameFlowWindow.h"
-#include "veyra/engine/ProviderSubmissionCounter.h"
-#include "veyra/engine/AutoNrController.h"
-#include "veyra/engine/AutoNrReuseController.h"
-#include "veyra/engine/LiveFgAdmission.h"
-#include "veyra/engine/FgRecoveryBudget.h"
-#include "veyra/engine/GpuOverloadGuard.h"
-#include "veyra/gfx/GpuSchedulingPriority.h"
-#include "veyra/engine/VfgQueueBudget.h"
-#include "veyra/engine/VfgOverloadEstimate.h"
-#include "veyra/engine/LivePairLatency.h"
-#include "veyra/engine/DisplayLockedPacing.h"
-#include "veyra/engine/CudaSliceGuard.h"
-#include "veyra/engine/LiveContentLagReserve.h"
-#include "veyra/engine/RealtimePreviewScheduling.h"
-#include "veyra/engine/CaptureHalfRate.h"
-#include "veyra/engine/ContentDedup.h"
-#include "veyra/engine/CapturePreviewClock.h"
-#include "veyra/engine/CaptureReconnectBudget.h"
-#include "veyra/engine/DisplayFgBudget.h"
-#include "veyra/engine/AdaptiveFgMultiplier.h"
-#include "veyra/engine/FramePacingRepair.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/source/CaptureCardSource.h"
-#include "veyra/source/DeckLinkCapture.h"
-#include "veyra/source/ScreenCaptureSource.h"
-#include "veyra/xbox/DisconnectPolicy.h"
-#ifdef VEYRA_ENABLE_XBOX
-#include "veyra/source/XboxSessionSource.h"
-#include "veyra/source/XboxWebSource.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/diagnostics/PresentCallTrace.h"
+#include "lumivo/pipeline/HdrToneMap.h"
+#include "lumivo/sink/AudioGain.h"
+#include "lumivo/engine/BufferingGate.h"
+#include "lumivo/engine/PlaybackRate.h"
+#include "lumivo/engine/PreviewFrameReadiness.h"
+#include "lumivo/engine/FgCompatibilityProbe.h"
+#include "lumivo/engine/VideoPresenter.h"
+#include "lumivo/engine/LiveRecorder.h"
+#include "lumivo/engine/HdrDisplayState.h"
+#include "lumivo/engine/VideoExportJob.h"
+#include "lumivo/engine/LivePresentationTiming.h"
+#include "lumivo/engine/PresentationScheduler.h"
+#include "lumivo/engine/DeadlineWait.h"
+#include "lumivo/engine/EnhancementDelayEstimate.h"
+#include "lumivo/engine/LiveGpuScheduler.h"
+#include "lumivo/engine/PreviewGpuCompletion.h"
+#include "lumivo/engine/LivePresentationResetPolicy.h"
+#include "lumivo/engine/TimingWindow.h"
+#include "lumivo/gfx/GpuKeepWarm.h"
+#include "lumivo/engine/FrameFlowWindow.h"
+#include "lumivo/engine/ProviderSubmissionCounter.h"
+#include "lumivo/engine/AutoNrController.h"
+#include "lumivo/engine/AutoNrReuseController.h"
+#include "lumivo/engine/LiveFgAdmission.h"
+#include "lumivo/engine/FgRecoveryBudget.h"
+#include "lumivo/engine/GpuOverloadGuard.h"
+#include "lumivo/gfx/GpuSchedulingPriority.h"
+#include "lumivo/engine/VfgQueueBudget.h"
+#include "lumivo/engine/VfgOverloadEstimate.h"
+#include "lumivo/engine/LivePairLatency.h"
+#include "lumivo/engine/DisplayLockedPacing.h"
+#include "lumivo/engine/CudaSliceGuard.h"
+#include "lumivo/engine/LiveContentLagReserve.h"
+#include "lumivo/engine/RealtimePreviewScheduling.h"
+#include "lumivo/engine/CaptureHalfRate.h"
+#include "lumivo/engine/ContentDedup.h"
+#include "lumivo/engine/CapturePreviewClock.h"
+#include "lumivo/engine/CaptureReconnectBudget.h"
+#include "lumivo/engine/DisplayFgBudget.h"
+#include "lumivo/engine/AdaptiveFgMultiplier.h"
+#include "lumivo/engine/FramePacingRepair.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/source/CaptureCardSource.h"
+#include "lumivo/source/DeckLinkCapture.h"
+#include "lumivo/source/ScreenCaptureSource.h"
+#include "lumivo/xbox/DisconnectPolicy.h"
+#ifdef LUMIVO_ENABLE_XBOX
+#include "lumivo/source/XboxSessionSource.h"
+#include "lumivo/source/XboxWebSource.h"
 #endif
-#ifdef VEYRA_ENABLE_REMOTEPLAY
-#include "veyra/source/RemotePlaySessionSource.h"
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
+#include "lumivo/source/RemotePlaySessionSource.h"
 #endif
-#include "veyra/pipeline/CaptureUploadFrame.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/VfgAmdDmlBackend.h"
-#include "veyra/pipeline/VfgBackend.h"
-#include "veyra/pipeline/AmdFlowPyramid.h"
-#include "veyra/pipeline/ResetCoordinator.h"
-#include "veyra/gfx/XessMfgUnlock.h"
-#include "veyra/ngx/AdaMfgUnlock.h"
-#include "veyra/ngx/AmpereMfgUnlock.h"
-#include "veyra/ngx/DlssgTransfusion.h"
-#include "veyra/ngx/NgxCoreCache.h"
-#include "veyra/pipeline/LmxxfNrBackend.h"
-#include "veyra/diagnostics/ResetCause.h"
-#include "veyra/diagnostics/CpuStallTrace.h"
-#include "veyra/sink/WasapiAudioSink.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/engine/LiveScreenshot.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/gfx/PresentationHooks.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/RecentGraphCache.h"
-#include "veyra/engine/PreviewGpuSession.h"
+#include "lumivo/pipeline/CaptureUploadFrame.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/VfgAmdDmlBackend.h"
+#include "lumivo/pipeline/VfgBackend.h"
+#include "lumivo/pipeline/AmdFlowPyramid.h"
+#include "lumivo/pipeline/ResetCoordinator.h"
+#include "lumivo/gfx/XessMfgUnlock.h"
+#include "lumivo/ngx/AdaMfgUnlock.h"
+#include "lumivo/ngx/AmpereMfgUnlock.h"
+#include "lumivo/ngx/DlssgTransfusion.h"
+#include "lumivo/ngx/NgxCoreCache.h"
+#include "lumivo/pipeline/LmxxfNrBackend.h"
+#include "lumivo/diagnostics/ResetCause.h"
+#include "lumivo/diagnostics/CpuStallTrace.h"
+#include "lumivo/sink/WasapiAudioSink.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/engine/LiveScreenshot.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/gfx/PresentationHooks.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/RecentGraphCache.h"
+#include "lumivo/engine/PreviewGpuSession.h"
 #include "CaptureGraphPreparation.h"
 #include "CaptureDriverWorker.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/engine/PosterFrame.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/engine/PosterFrame.h"
 #include <avrt.h>
 #include <chrono>
 #include <filesystem>
@@ -96,7 +96,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-namespace veyra::engine {
+namespace lumivo::engine {
 using Clock=std::chrono::steady_clock;
 namespace {
 double elapsedMs(Clock::time_point from){return std::chrono::duration<double,std::milli>(Clock::now()-from).count();}
@@ -123,7 +123,7 @@ public:
         if(!context||!TrySubmitThreadpoolCallback(&complete,context,nullptr)){
             delete context;
             job->state_.store(State::Failed,std::memory_order_release);
-            veyra::log::warn("amd-object-flow","could not start shader preparation");
+            lumivo::log::warn("amd-object-flow","could not start shader preparation");
         }
         return job;
     }
@@ -138,7 +138,7 @@ private:
         auto& job=**owner;
         bool ready=false;
         try{
-            veyra::log::info("amd-object-flow","background AmdThinGrow compile started");
+            lumivo::log::info("amd-object-flow","background AmdThinGrow compile started");
             ready=pipeline::AmdFlowPyramid::prepareObjectShader(job.device_.Get(),job.shader_);
         }catch(...){
             // Playback can keep using the previous AMD field.
@@ -168,10 +168,10 @@ bool adapterIsAda(const gfx::AdapterInfo& adapter) {
 }
 bool vfgWantsFastFallback(const EnhancementSettings& s, bool isImage, bool avoidVfgMedium, bool isAda) {
     if (isImage || s.frameGenerationBackend != FrameGenerationBackend::Vfg || s.multiplier < 2) return false;
-    if (GetEnvironmentVariableW(L"VEYRA_TEST_VFG_SYNC_SUBMIT", nullptr, 0) != 0) return false;
-    if (GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_LIVE_PACING", nullptr, 0) != 0) return false;
+    if (GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_SYNC_SUBMIT", nullptr, 0) != 0) return false;
+    if (GetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_LIVE_PACING", nullptr, 0) != 0) return false;
     if (vfgMixedQuality(s.vfgQuality) || s.vfgQuality == 0) return false;
-    const bool adaAllowFastMedium = GetEnvironmentVariableW(L"VEYRA_TEST_VFG_ADA_ALLOW_FAST_MEDIUM", nullptr, 0) > 0;
+    const bool adaAllowFastMedium = GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_ADA_ALLOW_FAST_MEDIUM", nullptr, 0) > 0;
     // Never silently load Medium (models=1) on Ada or when Medium is fault-locked (#145/#454).
     if (s.vfgQuality == 2 && (avoidVfgMedium || (isAda && !adaAllowFastMedium))) return false;
     const bool autoReg = s.vfgAutoRegulate && s.multiplier == 2;
@@ -208,9 +208,9 @@ void rememberVfgFault(const std::filesystem::path& file) {
 }
 void logFrameFlow(const diagnostics::FrameFlowMetrics& m,const char* state){
     const auto& c=m.counters;const auto& id=m.latest;
-    if(c.xessSdkPresented)veyra::log::info("provider-flow",std::format("state={} session={} revision={} sdkPresented={} sdkGenerated={} sdkSubmitFps={:.2f} measurement=provider-report-not-scanout",state,id.sessionId,id.frame.settingsRevision,c.xessSdkPresented,c.xessSdkGenerated,m.xessSdkSubmitFps));
+    if(c.xessSdkPresented)lumivo::log::info("provider-flow",std::format("state={} session={} revision={} sdkPresented={} sdkGenerated={} sdkSubmitFps={:.2f} measurement=provider-report-not-scanout",state,id.sessionId,id.frame.settingsRevision,c.xessSdkPresented,c.xessSdkGenerated,m.xessSdkSubmitFps));
     const auto& r=m.reset; const auto ms=[&](diagnostics::ResetStage s){return r.stageMs[size_t(s)].value_or(-1.0);};
-    veyra::log::info("frame-flow",std::format("state={} session={} revision={} epoch={} source={} batch={} readyFence={} consumerFence={} captureReceived={} mailboxOverwritten={} sourceAccepted={} sourceSkippedBeforeGraph={} realSubmitted={} fgCandidate={} fgSkippedBeforeEval={} fgEvaluated={} fgWarmup={} fgSkippedForReset={} fgReduced={} fgReadyValid={} fgInvalid={} realPresented={} generatedPresented={} generatedExpiredAfterEval={} cancelledBeforePresent={} commandSlots={} commandHighWater={} presentationHighWater={} slotWaitCount={} slotWaitMs={:.3f} generatedFps={:.2f} presentSubmitFps={:.2f} resetRevision={} resetEpoch={} resetReason={} resetOutcome={} resetDrainMs={:.3f} resetDestroyMs={:.3f} resetCreateMs={:.3f} resetWarmupMs={:.3f} resetFirstValidMs={:.3f} resetTotalMs={:.3f}",state,id.sessionId,id.frame.settingsRevision,id.frame.epoch,id.frame.sourceFrameId,id.batchId,id.readyFence,id.consumerFence,c.captureReceived,c.mailboxOverwritten,c.sourceAccepted,c.sourceSkippedBeforeGraph,c.realSubmitted,c.fgCandidate,c.fgSkippedBeforeEval,c.fgEvaluated,c.fgWarmup,c.fgSkippedForReset,c.fgReduced,c.fgReadyValid,c.fgInvalid,c.realPresented,c.generatedPresented,c.generatedExpiredAfterEval,c.cancelledBeforePresent,c.commandSlotsInFlight,c.commandSlotHighWater,c.presentationBatchHighWater,m.slotReuseWaitCount,m.slotReuseWaitMs.value_or(0),m.validGeneratedFps,m.presentSubmitFps,r.settingsRevision,r.epoch,unsigned(r.reason),unsigned(r.outcome),ms(diagnostics::ResetStage::Drain),ms(diagnostics::ResetStage::Destroy),ms(diagnostics::ResetStage::Create),ms(diagnostics::ResetStage::Warmup),ms(diagnostics::ResetStage::FirstValid),r.totalMs.value_or(-1.0)));
+    lumivo::log::info("frame-flow",std::format("state={} session={} revision={} epoch={} source={} batch={} readyFence={} consumerFence={} captureReceived={} mailboxOverwritten={} sourceAccepted={} sourceSkippedBeforeGraph={} realSubmitted={} fgCandidate={} fgSkippedBeforeEval={} fgEvaluated={} fgWarmup={} fgSkippedForReset={} fgReduced={} fgReadyValid={} fgInvalid={} realPresented={} generatedPresented={} generatedExpiredAfterEval={} cancelledBeforePresent={} commandSlots={} commandHighWater={} presentationHighWater={} slotWaitCount={} slotWaitMs={:.3f} generatedFps={:.2f} presentSubmitFps={:.2f} resetRevision={} resetEpoch={} resetReason={} resetOutcome={} resetDrainMs={:.3f} resetDestroyMs={:.3f} resetCreateMs={:.3f} resetWarmupMs={:.3f} resetFirstValidMs={:.3f} resetTotalMs={:.3f}",state,id.sessionId,id.frame.settingsRevision,id.frame.epoch,id.frame.sourceFrameId,id.batchId,id.readyFence,id.consumerFence,c.captureReceived,c.mailboxOverwritten,c.sourceAccepted,c.sourceSkippedBeforeGraph,c.realSubmitted,c.fgCandidate,c.fgSkippedBeforeEval,c.fgEvaluated,c.fgWarmup,c.fgSkippedForReset,c.fgReduced,c.fgReadyValid,c.fgInvalid,c.realPresented,c.generatedPresented,c.generatedExpiredAfterEval,c.cancelledBeforePresent,c.commandSlotsInFlight,c.commandSlotHighWater,c.presentationBatchHighWater,m.slotReuseWaitCount,m.slotReuseWaitMs.value_or(0),m.validGeneratedFps,m.presentSubmitFps,r.settingsRevision,r.epoch,unsigned(r.reason),unsigned(r.outcome),ms(diagnostics::ResetStage::Drain),ms(diagnostics::ResetStage::Destroy),ms(diagnostics::ResetStage::Create),ms(diagnostics::ResetStage::Warmup),ms(diagnostics::ResetStage::FirstValid),r.totalMs.value_or(-1.0)));
 }
 }
 EngineController::EngineController()
@@ -222,10 +222,10 @@ EngineController::EngineController()
     worker_=std::thread(&EngineController::dispatch,this);
 }
 EngineController::~EngineController(){
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     stopXboxControl();
 #endif
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     // The PS5 手柄控制 thread starts closing its session now; joined below.
     controlThread_.request_stop();
 #endif
@@ -239,19 +239,19 @@ EngineController::~EngineController(){
         while(!dispatchDone_.wait_for(lock,std::chrono::milliseconds(100),[&]{return dispatchExited_;})){
             const double waited=elapsedMs(started);
             if(waited<(watchdog_->hung()?3000.0:20000.0))continue;
-            veyra::log::error("engine-hang",std::format("shutdown: owner thread still blocked after {:.0f} ms; ending the process instead of waiting",waited));
+            lumivo::log::error("engine-hang",std::format("shutdown: owner thread still blocked after {:.0f} ms; ending the process instead of waiting",waited));
             Logger::instance().flush();
             TerminateProcess(GetCurrentProcess(),0);
         }
     }
     worker_.join();
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     if(controlThread_.joinable()){
         const auto closing=Clock::now();
         {std::unique_lock lock(controlMutex_);
             while(!controlIdle_.wait_for(lock,std::chrono::milliseconds(100),[&]{return controlExited_;})){
                 if(elapsedMs(closing)<8000.0)continue;
-                veyra::log::error("engine-hang","shutdown: PS5 controller-only session still closing after 8 s; ending the process instead of waiting");
+                lumivo::log::error("engine-hang","shutdown: PS5 controller-only session still closing after 8 s; ending the process instead of waiting");
                 Logger::instance().flush();
                 TerminateProcess(GetCurrentProcess(),0);
             }
@@ -335,7 +335,7 @@ bool EngineController::setPlaybackRate(double rate){
     if(requestedPlaybackRate_==rate)return true;
     requestedPlaybackRate_=rate;snapshot_.playbackRate=rate;
     if(seekSeconds_<0){snapshot_.seekTarget=snapshot_.position;++snapshot_.seekRequested;seekSeconds_=snapshot_.position;}
-    veyra::log::info("playback-rate",std::format("requested {:.2f}x at {:.3f}s",rate,snapshot_.position));
+    lumivo::log::info("playback-rate",std::format("requested {:.2f}x at {:.3f}s",rate,snapshot_.position));
     return true;
 }
 void EngineController::setFullscreenMemoryProtection(bool enabled){
@@ -370,9 +370,9 @@ bool EngineController::clearVfgAdaFaultLock() {
             std::error_code removeEc;
             if(std::filesystem::remove(path,removeEc)){
                 removedAny=true;
-                veyra::log::info("vfg",std::format("cleared VFG Ada Medium fault lock: {}",path.filename().string()));
+                lumivo::log::info("vfg",std::format("cleared VFG Ada Medium fault lock: {}",path.filename().string()));
             }else if(removeEc){
-                veyra::log::warn("vfg",std::format("failed to remove VFG Ada Medium fault lock {}: {}",path.filename().string(),removeEc.message()));
+                lumivo::log::warn("vfg",std::format("failed to remove VFG Ada Medium fault lock {}: {}",path.filename().string(),removeEc.message()));
             }
         }
     }
@@ -390,11 +390,11 @@ void EngineController::open(HWND video,const std::wstring& path,PlayerOptions op
     // below would drop it: the DASH audio address is the difference between a Bilibili
     // video that has sound and one that is silent.
     const std::wstring audioPath=opts.audioPath;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     // PS5 手柄控制 belongs to a capture card source; any other source ends it.
     if(!path.starts_with(L"capture:")&&!path.starts_with(L"capture2:"))stopRemoteControl();
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     if(!path.starts_with(L"capture:")&&!path.starts_with(L"capture2:"))stopXboxControl();
 #endif
     {std::lock_guard lock(mutex_);snapshot_={};requestedPlaybackRate_=1;activeFlow_.reset();previewView_={};fgMultiFrameMaxCap_=0;xessMaxInterpolatedFramesCap_=0;fsrMaxGeneratedFramesCap_=0;snapshot_.sessionId=++sessionId_;snapshot_.transport=TransportState::Opening;savePath_.clear();desired_=opts.snapshot();desiredNodeOrder_=opts.nodeOrder;desired_.revision=++nextRevision_;snapshot_.desired=desired_;opts=PlayerOptions::from(desired_,desiredNodeOrder_,&opts);}
@@ -405,10 +405,10 @@ void EngineController::open(HWND video,const std::wstring& path,PlayerOptions op
     opts.audioPath=audioPath;
     post([this,video,path,opts]{paused_=false;seekSeconds_=-1;run(video,path,opts);});
 }
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
 void EngineController::openRemotePlay(HWND window,source::RemotePlayConnectDesc desc,PlayerOptions opts){
     stopRemoteControl();
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     stopXboxControl();
 #endif
     auto request=std::make_shared<source::RemotePlayConnectDesc>(std::move(desc));
@@ -539,12 +539,12 @@ void EngineController::controlLoop(std::stop_token stop){
         // One Remote Play slot per console: the old session ends before a new one starts.
         std::shared_ptr<source::RemotePlaySessionSource> old;
         {std::lock_guard lock(mutex_);old=std::move(controlRemote_);}
-        if(old){const auto closing=Clock::now();old->close();veyra::log::info("remoteplay-control",std::format("controller-only session closed in {:.0f} ms",elapsedMs(closing)));}
+        if(old){const auto closing=Clock::now();old->close();lumivo::log::info("remoteplay-control",std::format("controller-only session closed in {:.0f} ms",elapsedMs(closing)));}
         if(request&&!stop.stop_requested()){
             auto session=std::make_shared<source::RemotePlaySessionSource>();
             {std::lock_guard lock(mutex_);session->setGyroToStick(gyroToStickConfig_,gyroAimCurve_);}
             const bool ok=session->connect(std::move(*request),stop,&controlCancel_);
-            veyra::log::info("remoteplay-control",std::format("controller-only session start ok={} alive={}",ok,session->alive()));
+            lumivo::log::info("remoteplay-control",std::format("controller-only session start ok={} alive={}",ok,session->alive()));
             // Kept even when the start failed: its status carries the reason.
             std::lock_guard lock(mutex_);
             session->setGyroToStick(gyroToStickConfig_,gyroAimCurve_);
@@ -565,7 +565,7 @@ void EngineController::waitRemoteControlIdle(){
     const auto deadline=Clock::now()+std::chrono::seconds(10);
     std::unique_lock lock(controlMutex_);
     while((controlBusy_||controlPending_.has_value())&&!stop_.load()){
-        if(Clock::now()>=deadline){veyra::log::warn("remoteplay-control","controller-only session still closing after 10 s; starting the PS5 stream anyway");return;}
+        if(Clock::now()>=deadline){lumivo::log::warn("remoteplay-control","controller-only session still closing after 10 s; starting the PS5 stream anyway");return;}
         controlIdle_.wait_for(lock,std::chrono::milliseconds(100));
     }
 }
@@ -590,19 +590,19 @@ bool EngineController::remoteControlRequested()const{
     std::lock_guard lock(controlMutex_);return controlStarting_||(controlPending_.has_value()&&*controlPending_);
 }
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
 // Input goes straight to the session: the shared pointer is copied under the lock, the send is not.
-#define VEYRA_MOONLIGHT_INPUT(call) std::shared_ptr<source::MoonlightSessionSource> m;{std::lock_guard lock(mutex_);m=activeMoonlight_;}if(m)m->call
-void EngineController::moonlightController(const remoteplay::ControllerState& state){VEYRA_MOONLIGHT_INPUT(controller(state));}
+#define LUMIVO_MOONLIGHT_INPUT(call) std::shared_ptr<source::MoonlightSessionSource> m;{std::lock_guard lock(mutex_);m=activeMoonlight_;}if(m)m->call
+void EngineController::moonlightController(const remoteplay::ControllerState& state){LUMIVO_MOONLIGHT_INPUT(controller(state));}
 remoteplay::ControllerFeedback EngineController::moonlightFeedback(){std::shared_ptr<source::MoonlightSessionSource> m;{std::lock_guard lock(mutex_);m=activeMoonlight_;}return m?m->takeFeedback():remoteplay::ControllerFeedback{};}
-void EngineController::moonlightKey(uint32_t vk,uint32_t scan,bool extended,bool down){VEYRA_MOONLIGHT_INPUT(keyboard(vk,scan,extended,down));}
-void EngineController::moonlightMouseMove(int dx,int dy){VEYRA_MOONLIGHT_INPUT(mouseMove(dx,dy));}
-void EngineController::moonlightMouseButton(int button,bool down){VEYRA_MOONLIGHT_INPUT(mouseButton(button,down));}
-void EngineController::moonlightScroll(int delta,bool horizontal){VEYRA_MOONLIGHT_INPUT(scroll(delta,horizontal));}
-void EngineController::moonlightReleaseInput(){VEYRA_MOONLIGHT_INPUT(releaseInput());}
-#undef VEYRA_MOONLIGHT_INPUT
+void EngineController::moonlightKey(uint32_t vk,uint32_t scan,bool extended,bool down){LUMIVO_MOONLIGHT_INPUT(keyboard(vk,scan,extended,down));}
+void EngineController::moonlightMouseMove(int dx,int dy){LUMIVO_MOONLIGHT_INPUT(mouseMove(dx,dy));}
+void EngineController::moonlightMouseButton(int button,bool down){LUMIVO_MOONLIGHT_INPUT(mouseButton(button,down));}
+void EngineController::moonlightScroll(int delta,bool horizontal){LUMIVO_MOONLIGHT_INPUT(scroll(delta,horizontal));}
+void EngineController::moonlightReleaseInput(){LUMIVO_MOONLIGHT_INPUT(releaseInput());}
+#undef LUMIVO_MOONLIGHT_INPUT
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
 std::shared_ptr<source::IXboxSource> EngineController::xboxInputSession(uint64_t target) const {
     if (target & 1) return xboxControl_.source(target >> 1);
     {
@@ -661,12 +661,12 @@ void EngineController::xboxNativeMouse(uint64_t target, xbox::MouseFrame report)
     if (const auto session = xboxInputSession(target)) session->nativeMouse(report);
 }
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
 void EngineController::openMoonlight(HWND window,source::MoonlightConnectDesc desc,PlayerOptions opts){
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     stopRemoteControl();
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     stopXboxControl();
 #endif
     auto request=std::make_shared<source::MoonlightConnectDesc>(std::move(desc));
@@ -674,10 +674,10 @@ void EngineController::openMoonlight(HWND window,source::MoonlightConnectDesc de
     post([this,window,request,opts]{paused_=false;seekSeconds_=-1;run(window,L"moonlight:",opts,{},request);});
 }
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
 void EngineController::openXbox(HWND window,source::XboxConnectDesc desc,PlayerOptions opts){
     stopXboxControl();
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     stopRemoteControl();
 #endif
     auto request=std::make_shared<source::XboxConnectDesc>(std::move(desc));
@@ -692,7 +692,7 @@ void EngineController::openXbox(HWND window,source::XboxConnectDesc desc,PlayerO
 }
 #endif
 void EngineController::stop(){
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     stopXboxControl();
 #endif
     {std::lock_guard lock(mutex_);stop_=true;pending_={};snapshot_.transport=busy_?TransportState::Stopping:TransportState::Empty;
@@ -713,7 +713,7 @@ bool EngineController::selectAudioTrack(uint64_t session,int streamIndex){
     pendingAudioSession_=session;pendingAudioTrack_=streamIndex;return true;
 }
 bool EngineController::requestSettings(EnhancementSettings s,std::optional<ChainRuntimeOrder> order,uint64_t* acceptedRevision){
-    if(!s.validate().empty()){veyra::log::warn("settings","invalid whole settings transaction rejected");status(L"整套设置无效，未应用任何字段",false);return false;}
+    if(!s.validate().empty()){lumivo::log::warn("settings","invalid whole settings transaction rejected");status(L"整套设置无效，未应用任何字段",false);return false;}
     if(order){
         // Fail before changing desired state. This is a shape admission check,
         // not a GPU test; actual dimensions are compiled again at graph creation.
@@ -721,7 +721,7 @@ bool EngineController::requestSettings(EnhancementSettings s,std::optional<Chain
         r.fg=s.multiplier>1;r.fgMultiplier=s.multiplier;r.nodeOrder=&*order;
         pipeline::EnhanceGraphDesc desc;describeStages(r,s,desc);
         if(const auto error=desc.validateFixedExecutionPlan();!error.empty()){
-            veyra::log::warn("settings",std::format("node order rejected before commit: {}",error));
+            lumivo::log::warn("settings",std::format("node order rejected before commit: {}",error));
             status(L"当前执行器尚不支持此节点顺序，原配置保持不变",false);return false;
         }
     }
@@ -733,7 +733,7 @@ bool EngineController::requestSettings(EnhancementSettings s,std::optional<Chain
        int(s.multiplier)-1>fgMultiFrameMaxCap_){
         snapshot_.status=std::format(L"此显卡最多支持 {}X 帧生成；请求未应用",fgMultiFrameMaxCap_+1);
         snapshot_.failed=false;
-        veyra::log::info("settings",std::format("multiplier gate: requested={} maxGeneratedFrames={} applied=unchanged",s.multiplier,fgMultiFrameMaxCap_));
+        lumivo::log::info("settings",std::format("multiplier gate: requested={} maxGeneratedFrames={} applied=unchanged",s.multiplier,fgMultiFrameMaxCap_));
         return false;
     }
     // XeSS's current ceiling describes this context, not the next one: 2X
@@ -746,7 +746,7 @@ bool EngineController::requestSettings(EnhancementSettings s,std::optional<Chain
     if(s.multiplier>2&&twoXFrameGeneration(s.frameGenerationBackend)){
         snapshot_.status=L"AMD FSR 帧生成上限为 2X；请求未应用";
         snapshot_.failed=false;
-        veyra::log::info("settings",std::format("fsr multiplier gate: requested={} maxGeneratedFrames=1 applied=unchanged",s.multiplier));
+        lumivo::log::info("settings",std::format("fsr multiplier gate: requested={} maxGeneratedFrames=1 applied=unchanged",s.multiplier));
         return false;
     }
     if (consoleScope_.mode != ConsoleRenderMode::Normal && consoleScope_.session == snapshot_.sessionId) {
@@ -793,13 +793,13 @@ bool EngineController::saveReplay(const std::wstring& directory,std::wstring& er
 RecordingStatus EngineController::replaySnapshot()const{return replay_->status();}
 void EngineController::startExport(const std::wstring& input,const std::wstring& output,PlayerOptions opts,bool hevc){
     if(opts.nodeOrder){
-        veyra::log::warn("node-order","export has no runtime node-order transport; request rejected before posting");
+        lumivo::log::warn("node-order","export has no runtime node-order transport; request rejected before posting");
         status(L"节点链尚未接入导出执行器，请切换列表模式后导出",false);return;
     }
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     stopRemoteControl(); // the export replaces the capture run it belonged to
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     stopXboxControl();
 #endif
     const auto frozen=opts.snapshot();const int audioStream=opts.audioStreamIndex;
@@ -871,23 +871,23 @@ PlayerSnapshot EngineController::snapshot()const{
     PlayerSnapshot copy;std::shared_ptr<FrameFlowWindow> flowWindow;
     // The session pointers are copied under the lock: teardown resets them on the
     // engine thread while the UI polls.
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     std::shared_ptr<source::RemotePlaySessionSource> activeRemote;
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
     std::shared_ptr<source::MoonlightSessionSource> activeMoonlight;
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     std::shared_ptr<source::IXboxSource> activeXbox;
 #endif
     {std::lock_guard lock(mutex_);copy=snapshot_;copy.presentation=presentation_;flowWindow=activeFlow_;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
         activeRemote=activeRemote_;
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
         activeMoonlight=activeMoonlight_;
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
         activeXbox=activeXbox_;
 #endif
     }
@@ -903,7 +903,7 @@ PlayerSnapshot EngineController::snapshot()const{
         copy.metrics.flow=cached;
     }
     copy.fgBudgetLimited=playing&&copy.metrics.flow.lastFgRejected100ns>0&&monotonic100ns()-copy.metrics.flow.lastFgRejected100ns<10000000;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     if(copy.remotePlay&&activeRemote){
         const auto s=activeRemote->sessionSnapshot();copy.remoteStream=s;copy.remotePlayState=int(s.state);
         const auto recovery=activeRemote->recoveryStatus();copy.remoteRecovering=recovery.active;copy.remoteReconnectAttempts=recovery.attempts;copy.remoteRecoveryMessage=recovery.message;
@@ -912,13 +912,13 @@ PlayerSnapshot EngineController::snapshot()const{
         copy.remotePlaySkipped=activeRemote->skipped();copy.captureAudio=activeRemote->audioState();copy.audioAvailable=copy.captureAudio.available;
     }
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
     if(copy.moonlightActive&&activeMoonlight){
         copy.moonlight=activeMoonlight->stats();
         copy.captureAudio=activeMoonlight->audioState();copy.audioAvailable=copy.captureAudio.available;
     }
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     if(copy.xboxActive&&activeXbox){
         copy.xbox=activeXbox->stats();
         copy.captureAudio=activeXbox->audioState();copy.audioAvailable=copy.captureAudio.available;
@@ -970,7 +970,7 @@ struct MmcssScope {
     HANDLE handle=nullptr;
     explicit MmcssScope(const wchar_t* task){DWORD index=0;handle=AvSetMmThreadCharacteristicsW(task,&index);
         static std::atomic<bool> reported{false};
-        if(!handle&&!reported.exchange(true))veyra::log::warn("scheduler",std::format("MMCSS unavailable error={} (continuing at normal priority)",GetLastError()));}
+        if(!handle&&!reported.exchange(true))lumivo::log::warn("scheduler",std::format("MMCSS unavailable error={} (continuing at normal priority)",GetLastError()));}
     ~MmcssScope(){if(handle)AvRevertMmThreadCharacteristics(handle);}
 };
 }
@@ -978,8 +978,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
     watchdog_->beginSession();
     const bool physicalCapture=path.starts_with(L"capture:")||path.starts_with(L"capture2:");
     const bool testCaptureDriverWait=options.captureReplayForTest
-        &&GetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_CAPTURE_NO_VIDEO",nullptr,0)
-        &&GetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_CAPTURE_DRIVER_WAIT",nullptr,0);
+        &&GetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_CAPTURE_NO_VIDEO",nullptr,0)
+        &&GetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_CAPTURE_DRIVER_WAIT",nullptr,0);
     if(captureDriver_&&captureDriver_->waitClosed())captureDriver_.reset();
     CaptureDriverWorker* captureDriver=nullptr;
     if(physicalCapture||testCaptureDriverWait){
@@ -1062,7 +1062,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
     auto& coreCache=gpu->core;auto& recentGraphCache=gpu->recent;auto& graph=gpu->graph;
     CaptureGraphPreparation capturePreparation;
     auto& graphBytes=gpu->graphBytes;auto cacheBudgetPolledAt=Clock::now();
-    const bool recentCacheAllowed=!GetEnvironmentVariableW(L"VEYRA_TEST_DISABLE_RECENT_GRAPH_CACHE",nullptr,0);
+    const bool recentCacheAllowed=!GetEnvironmentVariableW(L"LUMIVO_TEST_DISABLE_RECENT_GRAPH_CACHE",nullptr,0);
     AVFrame* imageFrame=nullptr;AVFrame* cachedFrame=nullptr;pipeline::FramePacket cachedPacket;
     std::optional<source::CaptureCardSource> inactiveCapture;
     auto& captureSource=captureDriver?captureDriver->source():inactiveCapture.emplace();
@@ -1072,7 +1072,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
     // image): the cached source frame must be re-rendered before the next
     // present, otherwise the new colour tables never reach the GPU.
     bool refreshPausedFrame_=false;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     auto remote=remoteRequest?std::make_shared<source::RemotePlaySessionSource>(true):nullptr;
     const bool isRemote=bool(remote);
     {std::lock_guard lock(mutex_);if(remote)remote->setGyroToStick(gyroToStickConfig_,gyroAimCurve_);activeRemote_=remote;activeRemoteSessionId_=snapshot_.sessionId;}
@@ -1087,14 +1087,14 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
 #else
     (void)remoteRequest;const bool isRemote=false;
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
     auto moon=moonlightRequest?std::make_shared<source::MoonlightSessionSource>():nullptr;
     const bool isMoonlight=bool(moon);
     {std::lock_guard lock(mutex_);activeMoonlight_=moon;}
 #else
     (void)moonlightRequest;const bool isMoonlight=false;
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     std::shared_ptr<source::IXboxSource> xb;
     if(xboxRequest){
         if(xboxRequest->transportEngine==1 || xboxRequest->controlOnly) xb=std::make_shared<source::XboxSessionSource>();
@@ -1110,22 +1110,22 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
     const bool isStream=isRemote||isMoonlight||isXbox;
     const bool isCapture=physicalCapture||options.captureReplayForTest||isStream||isScreen;
     // File replay has no hardware arrival clock; retain its continuous PTS anchor.
-    // VEYRA_TEST_REPLAY_AS_CARD=1 delivers it like a capture card instead (see below).
-    const bool testReplayAsCard=options.captureReplayForTest&&GetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_AS_CARD",nullptr,0)>0;
+    // LUMIVO_TEST_REPLAY_AS_CARD=1 delivers it like a capture card instead (see below).
+    const bool testReplayAsCard=options.captureReplayForTest&&GetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_AS_CARD",nullptr,0)>0;
     const bool cardTiming=physicalCapture||testReplayAsCard;
     const bool pairAnchoredLive=physicalCapture||isStream||isScreen||testReplayAsCard;
     source::IFrameSource* activeSource=physicalCapture?static_cast<source::IFrameSource*>(&captureSource):&source;
     if(isScreen)activeSource=&screenSource;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     if(remote)activeSource=remote.get();
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
     if(moon)activeSource=moon.get();
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     if(xb)activeSource=xb.get();
 #endif
-    if(options.captureReplayForTest)veyra::log::info("capture-test","file replay exercises live scheduler; no physical capture device or latency measurement");
+    if(options.captureReplayForTest)lumivo::log::info("capture-test","file replay exercises live scheduler; no physical capture device or latency measurement");
     bool audioStarted=false;bool failed=false;
     try {
         do {
@@ -1133,7 +1133,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // Two bounded jobs, each up to three enhancement lists plus five
             // MFG lists. Allocators must not stall the presentation owner.
             wchar_t testSlots[16]{};unsigned commandSlots=16;
-            if(GetEnvironmentVariableW(L"VEYRA_TEST_COMMAND_SLOTS",testSlots,16))commandSlots=std::clamp(unsigned(_wtoi(testSlots)),6u,24u);
+            if(GetEnvironmentVariableW(L"LUMIVO_TEST_COMMAND_SLOTS",testSlots,16))commandSlots=std::clamp(unsigned(_wtoi(testSlots)),6u,24u);
             if(!gpu->initialize(commandSlots)){status(L"D3D12初始化失败，请查看诊断",true);break;}
             auto ext=std::filesystem::path(path).extension().wstring();for(auto& c:ext)c=towlower(c);
             const bool networkMedia=media::networkMediaInput(path);
@@ -1182,11 +1182,11 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 od.d3d12Device=ctx.device();od.d3d12Queue=ctx.directQueue();
                 od.d3d12AdapterLuid=ctx.adapter().luid;
                 od.decodeDolbyEnhancementLayer=options.settings.doviP7Compose;
-                veyra::log::info("decode", std::format("p7 compose setting={}", options.settings.doviP7Compose?1:0));
-                if(!isCapture)veyra::log::info("decode",std::format("file decode preference={}",options.softwareDecode?"software":options.hardwareDecodeOnly?"hardware-only":"hardware-first"));
+                lumivo::log::info("decode", std::format("p7 compose setting={}", options.settings.doviP7Compose?1:0));
+                if(!isCapture)lumivo::log::info("decode",std::format("file decode preference={}",options.softwareDecode?"software":options.hardwareDecodeOnly?"hardware-only":"hardware-first"));
                 // Diagnostic uses the production graph/presenter to validate
                 // D3D12VA imports without needing a paired PS5 or credentials.
-                if(!isCapture&&GetEnvironmentVariableW(L"VEYRA_TEST_FILE_HW_DECODE",nullptr,0)){
+                if(!isCapture&&GetEnvironmentVariableW(L"LUMIVO_TEST_FILE_HW_DECODE",nullptr,0)){
                     od.preferHardwareDecode=true;od.d3d12Device=ctx.device();od.d3d12Queue=ctx.directQueue();od.d3d12AdapterLuid=ctx.adapter().luid;
                 }
                 // Audio ingress policy has to be in place before the capture
@@ -1199,7 +1199,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 if(physicalCapture)captureSource.setVerticalFlip(options.settings.captureFlipVertical);
                 if(physicalCapture)captureSource.setBufferMode(unsigned(options.settings.captureBuffer));
                 if(physicalCapture)captureSource.setCpuUnpack(options.captureCpuUnpack);
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
                 if(moon){
                     status(L"正在连接串流主机…");
                     ctx.device()->AddRef();moonlightRequest->decodeDevice=std::shared_ptr<ID3D12Device>(ctx.device(),[](ID3D12Device* device){device->Release();});
@@ -1217,7 +1217,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     if(stop_||!cachedFrame)break;
                 }
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
                 if(xb){
                     status(L"正在连接 Xbox…");
                     ctx.device()->AddRef();xboxRequest->decodeDevice=std::shared_ptr<ID3D12Device>(ctx.device(),[](ID3D12Device* device){device->Release();});
@@ -1235,7 +1235,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     if(stop_||!cachedFrame)break;
                 }
 #endif
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                 if(remote){
                     status(remoteRequest->request.ps5?L"正在连接 PS5…":L"正在连接 PS4…");
                     ctx.device()->AddRef();remoteRequest->decodeDevice=std::shared_ptr<ID3D12Device>(ctx.device(),[](ID3D12Device* device){device->Release();});
@@ -1270,13 +1270,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     sourceOpened=isMoonlight||isXbox||(physicalCapture
                         ?captureDriver->configure(od)&&awaitCaptureStart():activeSource->open(od));
                 }catch(const std::exception& e){
-                    veyra::log::error("source-open",std::format("threw: {} (headers={} audio={})",
+                    lumivo::log::error("source-open",std::format("threw: {} (headers={} audio={})",
                         e.what(),od.networkHeaders.size(),od.audioPath.size()));
                     sourceOpened=false;
                 }
                 if(stop_)break;
                 if(!isMoonlight&&!isXbox&&!sourceOpened){status(isScreen?screenSource.status():physicalCapture&&!captureSource.errorMessage().empty()?captureSource.errorMessage():!isCapture&&!source.errorMessage().empty()?source.errorMessage():L"无法打开视频，请查看诊断",true);break;}
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                 }
 #endif
                 // A file's actual decoded pixel format and HDR VUI are only
@@ -1351,8 +1351,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 const std::optional<bool> queried=known?known->color.hdr:std::nullopt;
                 if(known)hdrDisplaySerial=known->serial;
                 const bool active=displayHdrState.update(reinterpret_cast<std::uintptr_t>(target),queried);
-                if(!queried&&!displayQueryFailed)veyra::log::warn("display-color",std::format("HDR display query unavailable; using target-local hdr={} (unknown target defaults to SDR)",active));
-                if(queried&&displayQueryFailed)veyra::log::info("display-color",std::format("HDR display query recovered hdr={}",active));
+                if(!queried&&!displayQueryFailed)lumivo::log::warn("display-color",std::format("HDR display query unavailable; using target-local hdr={} (unknown target defaults to SDR)",active));
+                if(queried&&displayQueryFailed)lumivo::log::info("display-color",std::format("HDR display query recovered hdr={}",active));
                 displayQueryFailed=!queried.has_value();
                 return active;
             };
@@ -1377,8 +1377,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // down; PresentBlit.hlsl).
             // Until 2026-11-18 only PS5 Remote Play was: fullscreen captures and files
             // were magnified bilinearly (soft) and shrunk without filtering (jagged).
-            // VEYRA_TEST_PRESENT_BILINEAR=1 restores the old sampling for comparison.
-            static const bool bilinearPresent=GetEnvironmentVariableW(L"VEYRA_TEST_PRESENT_BILINEAR",nullptr,0)>0;
+            // LUMIVO_TEST_PRESENT_BILINEAR=1 restores the old sampling for comparison.
+            static const bool bilinearPresent=GetEnvironmentVariableW(L"LUMIVO_TEST_PRESENT_BILINEAR",nullptr,0)>0;
             gd.highQualityPresentation=!bilinearPresent;
             gd.rgbInput=isImage||isScreen||(isCapture&&activeSource->info().color.pixelFormat==pipeline::SourcePixelFormat::Bgra8);
             auto ingressBitDepth=[](pipeline::SourcePixelFormat format){
@@ -1419,7 +1419,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             describeStages(stageRequest(options),options.snapshot(),gd);
             gd.noFeatures=false;
             gd.hdrOutput=options.settings.useHdrPreview(gd.hdrInput,displayHdrActive());
-            veyra::log::info("display-color",std::format("hdrInput={} hdrOutput={} forceSdrPreview={}",gd.hdrInput,gd.hdrOutput,options.settings.forceSdrPreview));
+            lumivo::log::info("display-color",std::format("hdrInput={} hdrOutput={} forceSdrPreview={}",gd.hdrInput,gd.hdrOutput,options.settings.forceSdrPreview));
             gd.runtimeAbsPath=runtime::localRuntimeDirectory().wstring();
             gd.compatibilityPreflight=[this](const auto& desc,const auto& device){return checkFgCompatibility(desc,device,stop_);};
             std::wstring backendRecoveryWarning;
@@ -1452,7 +1452,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             };
             constexpr auto vfgLowWarning=L"当前显卡和驱动的 VFG 中档发生显存访问错误，已避开中档（改用低档或关闭自动调控）。";
             constexpr auto vfgHighAutoWarning=L"当前显卡和驱动的 VFG 中档发生显存访问错误，已关闭自动降档以保持高档运行。";
-            constexpr auto vfgCudaPoisonSuffix=L"；本次进程内 CUDA 上下文已受损，请重启 Veyra 后即可正常使用 VFG 高档或低档";
+            constexpr auto vfgCudaPoisonSuffix=L"；本次进程内 CUDA 上下文已受损，请重启 Lumivo 后即可正常使用 VFG 高档或低档";
             const auto vfgFaultWarningText=[&](bool keptHigh,bool poisoned){
                 std::wstring msg=keptHigh?vfgHighAutoWarning:vfgLowWarning;
                 if(poisoned)msg+=vfgCudaPoisonSuffix;
@@ -1505,7 +1505,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 }
                 if(disabled){
                     backendRecoveryWarning=L"当前 GPU 不支持部分所选增强，已关闭不兼容的效果";
-                    veyra::log::warn("capability","normalized requested NVIDIA effects before graph creation; applied settings reflect actual disabled stages");
+                    lumivo::log::warn("capability","normalized requested NVIDIA effects before graph creation; applied settings reflect actual disabled stages");
                 }
                 guardPreviewDeblur(selected,desc,backendRecoveryWarning,deblurBudgetVerified);
                 refreshAvoidVfgMedium();
@@ -1536,7 +1536,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     if(stop_)return false;
                     desc.deferRdna3Init=!isImage;
                     desc.vfgAsyncSubmission=!isImage&&selected.settings.frameGenerationBackend==FrameGenerationBackend::Vfg&&
-                        GetEnvironmentVariableW(L"VEYRA_TEST_VFG_SYNC_SUBMIT",nullptr,0)==0;
+                        GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_SYNC_SUBMIT",nullptr,0)==0;
                     desc.vfgFastFallback=desc.vfgAsyncSubmission&&vfgWantsFastFallback(selected.snapshot(),isImage,avoidVfgMedium,adaAdapter);
                     // NR inference reuse belongs to the realtime preview only:
                     // export, the image path and the paused frame infer every frame.
@@ -1548,7 +1548,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     desc.nrAutoPoolLayer.reset();
                     const auto automatic=std::find(desc.nrLayersSizePolicy.begin(),desc.nrLayersSizePolicy.end(),pipeline::NrSizePolicy::Auto);
                     const bool autoRequested=selected.nr&&automatic!=desc.nrLayersSizePolicy.end();
-                    const bool tested=GetEnvironmentVariableW(L"VEYRA_TEST_NR_AUTO_POOL",nullptr,0)>0;
+                    const bool tested=GetEnvironmentVariableW(L"LUMIVO_TEST_NR_AUTO_POOL",nullptr,0)>0;
                     const bool admitted=(tested||(autoRequested&&automatic==desc.nrLayersSizePolicy.begin()&&selected.settings.activeAutoNrLayerCount()==1))&&
                        !nrAutoPoolUnavailable&&selected.settings.activeNrLayerCount()<=2&&
                        !isCapture&&!isImage&&desc.enableNr&&!desc.enableSr&&!desc.enableFg&&
@@ -1575,7 +1575,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     const bool adopted=gpu->adopt(selected.snapshot(),desc);
                     if(!adopted&&!gpu->configureQueue(desc,!isCapture&&!isImage))return false;
                     bool opened=adopted||graph->initialize(desc,&stop_);
-                    if(stop_){veyra::log::info("engine","preview initialization cancelled after graph creation");return false;}
+                    if(stop_){lumivo::log::info("engine","preview initialization cancelled after graph creation");return false;}
                     if(!opened&&graph->supersededAbort())return false;
                     auto failure=graph->failedBackend();
                     if(opened){
@@ -1611,7 +1611,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 }
                 if(desc.nrAutoPoolLayer&&failure==FailedBackend::Nr&&SUCCEEDED(ctx.device()->GetDeviceRemovedReason())){
                     nrAutoPoolUnavailable=true;graph->shutdown();
-                    veyra::log::warn("nr-auto","pool initialization unavailable; retrying the same NR settings at fixed 1080p");
+                    lumivo::log::warn("nr-auto","pool initialization unavailable; retrying the same NR settings at fixed 1080p");
                     continue;
                 }
                 // A live backend/multiplier switch must not turn a working FG
@@ -1650,7 +1650,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 }
                 if(capabilityGeneratedFrames>0&&int(reduced.multiplier)-1>capabilityGeneratedFrames){
                     const uint32_t clamped=uint32_t(capabilityGeneratedFrames+1);
-                    veyra::log::warn("backend-recovery",std::format("requested multiplier {} exceeds capability maxGeneratedFrames={}; applying {}X with frame generation kept",reduced.multiplier,capabilityGeneratedFrames,clamped));
+                    lumivo::log::warn("backend-recovery",std::format("requested multiplier {} exceeds capability maxGeneratedFrames={}; applying {}X with frame generation kept",reduced.multiplier,capabilityGeneratedFrames,clamped));
                     reduced.multiplier=clamped;
                     clampedOverCapability=true;
                     if(!backendRecoveryWarning.empty())backendRecoveryWarning+=L"；";
@@ -1664,13 +1664,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     if(cudaPoisonedBeforeShutdown)reduced.multiplier=1;
                 }
                 else if(!clampedOverCapability&&!disableFailedBackend(reduced,failure))return false;
-                    veyra::log::warn("backend-recovery",std::format("initialization failed component={} attempt={} revision={} -> nr={} sr={} multiplier={}; original SDK error above",unsigned(failure),attempt+1,reduced.revision,reduced.nr,reduced.sr,reduced.multiplier));
+                    lumivo::log::warn("backend-recovery",std::format("initialization failed component={} attempt={} revision={} -> nr={} sr={} multiplier={}; original SDK error above",unsigned(failure),attempt+1,reduced.revision,reduced.nr,reduced.sr,reduced.multiplier));
                     if((selected.settings.frameGenerationBackend==FrameGenerationBackend::Vfg||
                         selected.settings.frameGenerationBackend==FrameGenerationBackend::AmdVfg)&&
                        failure==FailedBackend::Fg&&ctx.adapter().vendorId!=0x10DE&&ctx.adapter().vendorId!=0x1002){
-                        veyra::log::warn("backend-recovery",std::format(
+                        lumivo::log::warn("backend-recovery",std::format(
                             "VFG init failed on non-NVIDIA/AMD adapter vendorId={} (0x{:04X}) deviceId=0x{:04X}; "
-                            "on Optimus/hybrid laptops select the discrete NVIDIA or AMD GPU in Veyra Settings or Windows Graphics Settings",
+                            "on Optimus/hybrid laptops select the discrete NVIDIA or AMD GPU in Lumivo Settings or Windows Graphics Settings",
                             ctx.adapter().vendorIdHex,ctx.adapter().vendorId,ctx.adapter().deviceId));
                     }
                     if(!backendRecoveryWarning.empty())backendRecoveryWarning+=L"；";
@@ -1693,17 +1693,17 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     else if(selected.settings.frameGenerationBackend==FrameGenerationBackend::Fsr4&&failure==FailedBackend::Fg)
                     {
                         backendRecoveryWarning+=L"FSR 4 ML 提供方不可用（需要支持的 RX 9000 和驱动），已改用 FSR 3.1；原因见日志";
-                        veyra::log::warn("fsr-fg","FSR 4 ML unavailable on this adapter/driver; switching to FSR 3.1 at 2X");
+                        lumivo::log::warn("fsr-fg","FSR 4 ML unavailable on this adapter/driver; switching to FSR 3.1 at 2X");
                     }
                     else if(selected.settings.fsrSrVersion==FsrSrVersion::Fsr4&&reduced.fsrSrVersion==FsrSrVersion::Fsr31&&failure==FailedBackend::Sr)
                     {
                         backendRecoveryWarning+=L"FSR 4 ML 超分提供方不可用（需要支持的 RX 9000 和驱动），已改用 FSR 3.1；原因见日志";
-                        veyra::log::warn("fsr-sr","FSR 4 ML SR unavailable on this adapter/driver; switching to FSR 3.1");
+                        lumivo::log::warn("fsr-sr","FSR 4 ML SR unavailable on this adapter/driver; switching to FSR 3.1");
                     }
                     else if((selected.settings.videoSrQuality==kVideoSrFsr4||(selected.settings.dualSrEnabled&&selected.settings.dualSrQuality==kVideoSrFsr4))&&failure==FailedBackend::Sr)
                     {
                         backendRecoveryWarning+=L"FSR 4 ML 超分（Intel Arc）未能启用（需要 Intel Arc 显卡，并将 amdxcffx64.dll 放入 runtime_local/amd/fidelityfx），已关闭超分；原因见日志";
-                        veyra::log::warn("fsr4-sr","Intel Arc FSR4 ML SR unavailable on this adapter/runtime; SR disabled");
+                        lumivo::log::warn("fsr4-sr","Intel Arc FSR4 ML SR unavailable on this adapter/runtime; SR disabled");
                     }
                     else if((ngxResult&0xFFF00000u)==0xBAD00000u)
                         backendRecoveryWarning+=std::wstring(backendFailureName(failure))+L"："+ngxFailureHint(ngxResult)+std::format(L"（NGX 0x{:08X}，驱动 {}），已关闭依赖效果",ngxResult,ctx.adapter().driverVersion);
@@ -1752,9 +1752,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 snapshot_.fsrSrProviderVersion=graph->fsrSrProviderVersion();
                 snapshot_.hudLockState=graph->hudLockState();
                 snapshot_.dynamicHudState=graph->dynamicHudState();
-                if(fgMultiFrameMaxCap_>0)veyra::log::info("settings",std::format("frame-generation capability: maxGeneratedFrames={} maxMultiplier={}",fgMultiFrameMaxCap_,fgMultiFrameMaxCap_+1));
-                veyra::log::info("settings",std::format("xess capability: active={} maxInterpolatedFrames={} unlockApplied={} intelNative={}",presenter->xessActive(),xessMaxInterpolatedFramesCap_,!snapshot_.xessIntelNative&&xessState.applied,snapshot_.xessIntelNative));
-                if(fsrMaxGeneratedFramesCap_>0)veyra::log::info("settings",std::format("fsr capability: generatedPerPresent={} => maxMultiplier={}",fsrMaxGeneratedFramesCap_,fsrMaxGeneratedFramesCap_+1));
+                if(fgMultiFrameMaxCap_>0)lumivo::log::info("settings",std::format("frame-generation capability: maxGeneratedFrames={} maxMultiplier={}",fgMultiFrameMaxCap_,fgMultiFrameMaxCap_+1));
+                lumivo::log::info("settings",std::format("xess capability: active={} maxInterpolatedFrames={} unlockApplied={} intelNative={}",presenter->xessActive(),xessMaxInterpolatedFramesCap_,!snapshot_.xessIntelNative&&xessState.applied,snapshot_.xessIntelNative));
+                if(fsrMaxGeneratedFramesCap_>0)lumivo::log::info("settings",std::format("fsr capability: generatedPerPresent={} => maxMultiplier={}",fsrMaxGeneratedFramesCap_,fsrMaxGeneratedFramesCap_+1));
             };
             const auto initialRequested=options.snapshot();
             // Only local screen/card capture opens with a provisional graph.
@@ -1837,7 +1837,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 std::lock_guard lock(mutex_);desired_.rejectVideoRequest(initialRequested,options.snapshot());snapshot_.desired=desired_;snapshot_.rejectedRevision=initialRequested.revision;snapshot_.backendWarning=backendRecoveryWarning;
             }
             if(!nvidiaAdapter&&nvidiaOnlyStagesRequested(options.nr,options.sr,options.fg,options.settings,amdNrAdapter)){
-                veyra::log::warn("capability",std::format("non-NVIDIA adapter disabled requested features: nr={} sr={} fgBackend={} flowBackend={}",options.nr,options.sr,frameGenerationBackendName(options.settings.frameGenerationBackend),opticalFlowBackendName(options.settings.opticalFlowBackend)));
+                lumivo::log::warn("capability",std::format("non-NVIDIA adapter disabled requested features: nr={} sr={} fgBackend={} flowBackend={}",options.nr,options.sr,frameGenerationBackendName(options.settings.frameGenerationBackend),opticalFlowBackendName(options.settings.opticalFlowBackend)));
                 status(L"当前非 NVIDIA 适配器：NR、NVIDIA 超分与 DLSS 已禁用；可使用 XeSS 预览和 AMD 光流",false);
             }
             if(gd.hdrInput)status(gd.hdrOutput?L"HDR输入 · HDR保留增强/显示":L"HDR输入 · SDR色调映射后增强/显示（1000nit参考峰值）",false);
@@ -1897,7 +1897,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     ?audioPipe.open(demuxSession)
                     :audioPipe.open(audioTarget,&stop_,options.network.requestHeaders,options.network.userAgent));
             }catch(const std::exception& e){
-                veyra::log::error("audio",std::format("open failed: {} (separateAudio={} targetLen={})",
+                lumivo::log::error("audio",std::format("open failed: {} (separateAudio={} targetLen={})",
                                                       e.what(),separateAudio?1:0,audioTarget.size()));
                 audioOpened=false;
             }
@@ -1905,10 +1905,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 {std::lock_guard lock(mutex_);snapshot_.audioTracks=audioPipe.tracks();snapshot_.selectedAudioTrack=audioPipe.selectedTrack();}
                 audioPipe.holdForVideo();audioPipe.startThread(&audio,true);audioStarted=true;
                 std::lock_guard lock(mutex_);snapshot_.audioAvailable=true;
-                veyra::log::info("audio",std::format("pipeline started separateAudio={} tracks={}",separateAudio?1:0,audioPipe.tracks().size()));
+                lumivo::log::info("audio",std::format("pipeline started separateAudio={} tracks={}",separateAudio?1:0,audioPipe.tracks().size()));
             }else if(demuxSession){
                 demuxSession->selectAudioStream(-1);   // nobody reads audio: stop queueing it
-                veyra::log::info("net-session","no audio pipeline for this source; audio packets are dropped");
+                lumivo::log::info("net-session","no audio pipeline for this source; audio packets are dropped");
             }
             auto holdFileAudio=[&]{if(audioStarted)audioPipe.holdForVideo();fileAwaitingVideo=true;fileInputEnded=false;};
             TimingWindow captureAges,scheduleWaits,processTimes,presentTimes,decodeTimes;
@@ -1934,13 +1934,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             bool vramWarned=false;int vramRecoverStep=0,vramRecoverDone=0,vramRecoveries=0;
             bool vramFullscreenBlocked=false;unsigned vramGrowthSamples=0;
             bool vramProtectionEnabled=fullscreenMemoryProtection_.load();
-            // VEYRA_TEST_VRAM_LEAK_MIB=n: hold on to n MiB more of video memory every second;
-            // VEYRA_TEST_VRAM_LEAK_RELEASE=1 lets the swapchain rebuild free it (as a leak tied
+            // LUMIVO_TEST_VRAM_LEAK_MIB=n: hold on to n MiB more of video memory every second;
+            // LUMIVO_TEST_VRAM_LEAK_RELEASE=1 lets the swapchain rebuild free it (as a leak tied
             // to the swapchain would), otherwise nothing frees it.
-            const uint64_t testLeakMiB=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"VEYRA_TEST_VRAM_LEAK_MIB",v,16)?uint64_t(_wtoi(v)):0ull;}();
-            const uint64_t testLeakLimitMiB=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"VEYRA_TEST_VRAM_LEAK_LIMIT_MIB",v,16)?uint64_t(std::max(0,_wtoi(v))):0ull;}();
-            const bool testLeakReleases=GetEnvironmentVariableW(L"VEYRA_TEST_VRAM_LEAK_RELEASE",nullptr,0)>0;
-            const bool testLeakFullscreenOnly=GetEnvironmentVariableW(L"VEYRA_TEST_VRAM_LEAK_FULLSCREEN_ONLY",nullptr,0)>0;
+            const uint64_t testLeakMiB=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"LUMIVO_TEST_VRAM_LEAK_MIB",v,16)?uint64_t(_wtoi(v)):0ull;}();
+            const uint64_t testLeakLimitMiB=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"LUMIVO_TEST_VRAM_LEAK_LIMIT_MIB",v,16)?uint64_t(std::max(0,_wtoi(v))):0ull;}();
+            const bool testLeakReleases=GetEnvironmentVariableW(L"LUMIVO_TEST_VRAM_LEAK_RELEASE",nullptr,0)>0;
+            const bool testLeakFullscreenOnly=GetEnvironmentVariableW(L"LUMIVO_TEST_VRAM_LEAK_FULLSCREEN_ONLY",nullptr,0)>0;
             std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> testLeak;
             int vramCriticalStreak=0;
             Clock::time_point vramCriticalWarnAt{};
@@ -1955,7 +1955,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         const auto nowTp=Clock::now();
                         if(nowTp>=vramCriticalWarnAt){
                             vramCriticalWarnAt=nowTp+std::chrono::seconds(30);
-                            veyra::log::warn("vram-watch",std::format("sustained high VRAM pressure usage={} MiB / budget={} MiB ({:.1f}%); evicted idle graph cache",
+                            lumivo::log::warn("vram-watch",std::format("sustained high VRAM pressure usage={} MiB / budget={} MiB ({:.1f}%); evicted idle graph cache",
                                 usage>>20,budget>>20,100.0*double(usage)/double(budget)));
                         }
                     }
@@ -1986,13 +1986,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 if(vramRecoverDone){
                     if(Clock::now()<vramRecoverCheckAt)return;
                     const int64_t released=(int64_t(vramRecoverBefore)-int64_t(usage))/(1<<20);
-                    veyra::log::warn("vram-watch",std::format("{} rebuild released {} MiB of {} MiB growth (before {} MiB, now {} MiB)",
+                    lumivo::log::warn("vram-watch",std::format("{} rebuild released {} MiB of {} MiB growth (before {} MiB, now {} MiB)",
                         vramRecoverDone==1?"swapchain":"graph+swapchain",released,vramRecoverGrowth>>20,vramRecoverBefore>>20,usage>>20));
                     // The graph is rebuilt only with room for it: a rebuild that runs out of budget
                     // stops the session, which is worse than running slowly.
                     if(vramRecoverDone==1&&released<int64_t(vramRecoverGrowth>>21)){
                         if(budget&&usage<budget/100*85)vramRecoverStep=2;
-                        else veyra::log::warn("vram-watch","graph rebuild skipped: too close to the budget to rebuild safely");
+                        else lumivo::log::warn("vram-watch","graph rebuild skipped: too close to the budget to rebuild safely");
                     }
                     vramRecoverDone=0;vramFloor=0;vramSettleUntil=Clock::now()+std::chrono::seconds(5);
                     return;
@@ -2011,7 +2011,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         std::lock_guard lock(mutex_);
                         snapshot_.vramRunawayMiB=growth>>20;snapshot_.vramInjected=injected;snapshot_.vramFullscreenUnsafe=true;
                     }
-                    veyra::log::warn("vram-watch",std::format("sustained fullscreen growth {} MiB (usage {} / budget {} MiB); requesting windowed playback, preserving source/effects; allocation owner unconfirmed; modules: {}",
+                    lumivo::log::warn("vram-watch",std::format("sustained fullscreen growth {} MiB (usage {} / budget {} MiB); requesting windowed playback, preserving source/effects; allocation owner unconfirmed; modules: {}",
                         growth>>20,usage>>20,budget>>20,gfx::thirdPartyModules()));
                     return;
                 }
@@ -2024,10 +2024,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 const std::wstring injected=gfx::riskyInjections();
                 if(!vramWarned){
                     vramWarned=true;
-                    veyra::log::warn("vram-watch",std::format("video memory grew {} MiB with no settings change (now {} of {} MiB budget); third-party modules: {}",
+                    lumivo::log::warn("vram-watch",std::format("video memory grew {} MiB with no settings change (now {} of {} MiB budget); third-party modules: {}",
                         growth>>20,usage>>20,budget>>20,gfx::thirdPartyModules()));
                     std::lock_guard lock(mutex_);snapshot_.vramRunawayMiB=growth>>20;snapshot_.vramInjected=injected;
-                }else veyra::log::warn("vram-watch",std::format("video memory grew {} MiB again (now {} MiB)",growth>>20,usage>>20));
+                }else lumivo::log::warn("vram-watch",std::format("video memory grew {} MiB again (now {} MiB)",growth>>20,usage>>20));
                 if(vramRecoveries<3){++vramRecoveries;vramRecoverStep=1;vramRecoverGrowth=growth;}
                 else{vramFloor=usage;}   // give up rebuilding; report again only on further growth
             };
@@ -2035,7 +2035,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             auto anchor=Clock::now(),statsStart=anchor;double anchorMs=0;uint64_t frames=0,sourceFrames=0;bool wasPaused=false;double discardBefore=0;
             double lastAudioClockMs=0;bool audioClockExhausted=false;auto audioTailAnchor=anchor;
             bool publishedAudioRecovery=false;HRESULT publishedAudioError=S_OK;uint64_t publishedAudioRecoveries=0;
-            const bool injectFileEndpointLoss=GetEnvironmentVariableW(L"VEYRA_TEST_FILE_ENDPOINT_LOSS",nullptr,0)>0;
+            const bool injectFileEndpointLoss=GetEnvironmentVariableW(L"LUMIVO_TEST_FILE_ENDPOINT_LOSS",nullptr,0)>0;
             bool fileEndpointLossInjected=false;
             auto publishAudioStatus=[&]{
                 const bool recovering=audioPipe.endpointRecovering();const auto error=audioPipe.endpointError();const auto count=audioPipe.endpointRecoveries();
@@ -2076,19 +2076,19 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // Both half-rate variants sample before the graph and align to
             // first copies at 30 fps. Only the compatible variant waits for
             // a new picture when a scheduled sample repeats the last one.
-            // VEYRA_TEST_CONTENT_DEDUP_LEGACY=1 restores the report-only content modes
+            // LUMIVO_TEST_CONTENT_DEDUP_LEGACY=1 restores the report-only content modes
             // for A/B runs.
             ContentDedup contentDedup;uint64_t dedupRevision=0;
             // A1 (2.2.3 plan): stills refresh on the content beat; =1 restores the
             // 2.2.0-2.2.3 refresh on every sample from the third (A/B only).
-            contentDedup.setLegacyHold(GetEnvironmentVariableW(L"VEYRA_TEST_DEDUP_HOLD_PER_SAMPLE",nullptr,0)>0);
+            contentDedup.setLegacyHold(GetEnvironmentVariableW(L"LUMIVO_TEST_DEDUP_HOLD_PER_SAMPLE",nullptr,0)>0);
             // A2: =1 keeps off-beat small changes as their own frame generation pairs.
-            const bool dedupKeepOverlays=GetEnvironmentVariableW(L"VEYRA_TEST_DEDUP_KEEP_OVERLAYS",nullptr,0)>0;
+            const bool dedupKeepOverlays=GetEnvironmentVariableW(L"LUMIVO_TEST_DEDUP_KEEP_OVERLAYS",nullptr,0)>0;
             // Frame pacing repair (FramePacingRepair.h, from PushFPS): even times for the kept
             // frames of a locked game whose frames the console shows unevenly.
             FramePacingRepair pacingRepair;int64_t pacingLastPts=0;bool pacingHaveLast=false;int64_t nextPacingLog=0;
             ContentDedup::Stats dedupLogged{};
-            static const bool legacyCadence=GetEnvironmentVariableW(L"VEYRA_TEST_CONTENT_DEDUP_LEGACY",nullptr,0)>0;
+            static const bool legacyCadence=GetEnvironmentVariableW(L"LUMIVO_TEST_CONTENT_DEDUP_LEGACY",nullptr,0)>0;
             const auto dedupContent=[](ContentRate content){return content!=ContentRate::Transport&&!isCaptureHalfRate(content);};
             // CPU frames are compared here; capture-card frames arrive numbered by the callback.
             pipeline::PictureReference enginePictures{2};
@@ -2111,7 +2111,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             GpuOverloadGuard overloadGuard;
             // A confirmation from an earlier session must not carry over.
             AutoRealtimeGate autoRealtimeGate;
-            const bool priorAutoPolicy=GetEnvironmentVariableW(L"VEYRA_TEST_P3_LEGACY",nullptr,0)!=0;
+            const bool priorAutoPolicy=GetEnvironmentVariableW(L"LUMIVO_TEST_P3_LEGACY",nullptr,0)!=0;
             gfx::setGpuPriorityAutoRealtime(false);
             OnExit autoRealtimeReset{[]{gfx::setGpuPriorityAutoRealtime(false);}};
             int64_t fgLastFull100ns=0,fgLastStep100ns=0,fgLastBudgetStep100ns=0,overloadGuardSteadyFrom=0,fgStepSince100ns=0;
@@ -2151,26 +2151,26 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // reset are warm-up too (a cold 4K VFG High 3X group measured 74-80 ms against
             // ~39 ms steady and, taken as steady, kept even the 2X step-down out for 24 s).
             unsigned fileFgWarmGroups=0;
-            const bool reducedGroups=GetEnvironmentVariableW(L"VEYRA_TEST_FG_NO_REDUCED",nullptr,0)==0;
-            const bool vfgMeasuredReducedQueue=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_FULL_REDUCED_QUEUE_COST",nullptr,0)==0;
+            const bool reducedGroups=GetEnvironmentVariableW(L"LUMIVO_TEST_FG_NO_REDUCED",nullptr,0)==0;
+            const bool vfgMeasuredReducedQueue=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_FULL_REDUCED_QUEUE_COST",nullptr,0)==0;
             int64_t nextVfgQueueLog=0;
             VfgOverloadEstimate vfgOverload;
-            const bool vfgRetainOverload=GetEnvironmentVariableW(L"VEYRA_TEST_VFG_NO_OVERLOAD_ESTIMATE",nullptr,0)==0;
+            const bool vfgRetainOverload=GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_NO_OVERLOAD_ESTIMATE",nullptr,0)==0;
             int64_t nextVfgOverloadLog=0;
             unsigned previewFgMultiplier=options.fgMultiplier;
             // Live output hint (DisplayFgBudget.h): a status-line suggestion only.
-            // VEYRA_TEST_DISPLAY_HZ=<hz> replaces the measured refresh for it.
+            // LUMIVO_TEST_DISPLAY_HZ=<hz> replaces the measured refresh for it.
             DisplayFgBudgetGate displayFgGate;
             // Adaptive multiplier (AdaptiveFgMultiplier.h, from PushFPS): per-pair multiplier from
             // the measured content rate, the configured one being the ceiling.
             AdaptiveFgGate adaptiveFgGate;bool adaptiveFgWas=false;int64_t nextAdaptiveFgLog=0;
-            static const double displayFgTestHz=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"VEYRA_TEST_DISPLAY_HZ",v,16)?std::clamp(_wtof(v),0.0,1000.0):0.0;}();
+            static const double displayFgTestHz=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"LUMIVO_TEST_DISPLAY_HZ",v,16)?std::clamp(_wtof(v),0.0,1000.0):0.0;}();
             // Live graph FG presents on a smoothed anchor (LiveArrivalSmoother).
-            // VEYRA_TEST_LEGACY_LIVE_PACING=1 restores the callback anchor, the
+            // LUMIVO_TEST_LEGACY_LIVE_PACING=1 restores the callback anchor, the
             // 2 ms capacity wait and the lone VFG probe for A/B runs.
-            static const bool legacyLivePacing=GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_LIVE_PACING",nullptr,0)>0;
+            static const bool legacyLivePacing=GetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_LIVE_PACING",nullptr,0)>0;
             // A/B: the capacity wait before it followed the measured callback jitter.
-            static const bool fixedCapacityWait=GetEnvironmentVariableW(L"VEYRA_TEST_FIXED_CAPACITY_WAIT",nullptr,0)>0;
+            static const bool fixedCapacityWait=GetEnvironmentVariableW(L"LUMIVO_TEST_FIXED_CAPACITY_WAIT",nullptr,0)>0;
             LiveArrivalSmoother liveArrival;int64_t liveGeneratedGrace=kLiveGeneratedGrace100ns,nextLiveAnchorLog=0;
             LiveCapturePacer capturePacer;
             bool capturePacerActive=false;
@@ -2180,9 +2180,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // logged once a second as [fg-reasons]. Short = the pair spans < 3/4 of the nominal
             // content period (a held repeat or an off-beat sample paired with a new picture).
             enum FgReason : unsigned { FgAdmitted, FgWarmup, FgFaster, FgReduced, FgSettling, FgCooling, FgUnsustainable, FgLateShort, FgLate, FgDryRun, FgReasonCount };
-            const bool legacyRejectionHold=GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_REJECTION_HOLD",nullptr,0)>0;
+            const bool legacyRejectionHold=GetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_REJECTION_HOLD",nullptr,0)>0;
             // B8: =1 restores the 2.2.3 overhaul's late generated frames (shown until 2.5 ms before the next).
-            const bool legacyLateGenerated=GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_LATE_GENERATED",nullptr,0)>0;
+            const bool legacyLateGenerated=GetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_LATE_GENERATED",nullptr,0)>0;
             std::array<uint64_t,FgReasonCount> fgReasons{};uint64_t fgShortPairs=0,fgSeeded=0,fgCostResets=0,fgAnchorResets=0,fgBudgetExtent=0;int64_t nextFgReasonLog=0;
             uint64_t generatedDropDeadline=0,generatedDropCapacity=0,generatedDropCap=0;
             LivePairLatency pairLatency;
@@ -2204,12 +2204,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             double fullTierDisabledAtNomMs=0.0;
             auto clearFullTierBackoff=[&]{fullTierCooldownUntil=0;fullTierBackoffShift=0;fullTierStepDownStreak=0;fullTierProbeOverStreak=0;fullTierProbeCleanSince=0;fullTierProbeActive=false;fullTierProbeDisabled=false;fullTierProbeConsecutiveFailures=0;fullTierDisabledAtNomMs=0.0;};
             unsigned lastPreviewFgMultiplier=options.fgMultiplier;
-            const bool legacyAutoCaptureTiming=GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_AUTO_CAPTURE_TIMING",nullptr,0)>0;
+            const bool legacyAutoCaptureTiming=GetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_AUTO_CAPTURE_TIMING",nullptr,0)>0;
             // Capture-card FG pairs: automatic deadline margin (0-1 ms) on top of the phase.
             LiveDeadlineMargin deadlineMargin;
             // Fixed-refresh presentation lock (DisplayLockedPacing.h): live FG frames in Automatic
             // display sync go out as soon as the refresh before theirs begins, each in its own refresh.
-            // VEYRA_TEST_NO_DISPLAY_LOCK=1 disables it for clean A/B benchmarking.
+            // LUMIVO_TEST_NO_DISPLAY_LOCK=1 disables it for clean A/B benchmarking.
             const bool isLiveStream=isCapture&&!isImage;
             DisplayLockedPacing displayLock;
             LockEarlyAllowance displayLockAllowance;
@@ -2218,7 +2218,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             double displayLockRefreshHz=0.0;
             bool displayLockLastDedup=false,displayLockLastHalfRate=false;
             int64_t displayLockLastNominal=0,nextDisplayLockLog=0;
-            static const bool displayLockDisabled=GetEnvironmentVariableW(L"VEYRA_TEST_NO_DISPLAY_LOCK",nullptr,0)>0;
+            static const bool displayLockDisabled=GetEnvironmentVariableW(L"LUMIVO_TEST_NO_DISPLAY_LOCK",nullptr,0)>0;
             const auto sliceGuard=CudaSliceGuard::fromEnvironment();
             uint64_t sliceHoldCount=0,slicePrepareSkips=0;
             int64_t nextSliceLog=0;
@@ -2239,12 +2239,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             };
             // Capture-card FG pairs rejected for a second: real frames without the FG phase.
             LiveFgRejectionHold fgRejectionHold;uint64_t fgHeldPairs=0,fgHeldProbes=0;
-            // VEYRA_TEST_ADAPTIVE_SCREEN_PHASE=1 and VEYRA_TEST_ARRIVAL_JITTER_MS=<sd> give
+            // LUMIVO_TEST_ADAPTIVE_SCREEN_PHASE=1 and LUMIVO_TEST_ARRIVAL_JITTER_MS=<sd> give
             // window capture what a USB card has: this phase and a late callback.
-            const bool adaptiveCapturePhase=(physicalCapture||testReplayAsCard||(isScreen&&GetEnvironmentVariableW(L"VEYRA_TEST_ADAPTIVE_SCREEN_PHASE",nullptr,0)>0))&&GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_CAPTURE_PHASE",nullptr,0)==0;
-            static const double testArrivalJitterMs=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"VEYRA_TEST_ARRIVAL_JITTER_MS",v,16)?std::clamp(_wtof(v),0.0,10.0):0.0;}();
+            const bool adaptiveCapturePhase=(physicalCapture||testReplayAsCard||(isScreen&&GetEnvironmentVariableW(L"LUMIVO_TEST_ADAPTIVE_SCREEN_PHASE",nullptr,0)>0))&&GetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_CAPTURE_PHASE",nullptr,0)==0;
+            static const double testArrivalJitterMs=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"LUMIVO_TEST_ARRIVAL_JITTER_MS",v,16)?std::clamp(_wtof(v),0.0,10.0):0.0;}();
             uint32_t testArrivalSeed=7;int64_t testCardStart=0,testCardFirstSample=0;
-            const unsigned testReplayDropEvery=[]{wchar_t value[16]{};return GetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_DROP_EVERY",value,16)?unsigned(std::clamp(_wtoi(value),0,120)):0u;}();
+            const unsigned testReplayDropEvery=[]{wchar_t value[16]{};return GetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_DROP_EVERY",value,16)?unsigned(std::clamp(_wtoi(value),0,120)):0u;}();
             bool testReplayDropPending=false;
             int64_t nextFgAdmissionLog=0,nextFgRejectionLog=0;
             uint64_t fgAdmittedPairs=0,fgRejectedPairs=0,fgReducedPairs=0;int64_t nextFgReducedLog=0;
@@ -2292,7 +2292,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // nothing recording this is a relaxed atomic load.
             struct LiveTraceFlag{explicit operator bool()const noexcept{return diagnostics::privateFrameTraceActive();}};
             const LiveTraceFlag privateTrace{};
-            const bool traceSubframes=GetEnvironmentVariableW(L"VEYRA_TEST_TRACE_SUBFRAMES",nullptr,0)>0;
+            const bool traceSubframes=GetEnvironmentVariableW(L"LUMIVO_TEST_TRACE_SUBFRAMES",nullptr,0)>0;
             pipeline::ResetReason pendingResetCause=pipeline::ResetReason::Open;
             auto traceFrame=[&](diagnostics::TraceKind kind,pipeline::FrameIdentity identity,uint64_t batch,
                 uint64_t fence,int64_t pts,uint32_t detail,uint32_t count,double ms){
@@ -2354,7 +2354,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 if(frameFlow)frameFlow->resetLifecycle(*resetRecord);
                 const auto& r=*resetRecord;const auto ms=[&](diagnostics::ResetStage s){return r.stageMs[size_t(s)].value_or(-1.0);};
                 traceFrame(diagnostics::TraceKind::Reset,{r.epoch,r.settingsRevision,r.sourceFrameId},0,0,0,r.reason,unsigned(outcome),*r.totalMs);
-                veyra::log::info("reset-lifecycle",std::format("session={} revision={} epoch={} source={} reason={} outcome={} drainMs={:.3f} destroyMs={:.3f} createMs={:.3f} warmupSubmitMs={:.3f} firstValidObserveMs={:.3f} totalMs={:.3f} (CPU observed; -1=not measured)",r.sessionId,r.settingsRevision,r.epoch,r.sourceFrameId,unsigned(r.reason),unsigned(r.outcome),ms(diagnostics::ResetStage::Drain),ms(diagnostics::ResetStage::Destroy),ms(diagnostics::ResetStage::Create),ms(diagnostics::ResetStage::Warmup),ms(diagnostics::ResetStage::FirstValid),*r.totalMs));
+                lumivo::log::info("reset-lifecycle",std::format("session={} revision={} epoch={} source={} reason={} outcome={} drainMs={:.3f} destroyMs={:.3f} createMs={:.3f} warmupSubmitMs={:.3f} firstValidObserveMs={:.3f} totalMs={:.3f} (CPU observed; -1=not measured)",r.sessionId,r.settingsRevision,r.epoch,r.sourceFrameId,unsigned(r.reason),unsigned(r.outcome),ms(diagnostics::ResetStage::Drain),ms(diagnostics::ResetStage::Destroy),ms(diagnostics::ResetStage::Create),ms(diagnostics::ResetStage::Warmup),ms(diagnostics::ResetStage::FirstValid),*r.totalMs));
                 resetRecord.reset();
             };
             auto completeReset=[&](pipeline::FrameIdentity identity){
@@ -2394,7 +2394,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 event.gpuEnd=gpu.end;event.gpuFrequency=gpu.frequency;
                             }
                             Logger::instance().recordFrame(event);
-                            if(*gpu.milliseconds>=80.0)veyra::log::info("gpu-stage-stall",std::format("source={} epoch={} revision={} stage={} gpuMs={:.3f}",sample.identity.sourceFrameId,sample.identity.epoch,sample.identity.settingsRevision,i,*gpu.milliseconds));
+                            if(*gpu.milliseconds>=80.0)lumivo::log::info("gpu-stage-stall",std::format("source={} epoch={} revision={} stage={} gpuMs={:.3f}",sample.identity.sourceFrameId,sample.identity.epoch,sample.identity.settingsRevision,i,*gpu.milliseconds));
                         }else if(recordGpu&&gpu.state==diagnostics::SampleState::Unavailable){
                             diagnostics::FrameTraceEvent event{observedHost,runSessionId,sample.identity,
                                 0,0,0,diagnostics::TraceKind::GpuUnavailable,unsigned(i),0,0};
@@ -2456,7 +2456,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         cost=cost>0&&ms>=cost?cost+.1*(ms-cost):ms;
                         if(!batch.fgFast&&!batch.fgMixedFallback){vfgChosenAt=host100ns();++vfgChosenPairs;}
                     }
-                    if(vfgCostSettling.holdUntil()!=vfgHeldUntil)veyra::log::info("fg-probe",std::format("backend={} revision={} retryInMs={} (FG probe stayed over budget; backoff 2/4/8 s)",frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.revision,(vfgCostSettling.holdUntil()-host100ns())/10000));
+                    if(vfgCostSettling.holdUntil()!=vfgHeldUntil)lumivo::log::info("fg-probe",std::format("backend={} revision={} retryInMs={} (FG probe stayed over budget; backoff 2/4/8 s)",frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.revision,(vfgCostSettling.holdUntil()-host100ns())/10000));
                     if(currentCost){
                         const auto completedAt=host100ns();
                         if(ctx.adapter().isNvidia&&!isImage&&gd.enableSr&&watch.real){
@@ -2510,14 +2510,14 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             if(nomMs>fullTierDisabledAtNomMs*1.15){
                                 const double prevNomMs=fullTierDisabledAtNomMs;
                                 clearFullTierBackoff();
-                                veyra::log::info("fg-probe",std::format("backend={} revision={} fullTierNomGrew=1 prevNomMs={:.2f} nomMs={:.2f} (nominal budget widened; clearing full-tier probe backoff)",
+                                lumivo::log::info("fg-probe",std::format("backend={} revision={} fullTierNomGrew=1 prevNomMs={:.2f} nomMs={:.2f} (nominal budget widened; clearing full-tier probe backoff)",
                                     frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.revision,prevNomMs,nomMs));
                             }
                         }
                         if(!legacyLivePacing&&fgBudget.baseCooled()){
                             if(isCapture&&vfgCostSettling.holding(completedAt)){
                                 vfgCostSettling.clearHoldOnCooling();
-                                veyra::log::info("fg-probe",std::format("backend={} revision={} cooledWakeup=1 (GPU base cost returned to headroom; resuming FG probe early)",
+                                lumivo::log::info("fg-probe",std::format("backend={} revision={} cooledWakeup=1 (GPU base cost returned to headroom; resuming FG probe early)",
                                     frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.revision));
                             }
                             if(fullTierCooldownUntil>completedAt||fullTierProbeDisabled){
@@ -2525,7 +2525,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 const double cooledBase=fgBudget.baseCost(completedAt).value_or(0.0);
                                 if(vfgChosenFgMs<=0.0||(cooledBase+vfgChosenFgMs+livePresentGpu.p95())<=nomMs*0.98){
                                     clearFullTierBackoff();
-                                    veyra::log::info("fg-probe",std::format("backend={} revision={} fullTierCooledWakeup=1 baseMs={:.2f} chosenFgMs={:.2f} nomMs={:.2f}",
+                                    lumivo::log::info("fg-probe",std::format("backend={} revision={} fullTierCooledWakeup=1 baseMs={:.2f} chosenFgMs={:.2f} nomMs={:.2f}",
                                         frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.revision,cooledBase,vfgChosenFgMs,nomMs));
                                 }
                             }
@@ -2546,7 +2546,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                     fullTierProbeActive=false;fullTierProbeCleanSince=0;fullTierProbeOverStreak=0;
                                     fullTierDisabledAtNomMs=nomMs;
                                     fgBudget.noteStepDown(completedAt);
-                                    veyra::log::info("fg-probe",std::format("backend={} revision={} fullTierProbe=failed groupMs={:.3f} budgetMs={:.3f} consecutiveFailures={} retryInMs={} (full tier stays stepped down; backoff 8/16/32 s, bounded 60 s periodic retry)",
+                                    lumivo::log::info("fg-probe",std::format("backend={} revision={} fullTierProbe=failed groupMs={:.3f} budgetMs={:.3f} consecutiveFailures={} retryInMs={} (full tier stays stepped down; backoff 8/16/32 s, bounded 60 s periodic retry)",
                                         frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.revision,probeCost,nomMs,fullTierProbeConsecutiveFailures,retry/10000));
                                 }
                             }else if(watch.gpuExecutionMs){
@@ -2554,7 +2554,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 if(!fullTierProbeCleanSince)fullTierProbeCleanSince=completedAt;
                                 if(completedAt-fullTierProbeCleanSince>=50000000){
                                     clearFullTierBackoff();
-                                    veyra::log::info("fg-probe",std::format("backend={} revision={} fullTierProbe=passed (5 s within budget; backoff cleared)",
+                                    lumivo::log::info("fg-probe",std::format("backend={} revision={} fullTierProbe=passed (5 s within budget; backoff cleared)",
                                         frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.revision));
                                 }
                             }
@@ -2573,8 +2573,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     // readiness is a valid phase sample. Learning only from displayed
                     // groups let samples expire during static/duplicate content (60->30:
                     // B held 33 ms) and re-converge for ~1 s once motion resumed.
-                    // VEYRA_TEST_PAIR_PHASE_VALID_ONLY=1 restores the old rule for A/B.
-                    static const bool phaseValidOnly=GetEnvironmentVariableW(L"VEYRA_TEST_PAIR_PHASE_VALID_ONLY",nullptr,0)>0;
+                    // LUMIVO_TEST_PAIR_PHASE_VALID_ONLY=1 restores the old rule for A/B.
+                    static const bool phaseValidOnly=GetEnvironmentVariableW(L"LUMIVO_TEST_PAIR_PHASE_VALID_ONLY",nullptr,0)>0;
                     // resolveGeneration clears hasGenerated when no frame stayed valid,
                     // so the evaluated group is recognised by its generated frames.
                     const bool phaseSample=phaseValidOnly?valid==batch.fgCandidates&&batch.hasGenerated:
@@ -2610,12 +2610,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 }
                 collectTimings();
             };
-            if(!isImage){liveScheduler=std::make_unique<LiveGpuScheduler>();veyra::log::info("scheduler",std::format("single GPU owner thread={} capacity=2 source={} (bounded enhanced lookahead)",GetCurrentThreadId(),isCapture?"live":"file"));}
+            if(!isImage){liveScheduler=std::make_unique<LiveGpuScheduler>();lumivo::log::info("scheduler",std::format("single GPU owner thread={} capacity=2 source={} (bounded enhanced lookahead)",GetCurrentThreadId(),isCapture?"live":"file"));}
             PresentationCadence cadence;
             PresentationSettings presentationEffective;
             // presentationPaced: VSync keeps a one-deep display queue (latency
             // object). A failed wait turns pacing off for this configuration.
-            // VEYRA_TEST_LEGACY_VSYNC_QUEUE=1 restores the unwaited VSync queue
+            // LUMIVO_TEST_LEGACY_VSYNC_QUEUE=1 restores the unwaited VSync queue
             // (no read gate, waits only with the toggle/cap) for A/B runs.
             bool presentationPaced=false;
             // Cover all live streams (physical capture, capture replay, Xbox, PS5 Remote Play,
@@ -2627,18 +2627,18 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             constexpr auto liveDisplayCapacityTimeout=std::chrono::milliseconds(250);
             // A missed capacity notification should cost a frame, not a queue drain.
             static constexpr auto liveDisplayCapacityRetry=std::chrono::milliseconds(20);
-            static const bool legacyVsyncQueue=GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_VSYNC_QUEUE",nullptr,0)>0;
+            static const bool legacyVsyncQueue=GetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_VSYNC_QUEUE",nullptr,0)>0;
             // XeSS live presentation (latency-min B1): the presenter records on the
             // graph's own queue, so a real frame can be tagged and presented right
             // after its graph submission; GPU order keeps it after the enhancement.
             // One loop is then one XeLL cycle: sleep -> read -> submit -> present.
             // Waiting for the CPU fence first let the next source enter the same
             // cycle, so the following present opened the next cycle and slept
-            // inside Present. VEYRA_TEST_XESS_PRESENT_AFTER_READY=1 restores the
-            // fence wait; VEYRA_TEST_XESS_STACKED_READS=1 lets XeSS read the next
+            // inside Present. LUMIVO_TEST_XESS_PRESENT_AFTER_READY=1 restores the
+            // fence wait; LUMIVO_TEST_XESS_STACKED_READS=1 lets XeSS read the next
             // source while the previous one is still on the GPU, as before.
-            static const bool xessPresentAfterReady=GetEnvironmentVariableW(L"VEYRA_TEST_XESS_PRESENT_AFTER_READY",nullptr,0)>0;
-            static const bool xessStackedReads=GetEnvironmentVariableW(L"VEYRA_TEST_XESS_STACKED_READS",nullptr,0)>0;
+            static const bool xessPresentAfterReady=GetEnvironmentVariableW(L"LUMIVO_TEST_XESS_PRESENT_AFTER_READY",nullptr,0)>0;
+            static const bool xessStackedReads=GetEnvironmentVariableW(L"LUMIVO_TEST_XESS_STACKED_READS",nullptr,0)>0;
             uint64_t pacingRevision=0,presenterGeneration=0;double pacingRefreshHz=0;
             auto applyPresentation=[&]{
                 PresentationSettings requested;uint64_t revision;
@@ -2682,14 +2682,14 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 resetDisplayLock();
                 if(genChanged)presenter->setEarlyReleaseActive(false);
                 {std::lock_guard lock(mutex_);snapshot_.presentationEffective=presentationEffective;snapshot_.presentationRevision=revision;snapshot_.presentationStatus=message;snapshot_.presentationProviderOwned=presenter->providerOwnedPresentation();}
-                veyra::log::info("pacing",std::format("revision={} requested={}/{}/{} effective={}/{}/{} displayQueuePaced={} variableRefresh={} vrrLevel={} vrrSync={}",revision,requested.enabled,unsigned(requested.mode),unsigned(requested.display),presentationEffective.enabled,unsigned(presentationEffective.mode),unsigned(presentationEffective.display),presentationPaced,requested.variableRefresh,gfx::vrrLevel(presenter->displayVrr()),presenter->vrrSync()));
+                lumivo::log::info("pacing",std::format("revision={} requested={}/{}/{} effective={}/{}/{} displayQueuePaced={} variableRefresh={} vrrLevel={} vrrSync={}",revision,requested.enabled,unsigned(requested.mode),unsigned(requested.display),presentationEffective.enabled,unsigned(presentationEffective.mode),unsigned(presentationEffective.display),presentationPaced,requested.variableRefresh,gfx::vrrLevel(presenter->displayVrr()),presenter->vrrSync()));
             };
             auto clearFgStepState=[&]{fgLastFull100ns=fgLastStep100ns=fgLastBudgetStep100ns=fgStepSince100ns=0;fgStepEffective=0;fgFullPairsStreak=0;fgStepPairsInStreak=0;fgStepFaster=fgStepMixed=fgStepAutoRegOnly=fgStepLogged=false;};
             auto drainLivePresentation=[&]{liveDisplayCapacityStalled=false;liveDisplayHistoryResetPending=false;cadence.reset();if(liveScheduler){++presentationDrains;liveScheduler->cancel();pollCompletions();pendingCompletions.clear();}pairLatency.reset();contentLagReserve.reset();lastContentLagReserve100ns=0;vblankNudge100ns=0;clearFullTierBackoff();deadlineMargin.reset();fgRejectionHold.reset();resetDisplayLock();};
-            const bool preciseDeadlines=GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_DEADLINE_WAIT",nullptr,0)==0;
+            const bool preciseDeadlines=GetEnvironmentVariableW(L"LUMIVO_TEST_LEGACY_DEADLINE_WAIT",nullptr,0)==0;
             // Files wake on the frame's fence too (capture always has): polling the
             // readiness at 1 ms slices saw it 0.6–1.0 ms (P50) / 1.3–1.7 ms (P95) late.
-            const bool fileReadyEvent=GetEnvironmentVariableW(L"VEYRA_TEST_FILE_READY_POLL",nullptr,0)==0;
+            const bool fileReadyEvent=GetEnvironmentVariableW(L"LUMIVO_TEST_FILE_READY_POLL",nullptr,0)==0;
             // A ready frame whose deadline has come goes out before the completion
             // poll: the poll collects GPU timings and FG budget samples, and a frame
             // due meanwhile waited for it (the P99 present interval is the 1% low).
@@ -2826,10 +2826,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 const auto flow=frameFlow->snapshot(host100ns(),false);
                 std::lock_guard lock(mutex_);snapshot_.metrics.flow=flow;
             };
-            const bool checkpointPresentation=GetEnvironmentVariableW(L"VEYRA_TEST_NO_PROCESS_PRESENT",nullptr,0)==0;
-            // P0-6 A/B switch: VEYRA_TEST_FILE_GPU_QUEUE_UNBOUNDED=1 restores the 2.2.2 two-group file queue.
-            const bool fileGpuQueueBound=GetEnvironmentVariableW(L"VEYRA_TEST_FILE_GPU_QUEUE_UNBOUNDED",nullptr,0)==0;
-            const bool capturePresentAfterReady=GetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_PRESENT_AFTER_READY",nullptr,0)>0;
+            const bool checkpointPresentation=GetEnvironmentVariableW(L"LUMIVO_TEST_NO_PROCESS_PRESENT",nullptr,0)==0;
+            // P0-6 A/B switch: LUMIVO_TEST_FILE_GPU_QUEUE_UNBOUNDED=1 restores the 2.2.2 two-group file queue.
+            const bool fileGpuQueueBound=GetEnvironmentVariableW(L"LUMIVO_TEST_FILE_GPU_QUEUE_UNBOUNDED",nullptr,0)==0;
+            const bool capturePresentAfterReady=GetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_PRESENT_AFTER_READY",nullptr,0)>0;
             bool processingGraph=false;
             auto waitLive=[&](bool waitingForSource = false){
                 const auto due=liveScheduler?liveScheduler->wakeAt():0;
@@ -2860,13 +2860,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 if(waitingForSource){
                     if(physicalCapture)arrivalEvent=captureSource.frameEvent();
                     else if(isScreen)arrivalEvent=screenSource.frameEvent();
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                     else if(remote)arrivalEvent=remote->frameEvent();
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
                     else if(moon)arrivalEvent=moon->frameEvent();
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
                     else if(xb)arrivalEvent=xb->frameEvent();
 #endif
                 }
@@ -2913,8 +2913,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // revision (a settings change drains presentation first); only per-frame
             // dynamic metadata (Dolby Vision RPU, HDR10+) is set ahead of the frame being
             // processed, so a source carrying it keeps waiting, as does Dolby Vision P7.
-            // VEYRA_TEST_HDR_NO_CHECKPOINT=1 restores the 2.2.2 exclusion of all HDR.
-            static const bool hdrNoCheckpoint=GetEnvironmentVariableW(L"VEYRA_TEST_HDR_NO_CHECKPOINT",nullptr,0)>0;
+            // LUMIVO_TEST_HDR_NO_CHECKPOINT=1 restores the 2.2.2 exclusion of all HDR.
+            static const bool hdrNoCheckpoint=GetEnvironmentVariableW(L"LUMIVO_TEST_HDR_NO_CHECKPOINT",nullptr,0)>0;
             auto presentDuringProcess=[&]{
                 if(!checkpointPresentation||!isCapture||!options.fg||(graph->hdrOutput()&&(hdrNoCheckpoint||presenter->frameDovi().valid))||graph->doviP7Active()||!presenter->independentQueue()||
                    !liveScheduler||stop_||(paused_&&!seekPreviewPending)||seekSeconds_>=0)return;
@@ -2927,7 +2927,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             source::CaptureMetrics captureFlowBase{},captureFlowLast{};
             uint64_t rateSkippedBase=0;
             // Queued steps capture these locals; cancel before their destruction.
-            const bool injectSourceGap=options.captureReplayForTest&&GetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_SOURCE_GAP",nullptr,0)>0;
+            const bool injectSourceGap=options.captureReplayForTest&&GetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_SOURCE_GAP",nullptr,0)>0;
             std::optional<Clock::time_point> sourceGapUntil;
             // Master media clock for file playback: the audio device clock when
             // mapped, a monotonic anchor without audio, and its frozen value
@@ -3011,11 +3011,11 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 return parsed>0.0?parsed:fallback;
             };
             engine::BufferingGateLimits gateLimits;
-            gateLimits.enterPcmMs=gateEnvMs("VEYRA_GATE_ENTER_PCM_MS",gateLimits.enterPcmMs);
-            gateLimits.enterQueuedMs=gateEnvMs("VEYRA_GATE_ENTER_QUEUED_MS",gateLimits.enterQueuedMs);
-            gateLimits.exitPcmMs=gateEnvMs("VEYRA_GATE_EXIT_PCM_MS",gateLimits.exitPcmMs);
-            gateLimits.exitQueuedMs=gateEnvMs("VEYRA_GATE_EXIT_QUEUED_MS",gateLimits.exitQueuedMs);
-            gateLimits.warmupMs=static_cast<long long>(gateEnvMs("VEYRA_GATE_WARMUP_MS",static_cast<double>(gateLimits.warmupMs)));
+            gateLimits.enterPcmMs=gateEnvMs("LUMIVO_GATE_ENTER_PCM_MS",gateLimits.enterPcmMs);
+            gateLimits.enterQueuedMs=gateEnvMs("LUMIVO_GATE_ENTER_QUEUED_MS",gateLimits.enterQueuedMs);
+            gateLimits.exitPcmMs=gateEnvMs("LUMIVO_GATE_EXIT_PCM_MS",gateLimits.exitPcmMs);
+            gateLimits.exitQueuedMs=gateEnvMs("LUMIVO_GATE_EXIT_QUEUED_MS",gateLimits.exitQueuedMs);
+            gateLimits.warmupMs=static_cast<long long>(gateEnvMs("LUMIVO_GATE_WARMUP_MS",static_cast<double>(gateLimits.warmupMs)));
             // 判定在 BufferingGate 里，有单元测试兜着（tests/unit/BufferingGateTests.cpp）：
             // 阈值滞回、5 秒窗口、重连预算、放弃。
             // The decision lives in BufferingGate, covered by unit tests: the hysteresis,
@@ -3048,11 +3048,11 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     const auto gateAction=bufferingGate.update(!streamEnded,pcmMs,queuedMs,gateNowMs);
                     const bool gateHolding=bufferingGate.holding();
                     if(gateHolding&&!audioGateWasHolding)
-                        veyra::log::warn("buffering-gate",std::format(
+                        lumivo::log::warn("buffering-gate",std::format(
                             "audio running dry: pcmMs={:.0f} queuedMs={:.0f}; holding the picture with the sound",
                             pcmMs,queuedMs));
                     else if(!gateHolding&&audioGateWasHolding)
-                        veyra::log::info("buffering-gate",std::format(
+                        lumivo::log::info("buffering-gate",std::format(
                             "audio recovered: pcmMs={:.0f} queuedMs={:.0f}",pcmMs,queuedMs));
                     audioGateWasHolding=gateHolding;
                     // P1：5 秒还没回来就不是「慢」，是连接死了。用原地址重开一次（B 站音频
@@ -3064,14 +3064,14 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     // drifting out of sync.
                     if(gateAction==engine::BufferingGate::Action::Reconnect){
                         const double resumeMs=lastAudioClockMs;
-                        veyra::log::warn("buffering-gate",std::format(
+                        lumivo::log::warn("buffering-gate",std::format(
                             "reopening the audio address (attempt {}) at {:.0f} ms",bufferingGate.reconnects(),resumeMs));
                         audioPipe.stopThread();
                         bool reopened=false;
                         try{
                             reopened=audioPipe.open(audioTarget,&stop_,options.network.requestHeaders,options.network.userAgent);
                         }catch(const std::exception& e){
-                            veyra::log::error("buffering-gate",std::format("audio reopen threw: {}",e.what()));
+                            lumivo::log::error("buffering-gate",std::format("audio reopen threw: {}",e.what()));
                         }
                         if(reopened){
                             audioPipe.holdForVideo();audioPipe.startThread(&audio,true);
@@ -3084,10 +3084,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             if(std::isfinite(resumeMs)&&resumeMs>0.0)(void)audioPipe.requestSeek(resumeMs);
                             audioGateWasHolding=false;
                             watchdog_->beat();
-                            veyra::log::info("buffering-gate",std::format(
+                            lumivo::log::info("buffering-gate",std::format(
                                 "audio reopened; continuing at {:.0f} ms (the picture follows the sound)",resumeMs));
                         }else{
-                            veyra::log::error("buffering-gate","audio address could not be reopened");
+                            lumivo::log::error("buffering-gate","audio address could not be reopened");
                             // 重连也失败：这次会话没有可用的声音了。把音频从时钟与闸门里摘掉，
                             // 否则水位恒为 0，闸门会永远保持，用户点播放只看到冻结的画面。
                             // Reopening failed too: this session has no usable sound left. Take the
@@ -3113,7 +3113,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     // One line every five seconds: enough to reconstruct an episode,
                     // few enough not to flood a two-hour session.
                     nextGateLog=Clock::now()+std::chrono::seconds(5);
-                    veyra::log::info("buffering-gate",std::format(
+                    lumivo::log::info("buffering-gate",std::format(
                         "pcmMs={:.0f} queuedMs={:.0f} videoHolding={} audioHolding={} holding={} reconnects={}",
                         audioStarted?audioPipe.bufferedMs():-1.0,
                         audioStarted?audioPipe.queuedMs():-1.0,
@@ -3168,9 +3168,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // A file-backed integration test simulates one removal followed by
             // successful opens that never deliver video. It never calls the driver.
             const bool testCaptureNoVideo=options.captureReplayForTest
-                &&GetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_CAPTURE_NO_VIDEO",nullptr,0);
+                &&GetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_CAPTURE_NO_VIDEO",nullptr,0);
             const bool testCaptureRelease=testCaptureNoVideo
-                &&GetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_CAPTURE_RELEASE",nullptr,0);
+                &&GetEnvironmentVariableW(L"LUMIVO_TEST_REPLAY_CAPTURE_RELEASE",nullptr,0);
             auto testCaptureFrameDeadline=Clock::time_point::min();
             auto readSource=[&](pipeline::FramePacket& packet,const AVFrame** frame){
                 if(testCaptureNoVideo&&frames>=120)
@@ -3207,7 +3207,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 if(exhausted){
                     const auto& reason=captureDisconnectReason.empty()?detail:captureDisconnectReason;
                     std::wstring message=decision.limit==CaptureReconnectBudget::Limit::NoVideoAfterRelease
-                        ?L"重新打开采集设备后仍没有画面。请重新插拔采集卡或重启 Veyra 后重试。"
+                        ?L"重新打开采集设备后仍没有画面。请重新插拔采集卡或重启 Lumivo 后重试。"
                         :L"自动重连已停止。请检查采集设备和输入信号，然后手动重试。";
                     if(!reason.empty())message+=L"\n"+reason;
                     status(message,true);
@@ -3256,7 +3256,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     desired_.revision=++nextRevision_;snapshot_.desired=desired_;snapshot_.applying=true;
                     snapshot_.backendWarning=L"XeSS 呈现失败，正在恢复基础播放；错误码见日志";
                 }
-                veyra::log::warn("backend-recovery",std::format("{} presentation failed; drained commands, requesting swapchain rebuild without FG","XeSS"));
+                lumivo::log::warn("backend-recovery",std::format("{} presentation failed; drained commands, requesting swapchain rebuild without FG","XeSS"));
                 xessPresentationRecovery=true;
                 reset=true;pendingResetCause=pipeline::ResetReason::Settings;
                 return true;
@@ -3267,18 +3267,18 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // Test hook: block the owner once, after 120 loop frames, for the given ms
             // (-1 = forever), to exercise the hang watchdog and bounded shutdown.
             wchar_t testHangText[16]{};
-            int testHangMs=GetEnvironmentVariableW(L"VEYRA_TEST_ENGINE_HANG_MS",testHangText,16)?_wtoi(testHangText):0;
+            int testHangMs=GetEnvironmentVariableW(L"LUMIVO_TEST_ENGINE_HANG_MS",testHangText,16)?_wtoi(testHangText):0;
             // Two identical waits on a file exercise capture diagnostics and
             // dump deduplication without opening a physical capture device.
             const bool testCaptureHang=ordinaryFile&&testHangMs>0
-                &&GetEnvironmentVariableW(L"VEYRA_TEST_CAPTURE_DRIVER_STALLS",nullptr,0);
+                &&GetEnvironmentVariableW(L"LUMIVO_TEST_CAPTURE_DRIVER_STALLS",nullptr,0);
             unsigned testHangsLeft=testCaptureHang?2:1;
             uint64_t testHangAt=120;
-            // Test hook: VEYRA_TEST_GPU_FAILURE=<frames>:<removeAfterMs> fails live presentation
+            // Test hook: LUMIVO_TEST_GPU_FAILURE=<frames>:<removeAfterMs> fails live presentation
             // once, as a GPU frame-ready timeout does, and removes this device that many ms
             // later as the driver reset does (-1 = never), for the recovery paths.
             wchar_t testGpuFailureText[32]{};int testGpuFailureFrames=0,testGpuRemoveMs=-1;bool testGpuFailure=false;
-            if(GetEnvironmentVariableW(L"VEYRA_TEST_GPU_FAILURE",testGpuFailureText,32)){
+            if(GetEnvironmentVariableW(L"LUMIVO_TEST_GPU_FAILURE",testGpuFailureText,32)){
                 testGpuFailureFrames=_wtoi(testGpuFailureText);
                 if(const wchar_t* colon=wcschr(testGpuFailureText,L':'))testGpuRemoveMs=_wtoi(colon+1);
             }
@@ -3299,7 +3299,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // until the newest settings are built.
             bool rebuildAfterSupersede=false;uint64_t supersededRebuilds=0;
             int64_t settingsGraphReadyHost=0;
-            const bool supersedeRebuilds=GetEnvironmentVariableW(L"VEYRA_TEST_NO_REBUILD_SUPERSEDE",nullptr,0)==0;
+            const bool supersedeRebuilds=GetEnvironmentVariableW(L"LUMIVO_TEST_NO_REBUILD_SUPERSEDE",nullptr,0)==0;
             // A GPU wait inside CommandSlotRing::acquire neither beats the watchdog nor
             // presents: a slot stuck for 8 s must still produce the engine-hang dump, and
             // presentDuringProcess() runs only at its fixed checkpoints where the graph's
@@ -3308,14 +3308,14 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             OnExit stopPresentation{[&]{liveScheduler.reset();finishReset(stop_?diagnostics::ResetOutcome::Cancelled:diagnostics::ResetOutcome::Failed);std::lock_guard lock(mutex_);if(snapshot_.sessionId==runSessionId){if(frameFlow)snapshot_.metrics.flow=frameFlow->snapshot(host100ns());activeFlow_.reset();snapshot_.captureEnhancementLoading=false;}}};
             while(!stop_){
                 watchdog_->beat();
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                 // A paused presenter may not read another frame. Observe the
                 // owner's completed disconnect independently of media reads.
                 if(reportRemoteStop())break;
 #endif
                 if(testHangMs&&testHangsLeft&&frames>=testHangAt){
                     if(testCaptureHang)watchdog_->setCaptureDriverStage(source::CaptureDriverStage::Stop);
-                    veyra::log::warn("engine-test",std::format("blocking owner thread for {} ms captureDriver={}",testHangMs,testCaptureHang));
+                    lumivo::log::warn("engine-test",std::format("blocking owner thread for {} ms captureDriver={}",testHangMs,testCaptureHang));
                     Sleep(testHangMs<0?INFINITE:DWORD(testHangMs));
                     if(testCaptureHang)watchdog_->setCaptureDriverStage(source::CaptureDriverStage::None);
                     --testHangsLeft;
@@ -3415,11 +3415,11 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 advanceLive();
                 if(testGpuFailureFrames>0&&frames>=uint64_t(testGpuFailureFrames)&&liveScheduler){
                     testGpuFailureFrames=0;testGpuFailure=true;
-                    veyra::log::warn("engine-test",std::format("simulating a GPU frame-ready timeout; device removal after {} ms",testGpuRemoveMs));
+                    lumivo::log::warn("engine-test",std::format("simulating a GPU frame-ready timeout; device removal after {} ms",testGpuRemoveMs));
                     if(testGpuRemoveMs>=0){
                         Microsoft::WRL::ComPtr<ID3D12Device5> device;
                         if(SUCCEEDED(ctx.device()->QueryInterface(IID_PPV_ARGS(&device))))
-                            std::thread([device,delay=testGpuRemoveMs]{Sleep(DWORD(delay));device->RemoveDevice();veyra::log::warn("engine-test","device removed");}).detach();
+                            std::thread([device,delay=testGpuRemoveMs]{Sleep(DWORD(delay));device->RemoveDevice();lumivo::log::warn("engine-test","device removed");}).detach();
                     }
                 }
                 if((liveScheduler&&liveScheduler->failed())||testGpuFailure){
@@ -3427,7 +3427,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     // No "soft" same-settings rebuild here: the 2.2.3 overhaul drained the queue
                     // for up to 30 s on the engine thread (watchdog: 8 s) and rebuilt the
                     // identical graph twice, delaying the backend fallback below; the existing
-                    // VEYRA_TEST_GPU_FAILURE injection deliberately bypassed it, so it never ran.
+                    // LUMIVO_TEST_GPU_FAILURE injection deliberately bypassed it, so it never ran.
                     // Removed in the stabilisation (P0-3/A4): failures take the 2.2.2 path.
                     testGpuFailure=false;
                     bool alive=ctx.reportDeviceFailure(gpuCompletionStalled?"preview-GPU-completion-timeout":"live-presentation-failed",
@@ -3472,17 +3472,17 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     snapshot_.audioAvailable=available;snapshot_.captureAudio=audioState;
                     snapshot_.audioInputChannels=audioState.inputChannels;snapshot_.audioOutputChannels=audioState.outputChannels;
                 }
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                 if(remote){remote->setAudioGain(gain);remote->setAudioSync(unsigned(options.settings.audioSync),options.settings.audioOffsetMs);
                     const auto state=remote->audioState();const auto session=remote->sessionSnapshot();const auto rates=remote->rates();
                     std::lock_guard lock(mutex_);snapshot_.audioAvailable=state.available;snapshot_.captureAudio=state;snapshot_.remotePlayState=int(session.state);snapshot_.remotePlaySkipped=remote->skipped();snapshot_.remoteReceivedFps=rates.receivedFps;snapshot_.remoteDecodedFps=rates.decodedFps;snapshot_.remoteRatesReady=rates.ready;snapshot_.remoteReceived=rates.received;snapshot_.remoteDecoded=rates.decoded;snapshot_.remoteIngressDropped=rates.ingressDropped;}
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
                 if(moon){moon->setAudioGain(gain);moon->setAudioSync(unsigned(options.settings.audioSync),options.settings.audioOffsetMs);
                     const auto state=moon->audioState();
                     std::lock_guard lock(mutex_);snapshot_.audioAvailable=state.available;snapshot_.captureAudio=state;}
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
                 if(xb){xb->setAudioGain(gain);xb->setAudioSync(unsigned(options.settings.audioSync),options.settings.audioOffsetMs);
                     const auto state=xb->audioState();
                     std::lock_guard lock(mutex_);snapshot_.audioAvailable=state.available;snapshot_.captureAudio=state;}
@@ -3527,8 +3527,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                                          : (L"HDR截图已保存：" + hdrRes.primaryPath));
                             saved(hdrRes.primaryPath, hdrRes.secondaryPath, hdrRes.convertedToSdr, msg);
                         } else status(L"HDR截图保存失败，请查看日志",false);
-                    }else if(!sink::readRgba8(ctx,ring,graph->videoFrameResource(out.videoSlot),result)||!sink::saveImage(save,result,e==L".jpg"||e==L".jpeg",isImage?sink::ImageAlpha::Preserve:sink::ImageAlpha::Opaque))status(L"保存失败（目标文件可能已存在），播放已保留",false);else{saved(save,{},false,L"图片已保存："+save);veyra::log::info("image-save",std::format("saved extent={}x{} revision={}",gd.workWidth,gd.workHeight,options.settings.revision));}}
-                    catch(const std::exception& e){veyra::log::warn("image-save",std::format("save exception; retaining session: {}",e.what()));status(L"保存异常，播放已保留；可再次保存",false);}}
+                    }else if(!sink::readRgba8(ctx,ring,graph->videoFrameResource(out.videoSlot),result)||!sink::saveImage(save,result,e==L".jpg"||e==L".jpeg",isImage?sink::ImageAlpha::Preserve:sink::ImageAlpha::Opaque))status(L"保存失败（目标文件可能已存在），播放已保留",false);else{saved(save,{},false,L"图片已保存："+save);lumivo::log::info("image-save",std::format("saved extent={}x{} revision={}",gd.workWidth,gd.workHeight,options.settings.revision));}}
+                    catch(const std::exception& e){lumivo::log::warn("image-save",std::format("save exception; retaining session: {}",e.what()));status(L"保存异常，播放已保留；可再次保存",false);}}
                 if(captureStarting||capturePreparation.pending()||(!paused_&&retiredCapturePreview)){
                     // Audio settings may be edited while the model is loading.
                     // Route the video request to the background graph below,
@@ -3568,7 +3568,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         status(L"设备缓冲模式已记录；重新连接采集卡后生效",false);
                     }
                     std::lock_guard lock(mutex_);snapshot_.applied=options.snapshot();snapshot_.applying=desired_!=snapshot_.applied;
-                    veyra::log::info("settings",std::format("Audio applied videoRevision={} mode={} offsetMs={} (video history retained)",requested.revision,unsigned(requested.audioSync),requested.audioOffsetMs));
+                    lumivo::log::info("settings",std::format("Audio applied videoRevision={} mode={} offsetMs={} (video history retained)",requested.revision,unsigned(requested.audioSync),requested.audioOffsetMs));
                 }
                 const auto previous=options.snapshot();const auto previousDesc=gd;const auto previousOrder=options.nodeOrder;bool transaction=false;
                 if(settingsGraphReadyHost){
@@ -3583,8 +3583,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 // serves the burst instead of a chain of rebuilds that each stall the picture.
                 // Frames keep coming with the old settings meanwhile (nothing is drained or
                 // held); a lone change, an in-place change or a paused player applies at once.
-                // VEYRA_TEST_SETTINGS_NO_COALESCE=1 disables it.
-                static const bool noCoalesce=GetEnvironmentVariableW(L"VEYRA_TEST_SETTINGS_NO_COALESCE",nullptr,0)>0;
+                // LUMIVO_TEST_SETTINGS_NO_COALESCE=1 disables it.
+                static const bool noCoalesce=GetEnvironmentVariableW(L"LUMIVO_TEST_SETTINGS_NO_COALESCE",nullptr,0)>0;
                 if(requested.revision!=previous.revision&&!noCoalesce&&!paused_&&!isImage&&!rebuildAfterSupersede){
                     const auto nowC=Clock::now();
                     if(requested.revision!=coalesceRevision){coalesceRevision=requested.revision;coalesceChangeAt=nowC;if(coalesceSince==Clock::time_point{})coalesceSince=nowC;}
@@ -3595,7 +3595,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     const bool burst=settingsChangeAt!=Clock::time_point{}&&nowC-settingsChangeAt<std::chrono::milliseconds(400);
                     if(rebuildLike&&!onlyNrLabHot&&burst&&nowC-coalesceChangeAt<std::chrono::milliseconds(80)&&nowC-coalesceSince<std::chrono::milliseconds(300)){
                         requested=previous;requestedOrder=previousOrder;
-                        if(!coalesceLogged){coalesceLogged=true;veyra::log::info("settings","coalescing a burst of graph changes (within 400 ms of the last one); old settings keep running until it pauses for 80 ms, at most 300 ms");}
+                        if(!coalesceLogged){coalesceLogged=true;lumivo::log::info("settings","coalescing a burst of graph changes (within 400 ms of the last one); old settings keep running until it pauses for 80 ms, at most 300 ms");}
                     }
                 }
                 // A saved-on file can open using regular AMD flow while the
@@ -3649,13 +3649,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     // invalidated here. Audio transport reset is reserved for
                     // an actual pause/stop or input discontinuity.
                     if(physicalCapture)captureSource.videoReset(false);
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                     if(remote)remote->videoReset(false);
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
                     if(moon)moon->videoReset(false);
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
                     if(xb)xb->videoReset(false);
 #endif
 
@@ -3838,13 +3838,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         const bool superseded=!accepted&&!reused&&graph->supersededAbort();
                         graph->setSupersededCheck({});
                         markResetStage(diagnostics::ResetStage::Create);
-                        if(stop_){veyra::log::info("engine","settings rebuild cancelled; skipping rollback on exit");break;}
+                        if(stop_){lumivo::log::info("engine","settings rebuild cancelled; skipping rollback on exit");break;}
                         if(superseded){
                             // Not a failure: nothing is rolled back or disabled. The newest
                             // request is built on the next pass (no coalescing wait).
                             ++supersededRebuilds;rebuildAfterSupersede=true;
                             graph->shutdown();graph=std::make_unique<pipeline::EnhanceGraph>(ctx,ring,&coreCache);graphBytes=0;
-                            veyra::log::info("settings",std::format("rebuild for revision={} superseded by a newer request; building the newest settings next (superseded={})",
+                            lumivo::log::info("settings",std::format("rebuild for revision={} superseded by a newer request; building the newest settings next (superseded={})",
                                 requested.revision,supersededRebuilds));
                             finishReset(diagnostics::ResetOutcome::Cancelled);
                             continue;
@@ -3885,7 +3885,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             snapshot_.fgStepDownFullMs=-1;snapshot_.fgStepDownBudgetMs=-1;
                         }
                         resetRecord->epoch=0;
-                        if(!nvidiaAdapter&&nvidiaOnlyStagesRequested(next.nr,next.sr,next.fg,next.settings,amdNrAdapter))veyra::log::warn("capability",std::format("non-NVIDIA adapter disabled requested settings revision={} nr={} sr={} fgBackend={} flowBackend={}",requested.revision,next.nr,next.sr,frameGenerationBackendName(requested.frameGenerationBackend),opticalFlowBackendName(requested.opticalFlowBackend)));
+                        if(!nvidiaAdapter&&nvidiaOnlyStagesRequested(next.nr,next.sr,next.fg,next.settings,amdNrAdapter))lumivo::log::warn("capability",std::format("non-NVIDIA adapter disabled requested settings revision={} nr={} sr={} fgBackend={} flowBackend={}",requested.revision,next.nr,next.sr,frameGenerationBackendName(requested.frameGenerationBackend),opticalFlowBackendName(requested.opticalFlowBackend)));
                     }
                     else {
                         finishReset(diagnostics::ResetOutcome::RolledBack);
@@ -3905,7 +3905,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     if(!videoChanged||graph->applySettings(requested)){
                         options=PlayerOptions::from(requested,requestedOrder,&options);
                         {std::lock_guard lock(mutex_);snapshot_.applied=options.snapshot();snapshot_.applying=desired_!=snapshot_.applied;}
-                        veyra::log::info("settings",std::format("{} revision={} colourEnabled={} exposure={:.2f} contrast={:.2f} temperature={:.2f}",videoChanged?"live parameter update":"stored inactive/non-video parameters; GPU untouched",requested.revision,requested.color.enabled?1:0,requested.color.exposure,requested.color.contrast,requested.color.temperature));
+                        lumivo::log::info("settings",std::format("{} revision={} colourEnabled={} exposure={:.2f} contrast={:.2f} temperature={:.2f}",videoChanged?"live parameter update":"stored inactive/non-video parameters; GPU untouched",requested.revision,requested.color.enabled?1:0,requested.color.exposure,requested.color.contrast,requested.color.temperature));
                         // Colour lives inside the ingest dispatch, so a paused
                         // frame has no process() call to upload the new tables or
                         // re-run the chain: remember that the cached frame must
@@ -3961,7 +3961,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         continue;
                     }
                     seekDemuxDone=Clock::now();
-                    veyra::log::info("seek-latency",std::format("request={} targetSeconds={:.3f} drainAndDemuxMs={:.3f}",activeSeekId,seek,elapsedMs(seekStarted)));
+                    lumivo::log::info("seek-latency",std::format("request={} targetSeconds={:.3f} drainAndDemuxMs={:.3f}",activeSeekId,seek,elapsedMs(seekStarted)));
                     initialFileFramePending=false;av_frame_free(&cachedFrame);out={};hasOutput=false;
                     discardBefore=seek*1000;seekPreviewPending=true;reset=true;pendingResetCause=pipeline::ResetReason::Seek;anchorMs=discardBefore;anchor=Clock::now();lastAudioClockMs=discardBefore;audioClockExhausted=false;audioRebuffering=false;if(audioStarted){audioPipe.setPaused(paused_);if(!switchedAudio||std::abs(seek-trackPosition)>.001)audioPipe.requestSeek(discardBefore);}
                     if(frameFlow)frameFlow->resetPace();
@@ -3979,7 +3979,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     if(!wasPaused&&graph->nrReuseActive()){
                         const bool reusedLast=graph->nrReuseLastFrameReused();
                         if(reusedLast)refreshPausedFrame_=true;
-                        veyra::log::info("nr-reuse",std::format("pause began lastFrameReused={}{}",reusedLast,reusedLast?"; re-rendering it with full inference":""));
+                        lumivo::log::info("nr-reuse",std::format("pause began lastFrameReused={}{}",reusedLast,reusedLast?"; re-rendering it with full inference":""));
                     }
                     if(refreshPausedFrame_){
                         refreshPausedFrame_=false;
@@ -3993,21 +3993,21 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 // keep its Dolby Vision level 1 alongside it.
                                 presenter->setFrameDovi(cachedPacket.dovi);
                                 {std::lock_guard lock(mutex_);++snapshot_.pausedFrameRefreshes;}
-                                veyra::log::info("settings",std::format("paused frame re-rendered with the new parameters ptsMs={:.3f}",refreshPtsMs));
+                                lumivo::log::info("settings",std::format("paused frame re-rendered with the new parameters ptsMs={:.3f}",refreshPtsMs));
                             }else{
-                                veyra::log::warn("settings","paused frame re-render failed; keeping the previous output");
+                                lumivo::log::warn("settings","paused frame re-render failed; keeping the previous output");
                             }
                         }
                     }
                     drainLivePresentation();
                     if(!wasPaused){holdFileAudio();if(frameFlow)frameFlow->resetPace();if(presenter)presenter->resetScanoutPace();if(physicalCapture)captureSource.videoReset();
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                     if(remote)remote->videoReset();
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
                     if(moon)moon->videoReset();
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
                     if(xb)xb->videoReset();
 #endif
 }
@@ -4152,7 +4152,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     const double budget=std::isfinite(effectiveNrFps)&&effectiveNrFps>0?800.0/effectiveNrFps:0;
                     const auto next=autoNrControl.observe(now,timing.p95,timing.samples,budget);
                     if(now>=autoNrLogAt){
-                        veyra::log::info("nr-auto",std::format("level={} budgetMs={:.3f} p95Ms={:.3f} samples={} reason=observe",
+                        lumivo::log::info("nr-auto",std::format("level={} budgetMs={:.3f} p95Ms={:.3f} samples={} reason=observe",
                             AutoNrController::percent(graph->autoNrLevel()),budget,timing.p95.value_or(0),timing.samples));
                         autoNrLogAt=now+10000000;
                     }
@@ -4169,11 +4169,11 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         }
                         pollCompletions();pendingCompletions.clear();out={};hasOutput=false;
                         if(!graph->selectAutoNrLevel(*next)){
-                            veyra::log::error("nr-auto","normal playback switch refused after draining presentation leases");
+                            lumivo::log::error("nr-auto","normal playback switch refused after draining presentation leases");
                             status(L"自动NR切档失败",true);break;
                         }
                         autoNrControl.discardObservations(host100ns());
-                        veyra::log::info("nr-auto",std::format("level={} budgetMs={:.3f} p95Ms={:.3f} reason={} boundaryMs={:.3f} cancelledJobs={}",
+                        lumivo::log::info("nr-auto",std::format("level={} budgetMs={:.3f} p95Ms={:.3f} reason={} boundaryMs={:.3f} cancelledJobs={}",
                             AutoNrController::percent(*next),budget,timing.p95.value_or(0),timing.p95.value_or(0)>budget?"over-budget":"sustained-headroom",
                             elapsedMs(started),presentationCancelledJobs.load()));
                     }
@@ -4202,10 +4202,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     const auto& timing=flow.enhancementProcessing;
                     if(const auto next=nrReuseControl.observe(now,timing.mean,timing.samples,nrMs,budget)){
                         graph->setNrReuseLevel(*next);
-                        veyra::log::info("nr-reuse",std::format("auto level={} framesPerReuse={} meanMs={:.3f} nrMs={:.3f} budgetMs={:.3f} samples={}",
+                        lumivo::log::info("nr-reuse",std::format("auto level={} framesPerReuse={} meanMs={:.3f} nrMs={:.3f} budgetMs={:.3f} samples={}",
                             *next,pipeline::NrReuseScheduler::framesPerReuse(*next),timing.mean.value_or(0),nrMs.value_or(0),budget,timing.samples));
                     }else if(now>=nrReuseLogAt){
-                        veyra::log::info("nr-reuse",std::format("auto observe level={} meanMs={:.3f} nrMs={:.3f} budgetMs={:.3f} samples={} reused={}",
+                        lumivo::log::info("nr-reuse",std::format("auto observe level={} meanMs={:.3f} nrMs={:.3f} budgetMs={:.3f} samples={} reused={}",
                             graph->nrReuseLevel(),timing.mean.value_or(0),nrMs.value_or(0),budget,timing.samples,graph->metrics().nrReuseFrames));
                         nrReuseLogAt=now+100000000;
                     }
@@ -4220,7 +4220,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 const auto decodeStart=Clock::now();
                 loopTrace.mark("controlAndSchedule");
                 if(injectSourceGap&&frames>=12){
-                    if(!sourceGapUntil){sourceGapUntil=Clock::now()+std::chrono::milliseconds(400);veyra::log::info("capture-test","inject 400ms Waiting before next source read");}
+                    if(!sourceGapUntil){sourceGapUntil=Clock::now()+std::chrono::milliseconds(400);lumivo::log::info("capture-test","inject 400ms Waiting before next source read");}
                     if(Clock::now()<*sourceGapUntil){advanceLive();publishWaitingProgress();waitLive();continue;}
                 }
                 pipeline::FramePacket pkt;const AVFrame* frame=imageFrame;
@@ -4256,16 +4256,16 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             if(!scheduleCaptureRetry())break;
                             continue;
                         }
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                         if(remote){
                             if(!reportRemoteStop()){const auto recovery=remote->recoveryStatus();status(recovery.message.empty()?L"PS5 串流异常，请检查主机状态后重新连接。":recovery.message,true);}
                             break;
                         }
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
                         if(moon){const auto message=moon->stats().message;status(message.empty()?L"串流中断，请检查主机和网络后重新连接。":message,true);break;}
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
                         if(xb){
                             const auto failure=xb->stats();
                             if(failure.reconnectable && xboxRequest && !stop_){
@@ -4277,7 +4277,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 while(!stop_ && xboxReconnectBudget.take()){
                                     const auto attempt=xboxReconnectBudget.attempts();
                                     status(std::format(L"Xbox 串流中断（{}），正在重连 {}/3…",std::wstring(failure.disconnectReason.begin(),failure.disconnectReason.end()),attempt));
-                                    veyra::log::warn("xbox-reconnect",std::format("attempt={} reason={}",attempt,failure.disconnectReason));
+                                    lumivo::log::warn("xbox-reconnect",std::format("attempt={} reason={}",attempt,failure.disconnectReason));
                                     for(unsigned wait=0;wait<attempt*10&&!stop_;++wait)std::this_thread::sleep_for(std::chrono::milliseconds(100));
                                     if(stop_)break;
                                     if(!xb->connect(*xboxRequest))continue;
@@ -4294,7 +4294,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 }
                                 if(recovered){
                                     initialRemoteFramePending=true;reset=true;pendingResetCause=pipeline::ResetReason::SourceSwitch;
-                                    status(L"Xbox 已重新连接");veyra::log::info("xbox-reconnect","first decoded frame received; reset all graph history");
+                                    status(L"Xbox 已重新连接");lumivo::log::info("xbox-reconnect","first decoded frame received; reset all graph history");
                                     continue;
                                 }
                                 if(stop_)break;
@@ -4497,7 +4497,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         desc.nrReusePreview=true;
                         desc.deferRdna3Init=false;  // this preparation is already off the presentation thread
                         desc.vfgAsyncSubmission=settings.frameGenerationBackend==FrameGenerationBackend::Vfg&&
-                            GetEnvironmentVariableW(L"VEYRA_TEST_VFG_SYNC_SUBMIT",nullptr,0)==0;
+                            GetEnvironmentVariableW(L"LUMIVO_TEST_VFG_SYNC_SUBMIT",nullptr,0)==0;
                         desc.vfgFastFallback=desc.vfgAsyncSubmission&&vfgWantsFastFallback(settings,false,avoidVfgMedium,adaAdapter);
                         const bool captureDeferredAmdObject=!prepareAmdObject(desc);
                         startupRequest=StartupRequest{target,order,std::move(next),desc,captureDeferredAmdObject};
@@ -4534,7 +4534,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     drainLivePresentation();if(!ring.drainQueue()){status(L"显存回收时排空失败",true);break;}
                     recentGraphCache.evict("memory-recovery");
                     uint64_t budget=0;ctx.videoMemoryInfo(budget,vramRecoverBefore);
-                    veyra::log::warn("vram-watch",std::format("rebuilding the {} to release video memory (usage {} MiB)",step==1?"presentation swapchain":"processing graph and swapchain",vramRecoverBefore>>20));
+                    lumivo::log::warn("vram-watch",std::format("rebuilding the {} to release video memory (usage {} MiB)",step==1?"presentation swapchain":"processing graph and swapchain",vramRecoverBefore>>20));
                     presenter->close();
                     if(step==2){graph->shutdown();graph=std::make_unique<pipeline::EnhanceGraph>(ctx,ring,&coreCache);graphBytes=0;out={};hasOutput=false;}
                     if(step==1&&testLeakReleases)testLeak.clear();
@@ -4549,7 +4549,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 if(testReplayAsCard&&testReplayDropEvery>1&&!rereadCached){
                     if(pkt.sequence%testReplayDropEvery==0){
                         testReplayDropPending=true;
-                        veyra::log::info("capture-replay-drop",std::format("source={} (test-only missed mailbox input)",pkt.sequence));
+                        lumivo::log::info("capture-replay-drop",std::format("source={} (test-only missed mailbox input)",pkt.sequence));
                         continue;
                     }
                     if(testReplayDropPending){pkt.flags|=static_cast<pipeline::FrameFlags>(pipeline::FrameFlagBits::Drop);testReplayDropPending=false;}
@@ -4564,7 +4564,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 const bool skipHalfRateRepeats=contentRate==ContentRate::Capture60To30;
                 const auto halfRateMode=!halfRateRequested?"off":skipHalfRateRepeats?"compatible":"original";
                 if(halfRate&&captureSampler.setSkipRepeats(skipHalfRateRepeats))
-                    veyra::log::info("capture-rate",std::format("revision={} mode={} samplerReset=1",
+                    lumivo::log::info("capture-rate",std::format("revision={} mode={} samplerReset=1",
                         options.settings.revision,halfRateMode));
                 const bool dedupActive=isCapture&&!isImage&&!legacyCadence&&dedupContent(options.settings.content);
                 const bool captureCadenceRepair=cardTiming&&dedupActive&&contentRate==ContentRate::Auto&&
@@ -4590,7 +4590,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     captureClockCorrected=clock.corrected;
                     if(clock.discontinuity)pkt.flags|=static_cast<pipeline::FrameFlags>(pipeline::FrameFlagBits::Discontinuity);
                     if(wasCorrecting!=clock.corrected)
-                        veyra::log::info("capture-preview-clock",std::format("source={} corrected={} driverPts100ns={} previewPts100ns={} nominalPeriod100ns={} (video scheduling only)",pkt.sequence,clock.corrected,driverPts100ns,clock.pts,capturePeriod));
+                        lumivo::log::info("capture-preview-clock",std::format("source={} corrected={} driverPts100ns={} previewPts100ns={} nominalPeriod100ns={} (video scheduling only)",pkt.sequence,clock.corrected,driverPts100ns,clock.pts,capturePeriod));
                     if(clock.corrected){
                         pkt.pts={clock.pts,10000000};
                         pkt.duration={capturePeriod,10000000};
@@ -4622,7 +4622,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     const auto decision=contentDedup.observe(pictured?&picture.id:nullptr,pkt.pts.to100ns(),interval,boundary,
                         hint,pictureSequence,captureCadenceRepair,smallChange);
                     const double dedupUs=elapsedMs(compareStart)*1000;
-                    if(veyra::log::verboseFrameLogs())veyra::log::info("content-dedup-frame",std::format("source={} pts100ns={} keep={} reason={} picture={:x} withinBand={} over={} maxDiff={} contentPts100ns={} intervalMs={:.3f} cpuUs={:.1f}",
+                    if(lumivo::log::verboseFrameLogs())lumivo::log::info("content-dedup-frame",std::format("source={} pts100ns={} keep={} reason={} picture={:x} withinBand={} over={} maxDiff={} contentPts100ns={} intervalMs={:.3f} cpuUs={:.1f}",
                         pkt.sequence,pkt.pts.to100ns(),decision.keep,decision.reason,pictured?picture.id:0,picture.repeat,picture.over,picture.max8,decision.contentPts,decision.interval/1e4,dedupUs));
                     if(!decision.keep){
                         traceSourceSkip(pkt,"ContentDedup",options.settings.revision);
@@ -4641,7 +4641,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         if(pacingHaveLast&&!restart&&contentPts>pacingLastPts)contentInterval=contentPts-pacingLastPts;
                         const auto now100=host100ns();
                         if(now100>=nextPacingLog){nextPacingLog=now100+50000000;const auto& st=pacingRepair.stats();
-                            veyra::log::info("pacing-repair",std::format("revision={} frames={} repaired={} restarts={} variable={} maxLateMs={:.2f} maxEarlyMs={:.2f} contentFps={:.2f}",
+                            lumivo::log::info("pacing-repair",std::format("revision={} frames={} repaired={} restarts={} variable={} maxLateMs={:.2f} maxEarlyMs={:.2f} contentFps={:.2f}",
                                 options.settings.revision,st.frames,st.repaired,st.restarts,st.variable,st.maxLate/1e4,st.maxEarly/1e4,contentDedup.contentFps()));}
                         {std::lock_guard lock(mutex_);snapshot_.pacingFrames=pacingRepair.stats().frames;snapshot_.pacingRepaired=pacingRepair.stats().repaired;}
                     }else pacingRepair.reset();
@@ -4659,8 +4659,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     if(!picture&&pipeline::captureFramePicture(frame,enginePictures,gd.packedInput==6||gd.packedInput==7,replayPicture))
                         picture=&replayPicture.id;
                     const auto shifts=captureSampler.shifts();
-                    static const bool traceRepeatSkips=GetEnvironmentVariableW(L"VEYRA_TEST_HALF_RATE_REPEAT_TRACE",nullptr,0)>0;
-                    const bool verbose=veyra::log::verboseFrameLogs();
+                    static const bool traceRepeatSkips=GetEnvironmentVariableW(L"LUMIVO_TEST_HALF_RATE_REPEAT_TRACE",nullptr,0)>0;
+                    const bool verbose=lumivo::log::verboseFrameLogs();
                     const auto skippedRepeats=captureSampler.repeatsSkipped();
                     const bool keep=pkt.pts.isUnknown()||captureSampler.accept(pkt.pts.to100ns(),interval,false,picture,pkt.sequence);
                     const bool skippedRepeat=captureSampler.repeatsSkipped()!=skippedRepeats;
@@ -4676,7 +4676,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     if(verbose||(traceRepeatSkips&&skippedRepeat)){
                         const auto exactRetainedSource=skippedRepeat&&callbackPicture&&upload->pictureRepeat&&
                             maxDelta==0&&upload->pictureId==halfRateRetainedExactPicture?halfRateRetainedExactReferenceSource:0;
-                        veyra::log::info("capture-rate-sample",std::format("mode={} source={} pts100ns={} keep={} pictureValid={} picture={} repeatSkip={} compareOver={} compareMax8={} compareMaxDelta={} exactRetainedSource={}",
+                        lumivo::log::info("capture-rate-sample",std::format("mode={} source={} pts100ns={} keep={} pictureValid={} picture={} repeatSkip={} compareOver={} compareMax8={} compareMaxDelta={} exactRetainedSource={}",
                             halfRateMode,pkt.sequence,pkt.pts.isUnknown()?0:pkt.pts.to100ns(),keep,picture!=nullptr,picture?*picture:0,
                             skippedRepeat,callbackPicture?upload->pictureOver:replayPicture.over,
                             callbackPicture?upload->pictureMax8:replayPicture.max8,maxDelta,exactRetainedSource));
@@ -4687,15 +4687,15 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     }
                     halfRatePhaseMoved=captureSampler.shifts()!=shifts;
                     if(halfRatePhaseMoved||(picture&&captureSampler.gridKept()%600==0))
-                        veyra::log::info("capture-rate",std::format("60->30 phase: mode={} shifts={} keptOnGrid={} secondCopiesKept={} repeatsSkipped={} repeatsHeld={}",
+                        lumivo::log::info("capture-rate",std::format("60->30 phase: mode={} shifts={} keptOnGrid={} secondCopiesKept={} repeatsSkipped={} repeatsHeld={}",
                             halfRateMode,captureSampler.shifts(),captureSampler.gridKept(),captureSampler.secondCopiesKept(),captureSampler.repeatsSkipped(),captureSampler.repeatsHeld()));
                     pkt.duration={interval*2,10000000};
                 }
                 if(!halfRate)captureSampler.reset();
-                if(isCapture&&!rereadCached&&veyra::log::verboseFrameLogs())
-                    veyra::log::info("cadence-input",std::format("source={} driverPts100ns={} samplePts100ns={} pts100ns={} clockCorrected={} dedup={} halfRate={}",pkt.sequence,driverPts100ns,samplePts100ns,pkt.pts.isUnknown()?0:pkt.pts.to100ns(),captureClockCorrected,dedupActive,halfRate));
+                if(isCapture&&!rereadCached&&lumivo::log::verboseFrameLogs())
+                    lumivo::log::info("cadence-input",std::format("source={} driverPts100ns={} samplePts100ns={} pts100ns={} clockCorrected={} dedup={} halfRate={}",pkt.sequence,driverPts100ns,samplePts100ns,pkt.pts.isUnknown()?0:pkt.pts.to100ns(),captureClockCorrected,dedupActive,halfRate));
                 if(isImage)pkt.sequence=1;
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
                 if(xb&&!rereadCached)xboxReconnectBudget.decoded(monotonic100ns());
 #endif
                 if(!rereadCached)++sourceFrames;
@@ -4786,9 +4786,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 // Clearing history here made 25% of presented real frames
                 // reset frames under load (review 2026-09-22): XeSS skipped
                 // generation, NR reseeded, DLSS lost the whole group. Larger
-                // skips still reset. VEYRA_TEST_PREVIEW_SKIP_RESET restores
+                // skips still reset. LUMIVO_TEST_PREVIEW_SKIP_RESET restores
                 // the unconditional reset for A/B runs.
-                static const bool skipAlwaysResets=GetEnvironmentVariableW(L"VEYRA_TEST_PREVIEW_SKIP_RESET",nullptr,0)>0;
+                static const bool skipAlwaysResets=GetEnvironmentVariableW(L"LUMIVO_TEST_PREVIEW_SKIP_RESET",nullptr,0)>0;
                 // Retain temporal history across a skip when the gap to the
                 // last processed frame is short enough that optical flow can
                 // still track it. Two earlier criteria were wrong:
@@ -4825,7 +4825,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     !pipeline::breaksHistory(flagsWithoutDrop);
                 if(boundedSkip){++previewSkipRetained;
                     if(host100ns()>=nextPreviewSkipLog){nextPreviewSkipLog=host100ns()+10000000;
-                        veyra::log::info("preview-skip",std::format("retained history across a {:.1f} ms gap source={} retainedTotal={} skippedTotal={} (bounded skip; no NR/FG/XeSS reset)",skipGapMs,pkt.sequence,previewSkipRetained,previewSkippedTotal));}
+                        lumivo::log::info("preview-skip",std::format("retained history across a {:.1f} ms gap source={} retainedTotal={} skippedTotal={} (bounded skip; no NR/FG/XeSS reset)",skipGapMs,pkt.sequence,previewSkipRetained,previewSkippedTotal));}
                 }
                 const bool temporalBreak=recoveredDisplay||pipeline::breaksHistory(flagsWithoutDrop)||(gapCandidate&&!boundedSkip);
                 const bool previewOnlyReset=!hardFrameReset&&temporalBreak;
@@ -4839,8 +4839,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 // A mailbox Drop must reset SR/NR/flow/FG history, but draining
                 // the two-batch presenter here discarded completed real frames.
                 if(liveScheduler&&presentationDrainRequired(reset,pkt.flags))drainLivePresentation();
-                const bool injectedReject=transaction&&!options.nr&&GetEnvironmentVariableW(L"VEYRA_TEST_REJECT_NR_DISABLE",nullptr,0)>0;
-                if(injectedReject)veyra::log::error("settings-test","test-only reject NR-disable transaction before graph process; no driver failure");
+                const bool injectedReject=transaction&&!options.nr&&GetEnvironmentVariableW(L"LUMIVO_TEST_REJECT_NR_DISABLE",nullptr,0)>0;
+                if(injectedReject)lumivo::log::error("settings-test","test-only reject NR-disable transaction before graph process; no driver failure");
                 pipeline::EnhanceGraph::FgAdmission admitFg;
                 // This capture pair's FG decision, for LiveFgRejectionHold.
                 std::optional<pipeline::EnhanceGraph::FgDecision> capturePairDecision;
@@ -4852,7 +4852,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     // logged a success. Both channels remain rate bounded.
                     if(now<nextFgAdmissionLog&&(admitted||now<nextFgRejectionLog))return;
                     nextFgAdmissionLog=now+10000000;if(!admitted)nextFgRejectionLog=now+10000000;
-                    veyra::log::info("live-fg-admission",std::format("timeline={} revision={} source={} multiplier={} requestedMultiplier={} admitted={} admittedPairs={} rejectedPairs={} remainingDeadlineMs={:.3f} firstDeadlineMs={:.3f} queuedGpuMs={:.3f} predictedMs={:.3f} elapsedMs={:.3f} blitGpuP95Ms={:.3f} presentCpuP95Ms={:.3f} warmingHistory={} (CPU Present is backpressure, not added GPU cost; firstDeadlineMs=-1 when unused)",timeline,batch.identity.settingsRevision,batch.identity.sourceFrameId,mult?mult:previewFgMultiplier,options.fgMultiplier,admitted,fgAdmittedPairs,fgRejectedPairs,double(deadline-now)/10000,firstDeadline?double(firstDeadline-now)/10000:-1,queuedMs,fgBudget.predicted(now,warmingHistory).value_or(-1),elapsed,blit,livePresent.p95(),warmingHistory));
+                    lumivo::log::info("live-fg-admission",std::format("timeline={} revision={} source={} multiplier={} requestedMultiplier={} admitted={} admittedPairs={} rejectedPairs={} remainingDeadlineMs={:.3f} firstDeadlineMs={:.3f} queuedGpuMs={:.3f} predictedMs={:.3f} elapsedMs={:.3f} blitGpuP95Ms={:.3f} presentCpuP95Ms={:.3f} warmingHistory={} (CPU Present is backpressure, not added GPU cost; firstDeadlineMs=-1 when unused)",timeline,batch.identity.settingsRevision,batch.identity.sourceFrameId,mult?mult:previewFgMultiplier,options.fgMultiplier,admitted,fgAdmittedPairs,fgRejectedPairs,double(deadline-now)/10000,firstDeadline?double(firstDeadline-now)/10000:-1,queuedMs,fgBudget.predicted(now,warmingHistory).value_or(-1),elapsed,blit,livePresent.p95(),warmingHistory));
                 };
                 // G2 (2.2.3 plan): a capture clock break, a driver discontinuity or a seek moves
                 // the time anchors, not the cost of the work. The cost model (budget samples,
@@ -4912,7 +4912,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         const auto now100=host100ns();
                         previewFgMultiplier=adaptiveFgGate.update(adaptiveFgMultiplier(options.settings.frameGenerationBackend,options.fgMultiplier,pairContentFps,target),now100,&changed);
                         if(changed||now100>=nextAdaptiveFgLog){nextAdaptiveFgLog=now100+50000000;
-                            veyra::log::info("adaptive-fg",std::format("revision={} backend={} ceiling={}X chosen={}X contentFps={:.2f} targetFps={:.2f} outputFps={:.2f} changed={}",
+                            lumivo::log::info("adaptive-fg",std::format("revision={} backend={} ceiling={}X chosen={}X contentFps={:.2f} targetFps={:.2f} outputFps={:.2f} changed={}",
                                 options.settings.revision,frameGenerationBackendName(options.settings.frameGenerationBackend),options.fgMultiplier,previewFgMultiplier,pairContentFps,target,pairContentFps*previewFgMultiplier,changed));}
                     }else if(adaptiveFgGate.valid())previewFgMultiplier=adaptiveFgGate.applied();
                 }
@@ -4952,7 +4952,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         contentFps=pairContentFps;
                         if(contentFps>0&&refreshHz>0&&displayFgGate.update(displayFgSuggestion(options.settings.frameGenerationBackend,options.fgMultiplier,contentFps,refreshHz,presentationVsync(presentationEffective)),host100ns())){
                             const auto hint=displayFgGate.applied();
-                            veyra::log::info("display-fg-hint",std::format("revision={} backend={} requested={}X suggestion={} outputFps={:.3f} contentFps={:.3f} refreshHz={:.3f}{} dedup={} halfRate={} display={} (hint only: the multiplier is never changed automatically)",
+                            lumivo::log::info("display-fg-hint",std::format("revision={} backend={} requested={}X suggestion={} outputFps={:.3f} contentFps={:.3f} refreshHz={:.3f}{} dedup={} halfRate={} display={} (hint only: the multiplier is never changed automatically)",
                                 options.settings.revision,frameGenerationBackendName(options.settings.frameGenerationBackend),options.fgMultiplier,hint==0?std::string("none"):hint==1?std::string("off"):std::format("{}X",hint),contentFps*options.fgMultiplier,contentFps,refreshHz,displayFgTestHz>0?" (test override)":"",dedupActive,halfRate,unsigned(presentationEffective.display)));
                         }
                     }else displayFgGate.reset();
@@ -5041,8 +5041,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 // the FG allowance is for 60->30 and transport pairs. (2.2.3 overhaul had
                 // extended it to dedup pairs, adding up to one FG cost of capture-to-display
                 // latency without a measurement; restored in the stabilisation, U3.)
-                // B5: VEYRA_TEST_PHASE_NO_HYSTERESIS=1 restores the 2.2.2 cliff (A/B).
-                static const bool phaseNoHysteresis=GetEnvironmentVariableW(L"VEYRA_TEST_PHASE_NO_HYSTERESIS",nullptr,0)>0;
+                // B5: LUMIVO_TEST_PHASE_NO_HYSTERESIS=1 restores the 2.2.2 cliff (A/B).
+                static const bool phaseNoHysteresis=GetEnvironmentVariableW(L"LUMIVO_TEST_PHASE_NO_HYSTERESIS",nullptr,0)>0;
                 const int64_t fgPhaseAllowance=!marginPair||smoothContentAnchor?0:phaseNoHysteresis?fgBudget.phaseAllowance(host100ns(),nominalPhaseInterval):
                     phaseHysteresis.apply(host100ns(),fgBudget.fullLoadRatio(host100ns(),nominalPhaseInterval),fgBudget.fgCost100ns(host100ns()));
                 const bool ultraLowLatency=presentationEffective.latencyProfile==LatencyProfile::UltraLow;
@@ -5212,7 +5212,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         if(lowerTier&&(fullTierProbeDisabled||fullTierBackoffShift>0)&&fullTierDisabledAtNomMs>0.0&&nomMs>fullTierDisabledAtNomMs*1.15){
                             const double prevNomMs=fullTierDisabledAtNomMs;
                             clearFullTierBackoff();
-                            veyra::log::info("fg-probe",std::format("backend={} revision={} fullTierNomGrew=1 prevNomMs={:.2f} nomMs={:.2f} (budget widened; clearing full-tier probe backoff)",
+                            lumivo::log::info("fg-probe",std::format("backend={} revision={} fullTierNomGrew=1 prevNomMs={:.2f} nomMs={:.2f} (budget widened; clearing full-tier probe backoff)",
                                 frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.revision,prevNomMs,nomMs));
                         }
                         // Smart probe suppression: only skip a scheduled probe when a very fresh
@@ -5235,7 +5235,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         // sample for 2 s), a full-tier pair runs for real as a measuring probe (frames
                         // expire, the cost model updates), so a transient overload cannot pin the hold;
                         // a reduced or faster-model pair never updates that estimate, so it runs and
-                        // counts toward resuming, like a 2.2.2 held probe. VEYRA_TEST_LEGACY_REJECTION_HOLD=1:
+                        // counts toward resuming, like a 2.2.2 held probe. LUMIVO_TEST_LEGACY_REJECTION_HOLD=1:
                         // the 2.2.2 rule.
                         const bool dryRun=!legacyRejectionHold&&marginPair&&fgRejectionHold.held()&&!historyReset;
                         const int64_t g1Deadline=smoothPromoted3x&&!warmingHistory?
@@ -5288,7 +5288,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 ++vfgMixedBudgetPairs;
                                 if(now>=nextVfgFastLog){
                                     nextVfgFastLog=now+10000000;
-                                    veyra::log::info("vfg-mixed-fallback",std::format("revision={} mixedPairs={} chosenFgMs={:.2f} mixedFgMs={:.2f} mult={}X (High+Medium mixed keeps full target FPS instead of dropping to 2X)",options.settings.revision,vfgMixedBudgetPairs,vfgChosenFgMs,vfgMixedFgMs,pairFgMultiplier));
+                                    lumivo::log::info("vfg-mixed-fallback",std::format("revision={} mixedPairs={} chosenFgMs={:.2f} mixedFgMs={:.2f} mult={}X (High+Medium mixed keeps full target FPS instead of dropping to 2X)",options.settings.revision,vfgMixedBudgetPairs,vfgChosenFgMs,vfgMixedFgMs,pairFgMultiplier));
                                 }
                             }
                         }
@@ -5313,7 +5313,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             else if(decision==pipeline::EnhanceGraph::FgDecision::FastForBudget)++vfgFastBudgetPairs;
                             if(now>=nextVfgFastLog&&(vfgFastPairs||vfgFastBudgetPairs)){
                                 nextVfgFastLog=now+10000000;
-                                veyra::log::info("vfg-fast",std::format("revision={} refreshPairs={} budgetPairs={} chosenPairs={} chosenFgMs={:.2f} fastFgMs={:.2f} latchMs={:.2f} (session totals: pairs run with the next faster model because the chosen one would miss the refresh or the budget, and pairs run with the chosen one)",options.settings.revision,vfgFastPairs,vfgFastBudgetPairs,vfgChosenPairs,vfgChosenFgMs,vfgFastFgMs,presenter->refreshGrid().latch100ns/10000));
+                                lumivo::log::info("vfg-fast",std::format("revision={} refreshPairs={} budgetPairs={} chosenPairs={} chosenFgMs={:.2f} fastFgMs={:.2f} latchMs={:.2f} (session totals: pairs run with the next faster model because the chosen one would miss the refresh or the budget, and pairs run with the chosen one)",options.settings.revision,vfgFastPairs,vfgFastBudgetPairs,vfgChosenPairs,vfgChosenFgMs,vfgFastFgMs,presenter->refreshGrid().latch100ns/10000));
                             }
                         }
                         // Step B: Over-budget 3X/4X fallback to Reduced 2X (or ReducedFast 2X Medium for VFG)
@@ -5350,7 +5350,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             }
                             if((decision==pipeline::EnhanceGraph::FgDecision::Reduced||decision==pipeline::EnhanceGraph::FgDecision::ReducedFast)&&now>=nextFgReducedLog){
                                 nextFgReducedLog=now+10000000;
-                                veyra::log::info("live-fg-admission",std::format("timeline={} revision={} source={} backend={} reduced={} requestedMultiplier={} reducedPairs={} remainingMidpointMs={:.3f} singleGpuP95Ms={:.3f} predictedFullMs={:.3f}",
+                                lumivo::log::info("live-fg-admission",std::format("timeline={} revision={} source={} backend={} reduced={} requestedMultiplier={} reducedPairs={} remainingMidpointMs={:.3f} singleGpuP95Ms={:.3f} predictedFullMs={:.3f}",
                                     pairAnchoredLive?(isStream?"decoded-pair":"capture-pair"):"continuous",batch.identity.settingsRevision,batch.identity.sourceFrameId,frameGenerationBackendName(options.settings.frameGenerationBackend),decision==pipeline::EnhanceGraph::FgDecision::ReducedFast?"2X-fast":"2X",pairFgMultiplier,fgReducedPairs,double(midpoint-now)/10000,first.value_or(-1),fgBudget.predictedFull(now).value_or(-1)));
                             }
                         }
@@ -5422,7 +5422,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 const auto first=frameFlow->snapshot(start,false).gpuTiming[size_t(diagnostics::GpuStage::Fg1)].p95;
                                 const auto measured=vfgQueuedGroupCost(cost,fgBudget.baseCost(start),first,true,previous->output.fgEvaluated,previous->output.historyReset||previous->output.fgRecovery);
                                 if(cost&&measured&&*measured<*cost&&start>=nextVfgQueueLog){nextVfgQueueLog=start+10000000;
-                                    veyra::log::info("vfg-queue-budget",std::format("source={} queuedReduced=2X requested={} fullEstimateMs={:.3f} singleEstimateMs={:.3f} (base plus measured first interpolation; deadlines unchanged)",previous->output.batch.identity.sourceFrameId,options.fgMultiplier,*cost,*measured));}
+                                    lumivo::log::info("vfg-queue-budget",std::format("source={} queuedReduced=2X requested={} fullEstimateMs={:.3f} singleEstimateMs={:.3f} (base plus measured first interpolation; deadlines unchanged)",previous->output.batch.identity.sourceFrameId,options.fgMultiplier,*cost,*measured));}
                                 cost=measured;
                             }
                             finish=std::max({finish,began,previous->predictedGpuStart100ns})+int64_t(cost.value_or(0)*10000);
@@ -5458,7 +5458,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 if(retained){
                                     retainedFits=VfgOverloadEstimate::fits(*retained,*baseOpt,double(deadline-now)/10000,double(outputInterval)/10000,elapsed,queuedGpuMs,blit);
                                     if(!retainedFits&&now>=nextVfgOverloadLog){nextVfgOverloadLog=now+10000000;
-                                        veyra::log::info("fg-overload-budget",std::format("backend={} source={} requested={} fullCostExpired=1 retainedTotalEstimateMs={:.3f} currentFirstGpuP95Ms={:.3f} (retained estimate, not new GPU sample; deadlines unchanged)",frameGenerationBackendName(options.settings.frameGenerationBackend),batch.identity.sourceFrameId,options.fgMultiplier,*retained,*first));}
+                                        lumivo::log::info("fg-overload-budget",std::format("backend={} source={} requested={} fullCostExpired=1 retainedTotalEstimateMs={:.3f} currentFirstGpuP95Ms={:.3f} (retained estimate, not new GPU sample; deadlines unchanged)",frameGenerationBackendName(options.settings.frameGenerationBackend),batch.identity.sourceFrameId,options.fgMultiplier,*retained,*first));}
                                 }
                             }
                         }
@@ -5467,7 +5467,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         if(lowerTier&&(fullTierProbeDisabled||fullTierBackoffShift>0)&&fullTierDisabledAtNomMs>0.0&&nomMs>fullTierDisabledAtNomMs*1.15){
                             const double prevNomMs=fullTierDisabledAtNomMs;
                             clearFullTierBackoff();
-                            veyra::log::info("fg-probe",std::format("backend={} revision={} fullTierNomGrew=1 prevNomMs={:.2f} nomMs={:.2f} (budget widened; clearing full-tier probe backoff)",
+                            lumivo::log::info("fg-probe",std::format("backend={} revision={} fullTierNomGrew=1 prevNomMs={:.2f} nomMs={:.2f} (budget widened; clearing full-tier probe backoff)",
                                 frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.revision,prevNomMs,nomMs));
                         }
                         // Smart probe suppression + proactive sustainability on file playback:
@@ -5484,7 +5484,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         const bool fileSustainable=!lowerTier||warmingHistory||fgBudget.sustainableForInterval(now,nominalInterval,blit,queuedGpuMs);
                         const auto originalAdmission=fgBudget.admitFile(now,firstDeadline,deadline,outputInterval,elapsed,blit,first,warmingHistory,queuedGpuMs,options.settings.fgStrictAdmission);
                         const bool overloadProbe=originalAdmission&&!retainedFits&&!fullTierCooling&&fileSustainable&&vfgOverload.allowProbe(now);
-                        if(overloadProbe)veyra::log::info("vfg-overload-probe",std::format("source={} requested={} probeIntervalMs=30000 (one full group using original admission; no deadline extension)",batch.identity.sourceFrameId,options.fgMultiplier));
+                        if(overloadProbe)lumivo::log::info("vfg-overload-probe",std::format("source={} requested={} probeIntervalMs=30000 (one full group using original admission; no deadline extension)",batch.identity.sourceFrameId,options.fgMultiplier));
                         const auto admitted=!fullTierCooling&&fileSustainable&&originalAdmission&&(retainedFits||overloadProbe);
                         if(admitted&&!warmingHistory&&!historyReset){
                             fullTierStepDownStreak=0;
@@ -5521,7 +5521,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 engageFileCooldown();
                                 if(now>=nextVfgFastLog){
                                     nextVfgFastLog=now+10000000;
-                                    veyra::log::info("vfg-mixed-fallback",std::format("timeline=file-audio revision={} mixedPairs={} chosenFgMs={:.2f} mixedFgMs={:.2f} mult={}X (file playback stepped down to High+Medium mixed for budget)",options.settings.revision,vfgMixedBudgetPairs,vfgChosenFgMs,vfgMixedFgMs,previewFgMultiplier));
+                                    lumivo::log::info("vfg-mixed-fallback",std::format("timeline=file-audio revision={} mixedPairs={} chosenFgMs={:.2f} mixedFgMs={:.2f} mult={}X (file playback stepped down to High+Medium mixed for budget)",options.settings.revision,vfgMixedBudgetPairs,vfgChosenFgMs,vfgMixedFgMs,previewFgMultiplier));
                                 }
                                 return pipeline::EnhanceGraph::FgDecision::MixedForBudget;
                             }
@@ -5538,7 +5538,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 engageFileCooldown();
                                 if(now>=nextVfgFastLog){
                                     nextVfgFastLog=now+10000000;
-                                    veyra::log::info("vfg-fast",std::format("timeline=file-audio revision={} budgetPairs={} chosenPairs={} chosenFgMs={:.2f} fastFgMs={:.2f} (file playback stepped down to faster VFG model for budget)",options.settings.revision,vfgFastBudgetPairs,vfgChosenPairs,vfgChosenFgMs,vfgFastFgMs));
+                                    lumivo::log::info("vfg-fast",std::format("timeline=file-audio revision={} budgetPairs={} chosenPairs={} chosenFgMs={:.2f} fastFgMs={:.2f} (file playback stepped down to faster VFG model for budget)",options.settings.revision,vfgFastBudgetPairs,vfgChosenPairs,vfgChosenFgMs,vfgFastFgMs));
                                 }
                                 return pipeline::EnhanceGraph::FgDecision::FastForBudget;
                             }
@@ -5558,7 +5558,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 ++fgReducedPairs;
                                 engageFileCooldown();
                                 if(now>=nextFgReducedLog){nextFgReducedLog=now+10000000;
-                                    veyra::log::info("live-fg-admission",std::format("timeline=file-audio revision={} source={} reduced=2X requestedMultiplier={} reducedPairs={} remainingMidpointMs={:.3f} predictedFullMs={:.3f} (history kept; stepped down for GPU budget)",batch.identity.settingsRevision,batch.identity.sourceFrameId,options.fgMultiplier,fgReducedPairs,double(midpoint-now)/10000,fgBudget.predictedFull(now).value_or(-1)));}
+                                    lumivo::log::info("live-fg-admission",std::format("timeline=file-audio revision={} source={} reduced=2X requestedMultiplier={} reducedPairs={} remainingMidpointMs={:.3f} predictedFullMs={:.3f} (history kept; stepped down for GPU budget)",batch.identity.settingsRevision,batch.identity.sourceFrameId,options.fgMultiplier,fgReducedPairs,double(midpoint-now)/10000,fgBudget.predictedFull(now).value_or(-1)));}
                                 return pipeline::EnhanceGraph::FgDecision::Reduced;
                             }
                             if(options.settings.frameGenerationBackend==FrameGenerationBackend::Vfg&&options.settings.vfgAutoRegulate&&graph->vfgFastReady()){
@@ -5582,14 +5582,14 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 // Bounded integration-test delay on the owner thread. It
                 // exercises missed deadlines and recovery without changing
                 // settings/history or inventing GPU execution timestamps.
-                static const bool testVideoWorkEnabled=GetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",nullptr,0)!=0;
+                static const bool testVideoWorkEnabled=GetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",nullptr,0)!=0;
                 if(deferReflexToArrival&&!paused_&&!isImage){
                     if(!presenter->beginSourceInput(reflexStallUs)){status(L"XeSS input timing failed",true);break;}
                 }
                 const auto currentReflexFrame=(!paused_&&!isImage)?presenter->beginReflex():0;
                 if(testVideoWorkEnabled&&!isImage){
                     wchar_t testWork[16]{};
-                    const auto length=GetEnvironmentVariableW(L"VEYRA_TEST_VIDEO_WORK_MS",testWork,16);
+                    const auto length=GetEnvironmentVariableW(L"LUMIVO_TEST_VIDEO_WORK_MS",testWork,16);
                     const int delay=length>0&&length<16?std::clamp(_wtoi(testWork),0,150):0;
                     if(delay>0)std::this_thread::sleep_for(std::chrono::milliseconds(delay));
                 }
@@ -5702,7 +5702,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                  (failedComponent==FailedBackend::Fg&&attempted.frameGenerationBackend==FrameGenerationBackend::Vfg&&poisonedNow?std::wstring(vfgCudaPoisonSuffix):std::wstring())))+
                                 (backendRecoveryWarning.empty()?L"":L"；"+backendRecoveryWarning);
                             {std::lock_guard lock(mutex_);desired_.rejectVideoRequest(attempted,options.snapshot());snapshot_.desired=desired_;snapshot_.applied=options.snapshot();snapshot_.rejectedRevision=attempted.revision;snapshot_.applying=desired_!=snapshot_.applied;snapshot_.backendWarning=backendRecoveryWarning;}
-                            veyra::log::warn("backend-recovery",std::format("runtime component={} disabled; rebuilt revision={} nr={} sr={} multiplier={}; retry next source frame",unsigned(failedComponent),options.settings.revision,options.nr,options.sr,options.snapshot().multiplier));
+                            lumivo::log::warn("backend-recovery",std::format("runtime component={} disabled; rebuilt revision={} nr={} sr={} multiplier={}; retry next source frame",unsigned(failedComponent),options.settings.revision,options.nr,options.sr,options.snapshot().multiplier));
                             finishReset(diagnostics::ResetOutcome::Failed);reset=true;pendingResetCause=pipeline::ResetReason::Settings;
                             holdFileAudio();fileAudioAlignPending=true;
                             continue;
@@ -5747,7 +5747,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         break;
                     }
                 }
-                if(veyra::log::verboseFrameLogs())veyra::log::info("source-identity",std::format("source={} totalRead={} graphProcessed={} cached={} revision={} nvofStandalone={}",pkt.sequence,sourceFrames,frames+1,rereadCached,options.settings.revision,gd.enableNvofStandalone));
+                if(lumivo::log::verboseFrameLogs())lumivo::log::info("source-identity",std::format("source={} totalRead={} graphProcessed={} cached={} revision={} nvofStandalone={}",pkt.sequence,sourceFrames,frames+1,rereadCached,options.settings.revision,gd.enableNvofStandalone));
                 // Custom: hand this source frame's Dolby Vision level 1 to the
                 // presenter, which will show this batch next. The value only
                 // moves the highlight curve, and only when the follow switch is
@@ -5757,7 +5757,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 if(out.fgReduced||previewFgMultiplier!=options.fgMultiplier){std::lock_guard lock(mutex_);snapshot_.previewFgMultiplier=out.fgReduced?2u:previewFgMultiplier;}
                 reset=false;hasOutput=true;
                 const auto processDone=Clock::now();
-                if(physicalCapture&&veyra::log::verboseFrameLogs())veyra::log::info("capture-graph-sample",std::format("source={} epoch={} revision={} arrival={} start={} submitted={} slotWaitMs={:.6f}",pkt.sequence,out.batch.identity.epoch,out.batch.identity.settingsRevision,captureArrival,std::chrono::duration_cast<std::chrono::nanoseconds>(processStart.time_since_epoch()).count()/100,std::chrono::duration_cast<std::chrono::nanoseconds>(processDone.time_since_epoch()).count()/100,processSlotWaitMs));
+                if(physicalCapture&&lumivo::log::verboseFrameLogs())lumivo::log::info("capture-graph-sample",std::format("source={} epoch={} revision={} arrival={} start={} submitted={} slotWaitMs={:.6f}",pkt.sequence,out.batch.identity.epoch,out.batch.identity.settingsRevision,captureArrival,std::chrono::duration_cast<std::chrono::nanoseconds>(processStart.time_since_epoch()).count()/100,std::chrono::duration_cast<std::chrono::nanoseconds>(processDone.time_since_epoch()).count()/100,processSlotWaitMs));
                 // The restored graph's first frame has empty temporal history.
                 // It is the failed transaction's rollback warmup, not another
                 // successful user reset that may overwrite the failure record.
@@ -5796,19 +5796,19 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     // this switch and the next publish must not pair the new window with the previous
                     // revision's counts ("disabled revision cannot retain prior generated-frame count").
                     {std::lock_guard lock(mutex_);rateSkippedBase=snapshot_.captureRateSkipped;activeFlow_=frameFlow;snapshot_.metrics.sourceFrames=snapshot_.metrics.validGenerated=snapshot_.metrics.submitted=snapshot_.metrics.expired=0;snapshot_.fgStepDownActive=false;}
-                    veyra::log::info("metrics",std::format("reset session={} appliedRevision={} epoch={} sourceBase={}",runSessionId,metricsRevision,metricsEpoch,statsSourceBase));
+                    lumivo::log::info("metrics",std::format("reset session={} appliedRevision={} epoch={} sourceBase={}",runSessionId,metricsRevision,metricsEpoch,statsSourceBase));
                 }
                 // Published after the metrics window switch above: a snapshot that already reports
                 // the new revision never carries the previous revision's totals. The publish of
                 // this frame's metrics can be a while later.
-                if(transaction||pendingSettingsAck){std::lock_guard lock(mutex_);snapshot_.applied=options.snapshot();snapshot_.applying=desired_!=snapshot_.applied;pendingSettingsAck=false;snapshot_.status=std::format(L"输入 {}×{} / 底图 {}×{} / NR {}×{} / 光流 {}×{} / FG与输出 {}×{} | {}",width,height,gd.workWidth,gd.workHeight,gd.nrWidth,gd.nrHeight,graph->flowWidth(),graph->flowHeight(),gd.workWidth,gd.workHeight,gd.nrBeforeSr?L"低延迟 · NR先行后超分":gd.nrWidth<gd.workWidth?L"实时内部处理并回填":L"原生NR（性能成本较高）");veyra::log::info("display-color",std::format("hdrInput={} hdrOutput={} forceSdrPreview={}",gd.hdrInput,gd.hdrOutput,options.settings.forceSdrPreview));veyra::log::info("settings",std::format("Applied revision={} sourcePtsMs={} fgBackend={} flowBackend={} multiplier={} (source kept open)",options.settings.revision,pts,frameGenerationBackendName(options.settings.frameGenerationBackend),opticalFlowBackendName(options.settings.opticalFlowBackend),options.snapshot().multiplier));}
+                if(transaction||pendingSettingsAck){std::lock_guard lock(mutex_);snapshot_.applied=options.snapshot();snapshot_.applying=desired_!=snapshot_.applied;pendingSettingsAck=false;snapshot_.status=std::format(L"输入 {}×{} / 底图 {}×{} / NR {}×{} / 光流 {}×{} / FG与输出 {}×{} | {}",width,height,gd.workWidth,gd.workHeight,gd.nrWidth,gd.nrHeight,graph->flowWidth(),graph->flowHeight(),gd.workWidth,gd.workHeight,gd.nrBeforeSr?L"低延迟 · NR先行后超分":gd.nrWidth<gd.workWidth?L"实时内部处理并回填":L"原生NR（性能成本较高）");lumivo::log::info("display-color",std::format("hdrInput={} hdrOutput={} forceSdrPreview={}",gd.hdrInput,gd.hdrOutput,options.settings.forceSdrPreview));lumivo::log::info("settings",std::format("Applied revision={} sourcePtsMs={} fgBackend={} flowBackend={} multiplier={} (source kept open)",options.settings.revision,pts,frameGenerationBackendName(options.settings.frameGenerationBackend),opticalFlowBackendName(options.settings.opticalFlowBackend),options.snapshot().multiplier));}
                 const double processMs=std::chrono::duration<double,std::milli>(processDone-processStart).count();
                 frameFlow->advanceHistory(out.batch.identity);
                 frameFlow->update([&](auto& m){m.counters.historyResets+=uint64_t(out.historyReset);m.counters.captureDropResets+=uint64_t(pipeline::hasFrameFlag(pkt.flags,pipeline::FrameFlagBits::Drop));});
                 const auto lineage=lineageTracker.observe(out.batch,sourceArrival,pkt.arrivalHost100ns>0,rereadCached||isImage);
                 if(lineage&&out.hasGenerated){
                     frameFlow->pairArrived(*lineage);
-                    if(veyra::log::verboseFrameLogs())veyra::log::info("frame-lineage",std::format("batch={} epoch={} revision={} sourceA={} sourceB={} ptsA={} ptsB={} arrivalA={} arrivalB={} captureCallbacks={}",out.batch.batchId,out.batch.identity.epoch,out.batch.identity.settingsRevision,lineage->a.identity.sourceFrameId,lineage->b.identity.sourceFrameId,lineage->a.pts100ns,lineage->b.pts100ns,lineage->a.host100ns,lineage->b.host100ns,lineage->a.captureCallback&&lineage->b.captureCallback));
+                    if(lumivo::log::verboseFrameLogs())lumivo::log::info("frame-lineage",std::format("batch={} epoch={} revision={} sourceA={} sourceB={} ptsA={} ptsB={} arrivalA={} arrivalB={} captureCallbacks={}",out.batch.batchId,out.batch.identity.epoch,out.batch.identity.settingsRevision,lineage->a.identity.sourceFrameId,lineage->b.identity.sourceFrameId,lineage->a.pts100ns,lineage->b.pts100ns,lineage->a.host100ns,lineage->b.host100ns,lineage->a.captureCallback&&lineage->b.captureCallback));
                 }
                 processTimes.add(processMs);
                 if(privateTrace&&diagnostics::privateFrameTraceActive()){
@@ -5839,7 +5839,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     const auto smoothNow=host100ns();
                     if(smoothNow>=nextFgSmoothLog){
                         nextFgSmoothLog=smoothNow+100000000;
-                        veyra::log::info("fg-smooth",std::format("promoted3x={} fallback2x={} phaseOffsetMs={:.2f} safeCapMs={:.2f}",
+                        lumivo::log::info("fg-smooth",std::format("promoted3x={} fallback2x={} phaseOffsetMs={:.2f} safeCapMs={:.2f}",
                             fgSmoothPromoted3x,fgSmoothFallback2x,double(smoothPhaseOffset)/10000.0,double(schedulerSafeCap)/10000.0));
                     }
                 }
@@ -5877,7 +5877,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 previewSkippedSinceSubmit=0;
                 if(transaction||frames==0){
                     std::lock_guard lock(mutex_);snapshot_.captureHalfRate=halfRate;
-                    veyra::log::info("capture-rate",std::format("revision={} requested60To30={} mode={} active={} transportFps={} originalPtsPreserved={}",options.settings.revision,halfRateRequested,halfRateMode,halfRate,isCapture?activeSource->info().averageFps:0,!captureClockCorrected));
+                    lumivo::log::info("capture-rate",std::format("revision={} requested60To30={} mode={} active={} transportFps={} originalPtsPreserved={}",options.settings.revision,halfRateRequested,halfRateMode,halfRate,isCapture?activeSource->info().averageFps:0,!captureClockCorrected));
                 }
                 const bool pairPacing=pairAnchoredLive&&options.fg;
                 // A regular raw capture clock can absorb delivery jitter before
@@ -5892,7 +5892,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     capturePacer.deadline(samplePts100ns,captureArrival,halfRate?2*capturePeriod:capturePeriod):0;
                 if(!rereadCached&&bool(captureDue)!=capturePacerActive){
                     capturePacerActive=bool(captureDue);
-                    veyra::log::info("capture-pacing",std::format("active={} revision={} source={} jitterMs={:.3f} holdMs={:.3f}",
+                    lumivo::log::info("capture-pacing",std::format("active={} revision={} source={} jitterMs={:.3f} holdMs={:.3f}",
                         capturePacerActive,options.settings.revision,pkt.sequence,capturePacer.jitterMs(),
                         capturePacerActive?double(captureDue-captureArrival)/10000:0));
                 }
@@ -5905,7 +5905,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     liveTimeline.resetPair(out.batch.identity.epoch,out.batch.b100ns,captureDue,0);
                 }else if(isCapture&&!rereadCached&&(isStream||pairPacing||!liveTimeline.anchored(out.batch.identity.epoch,paceSourcePts))){
                     const auto duration100ns=liveSourceInterval100ns(pkt.duration,activeSource->info().averageFps);
-                    if(!liveTimeline.anchored(out.batch.identity.epoch,paceSourcePts)||(pairPacing&&frames==0))veyra::log::info("capture-timeline",std::format("interval100ns={} packetDurationKnown={} packetDurationPositive={} nominalFps={} FG={} pacing={}",duration100ns,!pkt.duration.isUnknown(),pkt.duration.num>0,activeSource->info().averageFps,options.fg,pairPacing?(isRemote?"decoded-pair":"capture-pair"):paceSourcePts?"source-pts":"capture-ready"));
+                    if(!liveTimeline.anchored(out.batch.identity.epoch,paceSourcePts)||(pairPacing&&frames==0))lumivo::log::info("capture-timeline",std::format("interval100ns={} packetDurationKnown={} packetDurationPositive={} nominalFps={} FG={} pacing={}",duration100ns,!pkt.duration.isUnknown(),pkt.duration.num>0,activeSource->info().averageFps,options.fg,pairPacing?(isRemote?"decoded-pair":"capture-pair"):paceSourcePts?"source-pts":"capture-ready"));
                     if(pairPacing||isStream){
                         // LiveFgRejectionHold: after a second of FG rejections the real frame goes
                         // out when ready. Admission above still used the FG phase.
@@ -5921,7 +5921,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 // Entering hold already shows real frames immediately without the FG phase;
                                 // reset pairLatency so a frozen too-low pre-hold phase can never lock FG at 1X (#481).
                                 if(fgRejectionHold.held())pairLatency.reset();
-                                veyra::log::info("live-fg-hold",std::format("revision={} held={} source={} heldPairs={} heldProbes={} (FG rejected for {:.0f} s: real frames shown when ready instead of on the FG phase; pairs admitted while held expire their generated frames; {} admitted pairs in a row resume)",
+                                lumivo::log::info("live-fg-hold",std::format("revision={} held={} source={} heldPairs={} heldProbes={} (FG rejected for {:.0f} s: real frames shown when ready instead of on the FG phase; pairs admitted while held expire their generated frames; {} admitted pairs in a row resume)",
                                     options.settings.revision,fgRejectionHold.held(),out.batch.identity.sourceFrameId,fgHeldPairs,fgHeldProbes,double(LiveFgRejectionHold::kHold100ns)/1e7,LiveFgRejectionHold::kResumePairs));
                             }
                         }
@@ -5952,7 +5952,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         const bool smoothedCapacity=smoothTransportAnchor||smoothContentAnchor;
                         if(smoothedCapacity&&host100ns()>=nextLiveAnchorLog){
                             nextLiveAnchorLog=host100ns()+10000000;
-                            veyra::log::info("live-anchor",std::format("revision={} contentClock={} callbackJitterMs={:.3f} clockDriftPpm={:.0f} snaps={} callbackMinusAnchorMs={:.3f} phaseMs={:.3f} deadlineExtraMs={:.3f} fgPhaseAllowanceMs={:.3f} contentLagReserveMs={:.3f} fgHeld={} capacityWaitMs={:.2f} (presentation anchor: source or deduplicated content PTS on the tracked capture clock; fgHeld: real frame shown when ready, phase unused; capacity wait applies under explicit VSync)",options.settings.revision,smoothContentAnchor,liveArrival.jitterMs(),liveArrival.driftPpm(smoothContentAnchor?transportInterval:nominalPhaseInterval),liveArrival.snaps(),double(liveInputReady-presentAnchor)/10000,double(pairDelay)/10000,double(pairExtra)/10000,double(fgPhaseAllowance)/10000,double(reserve)/10000,fgHeld,liveSmoothedCapacityWaitMs(double(nominalPhaseInterval)/10000/std::max(1u,previewFgMultiplier),fixedCapacityWait?0:liveArrival.jitterMs())));
+                            lumivo::log::info("live-anchor",std::format("revision={} contentClock={} callbackJitterMs={:.3f} clockDriftPpm={:.0f} snaps={} callbackMinusAnchorMs={:.3f} phaseMs={:.3f} deadlineExtraMs={:.3f} fgPhaseAllowanceMs={:.3f} contentLagReserveMs={:.3f} fgHeld={} capacityWaitMs={:.2f} (presentation anchor: source or deduplicated content PTS on the tracked capture clock; fgHeld: real frame shown when ready, phase unused; capacity wait applies under explicit VSync)",options.settings.revision,smoothContentAnchor,liveArrival.jitterMs(),liveArrival.driftPpm(smoothContentAnchor?transportInterval:nominalPhaseInterval),liveArrival.snaps(),double(liveInputReady-presentAnchor)/10000,double(pairDelay)/10000,double(pairExtra)/10000,double(fgPhaseAllowance)/10000,double(reserve)/10000,fgHeld,liveSmoothedCapacityWaitMs(double(nominalPhaseInterval)/10000/std::max(1u,previewFgMultiplier),fixedCapacityWait?0:liveArrival.jitterMs())));
                         }
                     }
                     else if(!liveTimeline.anchored(out.batch.identity.epoch,paceSourcePts))liveTimeline.reset(out.batch.identity.epoch,out.batch.b100ns,liveInputReady,options.fg?duration100ns:0,paceSourcePts);
@@ -5968,7 +5968,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         const auto due=fixedHalfRateRephaseDeadline(oldDue,previousDue,capturePeriod);
                         if(due!=oldDue){
                             timeline.resetPair(out.batch.identity.epoch,out.batch.b100ns,due,0);
-                            veyra::log::info("capture-rate",std::format("source={} realDeadlineShiftMs={:.3f} originalSpacingMs={:.3f} pacedSpacingMs={:.3f}",
+                            lumivo::log::info("capture-rate",std::format("source={} realDeadlineShiftMs={:.3f} originalSpacingMs={:.3f} pacedSpacingMs={:.3f}",
                                 pkt.sequence,double(due-oldDue)/10000,double(oldDue-previousDue)/10000,double(due-previousDue)/10000));
                         }
                     }
@@ -6025,13 +6025,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     // local declared after that guard is now a compile error instead of a
                     // silent dangling reference.
                     if(!liveScheduler->push([this,&anchor,&anchorMs,&captureSource,&xessSubmissions,&lastFilePresentLateness,&lastFilePresentedMs,&liveSubmissions,&presentationCompletedReal,
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                         &remote,
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
                         &moon,
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
                         &xb,
 #endif
                         appFg=options.fg&&!presentSinkFrameGeneration(options.settings.frameGenerationBackend),
@@ -6133,12 +6133,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 const double pendingMs=elapsedMs(s.readyStart);
                                 if(pendingMs>1200&&!s.readyWarned){
                                     s.readyWarned=true;
-                                    veyra::log::warn("capture-present",std::format("GPU frame ready slow wait={:.0f}ms source={} subframe={} (deferring timeout to preview completion recovery)",pendingMs,item.identity.sourceFrameId,item.subframe));
+                                    lumivo::log::warn("capture-present",std::format("GPU frame ready slow wait={:.0f}ms source={} subframe={} (deferring timeout to preview completion recovery)",pendingMs,item.identity.sourceFrameId,item.subframe));
                                 }
                                 uint32_t removedReason=0;
                                 if(!ctx.checkDeviceAlive(removedReason)){
                                     ctx.reportDeviceFailure("GPU-frame-ready-device-lost",item.lease?item.lease->readyFence:0);
-                                    veyra::log::error("capture-present",std::format("GPU device removed while waiting for frame ready reason=0x{:X} nr={} nrRuntime={} source={} epoch={} revision={} subframe={} dimensions={}x{} nrDimensions={}x{} flowBackend={}",
+                                    lumivo::log::error("capture-present",std::format("GPU device removed while waiting for frame ready reason=0x{:X} nr={} nrRuntime={} source={} epoch={} revision={} subframe={} dimensions={}x{} nrDimensions={}x{} flowBackend={}",
                                         removedReason,graph->nrEnabled(),nrRuntimeName(options.settings.nrRuntime),item.identity.sourceFrameId,item.identity.epoch,item.identity.settingsRevision,item.subframe,graph->workWidth(),graph->workHeight(),graph->nrWidth(),graph->nrHeight(),opticalFlowBackendName(options.settings.opticalFlowBackend)));
                                     return {State::Failed};
                                 }
@@ -6157,8 +6157,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             if(generated&&isCapture&&decisionTime>=nextFgDeadlineLog){
                                 nextFgDeadlineLog=decisionTime+10000000;
                                 const auto ready=watch->frameReadyObserved[s.next];
-                                veyra::log::info("fg-deadline",std::format("revision={} batch={} subframe={} expired={} readyObservedLateMs={:.3f} decisionLateMs={:.3f} observedReadyToDecisionMs={:.3f} batchReady={} (CPU fence observations, not scanout; -1 means readiness unknown)",item.identity.settingsRevision,batch.batch.batchId,item.subframe,generationExpired,ready?double(ready-timeline.deadline(item.pts100ns))/10000:-1,double(decisionTime-timeline.deadline(item.pts100ns))/10000,ready?double(decisionTime-ready)/10000:-1,watch->ready.load()));
-                                veyra::log::info("fg-drops",std::format("revision={} deadline={} capacity={} cap={} graceMs={:.1f} (session totals of frames dropped before Present, by reason)",item.identity.settingsRevision,generatedDropDeadline,generatedDropCapacity,generatedDropCap,double(generatedGrace)/10000));
+                                lumivo::log::info("fg-deadline",std::format("revision={} batch={} subframe={} expired={} readyObservedLateMs={:.3f} decisionLateMs={:.3f} observedReadyToDecisionMs={:.3f} batchReady={} (CPU fence observations, not scanout; -1 means readiness unknown)",item.identity.settingsRevision,batch.batch.batchId,item.subframe,generationExpired,ready?double(ready-timeline.deadline(item.pts100ns))/10000:-1,double(decisionTime-timeline.deadline(item.pts100ns))/10000,ready?double(decisionTime-ready)/10000:-1,watch->ready.load()));
+                                lumivo::log::info("fg-drops",std::format("revision={} deadline={} capacity={} cap={} graceMs={:.1f} (session totals of frames dropped before Present, by reason)",item.identity.settingsRevision,generatedDropDeadline,generatedDropCapacity,generatedDropCap,double(generatedGrace)/10000));
                             }
                             if(readiness==PreviewFrameReadiness::Expired){++generatedDropDeadline;++s.dropped;++s.handled;++s.next;s.deadlineStart.reset();s.capacityStart.reset();continue;}
                             if(!s.deadlineStart)s.deadlineStart=Clock::now();
@@ -6167,12 +6167,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             // 2026-11-30: the median entry deviation halves (0.27 -> 0.13 ms), but
                             // the 0-0.5 ms spread stays: the media clock (WASAPI position) itself
                             // advances in steps of about that size (docs/PERF_DEEP_2026-11-30.md).
-                            static const bool filePreciseEnabled=GetEnvironmentVariableW(L"VEYRA_TEST_FILE_PRESENT_COARSE",nullptr,0)==0;
+                            static const bool filePreciseEnabled=GetEnvironmentVariableW(L"LUMIVO_TEST_FILE_PRESENT_COARSE",nullptr,0)==0;
                             const bool filePreciseWake=filePreciseEnabled&&fileGpuHeadroom;
                             // A file pair's frames between A and B are spaced by that pair's own
                             // span, not by B's duration (B→C): a long sample after B must not push
                             // the A→B frames late (variable frame rate recordings, 2026-11-30).
-                            static const bool legacyFileCadence=GetEnvironmentVariableW(L"VEYRA_TEST_FILE_CADENCE_PACKET",nullptr,0)!=0;
+                            static const bool legacyFileCadence=GetEnvironmentVariableW(L"LUMIVO_TEST_FILE_CADENCE_PACKET",nullptr,0)!=0;
                             const auto& pairFrames=batch.batch;
                             const int64_t fileSpan100ns=!legacyFileCadence&&pairFrames.a100ns>=0&&pairFrames.b100ns>pairFrames.a100ns&&
                                 pairFrames.b100ns-pairFrames.a100ns<10000000?pairFrames.b100ns-pairFrames.a100ns:int64_t(sourceIntervalMs*10000);
@@ -6425,7 +6425,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             if(privateTrace)traceCpu("DeadlineWait",batch.batch,optionalNow,waited,&item);
                             const bool deviationValid=!isCapture&&!isImage&&!fileAwaitingVideo&&!paused_;
                             const double entryDeviation=deviationValid?nowMs()-itemPtsMs:0;
-                            static const bool traceLockSlot=GetEnvironmentVariableW(L"VEYRA_TEST_DISPLAY_LOCK_TRACE",nullptr,0)!=0;
+                            static const bool traceLockSlot=GetEnvironmentVariableW(L"LUMIVO_TEST_DISPLAY_LOCK_TRACE",nullptr,0)!=0;
                             const bool sampleSlot=traceLockSlot&&lockDecision.has_value();
                             const bool preblitReady=sampleSlot&&presenter->preparedBlitComplete();
                             {
@@ -6437,7 +6437,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                     !graph->amdVfgActive();
                                 if(nativeCudaVfgActive&&sliceNow>=nextSliceLog){
                                     nextSliceLog=sliceNow+100000000;
-                                    veyra::log::info("cuda-slice-guard",std::format("enabled={} windowMs={:.2f}-{:.2f} probeMs={:.2f} holds={} prepareSkips={} (session totals; host time from the VFG CUDA run start)",
+                                    lumivo::log::info("cuda-slice-guard",std::format("enabled={} windowMs={:.2f}-{:.2f} probeMs={:.2f} holds={} prepareSkips={} (session totals; host time from the VFG CUDA run start)",
                                         sliceGuard.enabled,double(sliceGuard.lo100ns)/10000,double(sliceGuard.hi100ns)/10000,double(sliceGuard.probe100ns)/10000,
                                         sliceHoldCount,slicePrepareSkips));
                                 }
@@ -6504,7 +6504,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 if(presentCallHost>lockDecision->latest)++displayLockStats.missed;
                                 if(presentEndHost>=nextDisplayLockLog){
                                     nextDisplayLockLog=presentEndHost+10000000;
-                                    veyra::log::info("display-lock",std::format(
+                                    lumivo::log::info("display-lock",std::format(
                                         "revision={} refreshHz={:.3f} latchMs={:.3f} virtual={} nearInt={} anchored={} allowanceMs={:.2f} graphLeadMs={:.2f} frames={} meanAdvanceMs={:.2f} held={} repeat={} behind={} tooLate={} dropped={} missed={}",
                                         item.identity.settingsRevision,lockGrid.period>0?1e7/lockGrid.period:0.0,lockGrid.latch/10000.0,
                                         lockVirtual,lockDecision->nearIntegerRatio,displayLock.anchored(),
@@ -6538,8 +6538,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 }
                                 cadence.submitted(optionalNow);
                                 cadence.rateSubmitted(optionalNow,capInterval);
-                                if(physicalCapture&&veyra::log::verboseFrameLogs())veyra::log::info("capture-present-sample",std::format("source={} epoch={} revision={} batch={} subframe={} generated={} arrival={} arrivalA={} ready={} begin={} end={}",item.identity.sourceFrameId,item.identity.epoch,item.identity.settingsRevision,batch.batch.batchId,item.subframe,generated,captureArrival,lineage?lineage->a.host100ns:0,watch->frameReadyObserved[s.next],optionalNow,host100ns()));
-                                if(veyra::log::verboseFrameLogs())veyra::log::info("pacing-sample",std::format("mode={} enabled={} sync={} pts={} begin={} end={} ready={} process={} generated={} queue={} lateMs={:.3f} arrival={} deadlinePaced={} duringProcess={}",unsigned(presentationEffective.mode),presentationEffective.enabled,unsigned(presentationEffective.display),item.pts100ns,optionalNow,host100ns(),watch->frameReadyObserved[s.next],std::chrono::duration_cast<std::chrono::nanoseconds>(watch->processStart.time_since_epoch()).count()/100,generated,liveScheduler->occupancy(),isCapture?(timeline.paced()?double(optionalNow-timeline.deadline(item.pts100ns))/10000:0):fileAwaitingVideo?0:nowMs()-itemPtsMs,captureArrival,!isCapture||timeline.paced(),processingGraph));
+                                if(physicalCapture&&lumivo::log::verboseFrameLogs())lumivo::log::info("capture-present-sample",std::format("source={} epoch={} revision={} batch={} subframe={} generated={} arrival={} arrivalA={} ready={} begin={} end={}",item.identity.sourceFrameId,item.identity.epoch,item.identity.settingsRevision,batch.batch.batchId,item.subframe,generated,captureArrival,lineage?lineage->a.host100ns:0,watch->frameReadyObserved[s.next],optionalNow,host100ns()));
+                                if(lumivo::log::verboseFrameLogs())lumivo::log::info("pacing-sample",std::format("mode={} enabled={} sync={} pts={} begin={} end={} ready={} process={} generated={} queue={} lateMs={:.3f} arrival={} deadlinePaced={} duringProcess={}",unsigned(presentationEffective.mode),presentationEffective.enabled,unsigned(presentationEffective.display),item.pts100ns,optionalNow,host100ns(),watch->frameReadyObserved[s.next],std::chrono::duration_cast<std::chrono::nanoseconds>(watch->processStart.time_since_epoch()).count()/100,generated,liveScheduler->occupancy(),isCapture?(timeline.paced()?double(optionalNow-timeline.deadline(item.pts100ns))/10000:0):fileAwaitingVideo?0:nowMs()-itemPtsMs,captureArrival,!isCapture||timeline.paced(),processingGraph));
                                 diagnostics::FrameTraceEvent event{presentEndHost,runSessionId,item.identity,batch.batch.batchId,item.lease->consumerFence,item.pts100ns,diagnostics::TraceKind::Present,item.subframe,1,elapsed};
                                 event.decodedHost=baselineReady;event.processHost=std::chrono::duration_cast<std::chrono::nanoseconds>(watch->processStart.time_since_epoch()).count()/100;
                                 event.readyHost=watch->frameReadyObserved[s.next];event.presentBeginHost=presentBeginHost;event.presentEndHost=presentEndHost;
@@ -6553,7 +6553,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 }
                                 Logger::instance().recordFrame(event);
                                 if(deviationValid){presentEntryDeviation.add(std::abs(entryDeviation));presentReturnDeviation.add(std::abs(returnDeviation));}
-                                if(veyra::log::verboseFrameLogs())veyra::log::info("submit",std::format("batch={} epoch={} revision={} subframe={} pts100ns={} host100ns={} fence={} (submission, display unmeasured)",batch.batch.batchId,item.identity.epoch,item.identity.settingsRevision,item.subframe,item.pts100ns,host100ns(),item.lease->consumerFence));
+                                if(lumivo::log::verboseFrameLogs())lumivo::log::info("submit",std::format("batch={} epoch={} revision={} subframe={} pts100ns={} host100ns={} fence={} (submission, display unmeasured)",batch.batch.batchId,item.identity.epoch,item.identity.settingsRevision,item.subframe,item.pts100ns,host100ns(),item.lease->consumerFence));
                             }
                             // Cumulative alignment: feed whatever the providers reported
                             // since the last submission. The AMD provider publishes from
@@ -6562,7 +6562,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             {
                                 const auto xessPresentedTotal=presenter->xessPresentedCount(),xessGeneratedTotal=presenter->xessGeneratedCount();
                                 const auto delta=xessSubmissions.observe(presenter->generation(),xessPresentedTotal,xessGeneratedTotal);
-                                if(delta.restarted)veyra::log::info("provider-count-reset",std::format("generation={} presentedTotal={} generatedTotal={} new session baseline=0",presenter->generation(),xessPresentedTotal,xessGeneratedTotal));
+                                if(delta.restarted)lumivo::log::info("provider-count-reset",std::format("generation={} presentedTotal={} generatedTotal={} new session baseline=0",presenter->generation(),xessPresentedTotal,xessGeneratedTotal));
                                 if(delta.presented||delta.generated)flow->xessSubmitted(delta.presented,delta.generated,host100ns());
 
                             }
@@ -6573,13 +6573,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                     // drain+demux is the network re-position, the rest is
                                     // decoding from the keyframe up to the target plus the
                                     // first enhanced frame.
-                                    if(activeSeekId&&snapshot_.seekPresented!=activeSeekId)veyra::log::info("seek-latency",std::format("request={} firstPresentMs={:.3f} decodedToTarget={} ptsMs={:.3f} afterDemuxMs={:.3f}",activeSeekId,elapsedMs(seekStarted),seekDecoded,itemPtsMs,elapsedMs(seekDemuxDone)));
+                                    if(activeSeekId&&snapshot_.seekPresented!=activeSeekId)lumivo::log::info("seek-latency",std::format("request={} firstPresentMs={:.3f} decodedToTarget={} ptsMs={:.3f} afterDemuxMs={:.3f}",activeSeekId,elapsedMs(seekStarted),seekDecoded,itemPtsMs,elapsedMs(seekDemuxDone)));
                                     snapshot_.position=itemPtsMs/1000;snapshot_.lateMs=lastFilePresentLateness;snapshot_.seekPresented=activeSeekId;}}
                                 double nextPts=itemPtsMs+sourceIntervalMs;
                                 for(unsigned next=s.next+1;next<batch.batch.count;++next){const auto& candidate=batch.batch.frames[next];if(candidate.kind!=pipeline::FrameKind::Generated||(candidate.validity==pipeline::GenerationValidity::Valid&&comparisonMode_==0)){nextPts=double(candidate.pts100ns)/10000;break;}}
                                 if(audioStarted){audioPipe.videoPresented(nextPts);audioPipe.setPaused(paused_);}
                                 if(fileAwaitingVideo){
-                                    veyra::log::info("audio-sync",std::format("file lookahead anchor ptsMs={:.3f} queued={} (continuous audio after bounded prefill)",itemPtsMs,liveScheduler->occupancy()));
+                                    lumivo::log::info("audio-sync",std::format("file lookahead anchor ptsMs={:.3f} queued={} (continuous audio after bounded prefill)",itemPtsMs,liveScheduler->occupancy()));
                                     // Silent playback keeps one wall-clock origin between
                                     // transport changes; per-frame reanchoring hides lateness.
                                     anchor=Clock::now();anchorMs=itemPtsMs;
@@ -6591,22 +6591,22 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             // Always pass driver PTS (when available) to DirectShow audio sync so
                             // dedup contentPts holds/shifts never cause audio drift or stutter (L1-B1).
                             if(didPresent&&physicalCapture&&!generated&&!rereadCached)captureSource.videoPresented(double(hasDriverPts?driverPts100ns:item.pts100ns)/10000,host100ns(),captureArrival);
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                             if(didPresent&&remote&&!generated&&!rereadCached)
                                 remote->videoPresented(double(item.pts100ns)/10000,host100ns(),
                                     sourceArrivalHost>0?std::optional<int64_t>(sourceArrivalHost):std::nullopt);
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
                             if(didPresent&&moon)moon->videoPresented(double(item.pts100ns)/10000,host100ns());
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
                             if(didPresent&&xb)xb->videoPresented(double(item.pts100ns)/10000,host100ns(),!generated&&!rereadCached);
 #endif
                             if(didPresent&&!generated&&!rereadCached){
                                 const auto returned=host100ns();
                                 flow->latency(captureArrival,returned);
                                 const double age=double(returned-captureArrival)/10000;
-                                if(physicalCapture&&age>=80.0)veyra::log::info("capture-age-stall",std::format("source={} epoch={} revision={} callbackToReturnMs={:.3f} readyObservedAgeMs={:.3f} gpuSpanMs={:.3f} deadlineAgeMs={:.3f} decisionLateMs={:.3f} deadlineWaitMs={:.3f} presentMs={:.3f} (CPU observation includes scheduling; not scanout; -1 means unknown or no paced deadline)",item.identity.sourceFrameId,item.identity.epoch,item.identity.settingsRevision,age,watch->frameReadyObserved[s.next]?double(watch->frameReadyObserved[s.next]-captureArrival)/10000:-1.0,watch->gpuExecutionMs.value_or(-1.0),timeline.paced()?double(timeline.deadline(item.pts100ns)-captureArrival)/10000:-1.0,timeline.paced()?double(optionalNow-timeline.deadline(item.pts100ns))/10000:-1.0,waited,elapsed));
+                                if(physicalCapture&&age>=80.0)lumivo::log::info("capture-age-stall",std::format("source={} epoch={} revision={} callbackToReturnMs={:.3f} readyObservedAgeMs={:.3f} gpuSpanMs={:.3f} deadlineAgeMs={:.3f} decisionLateMs={:.3f} deadlineWaitMs={:.3f} presentMs={:.3f} (CPU observation includes scheduling; not scanout; -1 means unknown or no paced deadline)",item.identity.sourceFrameId,item.identity.epoch,item.identity.settingsRevision,age,watch->frameReadyObserved[s.next]?double(watch->frameReadyObserved[s.next]-captureArrival)/10000:-1.0,watch->gpuExecutionMs.value_or(-1.0),timeline.paced()?double(timeline.deadline(item.pts100ns)-captureArrival)/10000:-1.0,timeline.paced()?double(optionalNow-timeline.deadline(item.pts100ns))/10000:-1.0,waited,elapsed));
                             }
                             if(didPresent&&!generated&&!rereadCached&&!paused_){
                                 const auto stamp=host100ns();const auto stats=flow->snapshot(stamp,false);
@@ -6717,17 +6717,17 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 // Sample only actual presentations above, not each engine iteration.
                 auto captureStats=physicalCapture?captureSource.metrics():source::CaptureMetrics{};
                 if(isScreen){const auto screen=screenSource.metrics();captureStats.received=screen.received;captureStats.delivered=screen.delivered;captureStats.dropped=screen.dropped;captureStats.readAgeMs=screen.ageMs;captureStats.frameAgeMs=double(std::max<int64_t>(0,host100ns()-pkt.pts.to100ns()))/10000;}
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
                 if(remote){const auto rp=remote->sessionSnapshot();captureStats.received=rp.video.accessUnits;captureStats.dropped=remote->skipped();captureStats.delivered=sourceFrames;
                     captureStats.readAgeMs=double(std::max<int64_t>(0,host100ns()-pkt.arrivalHost100ns))/10000;
                 }
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
                 if(xb){captureStats.received=xb->unitsReceived();captureStats.dropped=xb->skipped();captureStats.delivered=sourceFrames;
                     captureStats.readAgeMs=double(std::max<int64_t>(0,host100ns()-pkt.arrivalHost100ns))/10000;
                 }
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
                 if(moon){captureStats.received=moon->unitsReceived();captureStats.dropped=moon->skipped();captureStats.delivered=sourceFrames;
                     captureStats.readAgeMs=double(std::max<int64_t>(0,host100ns()-pkt.arrivalHost100ns))/10000;
                 }
@@ -6831,7 +6831,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             const auto holdReason=mapGateReason(autoRealtimeGate.holdReason());
                             gfx::setGpuPriorityAutoRealtime(autoRealtimeGate.confirmed(),holdReason);
                             if(changed){
-                                veyra::log::info("gpu-priority",std::format("auto realtime {} compositionMode={} videoWindowOccluded={} latchedHigh={} reason={}",
+                                lumivo::log::info("gpu-priority",std::format("auto realtime {} compositionMode={} videoWindowOccluded={} latchedHigh={} reason={}",
                                     autoRealtimeGate.confirmed()?"confirmed":"held at High",compMode,occluded,autoRealtimeGate.latchedHigh(),unsigned(holdReason)));
                             }
                         }else if(autoRealtimeGate.confirmed()||autoRealtimeGate.latchedHigh()||autoRealtimeGate.holdReason()!=AutoRealtimeGate::HoldReason::Pending){
@@ -6846,7 +6846,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     if(!guardEligible){
                         if(overloadGuard.engaged()){
                             gfx::setGpuPriorityOverloadCap(gfx::GpuPriority::Realtime);
-                            veyra::log::info("gpu-priority","overload guard released: automatic Realtime is no longer active");
+                            lumivo::log::info("gpu-priority","overload guard released: automatic Realtime is no longer active");
                         }
                         if(!guardPriority.automatic||guardPriority.requested!=gfx::GpuPriority::Realtime)overloadGuard.reset();
                         else overloadGuard.clearPending();
@@ -6871,13 +6871,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             const auto releaseSec=overloadGuard.releaseDuration100ns()>=0
                                 ?overloadGuard.releaseDuration100ns()/GpuOverloadGuard::kSecond100ns:-1;
                             gfx::setGpuPriorityOverloadCap(gfx::GpuPriority::High,mapGuardReason(overloadGuard.reason()));
-                            veyra::log::warn("gpu-priority",std::format("overload guard engaged reason={} trip={} releaseSec={} readyP95Ms={:.2f} intervalMs={:.2f} gpuUtil={:.1f} scanoutP95Ms={:.2f} refreshMs={:.2f} compositionMode={} fullscreen={}: automatic Realtime held at High (4)",
+                            lumivo::log::warn("gpu-priority",std::format("overload guard engaged reason={} trip={} releaseSec={} readyP95Ms={:.2f} intervalMs={:.2f} gpuUtil={:.1f} scanoutP95Ms={:.2f} refreshMs={:.2f} compositionMode={} fullscreen={}: automatic Realtime held at High (4)",
                                 GpuOverloadGuard::reasonName(overloadGuard.reason()),overloadGuard.tripCount(),releaseSec,
                                 overloadGuard.lastReadyP95Ms(),in.intervalMs,in.gpuUtil,in.scanoutP95Ms,in.refreshMs,
                                 in.compositionMode,presentationEffective.fullscreen));
                         }else if(change<0){
                             gfx::setGpuPriorityOverloadCap(gfx::GpuPriority::Realtime);
-                            veyra::log::info("gpu-priority",std::format("overload guard released trip={} readyP95Ms={:.2f} intervalMs={:.2f} gpuUtil={:.1f}",
+                            lumivo::log::info("gpu-priority",std::format("overload guard released trip={} readyP95Ms={:.2f} intervalMs={:.2f} gpuUtil={:.1f}",
                                 overloadGuard.tripCount(),overloadGuard.lastReadyP95Ms(),in.intervalMs,in.gpuUtil));
                         }
                     }
@@ -6934,10 +6934,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 const double fgStepFullMs=fgStepActive?fgBudget.predictedFull(now100Snapshot).value_or(-1):-1;
                 if(fgStepActive!=fgStepLogged){
                     fgStepLogged=fgStepActive;
-                    if(fgStepActive)veyra::log::warn("fg-step-down",std::format("revision={} backend={} requested={}X scheduled={} fasterModel={} fullGroupMs={:.3f} budgetMs={:.3f} (sustained scheduling downgrade; actual presents counted separately)",
+                    if(fgStepActive)lumivo::log::warn("fg-step-down",std::format("revision={} backend={} requested={}X scheduled={} fasterModel={} fullGroupMs={:.3f} budgetMs={:.3f} (sustained scheduling downgrade; actual presents counted separately)",
                         options.settings.revision,frameGenerationBackendName(options.settings.frameGenerationBackend),options.fgMultiplier,
                         fgStepEffective<=1?std::string("skipped"):std::format("{}X",fgStepEffective),fgStepFaster,fgStepFullMs,overloadGuardIntervalMs));
-                    else veyra::log::info("fg-step-down",std::format("revision={} scheduling downgrade cleared",options.settings.revision));
+                    else lumivo::log::info("fg-step-down",std::format("revision={} scheduling downgrade cleared",options.settings.revision));
                 }
                 const auto& coverage=presenter->liveCurveCoverage();
                 const auto vrrInfo=presenter->displayVrr();
@@ -7034,43 +7034,43 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     calibrate(ring.queue(),"graph");
                     calibrate(presenter?presenter->presentationQueue():nullptr,"present");
                 }
-                if(veyra::log::verboseFrameLogs()&&Clock::now()>=nextTimingLog){const auto [retained,overwritten]=Logger::instance().frameTraceSize();
-                    veyra::log::info("frame-trace",std::format("retained={} capacity=8192 overwritten={} (records available in diagnostic preview)",retained,overwritten));}
+                if(lumivo::log::verboseFrameLogs()&&Clock::now()>=nextTimingLog){const auto [retained,overwritten]=Logger::instance().frameTraceSize();
+                    lumivo::log::info("frame-trace",std::format("retained={} capacity=8192 overwritten={} (records available in diagnostic preview)",retained,overwritten));}
                 if(options.settings.multiplier>1&&Clock::now()>=nextTimingLog)
-                    veyra::log::info("fg-validity",std::format("revision={} candidate={} valid={} invalid={} providerDisabled={} contentPolicy={} sourceTransportFps={} backend={} (invalid = disabled by the provider; no automatic content-rate/multiplier rewrite)",options.settings.revision,graphStats.fgSubmittedCandidates,graphStats.fgGeneratedFrames,graphStats.fgDisabledFrames,graphStats.fgProviderDisabled,int(options.settings.content),activeSource->info().averageFps,frameGenerationBackendName(options.settings.frameGenerationBackend)));
+                    lumivo::log::info("fg-validity",std::format("revision={} candidate={} valid={} invalid={} providerDisabled={} contentPolicy={} sourceTransportFps={} backend={} (invalid = disabled by the provider; no automatic content-rate/multiplier rewrite)",options.settings.revision,graphStats.fgSubmittedCandidates,graphStats.fgGeneratedFrames,graphStats.fgDisabledFrames,graphStats.fgProviderDisabled,int(options.settings.content),activeSource->info().averageFps,frameGenerationBackendName(options.settings.frameGenerationBackend)));
                 if(!isCapture&&Clock::now()>=nextTimingLog){const double playbackSpeedNow=[&]{std::lock_guard lock(mutex_);return snapshot_.playbackSpeed;}();
                 // present-deviation / output-queue are folded into the
                 // player-timing line below (sweep E5); the separate lines stay
-                // available under VEYRA_VERBOSE_FRAME_LOGS for old tooling.
+                // available under LUMIVO_VERBOSE_FRAME_LOGS for old tooling.
                 const auto dashboard=frameFlow->snapshot(host100ns(),false);
-                if(veyra::log::verboseFrameLogs()){
-                veyra::log::info("present-deviation",std::format("samples={} entryAbsP95Ms={:.3f} returnAbsP95Ms={:.3f} (one sample per actual submission; media-clock deviation, not scanout latency)",presentReturnDeviation.size(),presentEntryDeviation.p95(),presentReturnDeviation.p95()));
-                veyra::log::info("output-queue",std::format("pendingFrames={} enhancementProcessingMs={:.3f} extraDelayEstimateMs={:.3f}",dashboard.pendingOutputFrames,dashboard.enhancementProcessing.mean.value_or(-1),dashboard.cpuTiming[size_t(diagnostics::CpuStage::EnhancementDelayEstimate)].mean.value_or(-1)));}
+                if(lumivo::log::verboseFrameLogs()){
+                lumivo::log::info("present-deviation",std::format("samples={} entryAbsP95Ms={:.3f} returnAbsP95Ms={:.3f} (one sample per actual submission; media-clock deviation, not scanout latency)",presentReturnDeviation.size(),presentEntryDeviation.p95(),presentReturnDeviation.p95()));
+                lumivo::log::info("output-queue",std::format("pendingFrames={} enhancementProcessingMs={:.3f} extraDelayEstimateMs={:.3f}",dashboard.pendingOutputFrames,dashboard.enhancementProcessing.mean.value_or(-1),dashboard.cpuTiming[size_t(diagnostics::CpuStage::EnhancementDelayEstimate)].mean.value_or(-1)));}
                 uint64_t vramBudget=0,vramUsage=0;ctx.videoMemoryInfo(vramBudget,vramUsage);watchVram(vramUsage,vramBudget);
-                veyra::log::info("player-timing",std::format("vramMiB={} budgetMiB={} revision={} decodeP95Ms={:.3f} graphSubmitP95Ms={:.3f} gpuReadyP95Ms={:.3f} presentP95Ms={:.3f} gpuColorP95Ms={:.3f} gpuSrP95Ms={:.3f} gpuFlowP95Ms={:.3f} gpuNrP95Ms={:.3f} gpuNrL1P95Ms={:.3f} gpuNrL2P95Ms={:.3f} gpuNrL3P95Ms={:.3f} gpuNrL4P95Ms={:.3f} gpuResidualP95Ms={:.3f} gpuFgBatchP95Ms={:.3f} gpuBlitP95Ms={:.3f} slotWaits={} slotWaitMs={:.3f} commandSubmits={} displaySubmits={} expiredGenerated={} previewSkipped={} playbackSpeed={:.3f} processed={} entryAbsP95Ms={:.3f} returnAbsP95Ms={:.3f} pendingFrames={} enhancementProcessingMs={:.3f}",vramUsage>>20,vramBudget>>20,options.settings.revision,decodeTimes.p95(),processCpuP95Ms,liveScheduler?completed.readyP95:gpuReadyTimes.p95(),presentP95,gpuP95(diagnostics::GpuStage::Color),gpuP95(diagnostics::GpuStage::Sr),gpuP95(diagnostics::GpuStage::Flow),gpuP95(diagnostics::GpuStage::Nr),gpuP95(diagnostics::GpuStage::NrLayer0),gpuP95(diagnostics::GpuStage::NrLayer1),gpuP95(diagnostics::GpuStage::NrLayer2),gpuP95(diagnostics::GpuStage::NrLayer3),gpuP95(diagnostics::GpuStage::Residual),gpuP95(diagnostics::GpuStage::FgBatch),gpuP95(diagnostics::GpuStage::Blit),slotWaitCount,slotWaitMilliseconds,commandSubmits,submitted,expired,measured.flow.counters.previewSkippedBeforeGraph,playbackSpeedNow,sourceFrames-statsSourceBase,presentEntryDeviation.p95(),lateP95Ms,dashboard.pendingOutputFrames,dashboard.enhancementProcessing.mean.value_or(-1)));nextTimingLog=Clock::now()+std::chrono::seconds(1);}
+                lumivo::log::info("player-timing",std::format("vramMiB={} budgetMiB={} revision={} decodeP95Ms={:.3f} graphSubmitP95Ms={:.3f} gpuReadyP95Ms={:.3f} presentP95Ms={:.3f} gpuColorP95Ms={:.3f} gpuSrP95Ms={:.3f} gpuFlowP95Ms={:.3f} gpuNrP95Ms={:.3f} gpuNrL1P95Ms={:.3f} gpuNrL2P95Ms={:.3f} gpuNrL3P95Ms={:.3f} gpuNrL4P95Ms={:.3f} gpuResidualP95Ms={:.3f} gpuFgBatchP95Ms={:.3f} gpuBlitP95Ms={:.3f} slotWaits={} slotWaitMs={:.3f} commandSubmits={} displaySubmits={} expiredGenerated={} previewSkipped={} playbackSpeed={:.3f} processed={} entryAbsP95Ms={:.3f} returnAbsP95Ms={:.3f} pendingFrames={} enhancementProcessingMs={:.3f}",vramUsage>>20,vramBudget>>20,options.settings.revision,decodeTimes.p95(),processCpuP95Ms,liveScheduler?completed.readyP95:gpuReadyTimes.p95(),presentP95,gpuP95(diagnostics::GpuStage::Color),gpuP95(diagnostics::GpuStage::Sr),gpuP95(diagnostics::GpuStage::Flow),gpuP95(diagnostics::GpuStage::Nr),gpuP95(diagnostics::GpuStage::NrLayer0),gpuP95(diagnostics::GpuStage::NrLayer1),gpuP95(diagnostics::GpuStage::NrLayer2),gpuP95(diagnostics::GpuStage::NrLayer3),gpuP95(diagnostics::GpuStage::Residual),gpuP95(diagnostics::GpuStage::FgBatch),gpuP95(diagnostics::GpuStage::Blit),slotWaitCount,slotWaitMilliseconds,commandSubmits,submitted,expired,measured.flow.counters.previewSkippedBeforeGraph,playbackSpeedNow,sourceFrames-statsSourceBase,presentEntryDeviation.p95(),lateP95Ms,dashboard.pendingOutputFrames,dashboard.enhancementProcessing.mean.value_or(-1)));nextTimingLog=Clock::now()+std::chrono::seconds(1);}
                 if(isCapture&&Clock::now()>=nextTimingLog){
                     logFrameFlow(measured.flow,"active");
                     const auto rates=snapshot();
                     // Adapter memory every second: a long session that slowly runs out of video
                     // memory gets slower in every pass at once (field log 2026-10-01).
                     uint64_t vramBudget=0,vramUsage=0;ctx.videoMemoryInfo(vramBudget,vramUsage);watchVram(vramUsage,vramBudget);
-                    veyra::log::info("frame-rate",std::format("revision={} gpuCompletedFps={:.2f} completedReal={} capture60To30={} rateSkipped={} presentSubmitFps={:.2f} windowMs=1000 vramMiB={} budgetMiB={} (not scanout FPS)",options.settings.revision,rates.fps,rates.processedCompleted,rates.captureHalfRate,rates.captureRateSkipped,rates.submissionFps.value_or(0),vramUsage>>20,vramBudget>>20));
+                    lumivo::log::info("frame-rate",std::format("revision={} gpuCompletedFps={:.2f} completedReal={} capture60To30={} rateSkipped={} presentSubmitFps={:.2f} windowMs=1000 vramMiB={} budgetMiB={} (not scanout FPS)",options.settings.revision,rates.fps,rates.processedCompleted,rates.captureHalfRate,rates.captureRateSkipped,rates.submissionFps.value_or(0),vramUsage>>20,vramBudget>>20));
                     if(isCapture&&dedupContent(options.settings.content)&&!legacyCadence){
                         const auto& st=contentDedup.stats();
-                        veyra::log::info("content-dedup",std::format("revision={} mode={} observed={} kept={} repeats={} overlays={} held={} blind={} regular={} irregular={} contentFps={:.2f} maxShiftMs={:.2f} repeatMaxDiff={} repeatMaxOver={} newMinOver={} band={} (per second; a repeat has at most about 5 per million components of the whole picture beyond the band of the last new one, dropped before GPU work; overlays = off-beat small changes folded into the next game frame while FG is on; kept frames carry content timestamps)",
+                        lumivo::log::info("content-dedup",std::format("revision={} mode={} observed={} kept={} repeats={} overlays={} held={} blind={} regular={} irregular={} contentFps={:.2f} maxShiftMs={:.2f} repeatMaxDiff={} repeatMaxOver={} newMinOver={} band={} (per second; a repeat has at most about 5 per million components of the whole picture beyond the band of the last new one, dropped before GPU work; overlays = off-beat small changes folded into the next game frame while FG is on; kept frames carry content timestamps)",
                             options.settings.revision,int(options.settings.content),st.observed-dedupLogged.observed,st.kept-dedupLogged.kept,st.repeats-dedupLogged.repeats,st.overlays-dedupLogged.overlays,st.held-dedupLogged.held,st.blind-dedupLogged.blind,
                             st.regular-dedupLogged.regular,st.irregular-dedupLogged.irregular,contentDedup.contentFps(),st.maxShiftMs,dedupRepeatMax8,dedupRepeatMaxOver,dedupNewMinOver==UINT64_MAX?0:dedupNewMinOver,pipeline::PictureReference::kBand8));
                         dedupLogged=st;dedupRepeatMax8=0;dedupRepeatMaxOver=0;dedupNewMinOver=UINT64_MAX;
                     }
                     if(liveScheduler&&options.fg&&host100ns()>=nextFgReasonLog){
                         nextFgReasonLog=host100ns()+10000000;
-                        veyra::log::info("fg-reasons",std::format("revision={} admitted={} warmup={} fasterModel={} reduced={} settling={} cooling={} unsustainable={} lateShort={} late={} heldDryRun={} seeded={} shortPairs={} rejectionHold={} heldPairs={} costResets={} anchorResets={} (session totals; anchorResets = capture breaks that kept the FG cost model; seeded = rejected pairs that reseeded the history instead of skipping; short = pair < 3/4 of the content period; heldDryRun = pairs not run while real frames are shown without the FG phase)",
+                        lumivo::log::info("fg-reasons",std::format("revision={} admitted={} warmup={} fasterModel={} reduced={} settling={} cooling={} unsustainable={} lateShort={} late={} heldDryRun={} seeded={} shortPairs={} rejectionHold={} heldPairs={} costResets={} anchorResets={} (session totals; anchorResets = capture breaks that kept the FG cost model; seeded = rejected pairs that reseeded the history instead of skipping; short = pair < 3/4 of the content period; heldDryRun = pairs not run while real frames are shown without the FG phase)",
                             options.settings.revision,fgReasons[FgAdmitted],fgReasons[FgWarmup],fgReasons[FgFaster],fgReasons[FgReduced],fgReasons[FgSettling],fgReasons[FgCooling],
                             fgReasons[FgUnsustainable],fgReasons[FgLateShort],fgReasons[FgLate],fgReasons[FgDryRun],fgSeeded,fgShortPairs,fgRejectionHold.held(),fgHeldPairs,fgCostResets,fgAnchorResets));
                     }
                     // One source frame interval: NR or the whole frame above it means a dropped frame.
                     const double captureFrameBudgetMs=captureStats.callbackFps>1?1000.0/captureStats.callbackFps:1000.0/60.0;
-                    veyra::log::info("capture-timing",std::format("revision={} received={} processed={} dropped={} callbackFps={:.2f} readAgeMs={:.3f} callbackToPresentReturnP95Ms={:.3f} processCpuP95Ms={:.3f} gpuReadyP95Ms={:.3f} schedulingWaitP95Ms={:.3f} presentCpuP95Ms={:.3f} gpuColorP95Ms={:.3f} gpuSrP95Ms={:.3f} gpuFlowP95Ms={:.3f} gpuNrP95Ms={:.3f} gpuNrL1P95Ms={:.3f} gpuNrL2P95Ms={:.3f} gpuNrL3P95Ms={:.3f} gpuNrL4P95Ms={:.3f} gpuNrMaxMs={:.3f} gpuReadyMaxMs={:.3f} gpuNrOverFrame={} gpuReadyOverFrame={} gpuResidualP95Ms={:.3f} gpuFgBatchP95Ms={:.3f} gpuBlitP95Ms={:.3f} slotWaits={} slotWaitMs={:.3f} commandSubmits={} displaySubmits={} expiredGenerated={} nr={} nvof={} generated={} historyResets={} presentationDrains={} presentationCompletedReal={} presentationSkippedGenerated={} presentationCancelledJobs={} singleGpuOwner=1 batchCapacity=2 (not HDMI-to-display latency)",options.settings.revision,captureStats.received,sourceFrames-statsSourceBase,captureStats.dropped,captureStats.callbackFps,captureStats.readAgeMs,ageP95,processCpuP95Ms,liveScheduler?completed.readyP95:gpuReadyTimes.p95(),waitP95,presentP95,gpuP95(diagnostics::GpuStage::Color),gpuP95(diagnostics::GpuStage::Sr),gpuP95(diagnostics::GpuStage::Flow),gpuP95(diagnostics::GpuStage::Nr),gpuP95(diagnostics::GpuStage::NrLayer0),gpuP95(diagnostics::GpuStage::NrLayer1),gpuP95(diagnostics::GpuStage::NrLayer2),gpuP95(diagnostics::GpuStage::NrLayer3),gpuStageTimes[size_t(diagnostics::GpuStage::Nr)].max(),liveScheduler?liveReady.max():gpuReadyTimes.max(),
+                    lumivo::log::info("capture-timing",std::format("revision={} received={} processed={} dropped={} callbackFps={:.2f} readAgeMs={:.3f} callbackToPresentReturnP95Ms={:.3f} processCpuP95Ms={:.3f} gpuReadyP95Ms={:.3f} schedulingWaitP95Ms={:.3f} presentCpuP95Ms={:.3f} gpuColorP95Ms={:.3f} gpuSrP95Ms={:.3f} gpuFlowP95Ms={:.3f} gpuNrP95Ms={:.3f} gpuNrL1P95Ms={:.3f} gpuNrL2P95Ms={:.3f} gpuNrL3P95Ms={:.3f} gpuNrL4P95Ms={:.3f} gpuNrMaxMs={:.3f} gpuReadyMaxMs={:.3f} gpuNrOverFrame={} gpuReadyOverFrame={} gpuResidualP95Ms={:.3f} gpuFgBatchP95Ms={:.3f} gpuBlitP95Ms={:.3f} slotWaits={} slotWaitMs={:.3f} commandSubmits={} displaySubmits={} expiredGenerated={} nr={} nvof={} generated={} historyResets={} presentationDrains={} presentationCompletedReal={} presentationSkippedGenerated={} presentationCancelledJobs={} singleGpuOwner=1 batchCapacity=2 (not HDMI-to-display latency)",options.settings.revision,captureStats.received,sourceFrames-statsSourceBase,captureStats.dropped,captureStats.callbackFps,captureStats.readAgeMs,ageP95,processCpuP95Ms,liveScheduler?completed.readyP95:gpuReadyTimes.p95(),waitP95,presentP95,gpuP95(diagnostics::GpuStage::Color),gpuP95(diagnostics::GpuStage::Sr),gpuP95(diagnostics::GpuStage::Flow),gpuP95(diagnostics::GpuStage::Nr),gpuP95(diagnostics::GpuStage::NrLayer0),gpuP95(diagnostics::GpuStage::NrLayer1),gpuP95(diagnostics::GpuStage::NrLayer2),gpuP95(diagnostics::GpuStage::NrLayer3),gpuStageTimes[size_t(diagnostics::GpuStage::Nr)].max(),liveScheduler?liveReady.max():gpuReadyTimes.max(),
                         gpuStageTimes[size_t(diagnostics::GpuStage::Nr)].countAbove(captureFrameBudgetMs),liveScheduler?liveReady.countAbove(captureFrameBudgetMs):gpuReadyTimes.countAbove(captureFrameBudgetMs),
                         gpuP95(diagnostics::GpuStage::Residual),gpuP95(diagnostics::GpuStage::FgBatch),gpuP95(diagnostics::GpuStage::Blit),slotWaitCount,slotWaitMilliseconds,commandSubmits,submitted,expired,graphStats.nrEvaluateCount,graphStats.nvofExecuteCount,graphStats.fgGeneratedFrames,historyResets.load(),presentationDrains.load(),presentationCompletedReal.load(),presentationSkippedGenerated.load(),presentationCancelledJobs.load()));
                     nextTimingLog=Clock::now()+std::chrono::seconds(1);
@@ -7080,10 +7080,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             }
         }while(false);
     }catch(const std::exception& e){
-        veyra::log::error("engine",std::format("{} (engine run loop)",e.what()));
+        lumivo::log::error("engine",std::format("{} (engine run loop)",e.what()));
         status(L"引擎异常，请查看诊断",true);failed=true;}
     (void)failed;
-#ifdef VEYRA_ENABLE_REMOTEPLAY
+#ifdef LUMIVO_ENABLE_REMOTEPLAY
     {std::lock_guard lock(mutex_);
         if(activeRemote_==remote){
             lastRemoteEndStatus_=remotePlayEndStatusLocked();lastRemoteEndStatus_.canEnd=false;lastRemoteEndStatus_.connected=false;
@@ -7093,25 +7093,25 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
     }
     if(remote)remote->close();
 #endif
-#ifdef VEYRA_ENABLE_MOONLIGHT
+#ifdef LUMIVO_ENABLE_MOONLIGHT
     {std::lock_guard lock(mutex_);activeMoonlight_.reset();}
     if(moon)moon->close();
 #endif
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
     {std::lock_guard lock(mutex_);activeXbox_.reset();}
     if(xb)xb->close();
 #endif
     // Each step is logged: a session that stopped responding after a remote
     // play failure left "graph shutdown complete" as its last line.
     capturePreparation.cancel();
-    audioPipe.stopThread();audio.shutdown();veyra::log::info("engine","teardown: audio stopped");
+    audioPipe.stopThread();audio.shutdown();lumivo::log::info("engine","teardown: audio stopped");
     ring.drainQueue();presenter->close();
     if (auto result = liveScreenshot.finish()) publishScreenshot(*result);
     graph->shutdown();recentGraphCache.evict("session-close");
-    veyra::log::info("engine","teardown: closing sources");
+    lumivo::log::info("engine","teardown: closing sources");
     if(captureDriver)captureDriver->close();
     screenSource.close();source.close();av_frame_free(&cachedFrame);av_frame_free(&imageFrame);
-    veyra::log::info("engine",captureDriver?"teardown: capture detached; driver cleanup requested":"teardown: sources closed");
+    lumivo::log::info("engine",captureDriver?"teardown: capture detached; driver cleanup requested":"teardown: sources closed");
     capturePreparation.finish(capturePreviewWindow);
     pipeline::LmxxfNrBackend::releaseParked("session-close");
     (void)coreCache.close();
@@ -7120,7 +7120,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
         uint32_t removed=0;bool alive=ctx.checkDeviceAlive(removed);
         for(int i=0;alive&&i<20&&!stop_;++i){Sleep(100);alive=ctx.checkDeviceAlive(removed);}
         if(!alive)ctx.reportDeviceFailure("live-presentation-failed-at-teardown");
-        else veyra::log::warn("gpu-failure","device still not removed at teardown; no DRED report available");
+        else lumivo::log::warn("gpu-failure","device still not removed at teardown; no DRED report available");
     }
     gpu->shutdown();
     {std::lock_guard lock(mutex_);snapshot_.running=false;snapshot_.hdrOutput=false;snapshot_.audioEndpointRecovering=false;snapshot_.audioRebuffering=false;

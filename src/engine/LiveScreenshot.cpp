@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/engine/LiveScreenshot.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/LiveScreenshot.h"
+#include "lumivo/Log.h"
 
 #include <chrono>
 #include <cwctype>
@@ -9,7 +9,7 @@
 #include <objbase.h>
 #include <utility>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 namespace {
 bool isJpegExtension(const std::wstring& path) {
     auto ext = std::filesystem::path(path).extension().wstring();
@@ -121,4 +121,4 @@ std::optional<LiveScreenshot::Result> LiveScreenshot::finish() {
     return {};
 }
 
-} // namespace veyra::engine
+} // namespace lumivo::engine

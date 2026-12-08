@@ -7,12 +7,12 @@
 #include <optional>
 #include <thread>
 
-namespace veyra::source {
+namespace lumivo::source {
 class CaptureCardSource;
 struct SourceOpenDesc;
 }
 
-namespace veyra::engine {
+namespace lumivo::engine {
 class EngineWatchdog;
 
 // Serializes graph control on its own COM thread. The playback owner can use

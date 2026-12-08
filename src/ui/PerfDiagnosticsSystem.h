@@ -12,7 +12,7 @@
 #include <string>
 #include <thread>
 
-namespace veyra::ui::perfdiag {
+namespace lumivo::ui::perfdiag {
 
 // Replaces the user profile, the user name and other home-relative paths so a
 // diagnostic package does not carry the account name.
@@ -38,9 +38,9 @@ struct EngineSample {
     uint64_t scanoutDisplayed=0,scanoutDrops=0,scanoutRepeats=0,scanoutMultiRepeats=0;
 };
 
-// Writes telemetry.csv: one row per second with CPU (system and Veyra), Veyra
+// Writes telemetry.csv: one row per second with CPU (system and Lumivo), Lumivo
 // memory, per-engine GPU utilisation from the Windows "GPU Engine" counters
-// (Veyra vs. every other process, the busiest other process by name), GPU
+// (Lumivo vs. every other process, the busiest other process by name), GPU
 // dedicated memory, NVIDIA clocks/power/temperature/throttle reasons through
 // the driver's own nvml.dll when present, the latest engine sample and how
 // late the interface thread's last sample was (interface stalls).

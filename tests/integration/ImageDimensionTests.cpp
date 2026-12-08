@@ -1,12 +1,12 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/engine/EnhancementSettings.h"
-#include "veyra/engine/TiledImageProcessor.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/ngx/NgxParameters.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/engine/EnhancementSettings.h"
+#include "lumivo/engine/TiledImageProcessor.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/ngx/NgxParameters.h"
 #include <filesystem>
 #include <iostream>
 #include <cmath>
@@ -16,7 +16,7 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-using namespace veyra;
+using namespace lumivo;
 bool run(unsigned width,unsigned height,bool nr,const std::filesystem::path& directory){
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status st;gfx::DeviceContextDesc device;
     if(!ctx.initialize(device,st)||!ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),4,st))return false;

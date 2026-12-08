@@ -1,8 +1,8 @@
-#include "veyra/sink/HdmiBitstreamOutput.h"
+#include "lumivo/sink/HdmiBitstreamOutput.h"
 
 #include <algorithm>
 
-namespace veyra::sink {
+namespace lumivo::sink {
 
 unsigned iecBurstFrames(uint16_t pc) {
     switch (pc & 0x1f) {
@@ -47,4 +47,4 @@ void writeAc3PauseBursts(std::span<uint8_t> gap) {
     gap[9] = uint8_t(samples >> 8);
 }
 
-} // namespace veyra::sink
+} // namespace lumivo::sink

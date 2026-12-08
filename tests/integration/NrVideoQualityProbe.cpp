@@ -1,13 +1,13 @@
-#include "veyra/engine/NrFineTuneSettings.h"
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/pipeline/Lanczos2Reduce.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/NrFineTuneSettings.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/pipeline/Lanczos2Reduce.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -24,7 +24,7 @@
 // Offline, matched source-frame observations (synthetic or natural). Readbacks and CPU waits are
 // confined to this executable; these timings are NOT playback performance.
 namespace {
-using namespace veyra;
+using namespace lumivo;
 constexpr unsigned cropWidth=640,cropHeight=360;
 bool dumpCrop(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& ring,
               ID3D12Resource* texture,std::ostream& output,
@@ -293,7 +293,7 @@ int wmain(int argc,wchar_t** argv){
     if(featherStack){
         std::vector<uint8_t> shader;
         protectionExpected=pipeline::makeTexture(ctx.device(),info.width,info.height,DXGI_FORMAT_R16G16B16A16_FLOAT,true);
-        if(!protectionExpected||!protectionOracle.loadShader("NrResidualComposite.dxil",shader)||!protectionOracle.create(ctx.device(),shader,4,3,1,veyra::engine::kNrResidualConstantCount))return 2;
+        if(!protectionExpected||!protectionOracle.loadShader("NrResidualComposite.dxil",shader)||!protectionOracle.create(ctx.device(),shader,4,3,1,lumivo::engine::kNrResidualConstantCount))return 2;
         pipeline::DescriptorStager staging;if(!staging.initialize(ctx.device(),3))return 2;
         staging.stageSrv(graph.diagnosticNrBase(),nullptr,protectionOracle.heap.Get(),0);
         staging.stageSrv(graph.diagnosticNrBase(),nullptr,protectionOracle.heap.Get(),1);
@@ -373,7 +373,7 @@ int wmain(int argc,wchar_t** argv){
             unsigned slot=0;auto* list=ring.acquireNext(slot,status);if(!list)return 2;
             expectedStates.transition(list,protectionExpected.Get(),D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             // Protect the complete stack, preserving signed residuals outside it.
-            float constants[veyra::engine::kNrResidualConstantCount]={1,1,1,1,1,1,32,1};
+            float constants[lumivo::engine::kNrResidualConstantCount]={1,1,1,1,1,1,32,1};
             constants[8]=.45f;constants[9]=.3f;constants[10]=.8f;constants[11]=.7f;
             protectionOracle.bind(list,constants,pipeline::gpuHandleOf(protectionOracle,0).ptr,pipeline::gpuHandleOf(protectionOracle,3).ptr);
             list->Dispatch((info.width+15)/16,(info.height+15)/16,1);

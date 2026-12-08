@@ -17,12 +17,12 @@
 #include <string>
 #include <vector>
 
-#include "veyra/Log.h"
-#include "veyra/Result.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/ngx/NvOfSession.h"
+#include "lumivo/Log.h"
+#include "lumivo/Result.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/ngx/NvOfSession.h"
 
-using veyra::gfx::ComPtr;
+using lumivo::gfx::ComPtr;
 
 int main(int argc, char** argv)
 {
@@ -31,11 +31,11 @@ int main(int argc, char** argv)
         if (std::strcmp(argv[i], "--json-file") == 0 && i + 1 < argc) jsonPath = argv[++i];
     }
 
-    veyra::gfx::D3D12DeviceContext ctx;
-    veyra::gfx::DeviceContextDesc dcd{};
+    lumivo::gfx::D3D12DeviceContext ctx;
+    lumivo::gfx::DeviceContextDesc dcd{};
     dcd.enableDebugLayer = false;
     dcd.commandSlotCount = 2;
-    veyra::Status st = veyra::Status::Ok;
+    lumivo::Status st = lumivo::Status::Ok;
     if (!ctx.initialize(dcd, st)) return 3;
 
     // Valid resources per contract.
@@ -85,9 +85,9 @@ int main(int argc, char** argv)
     std::string json = "{\n  \"probe\": \"nvof_fault_inject\",\n  \"cases\": [\n";
     for (size_t i = 0; i < std::size(cases); ++i) {
         const Case& c = cases[i];
-        veyra::ngx::NvOfSession s;
-        veyra::Status s2 = veyra::Status::Ok;
-        veyra::ngx::NvOfSession::Desc d{};
+        lumivo::ngx::NvOfSession s;
+        lumivo::Status s2 = lumivo::Status::Ok;
+        lumivo::ngx::NvOfSession::Desc d{};
         d.width = W; d.height = H;
         d.gridSize = GRID;
         // fences via the desc
@@ -96,13 +96,13 @@ int main(int argc, char** argv)
         d.inFence = inFence;
         d.outFence = outFence;
         const bool ok = s.initialize(c.device, c.a, c.b, c.flow, c.cost, d, s2);
-        const bool rejected = (!ok) && (s2 == veyra::Status::InvalidArgument) && !s.initialized();
+        const bool rejected = (!ok) && (s2 == lumivo::Status::InvalidArgument) && !s.initialized();
         if (!rejected) ++failures;
-        veyra::log::info("fault-inject", std::format("{}: ok={} status={} initialized={} -> {}",
+        lumivo::log::info("fault-inject", std::format("{}: ok={} status={} initialized={} -> {}",
             c.name, ok, static_cast<int>(s2), s.initialized() ? 1 : 0, rejected ? "REJECTED-CLEAN" : "BAD"));
         json += std::format("    {{\"name\": \"{}\", \"returnedFalse\": {}, \"invalidArgument\": {}, \"notInitialized\": {}, \"clean\": {}}}",
             c.name, ok ? "false" : "true",
-            s2 == veyra::Status::InvalidArgument ? "true" : "false",
+            s2 == lumivo::Status::InvalidArgument ? "true" : "false",
             s.initialized() ? "false" : "true",
             rejected ? "true" : "false");
         if (i + 1 < std::size(cases)) json += ",";
@@ -111,22 +111,22 @@ int main(int argc, char** argv)
     // s10-IV: create a VALID session, then call initialize with costOut=null;
     // the original session must survive untouched.
     {
-        veyra::ngx::NvOfSession live;
-        veyra::ngx::NvOfSession::Desc d{};
+        lumivo::ngx::NvOfSession live;
+        lumivo::ngx::NvOfSession::Desc d{};
         d.width = W; d.height = H; d.gridSize = GRID;
         d.inFence = inF.Get(); d.outFence = outF.Get();
-        veyra::Status s2 = veyra::Status::Ok;
+        lumivo::Status s2 = lumivo::Status::Ok;
         if (!live.initialize(ctx.device(), texA.Get(), texB.Get(), texFlow.Get(), texCost.Get(), d, s2)) {
-            veyra::log::error("fault-inject", "live-session setup failed unexpectedly");
+            lumivo::log::error("fault-inject", "live-session setup failed unexpectedly");
             ++failures;
         } else {
             const uint64_t before = live.executeCount();
-            veyra::Status s3 = veyra::Status::Ok;
+            lumivo::Status s3 = lumivo::Status::Ok;
             const bool ok2 = live.initialize(ctx.device(), texA.Get(), texB.Get(), texFlow.Get(), nullptr, d, s3);
-            const bool preserved = (!ok2) && (s3 == veyra::Status::InvalidArgument) &&
+            const bool preserved = (!ok2) && (s3 == lumivo::Status::InvalidArgument) &&
                                    live.initialized() && live.executeCount() == before;
             if (!preserved) ++failures;
-            veyra::log::info("fault-inject", std::format(
+            lumivo::log::info("fault-inject", std::format(
                 "live-session-null-costOut: ok={} status={} stillInitialized={} executesUnchanged={} -> {}",
                 ok2, static_cast<int>(s3), live.initialized() ? 1 : 0,
                 live.executeCount() == before, preserved ? "PRESERVED" : "BAD"));
@@ -137,7 +137,7 @@ int main(int argc, char** argv)
     json += std::format("  ],\n  \"pass\": {}\n}}\n", pass ? "true" : "false");
     FILE* f = std::fopen(jsonPath.c_str(), "wb");
     if (f) { std::fwrite(json.data(), 1, json.size(), f); std::fclose(f); }
-    veyra::log::info("fault-inject", std::format("VERDICT {} ({}/{} clean)", pass ? "PASS" : "FAIL",
+    lumivo::log::info("fault-inject", std::format("VERDICT {} ({}/{} clean)", pass ? "PASS" : "FAIL",
         std::size(cases) - failures, std::size(cases)));
     ctx.shutdown();
     return pass ? 0 : 1;

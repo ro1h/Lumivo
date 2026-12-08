@@ -9,18 +9,18 @@ import shutil
 import subprocess
 import sys
 import time
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Veyra');TASK='perf-nr-20261004'
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];groups=sys.argv[3:] or ['nr','srnr','sr'];matrix.assert_gpu_tests_idle()
 assert all(g in ('nr','srnr','sr','during','quit','disable','mismatch','alloff') for g in groups)
 baseline=variant=='A';disabled=variant.endswith('-off');build_variant=variant.removesuffix('-off')
 app=BASE/'tests'/TASK/(label+'-app');assert not app.exists()
-shutil.copytree(BASE/'test-packages'/TASK/'Veyra-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
+shutil.copytree(BASE/'test-packages'/TASK/'Lumivo-2.0.3-perf-baseline-A-NVIDIA-win64-portable',app,copy_function=matrix.copy_dependency)
 if not baseline:
-    shutil.copy2(BASE/'build'/TASK/build_variant/'veyra_qml_ui.exe',app/'veyra_qml_ui.exe')
+    shutil.copy2(BASE/'build'/TASK/build_variant/'lumivo_qml_ui.exe',app/'lumivo_qml_ui.exe')
     shutil.copytree(ROOT/'qml',app/'qml',dirs_exist_ok=True)
-shutil.copy2(ROOT/'scripts/perf/nr-prewarm-ui.qml',app/'qml/Veyra/PrewarmUiProbe.qml')
-main=app/'qml/Veyra/Main.qml';text=main.read_text(encoding='utf-8');at=text.rfind('}')
+shutil.copy2(ROOT/'scripts/perf/nr-prewarm-ui.qml',app/'qml/Lumivo/PrewarmUiProbe.qml')
+main=app/'qml/Lumivo/Main.qml';text=main.read_text(encoding='utf-8');at=text.rfind('}')
 main.write_text(text[:at]+'\n Loader {source:"PrewarmUiProbe.qml";onLoaded:{const r=new XMLHttpRequest();r.open("GET","'+(app/'prewarm-run.json').as_uri()+'",false);r.send();const c=JSON.parse(r.responseText);item.media=c.media;item.group=c.group;item.referenceBuild=c.baseline}}\n'+text[at:],encoding='utf-8')
 results=[]
 for group in groups:
@@ -32,10 +32,10 @@ for group in groups:
         (app/'prewarm-run.json').write_text(json.dumps({'media':str(matrix.SOURCES['M1']).replace('\\','/'),'group':group,'baseline':baseline}),encoding='utf-8')
         env=os.environ.copy()
         for key in tuple(env):
-            if key.upper().startswith(('VEYRA_','QT_QUICK_BACKEND','QSG_RHI_BACKEND')):env.pop(key)
-        env.update(TEMP=str(tmp),TMP=str(tmp),VEYRA_LOG_FILE=str(out/'player.log'),QML_DISABLE_DISK_CACHE='1',
-            QT_FORCE_STDERR_LOGGING='1',QML_XHR_ALLOW_FILE_READ='1',VEYRA_VERBOSE_FRAME_LOGS='1')
-        command=[str(app/'veyra_qml_ui.exe'),'--data-dir',str(profile),'--page','pro','--size','1280x800','--exit-after','95000']
+            if key.upper().startswith(('LUMIVO_','QT_QUICK_BACKEND','QSG_RHI_BACKEND')):env.pop(key)
+        env.update(TEMP=str(tmp),TMP=str(tmp),LUMIVO_LOG_FILE=str(out/'player.log'),QML_DISABLE_DISK_CACHE='1',
+            QT_FORCE_STDERR_LOGGING='1',QML_XHR_ALLOW_FILE_READ='1',LUMIVO_VERBOSE_FRAME_LOGS='1')
+        command=[str(app/'lumivo_qml_ui.exe'),'--data-dir',str(profile),'--page','pro','--size','1280x800','--exit-after','95000']
         print('START',name,flush=True);before=matrix.gpu_query();start=time.monotonic()
         with (out/'console.log').open('xb') as f:
             try:rc=subprocess.run(command,cwd=app,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=105).returncode
@@ -56,7 +56,7 @@ for group in groups:
         if group=='disable':passed=passed and ready==1 and adopted==0 and any('event=discard' in s or 'event=disabled' in s for s in events)
         if group=='mismatch':passed=passed and ready==1 and adopted==0 and any('event=miss' in s for s in events)
         result={'variant':variant,'group':group,'repeat':repeat,'command':command,'exitCode':rc,
-            'exeSha256':matrix.digest(app/'veyra_qml_ui.exe'),'runtimeSha256':matrix.digest(app/'runtime/experimental/nvngx_dlssnr.dll'),
+            'exeSha256':matrix.digest(app/'lumivo_qml_ui.exe'),'runtimeSha256':matrix.digest(app/'runtime/experimental/nvngx_dlssnr.dll'),
             'sourceSha256':matrix.digest(matrix.SOURCES['M1']),'wallSeconds':time.monotonic()-start,'gpuBefore':before,'gpuAfter':matrix.gpu_query(),
             'openToFirstSuccessfulPresentMs':latency,'ready':ready,'adopted':adopted,'events':events,
             'coreInitCalls':text.count('core-host: Init_with_ProjectID result='),'coreShutdownCalls':text.count('core-host: Shutdown1 result='),

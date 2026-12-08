@@ -3,8 +3,8 @@
 // repeated initialize/release cycles must stay clean. Runs on whatever adapter
 // the host has; on an Intel host the gate test is skipped (the positive path
 // needs the user-supplied DLL).
-#include "veyra/gfx/Fsr4SrBackend.h"
-#include "veyra/gfx/FsrSrBackend.h"
+#include "lumivo/gfx/Fsr4SrBackend.h"
+#include "lumivo/gfx/FsrSrBackend.h"
 
 #include <d3d12.h>
 #include <dxgi1_6.h>
@@ -47,7 +47,7 @@ int main() {
     }
     // Non-Intel: initialize must refuse, repeatedly, without side effects.
     for (int cycle = 0; cycle < 3; ++cycle) {
-        veyra::gfx::Fsr4SrBackend backend;
+        lumivo::gfx::Fsr4SrBackend backend;
         if (backend.initialize(device.Get(), 1920, 1080, 2560, 1440, false)) {
             std::printf("FAIL vendor gate accepted non-Intel adapter (cycle %d)\n", cycle);
             return 1;
@@ -66,11 +66,11 @@ int main() {
     // FSR3 must stay usable after the FSR4 refusals: its runtime directory is
     // shared, and a leaked hook or DLL state would break the existing path.
     {
-        veyra::gfx::FsrSrBackend fsr3;
+        lumivo::gfx::FsrSrBackend fsr3;
         const bool fsr3Up = fsr3.initialize(device.Get(), 1920, 1080, 2560, 1440, false);
         // The FSR3 runtime may legitimately be absent on a dev host; only a
         // present runtime that fails to initialize is a regression.
-        if (!fsr3Up && veyra::gfx::Fsr4SrBackend::runtimeAvailable()) {
+        if (!fsr3Up && lumivo::gfx::Fsr4SrBackend::runtimeAvailable()) {
             std::printf("FAIL FSR3 initialize failed after FSR4 refusals while runtime present\n");
             return 1;
         }

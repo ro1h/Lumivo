@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Veyra
+import Lumivo
 
 // NR tuning studio drags (2026-12-01 field report): the depth EQ faders scrolled
 // the page instead of moving, and the neural sliders let go after one live

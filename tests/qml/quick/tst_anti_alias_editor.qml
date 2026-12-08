@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Veyra
+import Lumivo
 
 // The anti-aliasing editor (#53) shared by the list card and the node card: the
 // rows follow the method, and edits leave with the bridge's key names.
@@ -22,8 +22,8 @@ Item {
         name: "AntiAliasEditor"
         when: windowShown
         property var savedCapabilities
-        function init() { savedCapabilities = veyra.effectCapabilities; root.edits = []; root.params = root.smaa }
-        function cleanup() { veyra.effectCapabilities = savedCapabilities }
+        function init() { savedCapabilities = lumivo.effectCapabilities; root.edits = []; root.params = root.smaa }
+        function cleanup() { lumivo.effectCapabilities = savedCapabilities }
         function withParams(changes) {
             const p = Object.assign({}, root.smaa)
             for (const k in changes) p[k] = changes[k]
@@ -87,7 +87,7 @@ Item {
         function test_dlaa_option_follows_dlss() {
             compare(option(child("method"), "3").enabled, false)
             const caps = Object.assign({}, savedCapabilities); caps.sr0 = {available: true, reason: ""}
-            veyra.effectCapabilities = caps
+            lumivo.effectCapabilities = caps
             const dlaa = option(child("method"), "3")
             compare(dlaa.enabled, true)
             mouseClick(dlaa, dlaa.width / 2, dlaa.height / 2)

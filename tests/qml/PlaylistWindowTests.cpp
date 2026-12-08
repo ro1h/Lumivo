@@ -1,8 +1,8 @@
-#include "veyra/engine/EngineController.h"
-#include "veyra/ui/PlaylistModel.h"
-#include "veyra/ui/NetworkHistory.h"
-#include "veyra/ui/PlayerUiFacade.h"
-#include "veyra/ui/QmlPlayerBridge.h"
+#include "lumivo/engine/EngineController.h"
+#include "lumivo/ui/PlaylistModel.h"
+#include "lumivo/ui/NetworkHistory.h"
+#include "lumivo/ui/PlayerUiFacade.h"
+#include "lumivo/ui/QmlPlayerBridge.h"
 #include <QApplication>
 #include <QDir>
 #include <QDragEnterEvent>
@@ -67,8 +67,8 @@ int replayNetworkHistory(const QString& profile, const QString& address) {
     video.resize(320, 180);
     video.show();
     check(QTest::qWaitForWindowExposed(&video), "test video surface is presentable");
-    veyra::engine::EngineController engine;
-    veyra::ui::QmlPlayerBridge bridge(engine, std::filesystem::path(profile.toStdWString()));
+    lumivo::engine::EngineController engine;
+    lumivo::ui::QmlPlayerBridge bridge(engine, std::filesystem::path(profile.toStdWString()));
     bridge.attachVideoWindow(video.winId());
     bridge.setMuted(true);
     bridge.setPreference("decode", "software");
@@ -80,7 +80,7 @@ int replayNetworkHistory(const QString& profile, const QString& address) {
     };
 
     const auto recent = bridge.recentFiles();
-    auto* playlist = qobject_cast<veyra::ui::PlaylistModel*>(bridge.playlist());
+    auto* playlist = qobject_cast<lumivo::ui::PlaylistModel*>(bridge.playlist());
     check(recent.size() == 1 && playlist && playlist->count() == 1, "fresh bridge restores the successful address only");
     if (recent.size() != 1 || !playlist || playlist->count() != 1) return 1;
     const auto recentRow = recent.front().toMap();
@@ -114,7 +114,7 @@ int main(int argc, char** argv) {
     if (!QDir::isAbsolutePath(path) || QFileInfo::exists(path)) return 2;
     QDir().mkpath(path);
     for (int i = 1; i <= 12; ++i) { QFile f(path + QString("/file%1.mp4").arg(i)); f.open(QIODevice::WriteOnly); f.write("metadata fixture"); }
-    veyra::ui::PlaylistModel model;
+    lumivo::ui::PlaylistModel model;
     model.addPaths({path});
     for (int i = 0; i < 200 && model.busy(); ++i) QTest::qWait(10);
     check(model.count() == 12 && !model.busy(), "production model ready");
@@ -122,14 +122,14 @@ int main(int argc, char** argv) {
     const QString profile = path + "/profile";
     if (!QDir().mkpath(profile)) return 2;
     const std::filesystem::path dataDirectory(profile.toStdWString());
-    veyra::engine::EngineController playbackEngine;
+    lumivo::engine::EngineController playbackEngine;
     const QString address = QStringLiteral("https://synthetic-user:synthetic-password@history.example:8443/"
                                            "synthetic-path/video?token=MiXeD%2B");
-    const auto network = veyra::ui::ProtectedNetworkAddress::protect(address.toStdWString());
+    const auto network = lumivo::ui::ProtectedNetworkAddress::protect(address.toStdWString());
     check(network.has_value(), "protect network history");
     if (!network) return 1;
     {
-        veyra::ui::PlayerUiFacade history(playbackEngine, dataDirectory);
+        lumivo::ui::PlayerUiFacade history(playbackEngine, dataDirectory);
         history.noteRecentFile(playing.toStdWString());
         history.noteRecentFile((path + "/missing.mp4").toStdWString());
         history.noteRecentNetwork(*network);
@@ -143,7 +143,7 @@ int main(int argc, char** argv) {
         check(bytes.contains("dpapi:") && bytes.contains("missing.mp4") && !bytes.contains("synthetic-") &&
               !bytes.contains("history.example") && !bytes.contains("MiXeD"), "stored Recent uses protected addresses");
     }
-    veyra::ui::QmlPlayerBridge historyBridge(playbackEngine, dataDirectory);
+    lumivo::ui::QmlPlayerBridge historyBridge(playbackEngine, dataDirectory);
     const auto recent = historyBridge.recentFiles();
     check(recent.size() == 3, "saved history loads a network address plus existing and missing files");
     if (recent.size() == 3) {
@@ -156,15 +156,15 @@ int main(int argc, char** argv) {
     }
     model.setPlayback(playing, "playing");
     QString requested;
-    QObject::connect(&model, &veyra::ui::PlaylistModel::playRequested, [&](const auto& selected) { requested = selected; });
+    QObject::connect(&model, &lumivo::ui::PlaylistModel::playRequested, [&](const auto& selected) { requested = selected; });
     QQmlEngine engine;
-    engine.addImportPath(QString::fromUtf8(VEYRA_QML_DIR));
+    engine.addImportPath(QString::fromUtf8(LUMIVO_QML_DIR));
     engine.rootContext()->setContextProperty("testPlaylist", &model);
     engine.rootContext()->setContextProperty("historyBridge", &historyBridge);
     QQmlComponent component(&engine);
     component.setData(R"qml(
 import QtQuick
-import Veyra
+import Lumivo
 Window {
     id: owner
     x: 40; y: 40; width: 800; height: 500; visible: true
@@ -202,7 +202,7 @@ Window {
     badge = find(win->contentItem(), "playlist-state-2");
     check(badge && badge->property("text").toString() == QString::fromUtf8("已暂停"), "paused badge changes without replacing playlist");
     click(win, "playlist-select-1", true);
-    check(veyra::ui::PlaylistModel::normalizedPath(requested) == model.pathAt(1), "double click emits playback request");
+    check(lumivo::ui::PlaylistModel::normalizedPath(requested) == model.pathAt(1), "double click emits playback request");
     const auto removed = model.pathAt(1); click(win, "playlist-remove-1");
     check(model.count() == 11 && QFileInfo::exists(removed), "remove button only removes list item");
     requested.clear();
@@ -263,14 +263,14 @@ Window {
     };
     // A directory in place of the temporary file denies the atomic write.
     const QString blocker = "ui-session.v1.tmp";
-    QSignalSpy notices(&historyBridge, &veyra::ui::QmlPlayerBridge::notice);
+    QSignalSpy notices(&historyBridge, &lumivo::ui::QmlPlayerBridge::notice);
     check(QDir(profile).mkdir(blocker), "write failure fixture created");
     confirmClear();
     check(historyBridge.recentFiles().size() == 3 && !notices.isEmpty() && notices.last().at(1).toBool(),
           "a failed save reports the error and keeps history available");
     check(QDir(profile).rmdir(blocker), "write failure fixture removed");
     confirmClear();
-    veyra::ui::PlayerUiFacade reloaded(playbackEngine, dataDirectory);
+    lumivo::ui::PlayerUiFacade reloaded(playbackEngine, dataDirectory);
     check(historyBridge.recentFiles().isEmpty() && clearHistory && !clearHistory->isEnabled() &&
           reloaded.loadPreferences() && reloaded.recentFiles().empty(), "confirmed clear updates both the UI and stored history");
     check(model.count() == queuedItems && model.pathAt(model.currentIndex()) == playing && QFileInfo::exists(playing),
@@ -311,10 +311,10 @@ Window {
     check(!win->isVisible(), "closing owner also hides playlist");
     historyBridge.setInitialPage("pro");
     warnings.clear();
-    engine.rootContext()->setContextProperty("veyra", &historyBridge);
+    engine.rootContext()->setContextProperty("lumivo", &historyBridge);
     engine.rootContext()->setContextProperty("vyMusic", QVariantMap{
         {"available", false}, {"muted", false}, {"state", "idle"}});
-    QQmlComponent shellComponent(&engine, QUrl::fromLocalFile(QString::fromUtf8(VEYRA_QML_DIR) + "/Veyra/Main.qml"));
+    QQmlComponent shellComponent(&engine, QUrl::fromLocalFile(QString::fromUtf8(LUMIVO_QML_DIR) + "/Lumivo/Main.qml"));
     std::unique_ptr<QObject> shellObject(shellComponent.create());
     if (!shellObject) {
         std::fprintf(stderr, "%s\n", shellComponent.errorString().toUtf8().constData());

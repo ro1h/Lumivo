@@ -1,10 +1,10 @@
-#include "veyra/pipeline/AntiAliasPass.h"
-#include "veyra/pipeline/SmaaLookupTables.h"
+#include "lumivo/pipeline/AntiAliasPass.h"
+#include "lumivo/pipeline/SmaaLookupTables.h"
 #include <bit>
 #include <cstring>
 #include <format>
 
-namespace veyra::pipeline {
+namespace lumivo::pipeline {
 namespace {
 using engine::AntiAliasMethod;
 using engine::AntiAliasTemporal;
@@ -92,7 +92,7 @@ bool AntiAliasPass::prepareLookups(ID3D12Device* device){
     };
     lookupsPending_=fill(areaUpload_.Get(),smaa::kAreaTex,smaa::kAreaTexPitch,areaPitch_,smaa::kAreaTexHeight)&&
         fill(searchUpload_.Get(),smaa::kSearchTex,smaa::kSearchTexPitch,searchPitch_,smaa::kSearchTexHeight);
-    if(!lookupsPending_)veyra::log::error("anti-alias","SMAA lookup upload map failed");
+    if(!lookupsPending_)lumivo::log::error("anti-alias","SMAA lookup upload map failed");
     return lookupsPending_;
 }
 

@@ -1,15 +1,15 @@
 // Capture lifecycle adapted from OBS Studio plugins/decklink,
 // e7f0b0d43c538f5d108aa4cbea473d57b3012a1a (GPL-2.0-or-later).
-// Veyra uses owner-thread negotiation, stable IDs, explicit metadata and its
+// Lumivo uses owner-thread negotiation, stable IDs, explicit metadata and its
 // existing upload mailbox. SDK headers are generated externally, never vendored.
-#include "veyra/source/DeckLinkCapture.h"
-#include "veyra/source/DeckLinkInputConnection.h"
-#include "veyra/Log.h"
+#include "lumivo/source/DeckLinkCapture.h"
+#include "lumivo/source/DeckLinkInputConnection.h"
+#include "lumivo/Log.h"
 #include <algorithm>
 #include <format>
 #include <optional>
 
-#if VEYRA_HAS_DECKLINK
+#if LUMIVO_HAS_DECKLINK
 #include <windows.h>
 #include <wrl/client.h>
 #include <DeckLinkAPI_h.h>
@@ -18,7 +18,7 @@
 #include <condition_variable>
 #include <mutex>
 
-namespace veyra::source::decklink {
+namespace lumivo::source::decklink {
 using Microsoft::WRL::ComPtr;
 namespace {
 bool checked(HRESULT hr,const char* operation,std::wstring* error=nullptr){
@@ -270,7 +270,7 @@ std::vector<Mode> modes(std::wstring_view path){for(auto& row:enumerate())if(row
 std::unique_ptr<Driver> makeDriver(){return std::make_unique<ComDriver>();}
 }
 #else
-namespace veyra::source::decklink {
+namespace lumivo::source::decklink {
 std::vector<Device> devices(){return {};}
 std::vector<Mode> modes(std::wstring_view){return {};}
 std::unique_ptr<Driver> makeDriver(){return {};}

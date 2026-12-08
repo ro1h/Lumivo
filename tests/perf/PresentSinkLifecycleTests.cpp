@@ -1,6 +1,6 @@
-#include "veyra/gfx/PresentSink.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/Log.h"
+#include "lumivo/gfx/PresentSink.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/Log.h"
 #include <d3d12sdklayers.h>
 #include <filesystem>
 #include <iostream>
@@ -9,19 +9,19 @@
 // Real window close / failed reopen / second close / valid reopen. No NGX,
 // allocation pressure, device fault injection or artificial GPU workload.
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;
+    using namespace lumivo;
     if(argc!=2)return 2;
     const std::filesystem::path output=argv[1];std::filesystem::create_directories(output);
     Logger::instance().openFile((output/L"engine.log").wstring());
     WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=DefWindowProcW;
-    wc.lpszClassName=L"VeyraPresentSinkLifecycleFixture";
+    wc.lpszClassName=L"LumivoPresentSinkLifecycleFixture";
     if(!RegisterClassW(&wc))return 2;
     gfx::D3D12DeviceContext ctx;gfx::DeviceContextDesc device;device.enableDebugLayer=true;
     Status status=Status::Ok;if(!ctx.initialize(device,status))return 2;
     gfx::ComPtr<ID3D12InfoQueue> info;
     if(FAILED(ctx.device()->QueryInterface(IID_PPV_ARGS(&info))))return 2;
     info->ClearStoredMessages();
-    auto makeWindow=[&]{return CreateWindowExW(WS_EX_NOACTIVATE,wc.lpszClassName,L"Veyra lifecycle",
+    auto makeWindow=[&]{return CreateWindowExW(WS_EX_NOACTIVATE,wc.lpszClassName,L"Lumivo lifecycle",
         WS_POPUP,40,40,320,180,nullptr,nullptr,wc.hInstance,nullptr);};
     auto makeQueue=[&](gfx::ComPtr<ID3D12CommandQueue>& queue){
         D3D12_COMMAND_QUEUE_DESC desc{};desc.Type=D3D12_COMMAND_LIST_TYPE_DIRECT;

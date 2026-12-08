@@ -15,7 +15,7 @@ param(
 # same cache switch and executable hash before any smoke test starts.
 $ErrorActionPreference = 'Stop'
 $projectDirectoryName = [string]([char]0x9879) + [string]([char]0x76ee)
-$artifactRoot = Join-Path (Join-Path 'E:\' $projectDirectoryName) 'Veyra'
+$artifactRoot = Join-Path (Join-Path 'E:\' $projectDirectoryName) 'Lumivo'
 $rootPath = (Resolve-Path (Join-Path $PSScriptRoot '..') -ErrorAction Stop).Path
 $buildPath = (Resolve-Path -LiteralPath $Build -ErrorAction Stop).Path
 $releasePath = (Resolve-Path -LiteralPath $Release -ErrorAction Stop).Path
@@ -35,16 +35,16 @@ if (Test-Path -LiteralPath $appPath) {
 }
 $cache = Join-Path $buildPath 'CMakeCache.txt'
 if (-not (Test-Path -LiteralPath $cache -PathType Leaf)) { throw "missing CMakeCache.txt: $cache" }
-$switch = (Select-String -LiteralPath $cache -Pattern '^VEYRA_BUILD_QML_UI:BOOL=(ON|OFF)$' | Select-Object -First 1).Matches[0].Groups[1].Value
+$switch = (Select-String -LiteralPath $cache -Pattern '^LUMIVO_BUILD_QML_UI:BOOL=(ON|OFF)$' | Select-Object -First 1).Matches[0].Groups[1].Value
 $expectedSwitch = if ($UiTarget -eq 'qml') { 'ON' } else { 'OFF' }
 if ($switch -ne $expectedSwitch) { throw "Build cache target mismatch: requested=$UiTarget expected=$expectedSwitch found=$switch" }
 
-$expectedExe = 'veyra_qml_ui.exe'
+$expectedExe = 'lumivo_qml_ui.exe'
 $requiredExecutables = @(
-  'veyra_qml_ui.exe',
-  'veyra_qml_data_tests.exe',
-  'veyra_qml_easing_tests.exe',
-  'veyra_qml_quick_tests.exe'
+  'lumivo_qml_ui.exe',
+  'lumivo_qml_data_tests.exe',
+  'lumivo_qml_easing_tests.exe',
+  'lumivo_qml_quick_tests.exe'
 )
 $buildExecutables = @{}
 foreach ($name in $requiredExecutables) {
@@ -52,7 +52,7 @@ foreach ($name in $requiredExecutables) {
   if ($found.Count -ne 1) { throw "expected exactly one $name in $buildPath, found $($found.Count)" }
   $buildExecutables[$name] = $found[0].FullName
 }
-$opposite = 'veyra.exe'
+$opposite = 'lumivo.exe'
 $existingOpposite = @(Get-ChildItem -LiteralPath $appPath -Filter $opposite -File -Recurse -ErrorAction SilentlyContinue)
 if ($existingOpposite.Count -gt 0) { throw "staging directory contains the legacy UI executable: $($existingOpposite[0].FullName)" }
 
@@ -60,8 +60,8 @@ $qtRoot = Join-Path $artifactRoot 'deps\qt\6.8.3\msvc2022_64'
 $windeployqt = Join-Path $qtRoot 'bin\windeployqt.exe'
 if (-not (Test-Path -LiteralPath $windeployqt -PathType Leaf)) { throw "missing Qt deployment tool: $windeployqt" }
 $qmlSource = Join-Path $buildPath 'qml'
-if (-not (Test-Path -LiteralPath (Join-Path $qmlSource 'Veyra\qmldir') -PathType Leaf)) {
-  throw "QML build output is missing qml/Veyra/qmldir: $qmlSource"
+if (-not (Test-Path -LiteralPath (Join-Path $qmlSource 'Lumivo\qmldir') -PathType Leaf)) {
+  throw "QML build output is missing qml/Lumivo/qmldir: $qmlSource"
 }
 $qmlTestSource = Join-Path $rootPath 'tests\qml\quick'
 if (-not (Test-Path -LiteralPath (Join-Path $qmlTestSource 'tst_components.qml') -PathType Leaf)) {
@@ -158,7 +158,7 @@ foreach ($name in 'amd', 'intel') {
 # Application binaries, QML-only test executables, FFmpeg DLLs and shaders come
 # from the selected build. Backend tests and probes never enter this staging.
 Get-ChildItem -LiteralPath $buildPath -File | Where-Object {
-  $_.Extension -eq '.dll' -or $_.Name -eq $expectedExe -or $_.Name -in @('veyra_qml_data_tests.exe', 'veyra_qml_easing_tests.exe', 'veyra_qml_quick_tests.exe')
+  $_.Extension -eq '.dll' -or $_.Name -eq $expectedExe -or $_.Name -in @('lumivo_qml_data_tests.exe', 'lumivo_qml_easing_tests.exe', 'lumivo_qml_quick_tests.exe')
 } | ForEach-Object {
   Copy-Item -LiteralPath $_.FullName -Destination $appPath -Force
 }
@@ -193,7 +193,7 @@ Invoke-Robocopy $qmlTestSource (Join-Path $appPath 'qml-tests')
 
 # Deploy Qt beside the same executable and test binaries that will be run. The
 # QML UI alone does not pull in Qt Quick Test, so deploying only from it would
-# leave veyra_qml_quick_tests un-runnable in a fresh staging directory.
+# leave lumivo_qml_quick_tests un-runnable in a fresh staging directory.
  $stageTemp = Join-Path $artifactRoot ('tmp\ui-migration-stage\' + [IO.Path]::GetFileName($appPath))
  New-Item -ItemType Directory -Path $stageTemp -Force | Out-Null
  $previousTemp = $env:TEMP; $previousTmp = $env:TMP; $previousPath = $env:PATH
@@ -201,9 +201,9 @@ Invoke-Robocopy $qmlTestSource (Join-Path $appPath 'qml-tests')
  $env:TEMP = $stageTemp; $env:TMP = $stageTemp
  # Isolate windeployqt PATH from host user apps so stray dxcompiler.dll etc. are never copied.
  $env:PATH = (Join-Path $qtRoot 'bin') + ';' + (Join-Path $env:SystemRoot 'System32') + ';' + $env:SystemRoot
- foreach ($name in @('veyra_qml_ui.exe', 'veyra_qml_easing_tests.exe', 'veyra_qml_quick_tests.exe')) {
+ foreach ($name in @('lumivo_qml_ui.exe', 'lumivo_qml_easing_tests.exe', 'lumivo_qml_quick_tests.exe')) {
   # QtTest is imported by the test sources, not by the application QML.
-  $scanSource = if ($name -eq 'veyra_qml_quick_tests.exe') { $qmlTestSource } else { $qmlSource }
+  $scanSource = if ($name -eq 'lumivo_qml_quick_tests.exe') { $qmlTestSource } else { $qmlSource }
   & $windeployqt '--release' '--no-translations' '--no-system-d3d-compiler' '--no-system-dxc-compiler' '--qmldir' $scanSource '--qmlimport' $qmlSource '--dir' $appPath (Join-Path $appPath $name) | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "windeployqt failed for $name with exit $LASTEXITCODE" }
 }
@@ -233,13 +233,13 @@ foreach ($name in $requiredQtDlls) {
 }
 $platformPlugin = Join-Path $appPath 'platforms\qwindows.dll'
 if (-not (Test-Path -LiteralPath $platformPlugin -PathType Leaf)) { throw "Qt deployment is incomplete; missing $platformPlugin" }
-if (-not (Test-Path -LiteralPath (Join-Path $appPath 'qml\Veyra\qmldir') -PathType Leaf)) {
-  throw "staging is missing qml/Veyra/qmldir after Qt deployment"
+if (-not (Test-Path -LiteralPath (Join-Path $appPath 'qml\Lumivo\qmldir') -PathType Leaf)) {
+  throw "staging is missing qml/Lumivo/qmldir after Qt deployment"
 }
 if (-not (Test-Path -LiteralPath (Join-Path $appPath 'qml-tests\tst_components.qml') -PathType Leaf)) {
   throw "staging is missing qml-tests/tst_components.qml"
 }
-$stagedUi = @(Get-ChildItem -LiteralPath $appPath -File -Force | Where-Object { $_.Name -in @('veyra.exe', 'veyra_qml_ui.exe') })
+$stagedUi = @(Get-ChildItem -LiteralPath $appPath -File -Force | Where-Object { $_.Name -in @('lumivo.exe', 'lumivo_qml_ui.exe') })
 if ($stagedUi.Count -ne 1 -or -not $stagedUi[0].Name.Equals($expectedExe, [StringComparison]::OrdinalIgnoreCase)) {
   $names = ($stagedUi | ForEach-Object Name) -join ', '
   throw "staging must contain exactly $expectedExe and no other UI executable; found: $names"

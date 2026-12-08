@@ -40,7 +40,7 @@ python scripts/gamesub/build_police_templates.py \
   --workers 2
 ```
 
-用同一份开发资源清单生成频谱补查库（Veyra 源码中的两个脚本位于 `scripts/gamesub/`）：
+用同一份开发资源清单生成频谱补查库（Lumivo 源码中的两个脚本位于 `scripts/gamesub/`）：
 
 ```sh
 python scripts/gamesub/build_police_spectral_templates.py \
@@ -49,7 +49,7 @@ python scripts/gamesub/build_police_spectral_templates.py \
   --workers 2
 ```
 
-把生成好的模板路径填入组包用的清单，去掉 `references`，然后运行 `python scripts/stage_gamesub_resources.py --resources /path/to/source-resources.json --output /path/to/GameSub`。Veyra 源码中的脚本位于 `scripts/gamesub/`，也可以在组装运行时时向 `stage_runtime.py` 传入 `--resources`。成品将各类资源直接放在 `GameSub/police`、`GameSub/music`、`GameSub/npc`、`GameSub/radio`，路径没有日期层。`resources.json` 保留数据版本。DCT 和频谱分别用 `dispatch.dct.*`、`dispatch.spectral.*` 等同前缀的三份文件，指纹索引和字幕库按原数据复制。
+把生成好的模板路径填入组包用的清单，去掉 `references`，然后运行 `python scripts/stage_gamesub_resources.py --resources /path/to/source-resources.json --output /path/to/GameSub`。Lumivo 源码中的脚本位于 `scripts/gamesub/`，也可以在组装运行时时向 `stage_runtime.py` 传入 `--resources`。成品将各类资源直接放在 `GameSub/police`、`GameSub/music`、`GameSub/npc`、`GameSub/radio`，路径没有日期层。`resources.json` 保留数据版本。DCT 和频谱分别用 `dispatch.dct.*`、`dispatch.spectral.*` 等同前缀的三份文件，指纹索引和字幕库按原数据复制。
 
 编码先应用 11025 Hz、300–3500 Hz 四阶带通和原有瞬态增强。不足 2 秒的原声使用 176 点 DCT 块、全系数、4 bit 量化；其他原声使用 352 点块、最大两个系数、4 bit 量化。与已完成实录实验的包字节完全一致。客户端只按需逆变换参考，并标记为已滤波，避免再次滤波。
 

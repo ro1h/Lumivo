@@ -1,8 +1,8 @@
 #include "CaptureDriverWorker.h"
 
-#include "veyra/engine/EngineWatchdog.h"
-#include "veyra/source/CaptureCardSource.h"
-#include "veyra/Log.h"
+#include "lumivo/engine/EngineWatchdog.h"
+#include "lumivo/source/CaptureCardSource.h"
+#include "lumivo/Log.h"
 
 #include <d3d12.h>
 #include <objbase.h>
@@ -13,7 +13,7 @@
 #include <mutex>
 #include <utility>
 
-namespace veyra::engine {
+namespace lumivo::engine {
 
 struct CaptureDriverWorker::State {
     std::mutex mutex;

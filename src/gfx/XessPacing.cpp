@@ -1,7 +1,7 @@
-#include "veyra/gfx/XessPacing.h"
+#include "lumivo/gfx/XessPacing.h"
 
-#include "veyra/Log.h"
-#include "veyra/ThunkHook.h"
+#include "lumivo/Log.h"
+#include "lumivo/ThunkHook.h"
 
 #include <algorithm>
 #include <array>
@@ -12,7 +12,7 @@
 #include <mutex>
 #include <d3d12.h>
 
-namespace veyra::gfx {
+namespace lumivo::gfx {
 namespace {
 
 // Provider signatures. The present is a member function: `this` in rcx plus six
@@ -64,7 +64,7 @@ struct PacingState {
     ThunkHook timestampHook;
     TimestampFn timestampNative=nullptr;
     bool installed = false;
-    const bool traceEnabled=GetEnvironmentVariableW(L"VEYRA_TEST_TRACE_XESS",nullptr,0)>0;
+    const bool traceEnabled=GetEnvironmentVariableW(L"LUMIVO_TEST_TRACE_XESS",nullptr,0)>0;
     uint8_t* base = nullptr;
     PresentFn native = nullptr;
     SchedFn sched = nullptr;
@@ -482,4 +482,4 @@ bool XessPacing::providerIsAudited(const std::wstring& path) {
     return true;
 }
 
-} // namespace veyra::gfx
+} // namespace lumivo::gfx

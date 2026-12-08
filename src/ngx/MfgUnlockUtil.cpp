@@ -6,7 +6,7 @@
 #include <array>
 #include <climits>
 
-namespace veyra::ngx {
+namespace lumivo::ngx {
 
 bool sha256Equals(const uint8_t* bytes, size_t count, const char* expected) {
     if (bytes == nullptr || count == 0 || count > ULONG_MAX || expected == nullptr ||
@@ -83,4 +83,4 @@ bool pointsToCString(const uint8_t* base, size_t imageSize, uint64_t value, cons
     return std::memcmp(reinterpret_cast<const void*>(value), expected, len + 1) == 0;
 }
 
-} // namespace veyra::ngx
+} // namespace lumivo::ngx

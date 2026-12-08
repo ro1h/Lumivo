@@ -8,8 +8,8 @@
 // the algorithms were tuned with on gamma-encoded SDR. Every colour blend uses
 // the linear values, which keeps HDR highlights and out-of-709 (negative)
 // components exactly where no edge is found.
-#ifndef VEYRA_ANTI_ALIAS_HLSLI
-#define VEYRA_ANTI_ALIAS_HLSLI
+#ifndef LUMIVO_ANTI_ALIAS_HLSLI
+#define LUMIVO_ANTI_ALIAS_HLSLI
 
 cbuffer AaParams : register(b0) {
     uint aaWidth; uint aaHeight; float aaInvWidth; float aaInvHeight;

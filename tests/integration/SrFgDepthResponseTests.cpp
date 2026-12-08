@@ -1,7 +1,7 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/sink/ImageExportSink.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/sink/ImageExportSink.h"
 #include <d3d12sdklayers.h>
 #include <algorithm>
 #include <array>
@@ -12,14 +12,14 @@ extern "C" {
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 }
-using namespace veyra;
+using namespace lumivo;
 int experiment(bool fg,const std::filesystem::path& dir){
     constexpr unsigned sw=640,sh=360,n=12;const unsigned w=fg?sw:sw*2,h=fg?sh:sh*2;
     std::vector<sink::RgbaImage> baselineReal,baselineGenerated;
     for(unsigned mode=0;mode<(fg?10u:8u);++mode){
         gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status st;gfx::DeviceContextDesc dd;dd.enableDebugLayer=true;
         if(!ctx.initialize(dd,st)||!ring.initialize(ctx.device(),ctx.directQueue(),ctx.fence(),ctx.fenceEvent(),6,st))return 2;
-        pipeline::EnhanceGraph graph(ctx,ring);pipeline::EnhanceGraphDesc gd;gd.sourceWidth=sw;gd.sourceHeight=sh;gd.workWidth=w;gd.workHeight=h;gd.rgbInput=true;gd.enableNr=false;gd.enableSr=!fg;gd.enableFg=fg;gd.enableNvofStandalone=true;gd.runtimeAbsPath=(std::filesystem::path(VEYRA_PROJECT_ROOT)/"runtime_local/nvidia").wstring();
+        pipeline::EnhanceGraph graph(ctx,ring);pipeline::EnhanceGraphDesc gd;gd.sourceWidth=sw;gd.sourceHeight=sh;gd.workWidth=w;gd.workHeight=h;gd.rgbInput=true;gd.enableNr=false;gd.enableSr=!fg;gd.enableFg=fg;gd.enableNvofStandalone=true;gd.runtimeAbsPath=(std::filesystem::path(LUMIVO_PROJECT_ROOT)/"runtime_local/nvidia").wstring();
         if(!graph.initialize(gd)||!graph.createViews())return 2;
         auto* depth=graph.diagnosticDepthResource(fg);if(!depth)return 2;auto d=depth->GetDesc();if(d.Format!=DXGI_FORMAT_R32_FLOAT||d.Width!=w||d.Height!=h)return 2;
         auto up=pipeline::makeUploadBuffer(ctx.device(),size_t(w)*h*4);if(!up)return 2;

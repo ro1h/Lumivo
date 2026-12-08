@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "veyra/ui/XboxModel.h"
-#include "veyra/ui/UiLanguage.h"
+#include "lumivo/ui/XboxModel.h"
+#include "lumivo/ui/UiLanguage.h"
 
 #include <QDesktopServices>
 #include <QFile>
@@ -12,12 +12,12 @@
 #include <algorithm>
 #include <chrono>
 
-#include "veyra/Log.h"
-#include "veyra/xbox/ControlRequest.h"
-#include "veyra/xbox/ErrorDiagnostics.h"
-#include "veyra/xbox/StreamApi.h"
+#include "lumivo/Log.h"
+#include "lumivo/xbox/ControlRequest.h"
+#include "lumivo/xbox/ErrorDiagnostics.h"
+#include "lumivo/xbox/StreamApi.h"
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 
 QString qs(const std::string& text) { return QString::fromUtf8(text.data(), qsizetype(text.size())); }
@@ -25,9 +25,9 @@ QString qs(const std::string& text) { return QString::fromUtf8(text.data(), qsiz
 QString describe(const std::exception& e) {
     if (const auto* service = dynamic_cast<const xbox::ServiceError*>(&e)) {
         const std::wstring bodyHint = xbox::describeServiceBodyFailure(service->body);
-        if (!bodyHint.empty()) return veyra::ui::i18n::text(bodyHint);
+        if (!bodyHint.empty()) return lumivo::ui::i18n::text(bodyHint);
         const std::wstring xerr = xbox::describeXboxError(service->body);
-        if (!xerr.empty()) return veyra::ui::i18n::text(xerr);
+        if (!xerr.empty()) return lumivo::ui::i18n::text(xerr);
         if (service->status == 400 || service->status == 401 || service->status == 403) return QObject::tr("Xbox 登录已失效，请重新登录。");
         return QObject::tr("Xbox 服务返回错误（HTTP %1）。").arg(service->status);
     }
@@ -331,7 +331,7 @@ void XboxModel::updateStream(bool active, const source::XboxStats& s) {
     if (active) {
         const char* names[] = {"idle", "starting", "connecting", "streaming", "ended", "failed"};
         now = QVariantMap{
-            {"state", names[size_t(s.state)]}, {"message", veyra::ui::i18n::text(s.message)}, {"codec", "H.264"},
+            {"state", names[size_t(s.state)]}, {"message", lumivo::ui::i18n::text(s.message)}, {"codec", "H.264"},
             {"hardware", s.hardwareDecode}, {"softwareActive", s.softwareDecodeActive}, {"tier", s.qualityTier},
             {"transport", s.transportEngine}, {"width", int(s.width)}, {"height", int(s.height)},
             {"receivedFps", s.receivedFps}, {"decodedFps", s.decodedFps}, {"videoMbps", s.videoMbps},
@@ -347,4 +347,4 @@ void XboxModel::updateStream(bool active, const source::XboxStats& s) {
     emit changed();
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

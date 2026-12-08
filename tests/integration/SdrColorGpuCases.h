@@ -3,8 +3,8 @@
 #include <array>
 #include <cmath>
 
-inline int sdrColorGpuCases(veyra::gfx::D3D12DeviceContext& ctx,veyra::gfx::CommandSlotRing& ring){
-    using namespace veyra;int failures=0;
+inline int sdrColorGpuCases(lumivo::gfx::D3D12DeviceContext& ctx,lumivo::gfx::CommandSlotRing& ring){
+    using namespace lumivo;int failures=0;
     const std::array<std::array<double,3>,6> patches={{{0,0,0},{.5,.5,.5},{1,1,1},{.7,.2,.3},{.2,.7,.3},{.2,.3,.7}}};
     for(bool wideGamut:{false,true})for(bool full:{false,true})for(int packing=0;packing<4;++packing){
         const bool rgb=packing==0,yuy2=packing==1,ten=packing==3;

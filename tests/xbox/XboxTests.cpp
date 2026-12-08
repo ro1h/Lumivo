@@ -25,17 +25,17 @@
 #include <nlohmann/json.hpp>
 #include <thread>
 
-#include "veyra/xbox/Account.h"
-#include "veyra/xbox/ControlRequest.h"
-#include "veyra/xbox/ErrorDiagnostics.h"
-#include "veyra/xbox/Protocol.h"
-#include "veyra/xbox/StreamApi.h"
-#include "veyra/xbox/StreamProfile.h"
-#include "veyra/xbox/WebRtcSession.h"
-#include "veyra/xbox/DisconnectPolicy.h"
-#include "veyra/xbox/VideoDecodeRecovery.h"
+#include "lumivo/xbox/Account.h"
+#include "lumivo/xbox/ControlRequest.h"
+#include "lumivo/xbox/ErrorDiagnostics.h"
+#include "lumivo/xbox/Protocol.h"
+#include "lumivo/xbox/StreamApi.h"
+#include "lumivo/xbox/StreamProfile.h"
+#include "lumivo/xbox/WebRtcSession.h"
+#include "lumivo/xbox/DisconnectPolicy.h"
+#include "lumivo/xbox/VideoDecodeRecovery.h"
 
-using namespace veyra::xbox;
+using namespace lumivo::xbox;
 using json = nlohmann::json;
 
 namespace {
@@ -44,7 +44,7 @@ int g_checks = 0, g_failures = 0;
 void check(bool ok, const char* what) {
     ++g_checks;
     if (!ok) { ++g_failures; std::printf("FAIL %s\n", what); }
-    else if (GetEnvironmentVariableA("VEYRA_TEST_VERBOSE", nullptr, 0) > 0) std::printf("ok   %s\n", what);
+    else if (GetEnvironmentVariableA("LUMIVO_TEST_VERBOSE", nullptr, 0) > 0) std::printf("ok   %s\n", what);
     std::fflush(stdout);
 }
 
@@ -105,10 +105,10 @@ void protocolTests() {
     check(gamepadPhysicality(GamepadFrame{}) == 0, "an idle pad reports no physicality");
     check(clientMetadataReport(0, 0)[14] == 0, "client metadata defaults to no touch points");
 
-    veyra::remoteplay::ControllerState s;
+    lumivo::remoteplay::ControllerState s;
     s.inputActive = true;
-    s.buttons = veyra::remoteplay::ControllerState::Cross | veyra::remoteplay::ControllerState::Options |
-                veyra::remoteplay::ControllerState::Share | veyra::remoteplay::ControllerState::PS | veyra::remoteplay::ControllerState::Down;
+    s.buttons = lumivo::remoteplay::ControllerState::Cross | lumivo::remoteplay::ControllerState::Options |
+                lumivo::remoteplay::ControllerState::Share | lumivo::remoteplay::ControllerState::PS | lumivo::remoteplay::ControllerState::Down;
     s.leftY = 32767; s.rightY = -32768; s.leftX = -32768; s.l2 = 255; s.r2 = 1;
     const GamepadFrame f = gamepadFromController(s);
     check(f.buttons == (BtnA | BtnMenu | BtnView | BtnNexus | BtnDown), "SDL buttons map positionally; Guide is Nexus");
@@ -431,7 +431,7 @@ void resilienceTests() {
 // ---------------------------------------------------------------- sign-in
 
 void accountTests() {
-    const auto dir = std::filesystem::temp_directory_path() / ("veyra-xbox-test-" + std::to_string(GetCurrentProcessId()));
+    const auto dir = std::filesystem::temp_directory_path() / ("lumivo-xbox-test-" + std::to_string(GetCurrentProcessId()));
     std::filesystem::create_directories(dir);
     const auto file = dir / "account.bin";
     int64_t now = 1'800'000'000;
@@ -1129,7 +1129,7 @@ int main(int argc, char** argv) {
     // --live-device-code: asks Microsoft for a sign-in code with the client id the product uses (no account
     // is involved, nothing is signed in). Confirms the first step of the real service still answers.
     if (argc > 1 && std::string(argv[1]) == "--live-device-code") {
-        const auto dir = std::filesystem::temp_directory_path() / "veyra-xbox-live-check";
+        const auto dir = std::filesystem::temp_directory_path() / "lumivo-xbox-live-check";
         Account account(makeWinHttpTransport(), dir / "unused.bin");
         try {
             const DeviceCode code = account.beginSignIn();

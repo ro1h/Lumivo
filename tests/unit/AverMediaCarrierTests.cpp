@@ -1,6 +1,6 @@
-#include "veyra/source/AverMediaAudioCarrier.h"
-#include "veyra/source/CaptureAudioDeliveryPolicy.h"
-#include "veyra/sink/HdmiBitstreamOutput.h"
+#include "lumivo/source/AverMediaAudioCarrier.h"
+#include "lumivo/source/CaptureAudioDeliveryPolicy.h"
+#include "lumivo/sink/HdmiBitstreamOutput.h"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -11,7 +11,7 @@ extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavutil/channel_layout.h>
 }
-using namespace veyra;
+using namespace lumivo;
 namespace {
 unsigned checks=0;
 void require(bool value,const char* text){++checks;if(!value)throw std::runtime_error(text);}

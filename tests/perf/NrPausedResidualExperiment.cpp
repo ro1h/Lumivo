@@ -1,12 +1,12 @@
-#include "veyra/pipeline/EnhanceGraph.h"
-#include "veyra/engine/GraphDescription.h"
-#include "veyra/engine/EffectChain.h"
-#include "veyra/source/MediaFileSource.h"
-#include "veyra/sink/ImageExportSink.h"
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/RuntimePaths.h"
-#include "veyra/Log.h"
+#include "lumivo/pipeline/EnhanceGraph.h"
+#include "lumivo/engine/GraphDescription.h"
+#include "lumivo/engine/EffectChain.h"
+#include "lumivo/source/MediaFileSource.h"
+#include "lumivo/sink/ImageExportSink.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/RuntimePaths.h"
+#include "lumivo/Log.h"
 #include <bcrypt.h>
 #include <d3d12sdklayers.h>
 #include <fstream>
@@ -24,7 +24,7 @@ std::string sha(const std::vector<uint8_t>& pixels){BCRYPT_ALG_HANDLE alg=nullpt
     if(hash)BCryptDestroyHash(hash);BCryptCloseAlgorithmProvider(alg,0);if(!ok)return {};std::string s;const char* hex="0123456789abcdef";for(auto c:digest){s+=hex[c>>4];s+=hex[c&15];}return s;}
 }
 int wmain(int argc,wchar_t** argv){
-    using namespace veyra;if(argc!=4)return 2;const std::wstring mode=argv[3];const bool sr=mode==L"srnr",temporal=mode==L"temporal",multiple=mode==L"layers";
+    using namespace lumivo;if(argc!=4)return 2;const std::wstring mode=argv[3];const bool sr=mode==L"srnr",temporal=mode==L"temporal",multiple=mode==L"layers";
     if(mode!=L"nr"&&!sr&&!temporal&&!multiple)return 2;
     const std::filesystem::path out=argv[2];std::filesystem::create_directories(out);Logger::instance().openFile((out/L"engine.log").wstring());
     gfx::D3D12DeviceContext ctx;gfx::CommandSlotRing ring;Status status;gfx::DeviceContextDesc dd;dd.enableDebugLayer=true;
@@ -44,7 +44,7 @@ int wmain(int argc,wchar_t** argv){
         if(i==150)settings.nrLayers[0].model.intensity=settings.model.intensity=.7f;
         pass=graph.applySettings(settings);if(!pass)break;const auto before=graph.metrics();pipeline::EnhanceGraph::FrameOutputs output;
         const auto started=std::chrono::steady_clock::now();
-#ifdef VEYRA_HAS_PAUSED_NR_RESIDUAL_REUSE
+#ifdef LUMIVO_HAS_PAUSED_NR_RESIDUAL_REUSE
         pass=graph.process(frame,0,true,output,1,&packet.colorInfo,nullptr,false,{},0,true)&&ring.waitIdle();
 #else
         pass=graph.process(frame,0,true,output,1,&packet.colorInfo,nullptr,false)&&ring.waitIdle();

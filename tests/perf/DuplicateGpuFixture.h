@@ -1,7 +1,7 @@
 #pragma once
-#include "veyra/gfx/D3D12DeviceContext.h"
-#include "veyra/gfx/CommandSlotRing.h"
-#include "veyra/pipeline/GpuPassUtils.h"
+#include "lumivo/gfx/D3D12DeviceContext.h"
+#include "lumivo/gfx/CommandSlotRing.h"
+#include "lumivo/pipeline/GpuPassUtils.h"
 #include <d3dcompiler.h>
 #include <chrono>
 #include <cstring>
@@ -9,7 +9,7 @@
 #include <iostream>
 
 namespace dupperf {
-using namespace veyra;
+using namespace lumivo;
 inline double nowUs(){return std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now().time_since_epoch()).count();}
 class ExactChecker {
     gfx::D3D12DeviceContext& ctx_;gfx::CommandSlotRing& ring_;

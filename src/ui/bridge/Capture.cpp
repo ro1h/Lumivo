@@ -1,7 +1,7 @@
 // QML bridge: Capture responsibilities.
 #include "../QmlPlayerBridge_p.h"
-#include "veyra/source/WasapiAudioInput.h"
-#include "veyra/source/CaptureAutoAdapt.h"
+#include "lumivo/source/WasapiAudioInput.h"
+#include "lumivo/source/CaptureAutoAdapt.h"
 #include "VirtualCaptureAudioSetup.h"
 #include <QGuiApplication>
 #include <QWindow>
@@ -14,7 +14,7 @@
 #include <wrl/client.h>
 #include <map>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 // --- capture dialog ----------------------------------------------------------
 // Menu action only. The matched endpoint is stored using the normal capture settings.
 constexpr int kMatchElgatoAudio = std::numeric_limits<int>::min();
@@ -150,7 +150,7 @@ QVariantList QmlPlayerBridge::captureDevices() const {
         const bool enabled=impl_->prefBool("blackmagicNativeCapture",false);
         if(native&&!enabled)continue;
         if(!native&&enabled&&source::isBlackmagicCaptureDevice(d.name,d.path))continue;
-        // Hardware has a kernel DevicePath (\\?\usb#..., \\?\pci#...); virtual cameras (OBS, Veyra's own,
+        // Hardware has a kernel DevicePath (\\?\usb#..., \\?\pci#...); virtual cameras (OBS, Lumivo's own,
         // live-streaming tools) only have a software moniker. 一键适配 picks among real cards.
         const bool virtualCamera = !native && !(d.path.size() > 4 && d.path.compare(0, 4, L"\\\\?\\") == 0);
         out << QVariantMap{{"id", utf8Of(d.path)}, {"label", captureDeviceUiLabel(d)}, {"embeddedAudio", d.hasEmbeddedAudio},
@@ -350,7 +350,7 @@ QVariantList QmlPlayerBridge::captureAudioInputs() const {
     }
     for (size_t i = 0; i < impl_->captureAudio.size(); ++i) {
         const auto& device = impl_->captureAudio[i];
-        const auto label = device.virtualSpeaker ? tr("Veyra 虚拟扬声器 · %1").arg(utf8Of(device.name))
+        const auto label = device.virtualSpeaker ? tr("Lumivo 虚拟扬声器 · %1").arg(utf8Of(device.name))
             : QStringLiteral("[%1] %2").arg(device.wasapi ? QStringLiteral("WASAPI") : QStringLiteral("DirectShow"), utf8Of(device.name));
         out << QVariantMap{{"id", int(i)}, {"label", label}};
     }
@@ -439,7 +439,7 @@ void QmlPlayerBridge::setCaptureRequestedFps(double value) {
     // Saved as soon as it is typed, as the audio choice is (field report 2026-10-01: the
     // new rate was lost unless another option was changed before closing).
     if(!impl_->persistCaptureSelection())emit notice(tr("采集设置保存失败，请检查配置目录是否可写"),true);
-    veyra::log::info("capture-ui", std::format("requested fps={}", value));
+    lumivo::log::info("capture-ui", std::format("requested fps={}", value));
     emit captureChanged();
 }
 int QmlPlayerBridge::captureAudioIngress() const { return int(settings().captureAudio); }
@@ -484,7 +484,7 @@ QString QmlPlayerBridge::captureMagewellStatus() const {
     std::wstring runtime;
     if (!source::magewell::runtimeAvailable(&runtime))
         return tr("找不到美乐威运行库 LibMWCapture.dll（应在软件的 runtime\\magewell 文件夹里，或装美乐威驱动/SDK）");
-    return veyra::ui::i18n::text(source::magewell::statusText());
+    return lumivo::ui::i18n::text(source::magewell::statusText());
 }
 bool QmlPlayerBridge::captureVirtualAudioInstalled() const { return impl_->captureVirtualAudioInstalled; }
 static bool captureVirtualAudioRemovalBlockedBy(const engine::PlayerSnapshot& snapshot) {
@@ -595,7 +595,7 @@ void QmlPlayerBridge::tickCapture() {
             // Keep ownership of the worker. A driver call can still return,
             // and a second concurrent probe could contend for the same filter.
             i.captureQueryTimedOut = true;
-            i.captureStatus = tr("采集设备查询超时。请关闭占用采集卡的软件。如果驱动一直未返回，请重启 Veyra。");
+            i.captureStatus = tr("采集设备查询超时。请关闭占用采集卡的软件。如果驱动一直未返回，请重启 Lumivo。");
             log::warn("capture-query", std::format("driver query deadline exceeded kind={} elapsedMs=12000",i.captureQueryKind));
             emit captureChanged();
         }
@@ -638,7 +638,7 @@ void QmlPlayerBridge::tickCapture() {
         syncSelectedSurroundLayouts(i.captureAudioMissing, i.captureAudioChoice, i.captureDevice, i.captureVideo, i.captureAudio, true);
     }
     if (q.kind == 0) {
-        veyra::log::info("capture-ui", std::format("devices video={} audio={}", i.captureVideo.size(), i.captureAudio.size()));
+        lumivo::log::info("capture-ui", std::format("devices video={} audio={}", i.captureVideo.size(), i.captureAudio.size()));
         // Restore the remembered device; otherwise select the first available one.
         std::wstring pick;
         const auto choices=captureDevices();
@@ -705,7 +705,7 @@ void QmlPlayerBridge::tickCapture() {
                     : tr("连接后使用当前增强设置。格式与音频变更需要重新连接。");
     if(q.info.partial)i.captureStatus=tr("部分采集能力读取失败（%1，0x%2）；当前列表可能不完整，请刷新重试。")
         .arg(utf8Of(q.info.stage),QString::number(quint32(q.info.code),16).rightJustified(8,QLatin1Char('0')));
-    veyra::log::info("capture-ui", std::format("formats={} selected={} raw={} rejected={} partial={} fallback={}", i.captureFormatList.size(), !i.captureFormatKey.empty(),q.info.advertised,q.info.rejected,q.info.partial,q.info.fallback));
+    lumivo::log::info("capture-ui", std::format("formats={} selected={} raw={} rejected={} partial={} fallback={}", i.captureFormatList.size(), !i.captureFormatKey.empty(),q.info.advertised,q.info.rejected,q.info.partial,q.info.fallback));
     emit captureChanged();
     if (q.kind == 2 && !timedOut) {
         if (i.captureFormatKey.empty()) emit notice(tr("上次的采集格式不可用，请在采集卡面板重新选择"), true);
@@ -752,7 +752,7 @@ bool QmlPlayerBridge::startCaptureSession(bool startupFullscreen) {
     if(!i.persistCaptureSelection())emit notice(tr("采集设置保存失败，请检查配置目录是否可写"),true);
     i.facade.noteCaptureSession({i.captureDevice, format->key, i.facade.presets().entries().empty() ? std::wstring{} : wideOf(currentPresetName()),
                                  i.captureFps > 0 ? i.captureFps : format->fps, true});
-    veyra::log::info("capture-ui", std::format("connect format={} audio={} color={} fps={}", QString::fromStdWString(format->label).toStdString(), audio, i.captureColor, i.captureFps));
+    lumivo::log::info("capture-ui", std::format("connect format={} audio={} color={} fps={}", QString::fromStdWString(format->label).toStdString(), audio, i.captureColor, i.captureFps));
     i.prefs["captureDeviceName"] = utf8Of(i.captureVideo[size_t(device)].name);
     if(captureBlackmagicDevice())i.prefs[source::decklink::isPath(i.captureDevice)?"blackmagicNativeLastDevice":"blackmagicDirectShowLastDevice"]=utf8Of(i.captureDevice);
     rememberSource(QStringLiteral("capture"), utf8Of(i.captureVideo[size_t(device)].name));
@@ -778,7 +778,7 @@ void QmlPlayerBridge::openSourceUri(const std::wstring& uri, const std::wstring&
     impl_->resumeSession = 0;
     impl_->screenFillActive = screenFill;
     const bool screen = uri.starts_with(L"screen:");
-    veyra::log::info("capture-ui", "open uri " + QString::fromStdWString(uri).toStdString());
+    lumivo::log::info("capture-ui", "open uri " + QString::fromStdWString(uri).toStdString());
     openAfterLivePage(screen ? tr("正在开始屏幕捕获…") : tr("正在打开采集设备 · %1").arg(utf8Of(label)), [this, uri, startupFullscreen] {
         if (impl_->preOpen) impl_->preOpen();
         impl_->engine.previewView({});
@@ -801,14 +801,14 @@ void QmlPlayerBridge::openAfterLivePage(const QString& pending, std::function<vo
     impl_->pendingLiveText = pending;
     emit snapshotChanged();
     const int delay = reducedMotion() ? 0 : 820;
-    veyra::log::info("ui-live-open", std::format("deferred ms={} gen={}", delay, gen));
+    lumivo::log::info("ui-live-open", std::format("deferred ms={} gen={}", delay, gen));
     QTimer::singleShot(delay, this, [this, gen, startupFullscreen, open = std::move(open)] {
-        if (gen != impl_->liveOpenGen) { veyra::log::info("ui-live-open", std::format("superseded gen={}", gen)); return; }
+        if (gen != impl_->liveOpenGen) { lumivo::log::info("ui-live-open", std::format("superseded gen={}", gen)); return; }
         impl_->pendingLiveText.clear();
         if (startupFullscreen && !impl_->startupFullscreen.awaitingSession()) {
             impl_->openingSource = false;
         } else {
-            veyra::log::info("ui-live-open", std::format("open gen={}", gen));
+            lumivo::log::info("ui-live-open", std::format("open gen={}", gen));
             open();
         }
         emit snapshotChanged();
@@ -933,7 +933,7 @@ bool QmlPlayerBridge::startScreenCapture(bool cropPreview) {
     value.left = o.value("left").toUInt(); value.top = o.value("top").toUInt();
     value.right = o.value("right").toUInt(); value.bottom = o.value("bottom").toUInt();
     if (cropPreview) value.left = value.top = value.right = value.bottom = 0;
-    veyra::log::info("screen-ui", std::format("start kind={} method={} fps={} cursor={} crop={},{},{},{} fill={} otherVirtualDesktop={}", int(value.kind), int(value.method),
+    lumivo::log::info("screen-ui", std::format("start kind={} method={} fps={} cursor={} crop={},{},{},{} fill={} otherVirtualDesktop={}", int(value.kind), int(value.method),
         value.fps, value.cursor, value.left, value.top, value.right, value.bottom, o.value("fill").toBool(), target->otherDesktop));
     openSourceUri(value.uri(), wideOf(screenTargetLabel()), !cropPreview && o.value("fill").toBool());
     impl_->screenCropPreview = cropPreview;
@@ -1147,7 +1147,7 @@ bool QmlPlayerBridge::applyCaptureAutoAdapt(const QString& key, int colorSpace, 
     }
     if (!impl_->persistCaptureSelection()) emit notice(tr("采集设置保存失败，请检查配置目录是否可写"), true);
     setContentRate(contentRate);
-    veyra::log::info("capture-auto-adapt", std::format("applied key={} colorSpace={} contentRate={} audioChoice={} autoAudio={} monitor=1",
+    lumivo::log::info("capture-auto-adapt", std::format("applied key={} colorSpace={} contentRate={} audioChoice={} autoAudio={} monitor=1",
         std::string(key.toUtf8().constData()), colorSpace, contentRate, impl_->captureAudioChoice, autoPickedAudio));
     emit captureChanged();
     emit notice(autoPickedAudio
@@ -1188,10 +1188,10 @@ void QmlPlayerBridge::setIptvHlgMode(int mode) {
         "read as HLG (10/16-bit only)",
         "read as HLG (10/16-bit, plus 8-bit compatibility)",
     };
-    veyra::log::info("ui-color", std::format(
+    lumivo::log::info("ui-color", std::format(
         "HLG auto-detect mode={} (broad-gamut streams with no declared transfer: {}; "
         "effective at the next open)", mode, kEffect[mode]));
     emit captureChanged();
 }
 
-} // namespace veyra::ui
+} // namespace lumivo::ui

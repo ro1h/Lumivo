@@ -1,14 +1,14 @@
-#include "veyra/source/RemotePlaySessionSource.h"
-#include "veyra/engine/DeadlineWait.h"
-#include "veyra/remoteplay/ControllerInput.h"
-#include "veyra/remoteplay/Discovery.h"
-#include "veyra/remoteplay/KeyboardMousePad.h"
-#include "veyra/remoteplay/MappedController.h"
+#include "lumivo/source/RemotePlaySessionSource.h"
+#include "lumivo/engine/DeadlineWait.h"
+#include "lumivo/remoteplay/ControllerInput.h"
+#include "lumivo/remoteplay/Discovery.h"
+#include "lumivo/remoteplay/KeyboardMousePad.h"
+#include "lumivo/remoteplay/MappedController.h"
 #include <array>
 #include <chrono>
 #include <random>
-#ifdef VEYRA_ENABLE_XBOX
-#include "veyra/engine/XboxControllerSession.h"
+#ifdef LUMIVO_ENABLE_XBOX
+#include "lumivo/engine/XboxControllerSession.h"
 #endif
 #include <string_view>
 #include <thread>
@@ -22,9 +22,9 @@ extern "C" {
 }
 #include <stdexcept>
 #include <algorithm>
-namespace veyra::source {
+namespace lumivo::source {
 struct RemotePlaySessionSourceTestAccess {
-#ifdef VEYRA_ENABLE_XBOX
+#ifdef LUMIVO_ENABLE_XBOX
 static void xboxControllerLifetime() {
     engine::XboxControllerSession control;
     source::XboxConnectDesc request;
@@ -894,7 +894,7 @@ std::array<int16_t, 240> hapticTestSignal(double frequency) {
 }
 
 bool hapticsFilter() {
-    using namespace veyra::remoteplay;
+    using namespace lumivo::remoteplay;
     HapticsRumbleFallback low, high;
     const auto bass = hapticTestSignal(30.0), texture = hapticTestSignal(500.0);
     const auto heavy = low.feed(bass, 100000);
@@ -918,10 +918,10 @@ bool hapticsFilter() {
 }
 
 int virtualInput(){
-    using namespace veyra::remoteplay;
+    using namespace lumivo::remoteplay;
     if(!SDL_InitSubSystem(SDL_INIT_GAMEPAD))return 20;
     SDL_VirtualJoystickDesc desc;SDL_INIT_INTERFACE(&desc);desc.type=SDL_JOYSTICK_TYPE_GAMEPAD;
-    desc.vendor_id=0x054c;desc.product_id=0x0ce6;desc.name="Veyra isolated input fixture";
+    desc.vendor_id=0x054c;desc.product_id=0x0ce6;desc.name="Lumivo isolated input fixture";
     desc.naxes=6;desc.nbuttons=21;desc.button_mask=(1u<<21)-1;desc.axis_mask=63;
     SDL_VirtualJoystickTouchpadDesc touch{};touch.nfingers=2;desc.ntouchpads=1;desc.touchpads=&touch;
     SDL_VirtualJoystickSensorDesc sensors[2]={{SDL_SENSOR_GYRO,120},{SDL_SENSOR_ACCEL,120}};desc.nsensors=2;desc.sensors=sensors;
@@ -1013,7 +1013,7 @@ int virtualInput(){
 // is read. Real pads on the test machine may also be open, so only names of the
 // virtual pads are asserted.
 int followInput(){
-    using namespace veyra::remoteplay;
+    using namespace lumivo::remoteplay;
     if(!SDL_InitSubSystem(SDL_INIT_GAMEPAD))return 30;
     // Distinct unknown product ids: pads with the same vendor/product share one
     // SDL mapping and so one reported name.
@@ -1023,7 +1023,7 @@ int followInput(){
         desc.naxes=6;desc.nbuttons=15;desc.button_mask=(1u<<15)-1;desc.axis_mask=63;
         return SDL_AttachVirtualJoystick(&desc);
     };
-    const auto a=attach("Veyra follow pad A",0x5641),b=attach("Veyra follow pad B",0x5642);if(!a||!b)return 31;
+    const auto a=attach("Lumivo follow pad A",0x5641),b=attach("Lumivo follow pad B",0x5642);if(!a||!b)return 31;
     auto* ja=SDL_OpenJoystick(a);auto* jb=SDL_OpenJoystick(b);if(!ja||!jb)return 32;
     const auto press=[&](SDL_Joystick* j,bool down){SDL_SetJoystickVirtualButton(j,SDL_GAMEPAD_BUTTON_SOUTH,down);};
     ControllerInput input;if(!input.start())return 33;
@@ -1032,17 +1032,17 @@ int followInput(){
     const auto check=[&](bool pass,const char* step){if(!pass)std::cout<<"FOLLOW_STEP_FAILED "<<step<<" active="<<input.capabilities().name<<'\n';ok&=pass;};
     input.poll(true); // opens every pad
     press(jb,true);auto state=input.poll(true);
-    check(input.capabilities().name=="Veyra follow pad B"&&(state.buttons&ControllerState::Cross),"press B");
+    check(input.capabilities().name=="Lumivo follow pad B"&&(state.buttons&ControllerState::Cross),"press B");
     press(jb,false);input.poll(true);
     press(ja,true);state=input.poll(true);
-    check(input.capabilities().name=="Veyra follow pad A"&&(state.buttons&ControllerState::Cross),"press A");
+    check(input.capabilities().name=="Lumivo follow pad A"&&(state.buttons&ControllerState::Cross),"press A");
     press(ja,false);input.poll(true);
     // Without focus (and no background permission) a press does not take over.
     press(jb,true);input.poll(false);press(jb,false);input.poll(false);
-    check(input.capabilities().name=="Veyra follow pad A","unfocused press B");
+    check(input.capabilities().name=="Lumivo follow pad A","unfocused press B");
     // The read pad leaves: another open pad is read instead.
     SDL_CloseJoystick(ja);SDL_DetachVirtualJoystick(a);input.poll(true);
-    check(input.capabilities().connected&&input.capabilities().name!="Veyra follow pad A","detach A");
+    check(input.capabilities().connected&&input.capabilities().name!="Lumivo follow pad A","detach A");
     // Follow off: a press on another pad no longer switches.
     input.setFollowLastPressed(false);
     const auto before=input.capabilities().name;
@@ -1053,12 +1053,12 @@ int followInput(){
     std::cout<<"FOLLOW_INPUT last_pressed_switch_focus_detach_off="<<ok<<" REAL_PS5_NOT_TESTED=1\n";return ok?0:34;
 }
 int main(int argc,char** argv){
-    if(argc==2&&std::string_view(argv[1])=="--frame-wake")return veyra::source::RemotePlaySessionSourceTestAccess::compareFrameWake()?0:54;
+    if(argc==2&&std::string_view(argv[1])=="--frame-wake")return lumivo::source::RemotePlaySessionSourceTestAccess::compareFrameWake()?0:54;
     if(argc==2&&std::string_view(argv[1])=="--virtual")return virtualInput();
     if(argc==2&&std::string_view(argv[1])=="--follow")return followInput();
     if(argc==2&&std::string_view(argv[1])=="--control-stress"){
         for(int i=0;i<200;++i){
-            veyra::source::RemotePlaySessionSource s;veyra::source::RemotePlayConnectDesc request;
+            lumivo::source::RemotePlaySessionSource s;lumivo::source::RemotePlayConnectDesc request;
             request.controlOnly=true;request.request.host="invalid://host";
             if(s.connect(std::move(request)))return 11;
             s.close();if(s.alive())return 12;
@@ -1067,48 +1067,48 @@ int main(int argc,char** argv){
         return 0;
     }
     if(argc==2&&std::string_view(argv[1])=="--discover"){
-        const auto report=veyra::remoteplay::discoverLocalPs5({});
+        const auto report=lumivo::remoteplay::discoverLocalPs5({});
         for(const auto& line:report.diagnostics)std::cout<<line<<'\n';
         for(const auto& host:report.hosts)std::cout<<"PS5_HOST="<<host.host<<" standby="<<host.standby<<'\n';
         std::cout<<"DISCOVERY_RESULT hosts="<<report.hosts.size()<<" error="<<report.error<<'\n';
         return report.error&&report.hosts.empty()?5:0;
     }
     std::stop_source cancelled;cancelled.request_stop();
-    if(!veyra::remoteplay::discoverLocalPs5(cancelled.get_token()).hosts.empty())return 6;
-    veyra::source::RemotePlaySessionSourceTestAccess::mailbox();
-    veyra::source::RemotePlaySessionSourceTestAccess::controlOnlyBoundary();
-    veyra::source::RemotePlaySessionSourceTestAccess::psnCancellationBoundary();
-    veyra::source::RemotePlaySessionSourceTestAccess::stopStreamingBoundary();
-    if(!veyra::source::RemotePlaySessionSourceTestAccess::slowConsumer())return 44;
-    if(!veyra::source::RemotePlaySessionSourceTestAccess::keyboardMouseMapping()) {
+    if(!lumivo::remoteplay::discoverLocalPs5(cancelled.get_token()).hosts.empty())return 6;
+    lumivo::source::RemotePlaySessionSourceTestAccess::mailbox();
+    lumivo::source::RemotePlaySessionSourceTestAccess::controlOnlyBoundary();
+    lumivo::source::RemotePlaySessionSourceTestAccess::psnCancellationBoundary();
+    lumivo::source::RemotePlaySessionSourceTestAccess::stopStreamingBoundary();
+    if(!lumivo::source::RemotePlaySessionSourceTestAccess::slowConsumer())return 44;
+    if(!lumivo::source::RemotePlaySessionSourceTestAccess::keyboardMouseMapping()) {
         std::cerr << "PS5 keyboard/mouse mapping regression\n";
         return 45;
     }
-    if(!veyra::source::RemotePlaySessionSourceTestAccess::mouseStickPacing()) {
+    if(!lumivo::source::RemotePlaySessionSourceTestAccess::mouseStickPacing()) {
         std::cerr << "PS5 mouse pacing regression\n";
         return 46;
     }
-    veyra::source::RemotePlaySessionSourceTestAccess::mappedControllerSender();
-    veyra::source::RemotePlaySessionSourceTestAccess::inwardStickMapping();
-    veyra::source::RemotePlaySessionSourceTestAccess::aimCalibrationModel();
-#ifdef VEYRA_ENABLE_XBOX
-    veyra::source::RemotePlaySessionSourceTestAccess::xboxControllerLifetime();
+    lumivo::source::RemotePlaySessionSourceTestAccess::mappedControllerSender();
+    lumivo::source::RemotePlaySessionSourceTestAccess::inwardStickMapping();
+    lumivo::source::RemotePlaySessionSourceTestAccess::aimCalibrationModel();
+#ifdef LUMIVO_ENABLE_XBOX
+    lumivo::source::RemotePlaySessionSourceTestAccess::xboxControllerLifetime();
 #endif
-    if(!veyra::source::RemotePlaySessionSourceTestAccess::calibratedMouse())return 79;
-    if(!veyra::source::RemotePlaySessionSourceTestAccess::mouseTurnCurve()) {
+    if(!lumivo::source::RemotePlaySessionSourceTestAccess::calibratedMouse())return 79;
+    if(!lumivo::source::RemotePlaySessionSourceTestAccess::mouseTurnCurve()) {
         std::cerr << "PS5 mouse turn response regression\n";
         return 47;
     }
     std::cout << "PS5_KEYBOARD_MAPPING chord order payload mouse-rate and release passed\n";
-    veyra::source::RemotePlaySessionSource source;
+    lumivo::source::RemotePlaySessionSource source;
     for(int i=0;i<3;++i){
-        veyra::source::RemotePlayConnectDesc request;request.request.host="invalid://host";
+        lumivo::source::RemotePlayConnectDesc request;request.request.host="invalid://host";
         if(source.connect(std::move(request)))return 1;
         source.close();if(source.info().opened)return 2;
     }
-    veyra::remoteplay::ControllerInput input;
+    lumivo::remoteplay::ControllerInput input;
     if(!input.start()){std::cerr<<"SDL_GAMEPAD_INITIALIZATION_FAILED\n";return 3;}
-    for(int i=0;i<3;++i)if(input.poll(false)!=veyra::remoteplay::ControllerState{})return 4;
+    for(int i=0;i<3;++i)if(input.poll(false)!=lumivo::remoteplay::ControllerState{})return 4;
     input.stop();input.stop();
     std::cout<<"REMOTEPLAY_BOUNDARY_PASS invalid_connect_reopen=3 decoded_latest_mailbox=1 control_only_boundary=1 SDL_initialized=1 unfocused_neutral=1 PS5_NOT_TESTED=1\n";
     return 0;

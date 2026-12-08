@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify that the moonlight-common-c checkout is exactly the pinned one.
 
-Used by cmake/VeyraMoonlight.cmake before anything is compiled: the commit of
+Used by cmake/LumivoMoonlight.cmake before anything is compiled: the commit of
 the library and of both bundled submodules must match dependency-lock.json and
 the tree must have no local modifications, so a build can never silently use a
 different protocol implementation.

@@ -4,7 +4,7 @@
 
 ## C++：稳定的QML入口，按领域分开的实现
 
-`include/veyra/ui/QmlPlayerBridge.h`继续定义原有属性、方法与信号。`src/ui/QmlPlayerBridge.cpp`只保留启动、生命周期与轮询接线（约640行）；`src/ui/QmlPlayerBridge_p.h`集中保存原有私有状态、内部共享声明与无状态文本转换，不是新公有API。
+`include/lumivo/ui/QmlPlayerBridge.h`继续定义原有属性、方法与信号。`src/ui/QmlPlayerBridge.cpp`只保留启动、生命周期与轮询接线（约640行）；`src/ui/QmlPlayerBridge_p.h`集中保存原有私有状态、内部共享声明与无状态文本转换，不是新公有API。
 
 | 实现文件（src/ui/bridge） | 职责 |
 |---|---|

@@ -1,18 +1,18 @@
 // DLSS-G RTX 30 (sm_86) unlock probe (diagnostic only, never shipped).
 //
-// Exercises veyra_ngx::AmpereMfgUnlock against the local nvngx_dlssg.dll
+// Exercises lumivo_ngx::AmpereMfgUnlock against the local nvngx_dlssg.dll
 // without involving NGX: identity, structural scan, then an
 // apply / read-back / rollback cycle. No 30-series card is required; the
 // hardware behaviour still has to be verified on RTX 30.
 //
-// Usage: veyra_dlssg_ampere_probe [path-to-nvngx_dlssg.dll] [--apply-test]
+// Usage: lumivo_dlssg_ampere_probe [path-to-nvngx_dlssg.dll] [--apply-test]
 #include <windows.h>
 
 #include <cstdio>
 #include <filesystem>
 #include <string>
 
-#include "veyra/ngx/AmpereMfgUnlock.h"
+#include "lumivo/ngx/AmpereMfgUnlock.h"
 
 namespace {
 
@@ -53,10 +53,10 @@ int wmain(int argc, wchar_t** argv) {
         reinterpret_cast<const uint8_t*>(module) + dos->e_lfanew);
     std::printf("[ampere-mfg] TimeDateStamp=0x%08X SizeOfImage=0x%08X (audited 0x%08X/0x%08X)\n",
                 nt->FileHeader.TimeDateStamp, nt->OptionalHeader.SizeOfImage,
-                veyra::ngx::AmpereMfgUnlock::kKnownTimeDateStamp,
-                veyra::ngx::AmpereMfgUnlock::kKnownSizeOfImage);
+                lumivo::ngx::AmpereMfgUnlock::kKnownTimeDateStamp,
+                lumivo::ngx::AmpereMfgUnlock::kKnownSizeOfImage);
 
-    const auto scan = veyra::ngx::AmpereMfgUnlock::scan(module);
+    const auto scan = lumivo::ngx::AmpereMfgUnlock::scan(module);
     std::printf("[ampere-mfg] scan: valid=%d identity=%d fileSize=%llu\n",
                 scan.moduleValid ? 1 : 0, scan.identityMatched ? 1 : 0,
                 static_cast<unsigned long long>(std::filesystem::file_size(modulePath)));
@@ -64,15 +64,15 @@ int wmain(int argc, wchar_t** argv) {
 
     const bool structureOk =
         scan.moduleValid && scan.identityMatched &&
-        scan.slotRuns == veyra::ngx::AmpereMfgUnlock::kExpectedSlotRuns &&
-        scan.slotPointers == veyra::ngx::AmpereMfgUnlock::kExpectedSlotRuns *
-                                 veyra::ngx::AmpereMfgUnlock::kExpectedSlotsPerRun &&
-        scan.programFatbins == veyra::ngx::AmpereMfgUnlock::kExpectedProgramFatbins &&
-        scan.networkFatbins == veyra::ngx::AmpereMfgUnlock::kExpectedRdataNetworkFatbins &&
-        scan.auxFatbins == veyra::ngx::AmpereMfgUnlock::kExpectedAuxFatbins &&
-        scan.leaSites == veyra::ngx::AmpereMfgUnlock::kExpectedLeaSites &&
-        scan.archGateSites >= veyra::ngx::AmpereMfgUnlock::kMinArchGateSites &&
-        scan.archGateSites <= veyra::ngx::AmpereMfgUnlock::kMaxArchGateSites &&
+        scan.slotRuns == lumivo::ngx::AmpereMfgUnlock::kExpectedSlotRuns &&
+        scan.slotPointers == lumivo::ngx::AmpereMfgUnlock::kExpectedSlotRuns *
+                                 lumivo::ngx::AmpereMfgUnlock::kExpectedSlotsPerRun &&
+        scan.programFatbins == lumivo::ngx::AmpereMfgUnlock::kExpectedProgramFatbins &&
+        scan.networkFatbins == lumivo::ngx::AmpereMfgUnlock::kExpectedRdataNetworkFatbins &&
+        scan.auxFatbins == lumivo::ngx::AmpereMfgUnlock::kExpectedAuxFatbins &&
+        scan.leaSites == lumivo::ngx::AmpereMfgUnlock::kExpectedLeaSites &&
+        scan.archGateSites >= lumivo::ngx::AmpereMfgUnlock::kMinArchGateSites &&
+        scan.archGateSites <= lumivo::ngx::AmpereMfgUnlock::kMaxArchGateSites &&
         scan.temporalSlotUnique;
     if (!structureOk) {
         std::printf("[ampere-mfg] VERDICT structure does not match the audited build; unlock would refuse (correct behaviour)\n");
@@ -86,7 +86,7 @@ int wmain(int argc, wchar_t** argv) {
         return 0;
     }
 
-    const auto applied = veyra::ngx::AmpereMfgUnlock::apply(module);
+    const auto applied = lumivo::ngx::AmpereMfgUnlock::apply(module);
     std::printf("[ampere-mfg] apply: applied=%d archGates=%d(%llu) fatbins=%d programs=%llu network=%llu aux=%llu leaSites=%llu detail=%s\n",
                 applied.applied ? 1 : 0, applied.archGatesPatched ? 1 : 0,
                 static_cast<unsigned long long>(applied.archGateSites),
@@ -99,7 +99,7 @@ int wmain(int argc, wchar_t** argv) {
 
     // Read-back: after the redirection a rescan must no longer see the sm_89
     // structure (the live fatbins are sm_86 singles).
-    const auto afterApply = veyra::ngx::AmpereMfgUnlock::scan(module);
+    const auto afterApply = lumivo::ngx::AmpereMfgUnlock::scan(module);
     std::printf("[ampere-mfg] post-apply scan: programFatbins=%llu networkFatbins=%llu auxFatbins=%llu leaSites=%llu gateSites=%llu detail=%s\n",
                 static_cast<unsigned long long>(afterApply.programFatbins),
                 static_cast<unsigned long long>(afterApply.networkFatbins),
@@ -108,8 +108,8 @@ int wmain(int argc, wchar_t** argv) {
                 static_cast<unsigned long long>(afterApply.archGateSites),
                 afterApply.detail.c_str());
 
-    veyra::ngx::AmpereMfgUnlock::release();
-    const auto afterRelease = veyra::ngx::AmpereMfgUnlock::scan(module);
+    lumivo::ngx::AmpereMfgUnlock::release();
+    const auto afterRelease = lumivo::ngx::AmpereMfgUnlock::scan(module);
     std::printf("[ampere-mfg] post-release scan: programFatbins=%llu networkFatbins=%llu auxFatbins=%llu leaSites=%llu gateSites=%llu\n",
                 static_cast<unsigned long long>(afterRelease.programFatbins),
                 static_cast<unsigned long long>(afterRelease.networkFatbins),

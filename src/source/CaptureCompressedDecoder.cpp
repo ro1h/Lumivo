@@ -1,4 +1,4 @@
-#include "veyra/source/CaptureCompressedDecoder.h"
+#include "lumivo/source/CaptureCompressedDecoder.h"
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -15,14 +15,14 @@ extern "C" {
 #include <emmintrin.h>
 #include <format>
 
-#include "veyra/Log.h"
-#include "veyra/media/FFmpegVideoDecoder.h"
-#include "veyra/pipeline/CaptureUploadFrame.h"
-#include "veyra/pipeline/FramePacket.h"
-#include "veyra/pipeline/ColorMetadata.h"
-#include "veyra/source/CaptureColorOverride.h"
+#include "lumivo/Log.h"
+#include "lumivo/media/FFmpegVideoDecoder.h"
+#include "lumivo/pipeline/CaptureUploadFrame.h"
+#include "lumivo/pipeline/FramePacket.h"
+#include "lumivo/pipeline/ColorMetadata.h"
+#include "lumivo/source/CaptureColorOverride.h"
 
-namespace veyra::source {
+namespace lumivo::source {
 
 pipeline::ColorDescription resolveCompressedCaptureColor(AVFrame& frame,const pipeline::ColorDescription& fallback,unsigned rangeOverride) {
     auto color=pipeline::resolveFrameColor(frame,fallback);
@@ -273,7 +273,7 @@ bool CaptureCompressedDecoder::open(CaptureCodec codec, unsigned width, unsigned
     }
     // MJPEG stays software: UVC drivers disagree about 4:2:0 vs 4:2:2 and the
     // hardware path only exists for 4:2:0 on one vendor. Everything else gets
-    // the D3D12VA session on the shared Veyra device, with the software
+    // the D3D12VA session on the shared Lumivo device, with the software
     // decoder as the recorded fallback.
     if (codec != CaptureCodec::Mjpeg && device != nullptr && queue != nullptr) {
         p.hardwareRequested = true;
@@ -452,4 +452,4 @@ bool CaptureCompressedDecoder::hardwareSurface(pipeline::HardwareSurfaceInput& o
     return true;
 }
 
-} // namespace veyra::source
+} // namespace lumivo::source

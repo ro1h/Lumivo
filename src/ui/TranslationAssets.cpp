@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "TranslationAssets.h"
 #include "WinCaptionReader.h"
-#include "veyra/Log.h"
-#include "veyra/FileIdentity.h"
+#include "lumivo/Log.h"
+#include "lumivo/FileIdentity.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -18,7 +18,7 @@
 #include <format>
 #include <utility>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 constexpr ModelFile runtimeFiles[]{
     {"ggml-base.dll", "c65ded825b8b9d462f02f3445d3ee8b7cf7ae5970de12e9d0b41b36ce2e78b08"},
@@ -195,7 +195,7 @@ void ModelAssets::download() {
     }
     lock_ = tryModelLock(root_);
     if (!lock_) {
-        finish(tr("另一个 Veyra 窗口正在下载模型"));
+        finish(tr("另一个 Lumivo 窗口正在下载模型"));
         return;
     }
     qint64 required = 0;
@@ -541,4 +541,4 @@ QString TranslationAssets::modelPath() const { return ModelAssets::path(root_, t
 bool TranslationAssets::verifyRuntime() const {
     return installed() && ModelAssets::verify(root_, vulkanInstalled() ? translationAssets[0] : legacyCpuRuntime, true);
 }
-} // namespace veyra::ui
+} // namespace lumivo::ui

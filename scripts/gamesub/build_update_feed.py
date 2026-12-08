@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Create the Veyra GameSub update feed and the two host-compatible ZIPs."""
+"""Create the Lumivo GameSub update feed and the two host-compatible ZIPs."""
 import argparse
 import base64
 import hashlib
@@ -25,7 +25,7 @@ def main():
         with ZipFile(path, 'x', ZIP_DEFLATED, compresslevel=9) as package:
             for name in ('Hud.qml','VideoOverlayLayer.qml','GameSubCaption.qml',
                          'PoliceChannelOverlay.qml','RadioLyricsOverlay.qml'):
-                package.write(root / 'qml/Veyra/overlay' / name, f'GameSub/ui/{name}')
+                package.write(root / 'qml/Lumivo/overlay' / name, f'GameSub/ui/{name}')
             package.write(root/'LICENSE', 'GameSub/ui/LICENSE')
             package.write(root/'scripts/gamesub/HUD.md', 'GameSub/ui/README.md')
             app = root/'scripts/gamesub/python/gamesub'
@@ -36,7 +36,7 @@ def main():
                     package.write(file, 'GameSub/app/gamesub/' + file.relative_to(app).as_posix())
         plugins[host] = {'abi': 1, 'revision': a.plugin, 'asset': path.name,
                          'bytes': path.stat().st_size, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
-    payload = json.dumps({'schema': 1, 'product': 'Veyra-GameSub', 'sequence': a.sequence,
+    payload = json.dumps({'schema': 1, 'product': 'Lumivo-GameSub', 'sequence': a.sequence,
                           'plugins': plugins, 'database': json.loads(a.database.read_text()) if a.database else None},
                          ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     # Use a regular file: Ed25519 pkeyutl requires a seekable input for a one-shot operation.

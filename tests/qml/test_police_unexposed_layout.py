@@ -34,7 +34,7 @@ def main():
 import "overlay" as Display
 Window { width:1920; height:1080; visible:false
     Display.PoliceChannelOverlay { width:1920; height:1080; currentTimeSec:100 }
-}""", QUrl.fromLocalFile(str(ROOT / "qml/Veyra/PoliceUnexposedTest.qml")))
+}""", QUrl.fromLocalFile(str(ROOT / "qml/Lumivo/PoliceUnexposedTest.qml")))
     assert engine.rootObjects(), warnings
     window = engine.rootObjects()[0]
     police = window.findChild(QQuickItem, "policeOverlay")

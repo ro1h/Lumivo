@@ -2,7 +2,7 @@
 #pragma once
 
 #include <objbase.h> // Declare COM GUIDs before the KS media GUID macros.
-#include "veyra/sink/RecordingAudioTap.h"
+#include "lumivo/sink/RecordingAudioTap.h"
 
 #include <array>
 #include <atomic>
@@ -10,7 +10,7 @@
 
 struct SwrContext;
 
-namespace veyra::ui::asr {
+namespace lumivo::ui::asr {
 // One producer at a time is enforced by RecordingAudioTap's forwarder. Only
 // the controller consumes slots. Neither side waits for the other.
 class AudioTap final : public sink::RecordingAudioSink {

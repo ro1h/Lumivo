@@ -4,10 +4,10 @@
 #include <cstdio>
 #include <cstring>
 
-#include "veyra/core/FramePacket.h"
-#include "veyra/core/FrameWindow.h"
-#include "veyra/core/GuidanceFrame.h"
-#include "veyra/core/ResetCoordinator.h"
+#include "lumivo/core/FramePacket.h"
+#include "lumivo/core/FrameWindow.h"
+#include "lumivo/core/GuidanceFrame.h"
+#include "lumivo/core/ResetCoordinator.h"
 
 namespace {
 
@@ -21,24 +21,24 @@ void check(const char* name, bool ok, const char* detail = "") {
 }
 
 // The provider contract the fakes below implement. Only these tests use it; it
-// used to live in the removed veyra/core/EnhanceGraph.h stub.
+// used to live in the removed lumivo/core/EnhanceGraph.h stub.
 class IGuidanceProvider {
 public:
     virtual ~IGuidanceProvider() = default;
-    virtual bool provide(const veyra::core::FrameWindow& window, veyra::core::GuidanceFrame& out) = 0;
-    virtual veyra::core::GuidanceProvider providerType() const = 0;
+    virtual bool provide(const lumivo::core::FrameWindow& window, lumivo::core::GuidanceFrame& out) = 0;
+    virtual lumivo::core::GuidanceProvider providerType() const = 0;
     virtual void reset() = 0;
 };
 
 // Fake guidance provider for testing (simulates NVOF with known values).
 class FakeNvofProvider : public IGuidanceProvider {
 public:
-    bool provide(const veyra::core::FrameWindow& window, veyra::core::GuidanceFrame& out) override {
+    bool provide(const lumivo::core::FrameWindow& window, lumivo::core::GuidanceFrame& out) override {
         if (window.current == nullptr) return false;
         out.frameId = window.current->frameId;
         out.width = window.current->width;
         out.height = window.current->height;
-        out.provider = veyra::core::GuidanceProvider::Nvof;
+        out.provider = lumivo::core::GuidanceProvider::Nvof;
         out.motionIsZero = false;  // fake non-zero motion
         out.depthIsZero = true;    // no depth in NVOF-only mode
         out.sourceEpoch = window.current->sourceEpoch;
@@ -46,7 +46,7 @@ public:
         ++provideCount;
         return true;
     }
-    veyra::core::GuidanceProvider providerType() const override { return veyra::core::GuidanceProvider::Nvof; }
+    lumivo::core::GuidanceProvider providerType() const override { return lumivo::core::GuidanceProvider::Nvof; }
     void reset() override { ++resetCount; }
     int provideCount = 0;
     int resetCount = 0;
@@ -55,26 +55,26 @@ public:
 // Zero guidance provider (honest fallback).
 class ZeroGuidanceProvider : public IGuidanceProvider {
 public:
-    bool provide(const veyra::core::FrameWindow& window, veyra::core::GuidanceFrame& out) override {
+    bool provide(const lumivo::core::FrameWindow& window, lumivo::core::GuidanceFrame& out) override {
         if (window.current == nullptr) return false;
         out.frameId = window.current->frameId;
         out.width = window.current->width;
         out.height = window.current->height;
-        out.provider = veyra::core::GuidanceProvider::Zero;
+        out.provider = lumivo::core::GuidanceProvider::Zero;
         out.motionIsZero = true;
         out.depthIsZero = true;
         out.sourceEpoch = window.current->sourceEpoch;
         out.requiresHistoryReset = false;
         return true;
     }
-    veyra::core::GuidanceProvider providerType() const override { return veyra::core::GuidanceProvider::Zero; }
+    lumivo::core::GuidanceProvider providerType() const override { return lumivo::core::GuidanceProvider::Zero; }
     void reset() override {}
 };
 
 } // namespace
 
 int main() {
-    using namespace veyra::core;
+    using namespace lumivo::core;
 
     // === FramePacket ===
     {

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// 性能诊断 session: see include/veyra/ui/PerfDiagnostics.h and docs/PERF_DIAGNOSTICS.md.
-#include "veyra/ui/PerfDiagnostics.h"
+// 性能诊断 session: see include/lumivo/ui/PerfDiagnostics.h and docs/PERF_DIAGNOSTICS.md.
+#include "lumivo/ui/PerfDiagnostics.h"
 #include "PerfDiagnosticsSystem.h"
-#include "veyra/Log.h"
-#include "veyra/diagnostics/DiagnosticTrace.h"
-#include "veyra/ui/UiLanguage.h"
+#include "lumivo/Log.h"
+#include "lumivo/diagnostics/DiagnosticTrace.h"
+#include "lumivo/ui/UiLanguage.h"
 #include <windows.h>
 #include <shellapi.h>
 #include <QClipboard>
@@ -26,12 +26,12 @@
 #include <cmath>
 #include <format>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 namespace {
 std::atomic<bool> g_cancelWorker{false};
 std::atomic<HANDLE> g_workerChild{nullptr};
 
-QString analyzerExe() { return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("veyra_frame_analyzer.exe")); }
+QString analyzerExe() { return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("lumivo_frame_analyzer.exe")); }
 
 std::wstring quoted(const QString& text) { return L"\"" + QDir::toNativeSeparators(text).toStdWString() + L"\""; }
 
@@ -224,10 +224,10 @@ QVariantMap buildScanoutSummary(const QJsonObject& scanout, bool noFrames) {
 // in Chinese with the same rule IDs (docs/PERF_DIAGNOSTICS.md).
 std::pair<QString, QString> findingText(const QString& id, const QJsonObject& params) {
     using P = PerfDiagnostics;
-    if (id == QLatin1String("R1")) return {P::tr("NVIDIA Smooth Motion 正作用于 Veyra"), P::tr("在 NVIDIA App → 图形 → 程序设置里对 Veyra（veyra_qml_ui.exe）关闭 Smooth Motion。")};
-    if (id == QLatin1String("R2")) return {P::tr("%1 注入了 Veyra").arg(params.value(QStringLiteral("product")).toString()), P::tr("关闭它，或在它的设置里把 veyra_qml_ui.exe 加入排除列表。")};
-    if (id == QLatin1String("R3")) return {P::tr("驱动可能强制关闭了垂直同步（会撕裂）"), P::tr("NVIDIA 控制面板 → 管理 3D 设置 → 程序设置：把 veyra_qml_ui.exe 的“垂直同步”改为“使用 3D 应用程序设置”。")};
-    if (id == QLatin1String("R4")) return {P::tr("显示器的可变刷新正在跟随 Veyra"), P::tr("若画面闪烁或有果冻感：在 NVIDIA 控制面板对 Veyra 设“显示器技术：固定刷新”，或在 Veyra 里开启可变刷新。")};
+    if (id == QLatin1String("R1")) return {P::tr("NVIDIA Smooth Motion 正作用于 Lumivo"), P::tr("在 NVIDIA App → 图形 → 程序设置里对 Lumivo（lumivo_qml_ui.exe）关闭 Smooth Motion。")};
+    if (id == QLatin1String("R2")) return {P::tr("%1 注入了 Lumivo").arg(params.value(QStringLiteral("product")).toString()), P::tr("关闭它，或在它的设置里把 lumivo_qml_ui.exe 加入排除列表。")};
+    if (id == QLatin1String("R3")) return {P::tr("驱动可能强制关闭了垂直同步（会撕裂）"), P::tr("NVIDIA 控制面板 → 管理 3D 设置 → 程序设置：把 lumivo_qml_ui.exe 的“垂直同步”改为“使用 3D 应用程序设置”。")};
+    if (id == QLatin1String("R4")) return {P::tr("显示器的可变刷新正在跟随 Lumivo"), P::tr("若画面闪烁或有果冻感：在 NVIDIA 控制面板对 Lumivo 设“显示器技术：固定刷新”，或在 Lumivo 里开启可变刷新。")};
     if (id == QLatin1String("R5")) return {P::tr("卡顿按固定周期出现（约每 %1 秒）").arg(params.value(QStringLiteral("periodSeconds")).toDouble(), 0, 'f', 1), P::tr("通常是输出帧率与屏幕刷新率不成整数倍造成的拍频：让输出帧率等于刷新率或其整数分之一，或开启可变刷新。")};
     if (id == QLatin1String("R6")) return {P::tr("采集卡送帧时间不均匀"), P::tr("换 USB 口（直连机身 USB 3）或换线，关闭 USB 选择性暂停；可换一张采集卡对比。")};
     if (id == QLatin1String("R7")) return {P::tr("采集卡时钟与系统时钟漂移"), P::tr("长时间运行后若帧率减半，拔插采集卡即可恢复；可向采集卡厂商反馈。")};
@@ -309,14 +309,14 @@ void copyLog(const QString& logPath, qint64 offset, const QString& outSlice, con
         while (!log.atEnd()) out.write(redact(log.read(8 << 20)));
     }
     // Context: the lines of this run before the recording started, from its
-    // "[app] Veyra QML session started" marker (at most 4 MB).
+    // "[app] Lumivo QML session started" marker (at most 4 MB).
     QFile head(outHead);
     if (!head.open(QIODevice::WriteOnly)) return;
     const qint64 window = std::min<qint64>(offset, 4 << 20);
     if (window <= 0 || log.size() < offset) return;
     log.seek(offset - window);
     const QByteArray before = log.read(window);
-    qsizetype start = before.lastIndexOf("[app] Veyra QML session started");
+    qsizetype start = before.lastIndexOf("[app] Lumivo QML session started");
     if (start >= 0) {
         // Include the [app] lines that precede the marker in the same run.
         qsizetype back = start;
@@ -375,9 +375,9 @@ bool PerfDiagnostics::begin(const QString& root, int seconds, bool quiet) {
     findings_.clear(); scanoutSummary_.clear(); headline_.clear(); zip_.clear(); events_ = {}; marks_ = 0; changeCounts_.clear();
     quiet_ = quiet;
     QDir rootDir(root);
-    QString name = QStringLiteral("Veyra诊断_%1").arg(stamp());
+    QString name = QStringLiteral("Lumivo诊断_%1").arg(stamp());
     for (int n = 2; rootDir.exists(name) || QFileInfo::exists(rootDir.filePath(name + QStringLiteral(".zip"))); ++n)
-        name = QStringLiteral("Veyra诊断_%1-%2").arg(stamp()).arg(n);
+        name = QStringLiteral("Lumivo诊断_%1-%2").arg(stamp()).arg(n);
     if (!rootDir.mkpath(QStringLiteral("."))) {
         setState(QStringLiteral("failed"), tr("无法创建诊断文件夹：%1").arg(QDir::toNativeSeparators(rootDir.filePath(name))));
         return false;
@@ -388,10 +388,10 @@ bool PerfDiagnostics::begin(const QString& root, int seconds, bool quiet) {
 
     // Environment and settings first: they describe the state the recording starts in.
     QJsonObject snapshot;
-    snapshot["schema"] = QStringLiteral("veyra-diagnostic-snapshot/1");
+    snapshot["schema"] = QStringLiteral("lumivo-diagnostic-snapshot/1");
     snapshot["requestedSeconds"] = seconds;
     snapshot["system"] = perfdiag::systemSnapshot();
-    if (hooks_.context) snapshot["veyra"] = hooks_.context();
+    if (hooks_.context) snapshot["lumivo"] = hooks_.context();
     lastProperties_ = bridgeProperties();
     snapshot["interface"] = lastProperties_;
     writeJson(QDir(raw).filePath(QStringLiteral("snapshot.json")), QJsonDocument(snapshot));
@@ -399,7 +399,7 @@ bool PerfDiagnostics::begin(const QString& root, int seconds, bool quiet) {
     logPath_ = hooks_.logFile ? hooks_.logFile() : QString();
     if (hooks_.flushLog) hooks_.flushLog();
     logOffset_ = QFileInfo(logPath_).size();
-    veyra::log::info("perf-diagnostics", std::format("recording started seconds={} folder={}", seconds,
+    lumivo::log::info("perf-diagnostics", std::format("recording started seconds={} folder={}", seconds,
         perfdiag::redactText(QDir::toNativeSeparators(folder_)).toStdString()));
 
     const auto trace = std::filesystem::path(QDir::toNativeSeparators(QDir(raw).filePath(QStringLiteral("trace.csv"))).toStdWString());
@@ -411,7 +411,7 @@ bool PerfDiagnostics::begin(const QString& root, int seconds, bool quiet) {
     startedHost_ = diagnostics::diagnosticTraceStatus().startedHost;
     sampler_ = std::make_unique<perfdiag::TelemetrySampler>();
     const auto telemetry = std::filesystem::path(QDir::toNativeSeparators(QDir(raw).filePath(QStringLiteral("telemetry.csv"))).toStdWString());
-    if (!sampler_->start(telemetry)) veyra::log::warn("perf-diagnostics", "telemetry file could not be created");
+    if (!sampler_->start(telemetry)) lumivo::log::warn("perf-diagnostics", "telemetry file could not be created");
     durationSeconds_ = seconds;
     sampleEngine();
     timer_.start();
@@ -433,7 +433,7 @@ void PerfDiagnostics::mark() {
     QJsonObject event{{"type", "mark"}, {"number", marks_}, {"host", double(diagnostics::traceHostNow())},
                       {"utcMs", double(QDateTime::currentMSecsSinceEpoch())}};
     events_.append(event);
-    veyra::log::info("perf-diagnostics", std::format("mark {}", marks_));
+    lumivo::log::info("perf-diagnostics", std::format("mark {}", marks_));
     emit changed();
     emit marked(marks_);
 }
@@ -489,7 +489,7 @@ void PerfDiagnostics::finish(bool early) {
     events_.append(QJsonObject{{"type", early ? "stopped-early" : "completed"}, {"host", double(diagnostics::traceHostNow())},
                                {"utcMs", double(QDateTime::currentMSecsSinceEpoch())}, {"elapsedSeconds", elapsedSeconds()}});
     QJsonObject events{{"events", events_}, {"interfaceAtEnd", bridgeProperties()}};
-    veyra::log::info("perf-diagnostics", std::format("recording ended early={} marks={}", early, marks_));
+    lumivo::log::info("perf-diagnostics", std::format("recording ended early={} marks={}", early, marks_));
     if (hooks_.flushLog) hooks_.flushLog();
     setState(QStringLiteral("analyzing"), tr("正在分析…"));
     if (worker_.joinable()) worker_.join();
@@ -510,14 +510,14 @@ void PerfDiagnostics::finishWorker(QJsonObject events, QString logFile, bool ear
                                   {"early", early}};
     writeJson(QDir(raw).filePath(QStringLiteral("events.json")), QJsonDocument(events));
     if (!logFile.isEmpty())
-        copyLog(logFile, logOffset_, QDir(raw).filePath(QStringLiteral("veyra-log.txt")), QDir(raw).filePath(QStringLiteral("veyra-log-head.txt")));
+        copyLog(logFile, logOffset_, QDir(raw).filePath(QStringLiteral("lumivo-log.txt")), QDir(raw).filePath(QStringLiteral("lumivo-log-head.txt")));
 
     QString message;
     bool analysed = false;
     if (g_cancelWorker) {
         message = tr("程序退出，未分析；原始数据已保存");
     } else if (!QFileInfo::exists(analyzerExe())) {
-        message = tr("未找到分析器 veyra_frame_analyzer.exe，原始数据已保存");
+        message = tr("未找到分析器 lumivo_frame_analyzer.exe，原始数据已保存");
     } else {
         const int code = runChild(analyzerExe(), L"analyze " + quoted(folder_) + L" --quiet", folder_,
                                   QDir(raw).filePath(QStringLiteral("analyzer.log")), 180000, BELOW_NORMAL_PRIORITY_CLASS);
@@ -531,7 +531,7 @@ void PerfDiagnostics::finishWorker(QJsonObject events, QString logFile, bool ear
         wchar_t system[MAX_PATH]{};
         GetSystemDirectoryW(system, MAX_PATH);
         const QString tar = QString::fromWCharArray(system) + QStringLiteral("\\tar.exe");
-        const QString temporary = QStringLiteral("veyra-diagnostic-%1-partial.zip").arg(GetCurrentProcessId());
+        const QString temporary = QStringLiteral("lumivo-diagnostic-%1-partial.zip").arg(GetCurrentProcessId());
         QStringList entries;
         for (const QString& entry : {QStringLiteral("report.html"), QStringLiteral("report.json"), QStringLiteral("SUMMARY.md"),
                                      QStringLiteral("frames.csv"), QStringLiteral("raw")})
@@ -589,7 +589,7 @@ void PerfDiagnostics::finished_(bool ok, QString message, QString zip) {
             if (findings_.size() == 3) break;
         }
     }
-    veyra::log::info("perf-diagnostics", std::format("finished analysed={} findings={} zip={}", ok, findings_.size(), !zip.isEmpty()));
+    lumivo::log::info("perf-diagnostics", std::format("finished analysed={} findings={} zip={}", ok, findings_.size(), !zip.isEmpty()));
     setState(ok ? QStringLiteral("done") : QStringLiteral("failed"), message);
     emit finished(ok);
 }

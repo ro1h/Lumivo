@@ -7,7 +7,7 @@
 #include <QWinEventNotifier>
 #include <memory>
 
-namespace veyra::ui {
+namespace lumivo::ui {
 
 class VirtualCaptureAudioSetup final : public QObject {
     Q_OBJECT
