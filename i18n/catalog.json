@@ -69261,34 +69261,6 @@
    "tr": "; ayrıntılar için günlüğe bakın"
   },
   {
-   "zh": "基于 Veyra-NRVideo",
-   "src": "qml/SettingsPage.qml",
-   "zh-TW": "基於 Veyra-NRVideo",
-   "en": "Based on Veyra-NRVideo",
-   "ja": "Veyra-NRVideo ベース",
-   "ko": "Veyra-NRVideo 기반",
-   "es": "Basado en Veyra-NRVideo",
-   "fr": "Basé sur Veyra-NRVideo",
-   "de": "Basiert auf Veyra-NRVideo",
-   "pt-BR": "Baseado no Veyra-NRVideo",
-   "ru": "Основано на Veyra-NRVideo",
-   "tr": "Veyra-NRVideo tabanlı"
-  },
-  {
-   "zh": "Lumivo 基于 Likely7 与 Veyra 贡献者的 Veyra-NRVideo（GPL-3.0）独立开发",
-   "src": "qml/SettingsPage.qml",
-   "zh-TW": "Lumivo 基於 Likely7 與 Veyra 貢獻者的 Veyra-NRVideo（GPL-3.0）獨立開發",
-   "en": "Lumivo is developed independently from Veyra-NRVideo by Likely7 and the Veyra contributors (GPL-3.0)",
-   "ja": "Lumivo は Likely7 と Veyra 貢献者による Veyra-NRVideo（GPL-3.0）をもとに独自に開発されています",
-   "ko": "Lumivo는 Likely7과 Veyra 기여자들의 Veyra-NRVideo(GPL-3.0)를 바탕으로 독립적으로 개발됩니다",
-   "es": "Lumivo se desarrolla de forma independiente a partir de Veyra-NRVideo de Likely7 y los colaboradores de Veyra (GPL-3.0)",
-   "fr": "Lumivo est développé de manière indépendante à partir de Veyra-NRVideo de Likely7 et des contributeurs de Veyra (GPL-3.0)",
-   "de": "Lumivo wird unabhängig auf Basis von Veyra-NRVideo von Likely7 und den Veyra-Mitwirkenden entwickelt (GPL-3.0)",
-   "pt-BR": "O Lumivo é desenvolvido de forma independente a partir do Veyra-NRVideo de Likely7 e dos colaboradores do Veyra (GPL-3.0)",
-   "ru": "Lumivo независимо развивается на основе Veyra-NRVideo от Likely7 и участников Veyra (GPL-3.0)",
-   "tr": "Lumivo, Likely7 ve Veyra katkıcılarının Veyra-NRVideo projesinden (GPL-3.0) bağımsız olarak geliştirilmektedir"
-  },
-  {
    "zh": "自动检查更新",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "自動檢查更新",

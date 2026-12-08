@@ -1,6 +1,6 @@
 # Contributing to Lumivo
 
-Thanks for taking the time to help. Lumivo is a free, open-source (GPL-3.0-only) real-time video enhancement app for Windows. It is based on [Veyra-NRVideo](https://github.com/Likely7/Veyra-NRVideo) by Likely7 and the Veyra contributors and is developed independently; most of the code base comes from that project.
+Thanks for taking the time to help. Lumivo is a free, open-source (GPL-3.0-only) real-time video enhancement app for Windows.
 
 By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -20,7 +20,7 @@ Before claiming a feature works, check [docs/FEATURE_STATUS.md](docs/FEATURE_STA
 2. **No proprietary binaries in Git.** Never commit SDK binaries, runtime DLLs, model weights, proprietary headers, import libraries, captured frames, credentials or personal configuration. That includes Git LFS, resources and base64 blobs. CI rejects a tracked `third_party_local/` directory.
 3. **Respect licences.** Lumivo is GPL-3.0-only with the additional permissions in [NOTICE.md](NOTICE.md). If you port code from another project, it must be licence-compatible. Record the source repository, the exact commit, the licence and what you changed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 4. **Keep changes focused.** Small, reviewable pull requests are merged faster than large rewrites. Keep existing configuration formats, preset IDs and defaults stable unless the change is the point of the PR.
-5. **Credit upstream.** Do not remove the Veyra attribution or upstream copyright notices.
+5. **Keep copyright notices.** Do not remove existing copyright or licence notices (NOTICE.md, LICENSE, file headers).
 
 ## Development setup
 

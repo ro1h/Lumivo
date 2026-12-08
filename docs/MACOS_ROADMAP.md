@@ -7,7 +7,7 @@ available on macOS after it has run on real Apple Silicon hardware.
 
 ## Where the code base stands
 
-Lumivo inherits a Windows-only engine from Veyra-NRVideo. A scan of `src/`
+Lumivo's engine is Windows-only. A scan of `src/`
 (files that include Direct3D 12, DXGI or `windows.h`) shows how deep the
 coupling goes:
 

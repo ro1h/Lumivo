@@ -1,10 +1,10 @@
-Magewell MWCapture SDK (Windows 3.3.1.1596) - notice for the header files and library used by Veyra
+Magewell MWCapture SDK (Windows 3.3.1.1596) - notice for the header files and library used by Lumivo
 
-Veyra compiles its Magewell Pro Capture low-latency path (src/source/MagewellCapture.cpp) against
+Lumivo compiles its Magewell Pro Capture low-latency path (src/source/MagewellCapture.cpp) against
 the SDK header files and loads LibMWCapture.dll at run time; the beta packages carry that
 library unmodified in runtime\magewell\LibMWCapture.dll
 (SHA-256 360259C46A0F62713EF9FCAD2B403596EF007AC04D9B37A1E9C949C8459B92F9, version 3.3.1.1596).
-The header files are not part of the Veyra source tree.
+The header files are not part of the Lumivo source tree.
 
 The licence printed in the SDK's header files and examples, reproduced as required:
 

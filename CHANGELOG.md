@@ -10,8 +10,7 @@ All notable changes to Lumivo are documented here. The format follows
 ## [0.1.0-alpha]
 
 First Lumivo release. Lumivo is based on
-[Veyra-NRVideo](https://github.com/Likely7/Veyra-NRVideo) by Likely7 and the
-Veyra contributors and is developed independently. This release carries over the
+This release carries over the
 upstream feature set; see [docs/FEATURE_STATUS.md](docs/FEATURE_STATUS.md).
 
 ### Added

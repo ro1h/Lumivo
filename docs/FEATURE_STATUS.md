@@ -6,9 +6,8 @@ This page is the reference inventory for what Lumivo can and cannot do today. Th
 
 ## Read this first
 
-- **Lumivo is based on [Veyra-NRVideo](https://github.com/Likely7/Veyra-NRVideo)** by Likely7 and the Veyra contributors and is developed independently from it. The code comes from Veyra 2.2.x. Upstream release notes and development logs live in the upstream repository; links below marked *(upstream)* point there.
-- **No Lumivo release has been published yet.** "Available" below means the feature is implemented in this tree **and** was included in the upstream Veyra 2.2.x release packages. It does not mean a Lumivo build has been validated on your hardware.
-- **Lumivo's version numbering restarts at 0.1.0** (`CMakeLists.txt`, `project(lumivo VERSION 0.1.0 ...)`); the code base corresponds to upstream Veyra 2.2.5.
+- **No Lumivo release has been published yet.** "Available" below means the feature is implemented in this tree and has shipped in earlier release packages of this code base. It does not mean a Lumivo build has been validated on your hardware.
+- **Lumivo's version numbering restarts at 0.1.0** (`CMakeLists.txt`, `project(lumivo VERSION 0.1.0 ...)`).
 - **Windows only.** No macOS, Metal, Core ML, VideoToolbox or Apple Silicon code exists in the tree; a search of `src/`, `include/` and `apps/` finds none. On non-Windows systems the root `CMakeLists.txt` builds only the Linux OBS filter (`linux/obs`) and returns.
 - Performance numbers in upstream release notes were measured by upstream developers, mostly on a single RTX 5070 system. This page deliberately quotes none of them.
 
@@ -16,7 +15,7 @@ This page is the reference inventory for what Lumivo can and cannot do today. Th
 
 | Status | Meaning |
 |---|---|
-| **Available** | Implemented in this tree and included in the upstream Veyra 2.2.x release packages without an "experimental" label. |
+| **Available** | Implemented in this tree and shipped in earlier release packages without an "experimental" label. |
 | **Experimental** | Implemented, but labelled experimental in the UI or notices, behind an experimental build flag, dependent on community-modified or not-bundled runtimes, or only built when an optional component is enabled. Expect rough edges. |
 | **Planned** | Not implemented. No code exists in this tree. |
 | **Not shipped** | Code or prototypes exist on upstream branches or locally, but they were never part of a release and are not planned for Lumivo now. |
@@ -33,10 +32,6 @@ Each row names the file its claim comes from. Abbreviations:
 - **FG**: `src/ui/bridge/FrameGeneration.cpp` (`fgBackendChoices`, `fgProviderText`)
 - **PREF**: `src/ui/bridge/Preferences.cpp` (`readComponentList`)
 - **TPN**: `THIRD_PARTY_NOTICES.md`
-- **README**: [README.md](https://github.com/Likely7/Veyra-NRVideo/blob/main/README.md) *(upstream)*
-- **RN224 / RN225**: [RELEASE_NOTES_2.2.4.md](https://github.com/Likely7/Veyra-NRVideo/blob/main/docs/RELEASE_NOTES_2.2.4.md) / [RELEASE_NOTES_2.2.5.md](https://github.com/Likely7/Veyra-NRVideo/blob/main/docs/RELEASE_NOTES_2.2.5.md) *(upstream)*
-- **STATUS**: [CURRENT_STATUS.md](https://github.com/Likely7/Veyra-NRVideo/blob/main/docs/CURRENT_STATUS.md) *(upstream)*
-- **AGENTS**: [AGENTS.md](https://github.com/Likely7/Veyra-NRVideo/blob/main/AGENTS.md) *(upstream)*
 
 ---
 
@@ -56,7 +51,7 @@ Each row names the file its claim comes from. Abbreviations:
 
 ## Available
 
-Implemented and included in upstream Veyra 2.2.x releases.
+Implemented and shipped in earlier release packages.
 
 ### Sources and inputs
 
@@ -142,7 +137,7 @@ VFG, FSR, XeSS, RIFE and ANR frame generation are listed under Experimental beca
 | FSR 4 ML frame generation (2X) | Experimental per notices; falls back to FSR 3.1 when the driver lacks support. Windows 11, or Windows 10 with an opt-in experimental unlock. | AMD RX 9000 | EA (`Fsr4`), FG, `qml/Lumivo/SettingsPage.qml` |
 | Intel XeSS frame generation | Labelled "Intel XeSS (experimental)" in the menu. 2X native; 3X/4X through an unlock are themselves experimental. | Intel native; cross-vendor 2X | FG, TPN ("Intel XeSS / XeLL") |
 | RIFE (ONNX Runtime DirectML, 2X/3X) | Labelled experimental; runtime and models are not bundled (on-demand download of about 250 MB, or manual install to `runtime/rife`). | Any DirectML GPU | FG, PREF, `docs/RIFE_DIRECTML.md` |
-| ANR FG (2X–6X) | Labelled "experimental, lower quality". Third-party runtime downloaded on demand from Apex Compute; its core licence is unclear and it is not redistributed. | Any DirectX 12 GPU | FG, PREF, [ANR_FG_EXPERIMENT_2026-11-12.md](https://github.com/Likely7/Veyra-NRVideo/blob/main/docs/ANR_FG_EXPERIMENT_2026-11-12.md) *(upstream)* |
+| ANR FG (2X–6X) | Labelled "experimental, lower quality". Third-party runtime downloaded on demand from Apex Compute; its core licence is unclear and it is not redistributed. | Any DirectX 12 GPU | FG, PREF, ANR_FG_EXPERIMENT_2026-11-12.md *(upstream)* |
 | DLSS Frame Generation on RTX 30 | Community "Ampere unlock" port. | NVIDIA RTX 30 | TPN ("RTX 30 (sm_86) Ampere path"), CML |
 | DLSS multi-frame generation on RTX 40 | Community multi-frame unlock port. | NVIDIA RTX 40 | TPN ("RTX 40 series DLSS multi-frame unlock") |
 
@@ -160,7 +155,7 @@ VFG, FSR, XeSS, RIFE and ANR frame generation are listed under Experimental beca
 
 ## Planned
 
-Nothing in this section has any code in the tree. Dates are not promised; see [ROADMAP.md](../ROADMAP.md).
+Nothing in this section has any code in the tree. Dates are not promised; see the [roadmap in the README](../README.md#roadmap).
 
 | Item | Notes |
 |---|---|

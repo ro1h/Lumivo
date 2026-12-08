@@ -1,7 +1,5 @@
 # Xbox H.264 corruption recovery
 
-Related report: [#138](https://github.com/Likely7/Veyra-NRVideo/issues/138).
-
 ## Failure and recovery
 
 An affected Xbox Series S / Windows / RTX 5070 setup showed intermittent

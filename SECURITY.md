@@ -9,7 +9,7 @@ Lumivo has not published a release yet. Until the first release, security fixes 
 | `main` (unreleased) | Yes |
 | Published releases | None released yet |
 
-This table will be updated when v0.1.0-alpha is published. Upstream Veyra releases are maintained by the Veyra project, not by Lumivo.
+This table will be updated when v0.1.0-alpha is published.
 
 ## Reporting a vulnerability
 
@@ -52,7 +52,6 @@ In scope:
 Out of scope (report to the respective vendor or project instead):
 
 - Vulnerabilities in third-party runtimes and SDKs (NVIDIA, AMD, Intel, Microsoft, Qt, FFmpeg, chiaki-ng, Moonlight, Sunshine and others), unless Lumivo's use of them introduces the problem.
-- Issues in upstream Veyra releases that do not affect Lumivo.
 
 ## Download safety
 

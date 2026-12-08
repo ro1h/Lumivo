@@ -2104,12 +2104,12 @@ VPage {
                                 onClicked: root.requestPage("perf-diagnostics")
                             }
                         }
-                        // GPL-3.0 credit: Lumivo is an independent continuation of Veyra-NRVideo.
+                        // GPL-3.0 section 5(d): the interface shows the licence and copyright notice.
                         VRow {
-                            objectName: "about-upstream"
-                            label: qsTr("基于 Veyra-NRVideo")
-                            hint: qsTr("Lumivo 基于 Likely7 与 Veyra 贡献者的 Veyra-NRVideo（GPL-3.0）独立开发")
-                            VButton { text: qsTr("查看"); ghost: true; onClicked: Qt.openUrlExternally("https://github.com/Likely7/Veyra-NRVideo") }
+                            objectName: "about-licence"
+                            label: qsTr("Licence")
+                            hint: qsTr("Free software under GPL-3.0-only. Copyright notices are in NOTICE.md.")
+                            VButton { text: qsTr("查看"); ghost: true; onClicked: Qt.openUrlExternally("https://github.com/ro1h/Lumivo/blob/main/NOTICE.md") }
                         }
                         VRow {
                             label: qsTr("诊断信息")

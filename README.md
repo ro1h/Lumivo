@@ -25,7 +25,7 @@
 </p>
 
 > [!IMPORTANT]
-> Lumivo is in **alpha**. It is based on [Veyra-NRVideo](https://github.com/Likely7/Veyra-NRVideo) by Likely7 and the Veyra contributors and is developed independently. Expect rough edges, and please [report what you find](#reporting-bugs).
+> Lumivo is in **alpha**. Expect rough edges, and please [report what you find](#reporting-bugs).
 
 ## What Lumivo does
 
@@ -137,7 +137,6 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code
 
 ## Credits
 
-- **[Veyra-NRVideo](https://github.com/Likely7/Veyra-NRVideo)** by Likely7 and the Veyra contributors. Lumivo is based on their work and most of the code comes from it.
 - FFmpeg, dav1d, libass, libdovi, Qt, OpenSSL, and the other projects listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - NVIDIA, AMD and Intel for their SDKs; their runtimes remain under their own licences.
 

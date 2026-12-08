@@ -32,4 +32,3 @@ Some notes are still in Chinese, as written upstream. English versions are welco
 
 ## History
 
-Lumivo is based on [Veyra-NRVideo](https://github.com/Likely7/Veyra-NRVideo). Upstream release notes, plans and development logs up to Veyra 2.2.5 are in that repository and in this repository's Git history.

@@ -24,4 +24,4 @@ SOFTWARE.
 Provenance note: the upstream repository https://github.com/Geocld/XStreaming-player
 declares "license": "MIT" in package.json but ships no LICENSE file. This text is
 the standard MIT license reproduced for attribution of the vendored build
-resources/xbox-player/veyra-xbox-player.js. See resources/xbox-player/README.md.
+resources/xbox-player/lumivo-xbox-player.js. See resources/xbox-player/README.md.
