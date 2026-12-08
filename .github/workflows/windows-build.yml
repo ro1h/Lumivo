@@ -1,0 +1,267 @@
+name: Windows build and release
+
+# Builds Lumivo on a clean GitHub-hosted runner. Every dependency is fetched
+# from its upstream source at a pinned commit (see scripts/ci/fetch-sdks.ps1);
+# FFmpeg 9.0.2 is built from source by vcpkg at this repository's
+# builtin-baseline with scripts/ffmpeg/*.patch.
+#
+# Outputs (scripts/release/package-windows.py):
+#   Lumivo-v<version>-Windows-x64-Setup.exe     Inno Setup installer
+#   Lumivo-v<version>-Windows-x64-Portable.zip  portable package
+#   SHA256SUMS.txt
+# plus, outside pull requests, a signed build-provenance attestation:
+#   gh attestation verify <file> -R ro1h/Lumivo
+#
+# A v* tag (v0.1.0-alpha, v0.1.0-beta.1, v0.1.0, ...) also creates a DRAFT
+# GitHub release with these files; a tag with a pre-release suffix is marked
+# as a pre-release (Beta channel). A maintainer reviews and publishes the draft.
+
+on:
+  workflow_dispatch:
+  push:
+    # Branch pushes run only when the CI files change; version tags always run
+    # (GitHub does not apply path filters to tag pushes).
+    branches: ['**']
+    tags: ['v*']
+    paths:
+      - '.github/workflows/windows-build.yml'
+      - 'scripts/ci/**'
+      - 'scripts/release/**'
+      - 'scripts/installer/**'
+  pull_request:
+    paths:
+      - '.github/workflows/windows-build.yml'
+      - 'scripts/ci/**'
+      - 'scripts/release/**'
+      - 'scripts/installer/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VCPKG_COMMIT: 30ef65cad98f08e7197c9a1656fbd871bcb72f2d   # = vcpkg.json builtin-baseline
+  QT_VERSION: '6.8.3'
+  CARGO_C_VERSION: '0.10.26'
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    defaults:
+      run:
+        shell: pwsh -NoProfile -Command "$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true; . '{0}'"
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+
+      - name: Resolve version
+        run: |
+          $core = (Select-String -Path CMakeLists.txt -Pattern 'project\(lumivo VERSION ([0-9]+\.[0-9]+\.[0-9]+)').Matches[0].Groups[1].Value
+          if (-not $core) { throw 'project(VERSION) not found in CMakeLists.txt' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -notmatch '^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$') {
+              throw "Tag $env:GITHUB_REF_NAME is not vX.Y.Z or vX.Y.Z-<pre-release>"
+            }
+            if ($Matches[1] -ne $core) { throw "Tag $env:GITHUB_REF_NAME does not match project(VERSION $core)" }
+            $label = $env:GITHUB_REF_NAME.Substring(1)
+          } else {
+            $label = "$core-ci.$($env:GITHUB_SHA.Substring(0, 7))"
+          }
+          "LUMIVO_VERSION=$core" >> $env:GITHUB_ENV
+          "LUMIVO_LABEL=$label" >> $env:GITHUB_ENV
+          Write-Host "Version $core, label $label"
+
+      - name: Stage pinned SDK headers and import libraries
+        run: |
+          if (Test-Path third_party_local) { throw 'third_party_local must not be tracked in Git' }
+          scripts/ci/fetch-sdks.ps1 -LumivoRoot . -WorkRoot C:\sdk-src -ManifestOut C:\sdk-manifest.json
+
+      - name: Install Qt ${{ env.QT_VERSION }}
+        uses: jurplel/install-qt-action@d325aaf2a8baeeda41ad0b5d39f84a6af9bcf005 # v4.3.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          cache: false
+
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+
+      - name: Restore cargo-c
+        id: cargo-c-cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~\.cargo\bin\cargo-c*
+          key: cargo-c-${{ env.CARGO_C_VERSION }}-v1
+
+      - name: Build libdovi 3.4.0 from source
+        run: |
+          if ('${{ steps.cargo-c-cache.outputs.cache-hit }}' -ne 'true') {
+            cargo install cargo-c --version $env:CARGO_C_VERSION --locked
+          }
+          Push-Location (Join-Path $env:DOVI_SOURCE 'dolby_vision')
+          cargo cinstall --release --locked --prefix C:\dovi --library-type cdylib
+          Pop-Location
+          # find_library() looks for dovi.lib; cargo-c names the MSVC import library dovi.dll.lib.
+          if (-not (Test-Path C:\dovi\lib\dovi.lib) -and (Test-Path C:\dovi\lib\dovi.dll.lib)) {
+            Copy-Item C:\dovi\lib\dovi.dll.lib C:\dovi\lib\dovi.lib
+          }
+          if (-not (Test-Path C:\dovi\include\libdovi\rpu_parser.h)) { throw 'libdovi header missing' }
+          Get-ChildItem C:\dovi -Recurse -File | Select-Object -ExpandProperty FullName
+
+      - name: Save cargo-c
+        if: steps.cargo-c-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~\.cargo\bin\cargo-c*
+          key: cargo-c-${{ env.CARGO_C_VERSION }}-v1
+
+      - name: Fetch vcpkg at the builtin-baseline and prepare the patched FFmpeg port
+        run: |
+          git init -q C:\v
+          git -C C:\v remote add origin https://github.com/microsoft/vcpkg.git
+          git -C C:\v fetch -q --depth 1 origin $env:VCPKG_COMMIT
+          git -C C:\v -c advice.detachedHead=false checkout -q FETCH_HEAD
+          C:\v\bootstrap-vcpkg.bat -disableMetrics
+          python scripts/ci/make-ffmpeg-overlay.py C:\v . C:\vcpkg-overlay
+          $all = (Get-ChildItem C:\vcpkg-overlay -Recurse -File | Get-FileHash | ForEach-Object Hash) -join ''
+          "OVERLAY_HASH=$([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($all))))" >> $env:GITHUB_ENV
+
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: C:\vcache
+          key: vcpkg-${{ env.VCPKG_COMMIT }}-${{ env.OVERLAY_HASH }}-v1
+
+      - name: Build FFmpeg 9.0.2 (slices256, deinterlace, D3D12VA reference pool), dav1d, zlib and libass
+        env:
+          VCPKG_BINARY_SOURCES: clear;files,C:\vcache,readwrite
+          VCPKG_DISABLE_METRICS: '1'
+        run: |
+          New-Item -ItemType Directory -Force C:\vcache | Out-Null
+          # --classic: vcpkg.json in the repo root would otherwise force manifest mode.
+          C:\v\vcpkg.exe install --classic --overlay-ports=C:\vcpkg-overlay --clean-after-build `
+            'ffmpeg[core,avcodec,avformat,avfilter,swresample,swscale,dav1d,zlib]:x64-windows' `
+            'libass:x64-windows-static' `
+            'openssl:x64-windows'
+          $list = C:\v\vcpkg.exe list --classic
+          $list | Set-Content -Encoding utf8 C:\vcpkg-list.txt
+          $list | Write-Host
+          if (-not ($list -match '^ffmpeg:x64-windows')) { throw 'ffmpeg not installed' }
+          if (-not ($list -match '^openssl:x64-windows')) { throw 'openssl not installed' }
+
+      - name: Save vcpkg binary cache
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: C:\vcache
+          key: vcpkg-${{ env.VCPKG_COMMIT }}-${{ env.OVERLAY_HASH }}-v1
+
+      - name: Stage CUDA driver headers (native VFG and VFX SR)
+        run: |
+          # Headers only, from NVIDIA's PyPI wheel; without cuda.h both backends compile out.
+          python -m pip install --no-deps --only-binary=:all: --target C:\cuda-hdr nvidia-cuda-runtime-cu12==12.8.90
+          if (-not (Test-Path C:\cuda-hdr\nvidia\cuda_runtime\include\cuda.h)) { throw 'cuda.h missing' }
+
+      - name: Configure (preset x64-release)
+        run: |
+          cmake --preset x64-release -B C:\b `
+            -DLUMIVO_BUILD_QML_UI=ON `
+            -DLUMIVO_ENABLE_EXPERIMENTAL_DLSSNR=ON `
+            "-DLUMIVO_DLSS_SDK_ROOT=$((Resolve-Path third_party_local/nvidia/DLSS_SDK_310.9.16).Path)" `
+            -DLUMIVO_FFMPEG_ROOT=C:/v/installed/x64-windows `
+            -DLUMIVO_LIBASS_ROOT=C:/v/installed/x64-windows-static `
+            -DLUMIVO_LIBDOVI_ROOT=C:/dovi `
+            -DLUMIVO_CUDA_DRIVER_INCLUDE_DIR=C:/cuda-hdr/nvidia/cuda_runtime/include `
+            -DOPENSSL_ROOT_DIR=C:/v/installed/x64-windows `
+            "-DLUMIVO_DISPLAY_VERSION=$env:LUMIVO_LABEL" `
+            "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
+
+      - name: Build app, launcher, update worker, virtual camera and shaders
+        run: |
+          cmake --build C:\b --parallel --target lumivo_qml_ui lumivo_virtualcam_components lumivo_portable_launcher lumivo_update_worker
+          $shaders = ninja -C C:\b -t targets all | ForEach-Object { ($_ -split ':')[0] } | Where-Object { $_ -match '^lumivo_shader_' } | Sort-Object -Unique
+          if ($shaders) { cmake --build C:\b --parallel --target @shaders }
+
+      - name: Install Inno Setup
+        run: |
+          choco install innosetup --no-progress -y
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found' }
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+
+      - name: Package installer, portable zip and checksums
+        run: |
+          python scripts/release/package-windows.py --build C:\b `
+            --version $env:LUMIVO_VERSION --label $env:LUMIVO_LABEL `
+            --ffmpeg-root C:\v\installed\x64-windows --dovi-root C:\dovi `
+            --dovi-license (Join-Path $env:DOVI_SOURCE 'LICENSE') `
+            --qt-root $env:QT_ROOT_DIR --iscc $env:ISCC --output C:\out
+          Write-Host '--- SHA256SUMS.txt'; Get-Content C:\out\SHA256SUMS.txt | Write-Host
+
+      - name: Microsoft Defender scan
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          $PSNativeCommandUseErrorActionPreference = $false
+          & $mp -SignatureUpdate | Out-Host
+          & $mp -Scan -ScanType 3 -File C:\out -DisableRemediation | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "Defender exit code $LASTEXITCODE" }
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lumivo-windows-x64
+          if-no-files-found: error
+          path: |
+            C:\out\*.exe
+            C:\out\*.zip
+            C:\out\SHA256SUMS.txt
+
+      - name: Attest build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: |
+            C:\out\*.exe
+            C:\out\*.zip
+
+  release:
+    # Draft only: a maintainer checks the files and release notes, then publishes.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n lumivo-windows-x64 -D dist
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          label="${TAG#v}"
+          # Release notes: this version's section of CHANGELOG.md.
+          awk -v v="$label" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "CHANGELOG.md has no section for [$label]" >&2; exit 1; fi
+          prerelease=()
+          case "$label" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Lumivo $TAG" --notes-file notes.md "${prerelease[@]}"

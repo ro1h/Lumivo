@@ -1,0 +1,73 @@
+# Separate projects (kept outside this repository; never publish them from here)
+/website/
+/marketing/
+/internal/
+/private/
+/launch-planning/
+
+# Local development
+/.claude/
+/.cursor/
+/.codex/
+/.vs/
+/.idea/
+/.vscode/
+*.user
+*.local
+CMakeUserPresets.json
+
+# Proprietary and local-only inputs (vendor runtimes are never committed)
+/nvngx_dlssnr.dll
+/renodx-dlss5-1.addon64
+/runtime_local/
+/runtime/
+/third_party_local/
+/reference_local/
+/vcpkg_installed/
+
+# Build artifacts
+/build/
+/build-*/
+/out/
+/dist/
+/artifacts/
+/release-artifacts/
+CMakeCache.txt
+CMakeFiles/
+*.pdb
+*.ilk
+
+# Dependencies and caches
+node_modules/
+__pycache__/
+.cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+
+# Diagnostics, captures, logs and temporary files
+/captures/
+/logs/
+*.dmp
+*.etl
+*.log
+*.tmp
+*.bak
+
+# Unattended loop local control and scratch
+/loop/STOP
+/loop/tmp/
+/loop/local/
+
+# Runtime music is distributed only in binary packages, under its own permission.
+startup-music.mp3
+BGM.MP3
+
+# Operating system files
+.DS_Store
+Thumbs.db
