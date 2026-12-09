@@ -1,8 +1,9 @@
 # macOS: the portable checks only. The player itself is Direct3D 12 and runs on
 # Windows; a native Mac player needs a Metal port of the pipeline (see
 # docs/MACOS_ROADMAP.md). What builds here is the code that has no Windows dependency:
-# the colour / HDR / Dolby Vision arithmetic, the performance-diagnostics
-# analysis, and the whole QML interface through its Qt Quick tests.
+# the colour / HDR / Dolby Vision arithmetic and the whole QML interface
+# through its Qt Quick tests. (The performance-diagnostics analysis reads
+# Windows traces with Windows CRT calls and stays Windows-only.)
 set(LUMIVO_ROOT "${PROJECT_SOURCE_DIR}")
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -40,12 +41,6 @@ lumivo_portable_test(lumivo_dovi_enhanced_curve_tests "${LUMIVO_ROOT}/tests/unit
 lumivo_portable_test(lumivo_caption_presenter_tests "${LUMIVO_ROOT}/tests/unit/CaptionPresenterTests.cpp")
 lumivo_portable_test(lumivo_dlssg_lite_policy_tests "${LUMIVO_ROOT}/tests/unit/DlssgLitePolicyTests.cpp")
 
-add_library(lumivo_frame_analysis STATIC
-  "${LUMIVO_ROOT}/src/diagnostics/FrameAnalysis.cpp"
-  "${LUMIVO_ROOT}/src/diagnostics/FrameReport.cpp")
-target_include_directories(lumivo_frame_analysis PUBLIC "${LUMIVO_ROOT}/include")
-lumivo_portable_test(lumivo_frame_analysis_tests "${LUMIVO_ROOT}/tests/unit/FrameAnalysisTests.cpp")
-target_link_libraries(lumivo_frame_analysis_tests PRIVATE lumivo_frame_analysis)
 
 # The QML interface: Qt Quick Test, offscreen. The runner reads the Lumivo module
 # and the tst_*.qml files from next to the executable, so both are staged there.

@@ -72,22 +72,19 @@ QtObject {
     const int smokeSeconds = qEnvironmentVariableIntValue("LUMIVO_SMOKE_TEST");
     if (smokeSeconds > 0) {
         auto* video = engine.rootObjects().first()->findChild<MacVideoItem*>(QStringLiteral("mac-video"));
-        if (!video) { std::fprintf(stderr, "SMOKE no video item
-"); return 2; }
+        if (!video) { std::fprintf(stderr, "SMOKE no video item\n"); return 2; }
         if (qEnvironmentVariableIsSet("LUMIVO_SMOKE_ENGINE")) video->setEngine(qEnvironmentVariableIntValue("LUMIVO_SMOKE_ENGINE"));
         if (qEnvironmentVariableIsSet("LUMIVO_SMOKE_COMPARE")) video->setCompare(true);
         const QString file = qEnvironmentVariable("LUMIVO_SMOKE_OPEN");
         if (!file.isEmpty() && !video->openFile(QUrl::fromLocalFile(file))) {
-            std::fprintf(stderr, "SMOKE cannot open %s: %s
-", qPrintable(file), qPrintable(video->error()));
+            std::fprintf(stderr, "SMOKE cannot open %s: %s\n", qPrintable(file), qPrintable(video->error()));
             return 3;
         }
         QTimer::singleShot(smokeSeconds * 1000, &app, [video] {
             QJsonObject report = QJsonObject::fromVariantMap(video->stats());
             report.insert(QStringLiteral("hardware"), QJsonObject::fromVariantMap(video->hardware()));
             report.insert(QStringLiteral("error"), video->error());
-            std::printf("SMOKE %s
-", QJsonDocument(report).toJson(QJsonDocument::Compact).constData());
+            std::printf("SMOKE %s\n", QJsonDocument(report).toJson(QJsonDocument::Compact).constData());
             std::fflush(stdout);
             const bool ok = video->stats().value(QStringLiteral("processedFps")).toDouble() > 0
                 && video->stats().value(QStringLiteral("outputWidth")).toInt() > 0;

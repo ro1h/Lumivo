@@ -227,8 +227,7 @@ int main(int argc, char** argv) {
             else if (!std::strcmp(argv[i], "--quick")) frames = 30;
             else if (!std::strcmp(argv[i], "--write-test-video") && i + 1 < argc) {
                 const bool ok = writeTestVideo(argv[i + 1], 1280, 720, 60, 6);
-                std::printf("%s  H.264 1280x720 60 fps test clip written with VideoToolbox: %s
-", ok ? "PASS" : "FAIL", argv[i + 1]);
+                std::printf("%s  H.264 1280x720 60 fps test clip written with VideoToolbox: %s\n", ok ? "PASS" : "FAIL", argv[i + 1]);
                 return ok ? 0 : 1;
             }
         }

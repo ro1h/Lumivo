@@ -32,8 +32,9 @@ jobs:
       - name: Build the engine and its bench
         shell: bash
         run: |
-          if ! cmake --build out/engine --target lumivo_mac_upscale_bench > build.log 2>&1; then
-            grep -E "error:|FAILED:" build.log | head -40 | sed 's/^/::error::/'
+          if ! cmake --build out/engine --target lumivo_mac_upscale_bench -- -k 0 > build.log 2>&1; then
+            # GitHub shows 10 error annotations per step: pack every distinct error into a few.
+            grep -E "error:" build.log | sed 's|^.*/Lumivo/Lumivo/||' | sort -u | paste -sd'~' - | fold -w 3500 | sed 's/^/::error::/'
             tail -40 build.log; exit 1
           fi
       - name: Check and benchmark the engines
@@ -79,8 +80,9 @@ jobs:
         shell: bash
         run: |
           # Compiler errors become annotations, readable without signing in.
-          if ! cmake --build out/mac --parallel 3 > build.log 2>&1; then
-            grep -E "error:|error [A-Z]|FAILED:" build.log | head -40 | sed 's/^/::error::/'
+          if ! cmake --build out/mac --parallel 3 -- -k 0 > build.log 2>&1; then
+            # GitHub shows 10 error annotations per step: pack every distinct error into a few.
+            grep -E "error:" build.log | sed 's|^.*/Lumivo/Lumivo/||' | sort -u | paste -sd'~' - | fold -w 3500 | sed 's/^/::error::/'
             tail -40 build.log; exit 1
           fi
       - name: Unit tests
