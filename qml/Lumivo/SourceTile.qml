@@ -1,6 +1,7 @@
-// A home-page source tile: icon plate, title, subtitle and a chevron in one row.
-// Hover: the tile lifts, a soft spotlight follows the pointer, the icon plate fills
-// with the accent (gradient in Midnight) and the chevron slides forward. Press: scale.
+// A home-page source tile in two sizes.
+//   big:   a tall card with a gradient icon square on top, the title and one line below.
+//   small: a slim row with a round icon, the title and the subtitle.
+// Hover brightens the card and outlines it in the accent; press shrinks it a little.
 // Keyboard: Tab focus with an accent ring, Return / Enter / Space activates.
 import QtQuick
 import QtQuick.Controls
@@ -11,20 +12,21 @@ Rectangle {
     property string glyph
     property string title
     property string subtitle
+    property bool big: false
     property bool compact: false
     property bool showTag: false
     property string tagText: ""
     signal activated()
 
     readonly property bool hot: hover.hovered || activeFocus
-    implicitHeight: compact ? 58 : 76
-    radius: Theme.rCard
-    color: hot ? Theme.card2 : Theme.card
-    Behavior on color { ColorAnimation { duration: Theme.d(Theme.durNormal) } }
-    border.width: 1
+    implicitHeight: big ? (compact ? 104 : 128) : (compact ? 48 : 56)
+    radius: big ? 16 : 12
+    color: hot ? Theme.tint(0.085) : Theme.tint(0.045)
+    Behavior on color { ColorAnimation { duration: Theme.d(160) } }
+    border.width: activeFocus ? 2 : 1
     border.color: activeFocus ? Theme.accent
-                : hover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.42) : Theme.stroke
-    Behavior on border.color { ColorAnimation { duration: Theme.d(Theme.durNormal) } }
+                : hover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) : Theme.tint(0.07)
+    Behavior on border.color { ColorAnimation { duration: Theme.d(160) } }
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -39,107 +41,93 @@ Rectangle {
         if (!event.isAutoRepeat) activated()
     }
 
-    // Lift and press, on the tile's own transform so layouts keep its slot.
-    transform: Translate { y: tile.hot ? -3 : 0; Behavior on y { NumberAnimation { duration: Theme.d(480); easing.bezierCurve: Theme.spring } } }
-    scale: tap.pressed ? 0.975 : 1
-    Behavior on scale { NumberAnimation { duration: Theme.d(420); easing.bezierCurve: Theme.spring } }
+    scale: tap.pressed ? 0.97 : 1
+    Behavior on scale { NumberAnimation { duration: Theme.d(160); easing.type: Easing.OutCubic } }
 
-    // Pointer spotlight.
-    Item {
-        anchors.fill: parent
-        anchors.margins: 1
-        clip: true
-        Image {
-            readonly property real sz: tile.height * 3.2
-            x: hover.point.position.x - sz / 2
-            y: hover.point.position.y - sz / 2
-            width: sz; height: sz
-            source: Theme.accentWhite ? "intro-classic-glow-white.png" : "intro-classic-glow-amber.png"
-            asynchronous: true
-            opacity: hover.hovered ? 0.22 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.d(Theme.durNormal) } }
-            visible: opacity > 0.01
+    // Icon: a gradient square on big tiles, a soft circle on small ones.
+    Rectangle {
+        id: plate
+        x: tile.big ? 16 : 12
+        y: tile.big ? 16 : (tile.height - height) / 2
+        width: tile.big ? (tile.compact ? 36 : 44) : (tile.compact ? 28 : 32)
+        height: width
+        radius: tile.big ? 12 : width / 2
+        color: tile.big ? Theme.accentFrom : (tile.hot ? Theme.accentSoft : Theme.tint(0.06))
+        Rectangle {
+            visible: tile.big
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Theme.accentFrom }
+                GradientStop { position: 1; color: Theme.accentTo }
+            }
+        }
+        VIcon {
+            anchors.centerIn: parent
+            name: tile.glyph
+            size: tile.big ? 20 : 15
+            color: tile.big ? "#FFFFFF" : (tile.hot ? Theme.accent : Theme.t2)
         }
     }
 
-    RowLayout {
-        anchors.fill: parent
-        anchors.leftMargin: tile.compact ? 10 : 14
-        anchors.rightMargin: tile.compact ? 10 : 14
-        spacing: tile.compact ? 10 : 14
-
-        Item {
-            implicitWidth: tile.compact ? 36 : 44
-            implicitHeight: implicitWidth
-            Rectangle {
-                anchors.fill: parent
-                radius: width * 0.3
-                color: Theme.tint(0.06)
-                border.width: 1
-                border.color: Theme.stroke
-            }
-            VAccentFill {
-                anchors.fill: parent
-                radius: width * 0.3
-                opacity: tile.hot ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.d(Theme.durNormal) } }
-            }
-            VIcon {
-                anchors.centerIn: parent
-                name: tile.glyph
-                size: tile.compact ? 16 : 19
-                color: tile.hot ? Theme.accentInk : Theme.t1
-                Behavior on color { ColorAnimation { duration: Theme.d(Theme.durNormal) } }
-                rotation: tile.hot ? -6 : 0
-                Behavior on rotation { NumberAnimation { duration: Theme.d(480); easing.bezierCurve: Theme.spring } }
-            }
-        }
-
-        ColumnLayout {
+    ColumnLayout {
+        x: tile.big ? 16 : plate.x + plate.width + 12
+        width: tile.width - x - (tile.big ? 16 : 34)
+        y: tile.big ? tile.height - implicitHeight - 16 : (tile.height - implicitHeight) / 2
+        spacing: 1
+        Text {
+            id: titleText
             Layout.fillWidth: true
-            Layout.minimumWidth: 0
-            spacing: 3
-            Text {
-                id: titleText
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                elide: Text.ElideRight
-                text: tile.title
-                color: Theme.t1
-                font.family: Theme.fontUi
-                font.pixelSize: tile.compact ? Theme.fsBody : 15
-                font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
-            }
-            Text {
-                id: subText
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                elide: Text.ElideRight
-                text: tile.subtitle
-                color: Theme.t3
-                font.family: Theme.fontUi
-                font.pixelSize: Theme.fsSmall
-            }
+            text: tile.title
+            color: Theme.t1
+            font.family: Theme.fontUi
+            font.pixelSize: tile.big ? 16 : 14
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
         }
+        Text {
+            id: subText
+            Layout.fillWidth: true
+            text: tile.subtitle
+            visible: text !== ""
+            color: Theme.t3
+            font.family: Theme.fontUi
+            font.pixelSize: 12
+            elide: Text.ElideRight
+        }
+    }
 
-        VTag {
-            visible: tile.showTag
+    VIcon {
+        visible: !tile.big
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        anchors.verticalCenter: parent.verticalCenter
+        name: "right"
+        size: 13
+        color: tile.hot ? Theme.accent : Theme.t3
+    }
+
+    Rectangle {
+        visible: tile.showTag
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 10
+        implicitWidth: tagLabel.implicitWidth + 12
+        implicitHeight: 20
+        radius: 6
+        color: Theme.accentSoft
+        Text {
+            id: tagLabel
+            anchors.centerIn: parent
             text: tile.tagText
-            kind: "acc"
-        }
-
-        VIcon {
-            name: "right"
-            size: 15
-            color: tile.hot ? Theme.accent : Theme.t3
-            Behavior on color { ColorAnimation { duration: Theme.d(Theme.durNormal) } }
-            opacity: tile.hot ? 1 : 0.6
-            transform: Translate { x: tile.hot ? 3 : 0; Behavior on x { NumberAnimation { duration: Theme.d(480); easing.bezierCurve: Theme.spring } } }
+            color: Theme.accent
+            font.family: Theme.fontUi
+            font.pixelSize: 11
+            font.weight: Font.DemiBold
         }
     }
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-    ToolTip.visible: hover.hovered && (titleText.truncated || subText.truncated)
-    ToolTip.text: titleText.text + " · " + subText.text
     TapHandler { id: tap; onTapped: tile.activated() }
 }

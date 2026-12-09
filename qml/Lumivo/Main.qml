@@ -464,6 +464,7 @@ Window {
             id: homePage
             pageId: "home"
             home: pages
+            topChromeInset: root.topChromeInset
             onRequestPage: p => root.goPage(p)
             onRequestSponsor: root.showSponsor()
             onRequestGuide: dialogs.openCaptureGuide()

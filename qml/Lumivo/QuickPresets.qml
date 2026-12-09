@@ -10,6 +10,7 @@ ColumnLayout {
     id: qp
     objectName: "home-quick-presets"
     spacing: 8
+    property bool showHeader: true
 
     readonly property bool canSr: Support.available(lumivo, "super-resolution")
     readonly property bool canNr: Support.available(lumivo, "nr-enhance")
@@ -63,6 +64,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
+        visible: qp.showHeader
         spacing: 8
         VIcon { name: "sparkles"; size: 15; color: Theme.accent }
         Text {
