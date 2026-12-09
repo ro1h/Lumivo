@@ -5,10 +5,10 @@ name: macOS portable checks
 on:
   push:
     branches: [main]
-    paths: ['macos/**', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
+    paths: ['macos/**', 'src/mac/**', 'tools/mac_upscale_bench/**', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
             'shaders/YuvToLinearRgb.hlsl', 'CMakeLists.txt', '.github/workflows/macos-checks.yml']
   pull_request:
-    paths: ['macos/**', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
+    paths: ['macos/**', 'src/mac/**', 'tools/mac_upscale_bench/**', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
             'shaders/YuvToLinearRgb.hlsl', 'CMakeLists.txt', '.github/workflows/macos-checks.yml']
   workflow_dispatch:
 permissions:
@@ -16,6 +16,46 @@ permissions:
 env:
   QT_VERSION: '6.8.3'
 jobs:
+  # The Metal / MetalFX engine on a real Apple Silicon runner: kernels against a
+  # CPU reference, then GPU time per backend. Fast: no Qt needed.
+  macos-metal-engine:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - name: Install Ninja
+        run: brew install ninja
+      - name: Configure
+        run: cmake -S . -B out/engine -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
+      - name: Build the engine and its bench
+        shell: bash
+        run: |
+          if ! cmake --build out/engine --target lumivo_mac_upscale_bench > build.log 2>&1; then
+            grep -E "error:|FAILED:" build.log | head -40 | sed 's/^/::error::/'
+            tail -40 build.log; exit 1
+          fi
+      - name: Check and benchmark the engines
+        shell: bash
+        run: |
+          set +e
+          out/engine/macos/lumivo_mac_upscale_bench --json bench.json --frames 120 | tee bench.txt
+          status=${PIPESTATUS[0]}
+          # Results are public in the job summary and as annotations.
+          { echo '## macOS upscaling engine'; echo; echo '```'; cat bench.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^(FAIL|SKIP)" bench.txt | sed 's/^/::warning::/'
+          grep -E "^Hardware:|^\| " bench.txt | sed 's/^/::notice::/' | head -30
+          exit $status
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-engine-bench
+          path: |
+            bench.json
+            bench.txt
+          if-no-files-found: ignore
+
   macos-portable:
     runs-on: macos-latest
     timeout-minutes: 40
@@ -36,7 +76,13 @@ jobs:
       - name: Configure
         run: cmake -S . -B out/mac -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
       - name: Build
-        run: cmake --build out/mac --parallel 3
+        shell: bash
+        run: |
+          # Compiler errors become annotations, readable without signing in.
+          if ! cmake --build out/mac --parallel 3 > build.log 2>&1; then
+            grep -E "error:|error [A-Z]|FAILED:" build.log | head -40 | sed 's/^/::error::/'
+            tail -40 build.log; exit 1
+          fi
       - name: Unit tests
         run: ctest --test-dir out/mac --output-on-failure --timeout 120 -E lumivo_qml_quick_tests
       - name: QML interface tests

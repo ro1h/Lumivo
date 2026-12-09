@@ -14,6 +14,21 @@ function(lumivo_portable_test name)
   add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
+# --- The macOS upscaling engine (src/mac): Metal, MetalFX ------------------
+enable_language(OBJCXX)
+add_library(lumivo_mac_engine STATIC
+  "${LUMIVO_ROOT}/src/mac/MacHardware.mm"
+  "${LUMIVO_ROOT}/src/mac/MetalUpscaler.mm"
+  "${LUMIVO_ROOT}/src/mac/MetalFxUpscaler.mm")
+target_include_directories(lumivo_mac_engine PUBLIC "${LUMIVO_ROOT}/src")
+target_compile_options(lumivo_mac_engine PUBLIC -fobjc-arc)
+target_link_libraries(lumivo_mac_engine PUBLIC
+  "-framework Foundation" "-framework Metal" "-framework MetalFX")
+
+# Correctness checks and the backend benchmark; needs a Metal GPU to run.
+add_executable(lumivo_mac_upscale_bench "${LUMIVO_ROOT}/tools/mac_upscale_bench/main.mm")
+target_link_libraries(lumivo_mac_upscale_bench PRIVATE lumivo_mac_engine)
+
 lumivo_portable_test(lumivo_edid_peak_tests "${LUMIVO_ROOT}/tests/unit/EdidPeakTests.cpp")
 lumivo_portable_test(lumivo_dovi_cm4_trim_tests "${LUMIVO_ROOT}/tests/unit/DoviCm4TrimTests.cpp")
 lumivo_portable_test(lumivo_dovi_el_upsample_tests "${LUMIVO_ROOT}/tests/unit/DoviElUpsampleTests.cpp")

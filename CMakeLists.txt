@@ -1,5 +1,12 @@
 cmake_minimum_required(VERSION 3.24)
 
+# macOS: native Apple Silicon only (no Rosetta), macOS 14 Sonoma or later.
+# Must be set before project() to reach every compile and link line.
+if(CMAKE_HOST_APPLE)
+  set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0" CACHE STRING "Minimum macOS version")
+  set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS architectures")
+endif()
+
 project(lumivo VERSION 0.1.1 LANGUAGES C CXX)
 
 # The Windows runtime needs the resource compiler; Linux does not have one.
