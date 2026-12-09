@@ -185,6 +185,32 @@ VPage {
 
     component StatusSummary: ProStatusSummary {}
 
+    // A square icon button that stays lit while its feature is on.
+    component ToolToggle: Rectangle {
+        id: tt
+        property string iconName
+        property bool checked: false
+        property string tip
+        signal toggled()
+        Layout.alignment: Qt.AlignVCenter
+        implicitWidth: 32
+        implicitHeight: 32
+        radius: 8
+        color: checked ? Theme.accentSoft : ttHover.hovered ? Theme.tint(0.07) : "transparent"
+        border.width: checked ? 1 : 0
+        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+        Behavior on color { ColorAnimation { duration: Theme.d(140) } }
+        VIcon { anchors.centerIn: parent; name: tt.iconName; size: 15; color: tt.checked ? Theme.accent : Theme.t2 }
+        ToolTip.visible: ttHover.hovered
+        ToolTip.text: tt.tip
+        ToolTip.delay: 400
+        HoverHandler { id: ttHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: tt.toggled() }
+        Accessible.role: Accessible.CheckBox
+        Accessible.name: tt.tip
+        Accessible.checked: tt.checked
+    }
+
     component NrLayerCard: VAccordion {
         id: card
         required property var layerData
@@ -506,8 +532,9 @@ VPage {
                 id: screenshotButton
                 objectName: "pro-screenshot"
                 iconName: "camera"
-                text: head.compactActions ? "" : qsTr("Screenshot")
-                icon: head.compactActions
+                text: ""
+                icon: true
+                ghost: true
                 tip: qsTr("Screenshot")
                 Accessible.name: screenshotButton.tip
                 onClicked: lumivo.takeScreenshot()
@@ -613,47 +640,20 @@ VPage {
                     }
                 }
             }
-            RowLayout {
+            // Virtual camera and instant replay as lit icon toggles.
+            ToolToggle {
                 objectName: "pro-virtual-camera-control"
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 6
-                VIcon { visible: head.compactActions; name: "video"; size: 14 }
-                Text {
-                    visible: !head.compactActions
-                    text: qsTr("Virtual camera")
-                    color: lumivo.virtualCameraEnabled ? Theme.accent : Theme.t2
-                    font.family: Theme.fontUi
-                    font.pixelSize: Theme.fsBody
-                }
-                VSwitch {
-                    objectName: "pro-virtual-camera-toggle"
-                    checked: lumivo.virtualCameraEnabled
-                    onToggled: enabled => lumivo.setVirtualCameraEnabled(enabled)
-                }
-                HoverHandler { id: cameraHover }
-                ToolTip.visible: head.compactActions && cameraHover.hovered
-                ToolTip.text: qsTr("Virtual camera")
+                iconName: "video"
+                checked: lumivo.virtualCameraEnabled
+                tip: lumivo.virtualCameraEnabled ? qsTr("Virtual camera is on") : qsTr("Virtual camera")
+                onToggled: lumivo.setVirtualCameraEnabled(!lumivo.virtualCameraEnabled)
             }
-            RowLayout {
+            ToolToggle {
                 objectName: "pro-replay-control"
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 6
-                VIcon { visible: head.compactActions; name: "clock"; size: 14 }
-                Text {
-                    visible: !head.compactActions
-                    text: qsTr("Instant replay")
-                    color: Theme.t2
-                    font.family: Theme.fontUi
-                    font.pixelSize: Theme.fsBody
-                }
-                VSwitch {
-                    objectName: "pro-replay-toggle"
-                    checked: lumivo.replayEnabled
-                    onToggled: checked => lumivo.setPreference("replayEnabled", checked)
-                }
-                HoverHandler { id: replayHover }
-                ToolTip.visible: head.compactActions && replayHover.hovered
-                ToolTip.text: qsTr("Instant replay")
+                iconName: "clock"
+                checked: lumivo.replayEnabled
+                tip: lumivo.replayEnabled ? qsTr("Instant replay is on") : qsTr("Instant replay")
+                onToggled: lumivo.setPreference("replayEnabled", !lumivo.replayEnabled)
             }
             // Instant replay (#103): while the buffer is on, the time it holds;
             // a click saves it, as the replay shortcut does.
@@ -694,6 +694,7 @@ VPage {
             }
             VButton {
                 objectName: "pro-autotune"
+                primary: true
                 iconName: "sparkles"
                 text: head.compactActions ? "" : qsTr("Auto setup")
                 icon: head.compactActions
@@ -1878,10 +1879,10 @@ VPage {
                 // The design draws the chain bar on the Quality tab only.
                 // Leave the controls a usable scroll area in short windows.
                 visible: root.tab === "quality" && insp.height >= 240
-                radius: 12
-                color: Theme.tint(0.03)
-                border.width: 1
-                border.color: Theme.stroke
+                // Flat: the pipeline reads as a line of steps, not a boxed card.
+                radius: 0
+                color: "transparent"
+                border.width: 0
                 ColumnLayout {
                     id: chainCol
                     anchors.fill: parent
@@ -1890,7 +1891,7 @@ VPage {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 6
-                        VEyebrow { text: qsTr("Live Pipeline"); Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap }
+                        Text { text: qsTr("Processing order"); color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap }
                         Text {
                             readonly property bool hasBudget: lumivo.chainTotalMsKnown === true && lumivo.stageBudgetMs > 0
                             readonly property real headroom: hasBudget ? (lumivo.stageBudgetMs - lumivo.chainTotalMs) : 0
@@ -1930,21 +1931,28 @@ VPage {
                                 spacing: 2
                                 Text { text: "→"; color: Theme.t3; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
                                 Rectangle {
-                                    width: chipLabel.implicitWidth + 18
+                                    width: chipLabel.implicitWidth + 26
                                     height: 24
-                                    radius: 99
-                                    color: Theme.card3
-                                    border.width: 1
-                                    border.color: nodeTiming.state === "failed" ? Theme.err : Theme.stroke
-                                    opacity: modelData.enabled ? 1.0 : 0.4
+                                    radius: 6
+                                    color: modelData.enabled ? Theme.accentSoft : Theme.tint(0.035)
+                                    border.width: nodeTiming.state === "failed" ? 1 : 0
+                                    border.color: Theme.err
+                                    // On: accent dot and bright text. Off: grey dot, dimmed text.
+                                    Rectangle {
+                                        x: 8
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 6; height: 6; radius: 3
+                                        color: modelData.enabled ? Theme.accent : Theme.t3
+                                        opacity: modelData.enabled ? 1 : 0.5
+                                    }
                                     Text {
                                         id: chipLabel
-                                        anchors.centerIn: parent
+                                        x: 19
+                                        anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.label + parent.parent.msBadge
-                                        color: Theme.t1
+                                        color: modelData.enabled ? Theme.t1 : Theme.t3
                                         font.family: Theme.fontUi
                                         font.pixelSize: 12
-                                        font.strikeout: !modelData.enabled
                                     }
                                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                                     TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: root.locateNode(modelData) }

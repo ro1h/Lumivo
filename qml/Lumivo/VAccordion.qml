@@ -94,11 +94,30 @@ Rectangle {
     // (field report 2026-10-05).
     readonly property int bodyTopGap: 8
     implicitHeight: headerHeight + (open ? body.implicitHeight + bodyTopGap + body.Layout.bottomMargin : 0)
-    radius: 12
-    color: Theme.card2
-    border.width: 1
-    border.color: open ? Qt.alpha(Theme.accent, 0.28) : Theme.tint(Theme.light ? 0.06 : 0.035)
-    Behavior on border.color { ColorAnimation { duration: Theme.d(250) } }
+    // Lumivo draws effects as flat rows: no box, a hairline under each row, a faint
+    // wash while open and an accent stripe on the left while the effect is on.
+    radius: 0
+    color: open ? Theme.tint(0.03) : "transparent"
+    border.width: 0
+    Behavior on color { ColorAnimation { duration: Theme.d(200) } }
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 1
+        color: Theme.tint(0.07)
+        z: 5
+    }
+    Rectangle {
+        anchors.left: parent.left
+        y: 8
+        width: 3
+        height: acc.on && acc.enabledSwitch && acc.switchAvailable ? acc.headerHeight - 16 : 0
+        radius: 1.5
+        color: Theme.accent
+        z: 5
+        Behavior on height { NumberAnimation { duration: Theme.d(200); easing.type: Easing.OutCubic } }
+    }
     Behavior on implicitHeight {
         enabled: !acc.instantExpansion
         NumberAnimation { duration: Theme.d(250); easing.type: Easing.OutCubic }
@@ -132,16 +151,16 @@ Rectangle {
                 // .sico: a 26px plate tinted by the effect's own hue.
                 Rectangle {
                     visible: !leadingTools.visible
-                    implicitWidth: 28
+                    implicitWidth: 22
                     implicitHeight: 28
-                    radius: 8
-                    color: Qt.rgba(acc.hue.r, acc.hue.g, acc.hue.b, 0.16)
+                    radius: 0
+                    color: "transparent"
                     border.width: 0
                     VIcon {
                         anchors.centerIn: parent
                         name: acc.glyph
-                        size: 14
-                        color: acc.hue
+                        size: 15
+                        color: acc.on ? acc.hue : Theme.t3
                     }
                 }
 
