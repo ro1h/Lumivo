@@ -206,12 +206,12 @@ VPage {
         // .lnum: the layer number where a stage card has its icon.
         headerLeadingActions: Rectangle {
             implicitWidth: 22; implicitHeight: 22; radius: 7
-            color: Qt.rgba(1, 138 / 255, 61 / 255, 0.16)
+            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
             Text {
                 anchors.centerIn: parent
                 text: card.layerNumber
                 color: Theme.accent
-                font.family: Theme.fontMono; font.pixelSize: 11
+                font.family: Theme.fontMono; font.pixelSize: 12
                 font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
             }
         }
@@ -265,7 +265,7 @@ VPage {
                 anchors.centerIn: parent
                 text: card.layerNumber
                 color: "#FF8FBF"
-                font.family: Theme.fontMono; font.pixelSize: 11
+                font.family: Theme.fontMono; font.pixelSize: 12
                 font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
             }
         }
@@ -401,7 +401,7 @@ VPage {
                     text: lumivo.captureEnhancementLoading === true ? qsTr("Preparing enhancements") : qsTr("Opening")
                     color: Theme.t2
                     font.family: Theme.fontUi
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     elide: Text.ElideRight
                 }
 
@@ -713,15 +713,17 @@ VPage {
     readonly property bool showMeters: root.onboardingActive || pictureSpace >= metersHeight + metersGap + 80
     readonly property real videoCardHeight: Math.max(transport.height + 1,
         pictureSpace + transport.height - (showMeters ? metersHeight + metersGap : 0))
-    readonly property rect videoViewport: Qt.rect(14, 14 + root.topChromeInset + head.height + 10,
+    // The picture column sits on the right; the settings panel leads on the left.
+    readonly property real videoColumnX: root.width - 14 - root.videoColumnWidth
+    readonly property rect videoViewport: Qt.rect(root.videoColumnX, 14 + root.topChromeInset + head.height + 10,
         root.videoColumnWidth, root.videoCardHeight - transport.height)
 
     // --- video + transport bar -------------------------------------------
     Rectangle {
         id: vwrap
         visible: !root.overlay
-        anchors.left: parent.left
-        anchors.leftMargin: 14
+        anchors.right: parent.right
+        anchors.rightMargin: 14
         anchors.top: head.bottom
         anchors.topMargin: 10
         width: root.videoColumnWidth
@@ -1018,6 +1020,25 @@ VPage {
     }
 
     // --- meters (at least 176px, three cards; collapsible to a 54px bar) --
+    // One telemetry slab holds all three readings.
+    Rectangle {
+        objectName: "pro-meters-slab"
+        visible: meters.visible
+        anchors.fill: meters
+        radius: Theme.rCard + 4
+        color: Theme.card
+        border.width: 1
+        border.color: Theme.stroke
+        Rectangle {
+            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+            anchors.leftMargin: 18; anchors.rightMargin: 18
+            height: 1
+            gradient: Gradient { orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "transparent" }
+                GradientStop { position: 0.5; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55) }
+                GradientStop { position: 1; color: "transparent" } }
+        }
+    }
     RowLayout {
         id: meters
         objectName: "pro-meters-expanded"
@@ -1028,7 +1049,7 @@ VPage {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 14
         width: vwrap.width
-        spacing: 10
+        spacing: 0
 
         // Card 1: signal chain. Reported values only.
         // A narrow picture column (wide inspector, small window) drops this card
@@ -1042,9 +1063,9 @@ VPage {
             // Use pixel widths in the same range as the minimum. A ratio
             // below the minimum is clamped and would squeeze the other cards.
             Layout.preferredWidth: 210
-            radius: Theme.rCard
-            color: Theme.card
-            border.width: 1
+            radius: 0
+            color: "transparent"
+            border.width: 0
             border.color: Theme.stroke
             ColumnLayout {
                 anchors.fill: parent
@@ -1073,63 +1094,63 @@ VPage {
                     columns: 2
                     columnSpacing: 14
                     rowSpacing: 4
-                    Text { text: qsTr("Input"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Input"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
                     Text {
                         Layout.fillWidth: true
                         text: lumivo.sourceSummary.length > 0
                               ? lumivo.sourceSummary + " · " + lumivo.sourceFps.toFixed(2)
                               : "–"
-                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 13
                         horizontalAlignment: Text.AlignRight
                     }
-                    Text { text: qsTr("Output"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Output"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
                     Text {
                         Layout.fillWidth: true
                         text: lumivo.outputSummary.length > 0 ? lumivo.outputSummary : "–"
-                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 13
                         horizontalAlignment: Text.AlignRight
                     }
-                    Text { text: qsTr("Optical flow"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Optical flow"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
                     Text {
                         Layout.fillWidth: true
                         text: lumivo.flowBackend.length > 0 ? lumivo.flowBackend : qsTr("Not run")
-                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 13
                         horizontalAlignment: Text.AlignRight
                     }
-                    Text { text: qsTr("Color"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Color"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
                     Text {
                         Layout.fillWidth: true
                         text: lumivo.colorStatus.length > 0 ? lumivo.colorStatus : "–"
-                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 13
                         horizontalAlignment: Text.AlignRight
                         elide: Text.ElideRight
                     }
                     // The shown monitor: the video's while playing, otherwise the window's.
-                    Text { text: qsTr("Windows HDR"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Windows HDR"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
                     Text {
                         objectName: "pro-display-hdr"
                         Layout.fillWidth: true
                         text: lumivo.displayHdr > 0 ? qsTr("On") : lumivo.displayHdr === 0 ? qsTr("Off") : qsTr("Unknown")
-                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 13
                         horizontalAlignment: Text.AlignRight
                     }
-                    Text { text: qsTr("Variable refresh"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Variable refresh"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
                     Text {
                         objectName: "pro-display-vrr"
                         Layout.fillWidth: true
                         text: lumivo.vrrSummary + (lumivo.displayRefreshHz > 0 ? " · " + lumivo.displayRefreshHz.toFixed(0) + " Hz" : "")
-                        color: lumivo.vrrState >= 4 ? Theme.ok : Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: lumivo.vrrState >= 4 ? Theme.ok : Theme.t1; font.family: Theme.fontMono; font.pixelSize: 13
                         horizontalAlignment: Text.AlignRight
                         elide: Text.ElideRight
                     }
                     // Network / server playback (#48): buffer, download speed, reconnects.
-                    Text { visible: lumivo.networkActive; text: qsTr("Network"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { visible: lumivo.networkActive; text: qsTr("Network"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
                     Text {
                         objectName: "pro-network-summary"
                         visible: lumivo.networkActive
                         Layout.fillWidth: true
                         text: lumivo.networkSummary
-                        color: lumivo.networkHolding ? Theme.warn : Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: lumivo.networkHolding ? Theme.warn : Theme.t1; font.family: Theme.fontMono; font.pixelSize: 13
                         horizontalAlignment: Text.AlignRight
                         // The card is narrow: the three figures wrap instead of losing the last one.
                         wrapMode: Text.WordWrap
@@ -1154,10 +1175,12 @@ VPage {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredWidth: 300
-            radius: Theme.rCard
-            color: Theme.card
-            border.width: 1
+            radius: 0
+            color: "transparent"
+            border.width: 0
             border.color: Theme.stroke
+            // Hairline between this reading and the one before it.
+            Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.topMargin: 14; anchors.bottomMargin: 14; width: 1; color: Theme.stroke; visible: parent.x > 0 }
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
@@ -1170,7 +1193,7 @@ VPage {
                         text: qsTr("Budget ") + lumivo.stageBudgetMs.toFixed(1) + qsTr(" ms / frame")
                         color: Theme.t3
                         font.family: Theme.fontMono
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                 }
                 // Compact 1-line signal fallback when narrow window hides the left Signal card.
@@ -1183,7 +1206,7 @@ VPage {
                         elide: Text.ElideRight
                         color: Theme.t3
                         font.family: Theme.fontMono
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         text: (lumivo.sourceSummary.length > 0 ? lumivo.sourceSummary + " · " + lumivo.sourceFps.toFixed(0) + "p" : "–")
                               + (lumivo.colorStatus.length > 0 ? " · " + lumivo.colorStatus : "")
                               + (lumivo.displayRefreshHz > 0 ? " · " + Math.round(lumivo.displayRefreshHz) + "Hz" : "")
@@ -1203,7 +1226,7 @@ VPage {
                     }
                     // The value column fits "000.0 ms" and the unmeasured word in the interface
                     // language (a fixed 48px let the English "Not measured" run out of the card).
-                    FontMetrics { id: stageValueMetrics; font.family: Theme.fontMono; font.pixelSize: 11 }
+                    FontMetrics { id: stageValueMetrics; font.family: Theme.fontMono; font.pixelSize: 12 }
                     readonly property real stageValueWidth: Math.min(120, Math.ceil(Math.max(stageValueMetrics.advanceWidth("000.0 ms"), stageValueMetrics.advanceWidth(qsTr("Not measured")))) + 2)
                     Layout.fillWidth: true
                     columns: meter2.width - 28 >= 2 * (stageLabelWidth + stageValueWidth + 16) + 16 ? 2 : 1
@@ -1274,7 +1297,7 @@ VPage {
                                 : modelData.label + " · " + qsTr("Average ") + modelData.ms.toFixed(2) + " ms · P95 " + (modelData.p95 || 0).toFixed(2) + qsTr(" ms (last second)")
                             color: modelData.measured ? Theme.t1 : Theme.t3
                             font.family: Theme.fontMono
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             horizontalAlignment: Text.AlignRight
                         }
                     }
@@ -1292,10 +1315,12 @@ VPage {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredWidth: 230
-            radius: Theme.rCard
-            color: Theme.card
-            border.width: 1
+            radius: 0
+            color: "transparent"
+            border.width: 0
             border.color: Theme.stroke
+            // Hairline between this reading and the one before it.
+            Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.topMargin: 14; anchors.bottomMargin: 14; width: 1; color: Theme.stroke; visible: parent.x > 0 }
             ColumnLayout {
                 id: meter3Content
                 anchors.fill: parent
@@ -1336,7 +1361,7 @@ VPage {
                                     text: lumivo.submitFpsLabel
                                     color: Theme.t3
                                     font.family: Theme.fontUi
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                 }
                             }
                             Rectangle { implicitWidth: 1; implicitHeight: 22; color: Theme.stroke2 }
@@ -1363,7 +1388,7 @@ VPage {
                                     text: qsTr("Display")
                                     color: Theme.t3
                                     font.family: Theme.fontUi
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                 }
                             }
                             Rectangle { implicitWidth: 1; implicitHeight: 22; color: Theme.stroke2 }
@@ -1390,7 +1415,7 @@ VPage {
                                     text: qsTr("1% low")
                                     color: Theme.t3
                                     font.family: Theme.fontUi
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                 }
                             }
                         }
@@ -1434,18 +1459,18 @@ VPage {
                             columns: 2
                             columnSpacing: 14
                             rowSpacing: 3
-                            Text { text: qsTr("Waiting to present in-process"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                            Text { text: qsTr("Waiting to present in-process"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
                             Text {
                                 Layout.fillWidth: true
                                 text: lumivo.queuedFramesKnown ? lumivo.queuedFrames.toFixed(0) + qsTr(" frames") : qsTr("N/A")
-                                color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                                color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 13
                                 horizontalAlignment: Text.AlignRight
                             }
-                            Text { text: qsTr("Skipped source frames"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                            Text { text: qsTr("Skipped source frames"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
                             Text {
                                 Layout.fillWidth: true
                                 text: String(lumivo.skippedFrames)
-                                color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                                color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 13
                                 horizontalAlignment: Text.AlignRight
                             }
                         }
@@ -1502,7 +1527,7 @@ VPage {
                         text: lumivo.submitFpsLabel
                         color: Theme.t3
                         font.family: Theme.fontUi
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                     }
                 }
                 Rectangle { implicitWidth: 1; implicitHeight: 22; color: Theme.stroke2 }
@@ -1523,7 +1548,7 @@ VPage {
                         text: qsTr("Display")
                         color: Theme.t3
                         font.family: Theme.fontUi
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                     }
                 }
                 Rectangle { implicitWidth: 1; implicitHeight: 22; color: Theme.stroke2 }
@@ -1544,7 +1569,7 @@ VPage {
                         text: qsTr("1% low")
                         color: Theme.t3
                         font.family: Theme.fontUi
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                     }
                 }
             }
@@ -1566,7 +1591,7 @@ VPage {
                         Layout.minimumWidth: 0
                         elide: Text.ElideRight
                         font.family: Theme.fontMono
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         color: Theme.t2
                         text: {
                             let parts = []
@@ -1671,7 +1696,7 @@ VPage {
         id: inspectorSplit
         objectName: "pro-inspector-split"
         visible: !root.overlay
-        x: insp.x - 10
+        x: insp.x + insp.width
         y: insp.y
         width: 10
         height: insp.height
@@ -1687,7 +1712,7 @@ VPage {
         }
         onPositionChanged: mouse => {
             if (!pressed) return
-            root.inspectorDrag = Math.max(376, Math.min(root.inspectorMax, pressWidth - (mapToItem(root, mouse.x, 0).x - pressX)))
+            root.inspectorDrag = Math.max(376, Math.min(root.inspectorMax, pressWidth + (mapToItem(root, mouse.x, 0).x - pressX)))
         }
         onReleased: {
             const width = Math.round(root.inspectorWidth)
@@ -1710,7 +1735,7 @@ VPage {
         ToolTip {
             visible: inspectorSplit.containsMouse && !inspectorSplit.pressed
             delay: 600
-            x: -implicitWidth - 6
+            x: parent.width + 6
             y: inspectorSplit.mouseY + 16
             text: qsTr("Drag to resize the settings panel · double-click to reset")
         }
@@ -1720,8 +1745,8 @@ VPage {
         objectName: "pro-inspector"
         readonly property bool videoCover: root.overlay
         property real coverRadius: radius
-        anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.left: parent.left
+        anchors.leftMargin: 14
         anchors.top: head.bottom
         anchors.topMargin: 10
         anchors.bottom: parent.bottom
@@ -1736,7 +1761,7 @@ VPage {
         states: State {
             name: "overlay"
             when: root.overlay
-            AnchorChanges { target: insp; anchors.right: undefined; anchors.left: root.left; anchors.top: root.top }
+            AnchorChanges { target: insp; anchors.left: root.left; anchors.top: root.top }
             PropertyChanges { target: insp; anchors.leftMargin: 16; anchors.topMargin: 16; anchors.bottomMargin: 16 }
         }
         // A click on the panel's own background is not a click on the picture.
@@ -1748,56 +1773,70 @@ VPage {
             anchors.rightMargin: root.tab === "color" ? insp.border.width : 0
             spacing: 0
 
-            // .insp-tabs: five tabs, equal width, 30px, radius 9.
-            RowLayout {
+            // Section tiles: an icon over a short label; the chosen tile is lit.
+            Rectangle {
                 Layout.fillWidth: true
                 Layout.margins: 8
-                spacing: 2
-                Repeater {
-                    model: [
-                        { id: "quality", label: qsTr("Quality") },
-                        { id: "fg", label: qsTr("Frame Gen") },
-                        { id: "color", label: qsTr("Color") },
-                        { id: "audio", label: qsTr("Audio") },
-                        { id: "display", label: qsTr("Display") }
-                    ]
-                    // Underlined text tabs: the chosen tab gets a gradient bar under its label.
-                    delegate: Rectangle {
-                        id: tabItem
-                        required property var modelData
-                        readonly property bool current: root.tab === modelData.id
-                        Layout.fillWidth: true
-                        implicitWidth: tabLabel.implicitWidth + 10
-                        implicitHeight: Math.max(34, tabLabel.implicitHeight + 14)
-                        radius: 8
-                        color: !current && tabHover.hovered ? Theme.tint(0.04) : "transparent"
-                        Behavior on color { ColorAnimation { duration: Theme.d(200) } }
-                        Text {
-                            id: tabLabel
-                            width: Math.max(1, parent.width - 6)
-                            anchors.centerIn: parent
-                            anchors.verticalCenterOffset: -2
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.Wrap
-                            text: modelData.label
-                            color: tabItem.current ? Theme.t1 : Theme.t3
+                implicitHeight: tabRow.implicitHeight + 8
+                radius: 14
+                color: Theme.tint(0.025)
+                border.width: 1
+                border.color: Theme.stroke
+                RowLayout {
+                    id: tabRow
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    spacing: 4
+                    Repeater {
+                        model: [
+                            { id: "quality", label: qsTr("Quality"), icon: "sparkles" },
+                            { id: "fg", label: qsTr("Frame Gen"), icon: "zap" },
+                            { id: "color", label: qsTr("Color"), icon: "palette" },
+                            { id: "audio", label: qsTr("Audio"), icon: "music" },
+                            { id: "display", label: qsTr("Display"), icon: "monitor" }
+                        ]
+                        delegate: Rectangle {
+                            id: tabItem
+                            required property var modelData
+                            readonly property bool current: root.tab === modelData.id
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            implicitWidth: tabLabel.implicitWidth + 8
+                            implicitHeight: Math.max(50, tabLabel.implicitHeight + 34)
+                            radius: 10
+                            color: current ? Theme.accentSoft : (tabHover.hovered ? Theme.tint(0.05) : "transparent")
+                            border.width: current ? 1 : 0
+                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
                             Behavior on color { ColorAnimation { duration: Theme.d(200) } }
-                            font.family: Theme.fontUi
-                            font.pixelSize: Theme.fsBody
-                            font.weight: tabItem.current ? Font.DemiBold : Font.Medium
+                            VIcon {
+                                id: tabIcon
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.top: parent.top
+                                anchors.topMargin: 8
+                                name: tabItem.modelData.icon
+                                size: 16
+                                color: tabItem.current ? Theme.accent : Theme.t3
+                            }
+                            Text {
+                                id: tabLabel
+                                width: Math.max(1, parent.width - 4)
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.top: tabIcon.bottom
+                                anchors.topMargin: 5
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                                text: tabItem.modelData.label
+                                color: tabItem.current ? Theme.t1 : Theme.t3
+                                Behavior on color { ColorAnimation { duration: Theme.d(200) } }
+                                font.family: Theme.fontUi
+                                font.pixelSize: Theme.fsSmall
+                                font.weight: tabItem.current ? Font.DemiBold : Font.Medium
+                            }
+                            HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: root.tab = tabItem.modelData.id }
+                            Accessible.role: Accessible.PageTab
+                            Accessible.name: tabItem.modelData.label
                         }
-                        VAccentFill {
-                            anchors.bottom: parent.bottom
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            height: 2.5
-                            radius: 1.25
-                            width: tabItem.current ? Math.min(parent.width - 8, tabLabel.contentWidth + 8) : 0
-                            opacity: tabItem.current ? 1 : 0
-                            Behavior on width { NumberAnimation { duration: Theme.d(280); easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: Theme.d(160) } }
-                        }
-                        HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: root.tab = modelData.id }
                     }
                 }
             }
@@ -1832,9 +1871,9 @@ VPage {
                             visible: hasBudget
                             text: headroom >= 0 ? qsTr("%1 ms headroom").arg(headroom.toFixed(1)) : qsTr("Over budget +%1 ms").arg(Math.abs(headroom).toFixed(1))
                             color: headroom < 0 ? Theme.err : headroom < 2.0 ? Theme.warn : Theme.ok
-                            font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.Medium
+                            font.family: Theme.fontMono; font.pixelSize: 12; font.weight: Font.Medium
                         }
-                        Text { visible: !(lumivo.chainTotalMsKnown === true && lumivo.stageBudgetMs > 0); text: qsTr("Click to locate"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11 }
+                        Text { visible: !(lumivo.chainTotalMsKnown === true && lumivo.stageBudgetMs > 0); text: qsTr("Click to locate"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     }
                     Flow {
                         Layout.fillWidth: true
@@ -1853,7 +1892,7 @@ VPage {
                                 text: lumivo.sourceSummary && lumivo.sourceSummary.length > 0 ? lumivo.sourceSummary : qsTr("Input")
                                 color: Theme.t3
                                 font.family: Theme.fontUi
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
                         Repeater {
@@ -1863,7 +1902,7 @@ VPage {
                                 readonly property var nodeTiming: (lumivo.nodeTimings || ({}))[String(modelData.id)] || ({})
                                 readonly property string msBadge: nodeTiming.state === "measured" ? (" " + Number(nodeTiming.ms).toFixed(1) + "ms") : ""
                                 spacing: 2
-                                Text { text: "→"; color: Theme.t3; font.pixelSize: 10; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "→"; color: Theme.t3; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
                                 Rectangle {
                                     width: chipLabel.implicitWidth + 18
                                     height: 24
@@ -1878,7 +1917,7 @@ VPage {
                                         text: modelData.label + parent.parent.msBadge
                                         color: Theme.t1
                                         font.family: Theme.fontUi
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.strikeout: !modelData.enabled
                                     }
                                     HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -1894,7 +1933,7 @@ VPage {
                         Text {
                             visible: (lumivo.flowBackend || "").length > 0
                             text: qsTr("Flow: ") + (lumivo.flowBackend || "")
-                            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11
+                            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12
                             Layout.fillWidth: true; elide: Text.ElideRight
                         }
                     }
@@ -2246,7 +2285,7 @@ VPage {
                                           qsTr("No reprojection and no optical flow, so moving areas do not smear. Runs after the last NR layer, before super resolution and frame generation.")
                                     wrapMode: Text.WordWrap
                                     color: Theme.t3
-                                    font.family: Theme.fontUi; font.pixelSize: 11
+                                    font.family: Theme.fontUi; font.pixelSize: 12
                                 }
                                 VRow {
                                     label: qsTr("Stabilization strength")
@@ -2301,7 +2340,7 @@ VPage {
                                     text: qsTr("Reuses the previous frame's AI enhancement aligned by motion on calm scenes to cut GPU load. Great for 60+ fps or 4K drops; turn off if fast camera whips show trails. Exports and paused frames always run full per-frame inference.")
                                     wrapMode: Text.WordWrap
                                     color: Theme.t3
-                                    font.family: Theme.fontUi; font.pixelSize: 11
+                                    font.family: Theme.fontUi; font.pixelSize: 12
                                 }
                                 VRow {
                                     label: qsTr("Reuse mode")
@@ -3114,10 +3153,11 @@ VPage {
         property string tag: ""
         property bool active: false
         Layout.fillWidth: true
+        Layout.fillHeight: true
         Layout.preferredWidth: 1
         implicitHeight: modeCol.implicitHeight + 24
         radius: 12
-        color: active ? Qt.rgba(1, 138 / 255, 61 / 255, 0.08) : Theme.card2
+        color: active ? Theme.accentSoft : Theme.card2
         border.width: 1
         border.color: active ? Theme.accent : Theme.stroke
         ColumnLayout {
@@ -3142,10 +3182,21 @@ VPage {
                 Layout.fillWidth: true
                 text: mc.detail
                 color: Theme.t3
-                font.family: Theme.fontUi; font.pixelSize: 11
+                font.family: Theme.fontUi; font.pixelSize: 12
                 wrapMode: Text.WordWrap
             }
-            VTag { text: mc.tag; kind: mc.active ? "acc" : "" }
+            // A wrapping note: a one-line tag ran past the card for longer text.
+            Text {
+                Layout.fillWidth: true
+                Layout.topMargin: 2
+                visible: mc.tag.length > 0
+                text: mc.tag
+                color: mc.active ? Qt.lighter(Theme.accent, 1.2) : Theme.t2
+                font.family: Theme.fontUi; font.pixelSize: 12
+                font.weight: Font.Medium
+                wrapMode: Text.WordWrap
+                lineHeight: 1.2
+            }
         }
     }
     component Bullet: RowLayout {
@@ -3158,7 +3209,7 @@ VPage {
             Layout.fillWidth: true
             text: bl.text
             color: Theme.t2
-            font.family: Theme.fontUi; font.pixelSize: 12
+            font.family: Theme.fontUi; font.pixelSize: 13
             wrapMode: Text.WordWrap
             lineHeight: 1.25
         }

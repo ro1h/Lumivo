@@ -55,7 +55,7 @@ DialogLayer {
                             text: modelData.channels > 0 ? modelData.channels + qsTr(" ch") : ""
                             color: Theme.t3
                             font.family: Theme.fontUi
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                     }
                     VIcon {

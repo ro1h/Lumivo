@@ -21,7 +21,7 @@ Item {
     readonly property bool hintUnder: hint.length > 0 && (hintBelow
         || (width > 0 && !stacked && textRoom < 160 && hintMetrics.advanceWidth(hint) > textRoom * 2))
     FontMetrics { id: labelMetrics; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody }
-    FontMetrics { id: hintMetrics; font.family: Theme.fontUi; font.pixelSize: 11 }
+    FontMetrics { id: hintMetrics; font.family: Theme.fontUi; font.pixelSize: 12 }
     default property alias control: slot.data
     // The row's slider, when its control is one (typed values beside the number).
     readonly property Item valueSlider: {
@@ -67,7 +67,7 @@ Item {
                 text: row.hint
                 color: row.hintColor
                 font.family: Theme.fontUi
-                font.pixelSize: 11
+                font.pixelSize: 12
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -114,7 +114,7 @@ Item {
         text: row.hint
         color: row.hintColor
         font.family: Theme.fontUi
-        font.pixelSize: 11
+        font.pixelSize: 12
         wrapMode: Text.WordWrap
     }
 }

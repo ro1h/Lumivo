@@ -44,7 +44,7 @@ Popup {
         Text {
             Layout.fillWidth: true
             text: qsTr("Resolution, frame rate and pixel format in one list, including uncommon rates. Both views share the same exact selection. Range candidates are verified on connection.")
-            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11; wrapMode: Text.WordWrap
+            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.WordWrap
         }
         Basic.TextField {
             id: search
@@ -52,11 +52,11 @@ Popup {
             Layout.fillWidth: true
             placeholderText: qsTr("Search, e.g. 1920 60 NV12")
             color: Theme.t1; placeholderTextColor: Theme.t3
-            font.family: Theme.fontUi; font.pixelSize: 12
+            font.family: Theme.fontUi; font.pixelSize: 13
             background: Rectangle { color: Theme.tint(0.05); radius: 8; border.color: Theme.stroke }
             onTextEdited: searchDelay.restart()
         }
-        Text { text: qsTr("%1 / %2 formats").arg(picker.filtered.length).arg(picker.formats.length); color: Theme.t3; font.pixelSize: 11 }
+        Text { text: qsTr("%1 / %2 formats").arg(picker.filtered.length).arg(picker.formats.length); color: Theme.t3; font.pixelSize: 12 }
         ListView {
             id: list
             objectName: "capture-legacy-list"
@@ -74,7 +74,7 @@ Popup {
                 contentItem: Text {
                     text: modelData.label
                     color: modelData.disabled ? Theme.t3 : modelData.danger ? Theme.err : modelData.costHint ? Theme.warn : Theme.t1
-                    font.family: Theme.fontMono; font.pixelSize: 11
+                    font.family: Theme.fontMono; font.pixelSize: 12
                     elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle { radius: 6; color: parent.highlighted ? Theme.tint(0.10) : parent.hovered ? Theme.tint(0.05) : "transparent" }
@@ -82,7 +82,7 @@ Popup {
                 ToolTip.text: modelData.label
                 onClicked: { picker.selected(modelData.id); picker.close() }
             }
-            Text { anchors.centerIn: parent; visible: list.count === 0; text: qsTr("No matching formats"); color: Theme.t3; font.pixelSize: 12 }
+            Text { anchors.centerIn: parent; visible: list.count === 0; text: qsTr("No matching formats"); color: Theme.t3; font.pixelSize: 13 }
         }
     }
 }

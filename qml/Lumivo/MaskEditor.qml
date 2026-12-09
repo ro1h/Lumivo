@@ -21,7 +21,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         color: editor.drawShape.length>0?Theme.accent:Theme.t3
         font.family: Theme.fontUi
-        font.pixelSize: 11
+        font.pixelSize: 12
     }
     RowLayout {
         Layout.fillWidth: true

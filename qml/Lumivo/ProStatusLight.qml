@@ -50,7 +50,7 @@ RowLayout {
             text: (light.action.length > 0 ? light.summary : light.description).replace(/ fps\b/g, "\u00A0fps")
             color: light.tone
             font.family: Theme.fontUi
-            font.pixelSize: 11
+            font.pixelSize: 12
             font.weight: Font.Medium
             horizontalAlignment: Text.AlignRight
             wrapMode: light.maximumLines === 1 ? Text.NoWrap : Text.Wrap
@@ -71,7 +71,7 @@ RowLayout {
                 text: statusTip.text
                 color: Theme.t1
                 font.family: Theme.fontUi
-                font.pixelSize: 12
+                font.pixelSize: 13
                 wrapMode: Text.Wrap
             }
         }

@@ -55,7 +55,7 @@ Item {
                               : modelData.label + " –"
                         color: modelData.measured ? Theme.accentInk : Theme.t3
                         font.family: Theme.fontMono
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         elide: Text.ElideRight
                         width: parent.width - 8
                         horizontalAlignment: Text.AlignHCenter

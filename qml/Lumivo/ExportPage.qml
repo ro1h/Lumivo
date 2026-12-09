@@ -31,7 +31,7 @@ VPage {
         wrapMode: Text.Wrap
         color: Theme.t3
         font.family: Theme.fontUi
-        font.pixelSize: 11
+        font.pixelSize: 12
     }
     component ExportScrollBar: Basic.ScrollBar {
         id: bar
@@ -55,7 +55,7 @@ VPage {
         implicitHeight: Math.max(30, contentItem.implicitHeight + 8)
         onActivated: index => picked(String(options[index].id))
         background: Rectangle { radius: 8; color: Theme.card2; border.color: Theme.stroke2 }
-        contentItem: Text { leftPadding: 10; rightPadding: 24; verticalAlignment: Text.AlignVCenter; text: choice.currentText; color: Theme.t1; wrapMode: Text.Wrap; font.family: Theme.fontUi; font.pixelSize: 12 }
+        contentItem: Text { leftPadding: 10; rightPadding: 24; verticalAlignment: Text.AlignVCenter; text: choice.currentText; color: Theme.t1; wrapMode: Text.Wrap; font.family: Theme.fontUi; font.pixelSize: 13 }
         indicator: VIcon { x: choice.width - 22; y: 8; name: "down"; size: 14; color: Theme.t3 }
         popup: Popup {
             id: choicesPopup
@@ -84,7 +84,7 @@ VPage {
                     enabled: modelData.disabled !== true
                     highlighted: index === choice.currentIndex
                     background: Rectangle { radius: 5; color: parent.highlighted ? Theme.card3 : "transparent" }
-                    contentItem: Text { text: modelData.label; color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter; wrapMode: Text.Wrap }
+                    contentItem: Text { text: modelData.label; color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 13; verticalAlignment: Text.AlignVCenter; wrapMode: Text.Wrap }
                     onClicked: { choice.picked(String(modelData.id)); choicesPopup.close() }
                 }
             }
@@ -95,7 +95,7 @@ VPage {
         x: 12; y: 12 + root.topChromeInset; width: parent.width - 24; height: 32
         spacing: 12
         VH2 { text: qsTr("Export") }
-        Text { visible: !root.compact; text: qsTr("Arrange the files first, then export them in order"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+        Text { visible: !root.compact; text: qsTr("Arrange the files first, then export them in order"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
         Item { Layout.fillWidth: true }
         VSeg {
             objectName: "export-tabs"
@@ -115,7 +115,7 @@ VPage {
         RowLayout {
             id: queueHead
             x: 10; y: 10; width: parent.width - 20; height: 30; spacing: 5
-            Text { text: qsTr("Queue ") + lumivo.exportQueueModel.count; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 12 }
+            Text { text: qsTr("Queue ") + lumivo.exportQueueModel.count; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 13 }
             Item { Layout.fillWidth: true }
             VButton { objectName: "export-add-files"; text: qsTr("Add"); iconName: "plus"; onClicked: lumivo.addExportFilesDialog() }
             VButton { objectName: "export-clear-queue"; ghost: true; text: lumivo.exportRunning ? qsTr("Clear waiting") : qsTr("Clear"); onClicked: lumivo.exportQueueModel.clearWaiting() }
@@ -177,9 +177,9 @@ VPage {
                     Image { source: lumivo.fileThumbnailId(row.input, 0); asynchronous: true; fillMode: Image.PreserveAspectFit; Layout.preferredWidth: 44; Layout.preferredHeight: 42 }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 3
-                        Text { Layout.fillWidth: true; text: row.name; color: Theme.t1; elide: Text.ElideMiddle; font.family: Theme.fontUi; font.pixelSize: 12 }
-                        Text { Layout.fillWidth: true; text: root.stateText(row.state, row.progress, row.inspecting); color: row.state === "failed" ? Theme.err : Theme.t3; elide: Text.ElideRight; font.family: Theme.fontUi; font.pixelSize: 10 }
-                        Text { Layout.fillWidth: true; text: row.duration > 0 ? lumivo.formatTime(row.duration) : ""; color: Theme.t3; font.pixelSize: 10 }
+                        Text { Layout.fillWidth: true; text: row.name; color: Theme.t1; elide: Text.ElideMiddle; font.family: Theme.fontUi; font.pixelSize: 13 }
+                        Text { Layout.fillWidth: true; text: root.stateText(row.state, row.progress, row.inspecting); color: row.state === "failed" ? Theme.err : Theme.t3; elide: Text.ElideRight; font.family: Theme.fontUi; font.pixelSize: 11 }
+                        Text { Layout.fillWidth: true; text: row.duration > 0 ? lumivo.formatTime(row.duration) : ""; color: Theme.t3; font.pixelSize: 11 }
                     }
                     VButton {
                         visible: row.state === "failed"
@@ -199,7 +199,7 @@ VPage {
                 width: Math.max(1, parent.width - 24)
                 visible: lumivo.exportQueueModel.count === 0
                 spacing: 8
-                Text { width: parent.width; text: root.compact ? qsTr("Add or drop several videos") : qsTr("Add or drop several videos\nAdding does not start the export"); horizontalAlignment: Text.AlignHCenter; color: Theme.t3; wrapMode: Text.Wrap; font.family: Theme.fontUi; font.pixelSize: 12 }
+                Text { width: parent.width; text: root.compact ? qsTr("Add or drop several videos") : qsTr("Add or drop several videos\nAdding does not start the export"); horizontalAlignment: Text.AlignHCenter; color: Theme.t3; wrapMode: Text.Wrap; font.family: Theme.fontUi; font.pixelSize: 13 }
                 VButton { anchors.horizontalCenter: parent.horizontalCenter; visible: lumivo.hasSource && !lumivo.isCapture && queueList.height > 80; text: qsTr("Add current file"); onClicked: lumivo.addCurrentExportFile() }
             }
         }
@@ -269,7 +269,7 @@ VPage {
                             implicitWidth: 100
                             implicitHeight: 28
                             color: Theme.t1
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             selectByMouse: true
                             validator: IntValidator { bottom: 1; top: 300 }
                             // exportChanged also covers codec, size and track choices. Keep the
@@ -320,9 +320,9 @@ VPage {
                                     implicitWidth: 17; implicitHeight: 17; radius: 4
                                     color: trackCheck.checked ? (trackCheck.enabled ? Theme.accent : Theme.t3) : Theme.card2
                                     border.color: trackCheck.checked ? color : Theme.stroke2
-                                    Text { anchors.centerIn: parent; text: "✓"; visible: trackCheck.checked; color: Theme.card; font.pixelSize: 12 }
+                                    Text { anchors.centerIn: parent; text: "✓"; visible: trackCheck.checked; color: Theme.card; font.pixelSize: 13 }
                                 }
-                                contentItem: Text { text: parent.text; leftPadding: parent.indicator.width + 8; color: Theme.t2; font.pixelSize: 11; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
+                                contentItem: Text { text: parent.text; leftPadding: parent.indicator.width + 8; color: Theme.t2; font.pixelSize: 12; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
                                 onClicked: lumivo.toggleExportTrack(modelData.audio, modelData.index, checked)
                             }
                             Note { text: modelData.action; color: modelData.compatible ? Theme.t3 : Theme.err }
@@ -352,7 +352,7 @@ VPage {
         radius: Theme.rCard; color: Theme.card; border.color: Theme.stroke
         ColumnLayout {
             anchors.fill: parent; anchors.margins: root.compact ? 6 : 10; spacing: 5
-            Text { objectName: "export-status"; Layout.fillWidth: true; visible: !root.compact; text: lumivo.exportStatus; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 11; elide: Text.ElideRight; ToolTip.text: text; ToolTip.visible: statusHover.hovered; HoverHandler { id: statusHover } }
+            Text { objectName: "export-status"; Layout.fillWidth: true; visible: !root.compact; text: lumivo.exportStatus; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 12; elide: Text.ElideRight; ToolTip.text: text; ToolTip.visible: statusHover.hovered; HoverHandler { id: statusHover } }
             Basic.ProgressBar {
                 id: exportProgressBar
                 objectName: "export-progress"; Layout.fillWidth: true; Layout.preferredHeight: 5; from: 0; to: 1; value: lumivo.exportProgress
@@ -361,7 +361,7 @@ VPage {
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
-                Text { visible: root.compact; Layout.fillWidth: true; text: lumivo.exportStatus; color: Theme.t2; elide: Text.ElideRight; font.pixelSize: 11 }
+                Text { visible: root.compact; Layout.fillWidth: true; text: lumivo.exportStatus; color: Theme.t2; elide: Text.ElideRight; font.pixelSize: 12 }
                 VButton { objectName: "export-start"; Layout.fillWidth: !root.compact; primary: !lumivo.exportRunning; text: lumivo.exportRunning ? (lumivo.exportPaused ? qsTr("Continue export") : qsTr("Pause export")) : qsTr("Start export ") + lumivo.exportReadyCount + qsTr(" items"); enabled: root.exportKind === "video" && (lumivo.exportRunning || (lumivo.exportReadyCount > 0 && (lumivo.exportRateControl === 2 || bitrateEditor.acceptableInput))); onClicked: lumivo.exportRunning ? lumivo.pauseExport(!lumivo.exportPaused) : lumivo.startExport() }
                 VButton { objectName: "export-cancel"; visible: lumivo.exportRunning; text: qsTr("Cancel"); onClicked: lumivo.cancelExport() }
             }
@@ -434,7 +434,7 @@ VPage {
                     height: lb.implicitHeight + 8
                     radius: 6
                     color: Qt.rgba(0, 0, 0, 0.6)
-                    Text { id: lb; anchors.centerIn: parent; text: modelData.t; color: "#FFFFFF"; font.family: Theme.fontUi; font.pixelSize: 11 }
+                    Text { id: lb; anchors.centerIn: parent; text: modelData.t; color: "#FFFFFF"; font.family: Theme.fontUi; font.pixelSize: 12 }
                 }
             }
         }
@@ -599,7 +599,7 @@ VPage {
                 Layout.fillWidth: true
                 visible: !root.compact
                 text: qsTr("Export ") + lumivo.formatTime(trimCard.inAt) + " – " + lumivo.formatTime(trimCard.outAt)
-                color: Theme.t2; font.family: Theme.fontMono; font.pixelSize: 11
+                color: Theme.t2; font.family: Theme.fontMono; font.pixelSize: 12
                 elide: Text.ElideRight
             }
         }

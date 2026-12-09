@@ -125,7 +125,7 @@ DialogLayer {
                                   : (modelData.nodeMode ? qsTr("Node presets") : qsTr("List presets"))
                             color: Theme.t3
                             font.family: Theme.fontUi
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             elide: Text.ElideRight
                         }
                     }

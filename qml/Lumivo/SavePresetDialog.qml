@@ -76,7 +76,7 @@ DialogLayer {
         Layout.fillWidth: true
         Layout.topMargin: 4
         spacing: 6
-        Text { text: qsTr("Preset name"); color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 12 }
+        Text { text: qsTr("Preset name"); color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 13 }
         DialogTextField {
             id: presetNameField
             objectName: "preset-name"
@@ -91,7 +91,7 @@ DialogLayer {
                   : qsTr("The name appears in the preset menus of Minimal mode and the Export page")
             color: saveDialog.nameTaken ? Theme.warn : Theme.ok
             font.family: Theme.fontUi
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
     }
     DialogSection { text: qsTr("What will be saved · what is in use now") + saveDialog.kindLabel + qsTr("Settings") }
@@ -124,7 +124,7 @@ DialogLayer {
                         Layout.preferredWidth: 110
                         text: saveDialog.nodeLabel(modelData)
                         color: modelData.enabled ? Theme.t1 : Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 12
+                        font.family: Theme.fontUi; font.pixelSize: 13
                         font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
                         elide: Text.ElideRight
                     }
@@ -132,7 +132,7 @@ DialogLayer {
                         Layout.fillWidth: true
                         text: saveDialog.nodeSummary(modelData)
                         color: Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 11
+                        font.family: Theme.fontUi; font.pixelSize: 12
                         elide: Text.ElideRight
                     }
                     VTag { visible: !modelData.enabled; text: qsTr("Off") }

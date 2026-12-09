@@ -13,7 +13,7 @@ ColumnLayout {
         text: qsTr("Edge-preserving, single-frame filtering with separate luma and chroma controls.")
         color: Theme.t3
         font.family: Theme.fontUi
-        font.pixelSize: 11
+        font.pixelSize: 12
         wrapMode: Text.WordWrap
     }
 

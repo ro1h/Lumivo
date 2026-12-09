@@ -17,7 +17,7 @@ Rectangle {
         text: control.rateLabel
         color: Theme.t1
         font.family: Theme.fontMono
-        font.pixelSize: 12
+        font.pixelSize: 13
     }
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: rateMenu.openAt(control, "up") }

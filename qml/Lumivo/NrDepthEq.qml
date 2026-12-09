@@ -92,7 +92,7 @@ Rectangle {
                 text: qsTr("Shape across shallow → deep → output bands · drag for live preview · double-click a band to reset")
                 color: Theme.t3
                 font.family: Theme.fontUi
-                font.pixelSize: 11
+                font.pixelSize: 12
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
@@ -143,7 +143,7 @@ Rectangle {
                         text: modelData.label
                         color: Theme.t3
                         font.family: Theme.fontMono
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                     }
                 }
             }
@@ -255,7 +255,7 @@ Rectangle {
                             text: col.curVal.toFixed(2)
                             color: col.edited ? Theme.accent : Theme.t2
                             font.family: Theme.fontMono
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.weight: col.edited ? Font.DemiBold : Font.Normal
                         }
                         // Band title & subtitle below bottom line
@@ -268,7 +268,7 @@ Rectangle {
                                 text: col.modelData.title
                                 color: col.edited ? Theme.t1 : Theme.t2
                                 font.family: Theme.fontUi
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.weight: col.edited ? Font.DemiBold : Font.Normal
                             }
                         }

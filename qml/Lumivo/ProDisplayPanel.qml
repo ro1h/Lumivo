@@ -316,7 +316,7 @@ ColumnLayout {
                         text: qsTr("Applies to HDR10 or scRGB output, including RTX Video HDR conversion. Dim images may not reach the highlight thresholds.")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 11
+                        font.family: Theme.fontUi; font.pixelSize: 12
                     }
                         }
                     VAccordion {
@@ -381,7 +381,7 @@ ColumnLayout {
                         text: qsTr("Both selection modes edit the same curve; switching changes only how it is shown")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 11
+                        font.family: Theme.fontUi; font.pixelSize: 12
                     }
                     Flow {
                         objectName: "list-hdrcurve-mode"
@@ -439,7 +439,7 @@ ColumnLayout {
                             : qsTr("Custom: adjusted with the sliders below.")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 11
+                        font.family: Theme.fontUi; font.pixelSize: 12
                     }
                     Text {
                         Layout.fillWidth: true
@@ -447,7 +447,7 @@ ColumnLayout {
                         text: qsTr("Content: what kind of film is this?")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 11
+                        font.family: Theme.fontUi; font.pixelSize: 12
                     }
                     Flow {
                         objectName: "list-hdrcurve-content"
@@ -474,7 +474,7 @@ ColumnLayout {
                         text: qsTr("Ambient compensation: add some in a bright room; use none in a dark room")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 11
+                        font.family: Theme.fontUi; font.pixelSize: 12
                     }
                     Flow {
                         objectName: "list-hdrcurve-environment"
@@ -511,7 +511,7 @@ ColumnLayout {
                             : qsTr("Active: custom adjustments (no matching preset)")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 11
+                        font.family: Theme.fontUi; font.pixelSize: 12
                     }
                     // Current combination (custom): in free-combination mode, names the two chosen items. After manual
                     // tweaks nothing matches, but the row stays so it does not look "inactive".
@@ -528,7 +528,7 @@ ColumnLayout {
                                 : qsTr("No compensation"))
                         wrapMode: Text.WordWrap
                         color: Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 11
+                        font.family: Theme.fontUi; font.pixelSize: 12
                     }
                     // Equivalence note (custom): both preset sets write the same curve; with no compensation the two-axis
                     // combination equals a whole preset exactly, so the equivalence is stated here rather than looking as if
@@ -547,7 +547,7 @@ ColumnLayout {
                             : qsTr("Standard"))
                         wrapMode: Text.WordWrap
                         color: Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 11
+                        font.family: Theme.fontUi; font.pixelSize: 12
                     }
                     }
                             VAccordion {
@@ -652,7 +652,7 @@ ColumnLayout {
                                         + " · " + qsTr("System values are not measurements; enter a peak manually if needed")
                                     wrapMode: Text.WordWrap
                                     color: Theme.t3
-                                    font.family: Theme.fontUi; font.pixelSize: 11
+                                    font.family: Theme.fontUi; font.pixelSize: 12
                                 }
                                 Text {
                                     Layout.fillWidth: true
@@ -660,7 +660,7 @@ ColumnLayout {
                                     text: qsTr("This figure is the display's ceiling declaration, not a measurement, so the curve is not scaled by it.")
                                     wrapMode: Text.WordWrap
                                     color: Theme.t3
-                                    font.family: Theme.fontUi; font.pixelSize: 11
+                                    font.family: Theme.fontUi; font.pixelSize: 12
                                 }
                             }
 
@@ -686,7 +686,7 @@ ColumnLayout {
                             text: qsTr("Exact values for the three basic controls: shadows, brightness balance and highlight protection. Overall strength and display peak are already direct controls.")
                             wrapMode: Text.WordWrap
                             color: Theme.t3
-                            font.family: Theme.fontUi; font.pixelSize: 11
+                            font.family: Theme.fontUi; font.pixelSize: 12
                         }
                                                     Repeater {
                                                         model: [{key:"shadowLiftEv100",label:qsTr("Shadow lift"),from:-200,to:200,def:0,hint:qsTr("Units of 0.01 EV: positive lifts shadows, negative darkens them")},
@@ -897,7 +897,7 @@ ColumnLayout {
                         text: qsTr("The curve is off, so following does not change the picture yet.")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
-                        font.family: Theme.fontUi; font.pixelSize: 11
+                        font.family: Theme.fontUi; font.pixelSize: 12
                     }
                     VRow {
                         hintBelow: true

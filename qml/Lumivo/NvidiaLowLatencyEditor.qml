@@ -42,7 +42,7 @@ ColumnLayout {
     Text {
         Layout.fillWidth: true
         text: root.backend.running ? root.backend.presentationStatus : qsTr("Applies when a video is opened")
-        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11
+        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12
         wrapMode: Text.WordWrap
     }
 }

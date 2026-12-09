@@ -63,7 +63,7 @@ ColumnLayout {
                 text: lumivo.outputCustomFps.toFixed(3)
                 onEdited: text => { const v = Number(text); if (isFinite(v)) lumivo.outputCustomFps = v }
             }
-            Text { text: "FPS"; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11 }
+            Text { text: "FPS"; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
         }
     }
 }

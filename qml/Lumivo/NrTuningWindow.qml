@@ -444,7 +444,7 @@ Window {
                                 text: scard.subtitle
                                 color: Theme.t3
                                 font.family: Theme.fontUi
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -672,7 +672,7 @@ Window {
                                     text: qsTr("Workspaces")
                                     color: Theme.t3
                                     font.family: Theme.fontUi
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                 }
 
@@ -727,7 +727,7 @@ Window {
                                                     text: navItem.modelData.title
                                                     color: navItem.selected ? Theme.t1 : Theme.t2
                                                     font.family: Theme.fontUi
-                                                    font.pixelSize: 12
+                                                    font.pixelSize: 13
                                                     font.weight: navItem.selected ? Font.DemiBold : Font.Medium
                                                     elide: Text.ElideRight
                                                     Layout.fillWidth: true
@@ -736,7 +736,7 @@ Window {
                                                     text: navItem.modelData.sub
                                                     color: Theme.t3
                                                     font.family: Theme.fontUi
-                                                    font.pixelSize: 10
+                                                    font.pixelSize: 11
                                                     elide: Text.ElideRight
                                                     Layout.fillWidth: true
                                                 }
@@ -753,7 +753,7 @@ Window {
                                                     text: navItem.modelData.badge
                                                     color: Theme.accent
                                                     font.family: Theme.fontMono
-                                                    font.pixelSize: 10
+                                                    font.pixelSize: 11
                                                     font.weight: Font.DemiBold
                                                 }
                                             }
@@ -786,7 +786,7 @@ Window {
                                                 text: frame.residualStack ? qsTr("Residual Layer %1").arg(win.activeLayerOrdinal) : qsTr("NR Layer %1").arg(win.activeLayerOrdinal)
                                                 color: Theme.t1
                                                 font.family: Theme.fontUi
-                                                font.pixelSize: 12
+                                                font.pixelSize: 13
                                                 font.weight: Font.DemiBold
                                             }
                                             Item { Layout.fillWidth: true }
@@ -804,7 +804,7 @@ Window {
                                                                  : qsTr("Model %1 · %2").arg(frame.labModel === 1 ? "A" : frame.labModel === 2 ? "B" : "NR").arg(frame.sizeLabel))
                                             color: Theme.t3
                                             font.family: Theme.fontUi
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                         }
                                         Text {
                                             Layout.fillWidth: true
@@ -814,7 +814,7 @@ Window {
                                                   .arg(Number(frame.nrLayer?.intensity ?? 1).toFixed(2))
                                             color: Theme.t2
                                             font.family: Theme.fontMono
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                         }
                                     }
                                 }
@@ -882,7 +882,7 @@ Window {
                                                               .arg(frame.readLayerVal(frame.activePad.zKey, frame.activePad.zDef).toFixed(2))
                                                         color: Theme.accent
                                                         font.family: Theme.fontMono
-                                                        font.pixelSize: 11
+                                                        font.pixelSize: 12
                                                     }
                                                     VButton {
                                                         text: qsTr("Reset Plane")
@@ -996,8 +996,8 @@ Window {
                                                         }
 
                                                         // Corner semantic cues (top-right shifted left so the default (1.0,1.0) handle never overlaps text)
-                                                        Text { anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 8; text: padBox.p.bl; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 10 }
-                                                        Text { anchors.right: parent.right; anchors.top: parent.top; anchors.topMargin: 8; anchors.rightMargin: 28; text: padBox.p.tr; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 10 }
+                                                        Text { anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 8; text: padBox.p.bl; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11 }
+                                                        Text { anchors.right: parent.right; anchors.top: parent.top; anchors.topMargin: 8; anchors.rightMargin: 28; text: padBox.p.tr; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11 }
 
                                                         // Live coordinate readout pill
                                                         Rectangle {
@@ -1012,7 +1012,7 @@ Window {
                                                                 text: padBox.p.xLabel + " " + padBox.curXVal.toFixed(2) + " · " + padBox.p.yLabel + " " + padBox.curYVal.toFixed(2)
                                                                 color: Theme.t1
                                                                 font.family: Theme.fontMono
-                                                                font.pixelSize: 10
+                                                                font.pixelSize: 11
                                                             }
                                                         }
 
@@ -1060,7 +1060,7 @@ Window {
                                                 RowLayout {
                                                     Layout.fillWidth: true
                                                     spacing: 6
-                                                    Text { text: qsTr("Quick Feel"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11 }
+                                                    Text { text: qsTr("Quick Feel"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                                                     Repeater {
                                                         model: [
                                                             { id: "balanced", label: qsTr("Stock Balanced") },
@@ -1342,7 +1342,7 @@ Window {
                                                 Layout.fillWidth: true
                                                 wrapMode: Text.WordWrap
                                                 text: qsTr("Low-cost residual layers reuse the upstream real NR layer's delta. Configure anti-distortion guardrails on that upstream NR layer.")
-                                                color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12
+                                                color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13
                                             }
                                             VRow {
                                                 visible: !frame.residualStack
@@ -1482,7 +1482,7 @@ Window {
                                             wrapMode: Text.WordWrap
                                             color: Theme.t2
                                             font.family: Theme.fontUi
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             text: frame.residualStack
                                                   ? qsTr("Low-cost residual layers do not run standalone neural inference. Switch to the upstream real NR layer to tune the neural engine.")
                                                   : qsTr("Neural Engine Sculpting is not supported by this NR runtime. Select RTX 20–50 · SF 310.9.16 (Model A or B) under Pipeline & Runtime.")
@@ -1530,7 +1530,7 @@ Window {
                                                             text: frame.labStatus.length > 0 ? frame.labStatus : qsTr("12 tested core axes + 5-band depth EQ, drag for live hot-reload, release to save")
                                                             color: Theme.t3
                                                             font.family: Theme.fontUi
-                                                            font.pixelSize: 11
+                                                            font.pixelSize: 12
                                                             elide: Text.ElideRight
                                                             Layout.fillWidth: true
                                                         }
@@ -1562,7 +1562,7 @@ Window {
                                                 RowLayout {
                                                     Layout.fillWidth: true
                                                     spacing: 6
-                                                    Text { text: qsTr("Lumivo Tuning Presets"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11 }
+                                                    Text { text: qsTr("Lumivo Tuning Presets"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                                                     Repeater {
                                                         model: [
                                                             { id: "default", label: qsTr("Stock Balanced") },
@@ -1787,7 +1787,7 @@ Window {
                                                 Layout.fillWidth: true
                                                 visible: !frame.residualStack && frame.nrLayer.sizePolicy === 6
                                                 wrapMode: Text.WordWrap
-                                                color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11
+                                                color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12
                                                 text: qsTr("Auto scales 100%–40% by GPU load; prebuilt instances use ~1.7 GB extra VRAM.") +
                                                       (lumivo.nrAutoStatus.length > 0 ? "\n" + lumivo.nrAutoStatus : "")
                                             }

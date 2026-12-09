@@ -181,7 +181,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth:true
                         text:panel.state.enabled?qsTr("When off, this path does not exist at all: zero cost"):qsTr("Off · settings kept but not applied")
-                        color:Theme.t3;font.family:Theme.fontUi;font.pixelSize:11
+                        color:Theme.t3;font.family:Theme.fontUi;font.pixelSize:12
                         wrapMode:Text.Wrap
                     }
                 }
@@ -367,7 +367,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth:true;visible:section.index===1
                 text:qsTr("Temperature is relative; a capture card has no shooting white balance.")
-                color:Theme.t3;font.pixelSize:11;wrapMode:Text.WordWrap
+                color:Theme.t3;font.pixelSize:12;wrapMode:Text.WordWrap
             }
             Loader {
                 Layout.fillWidth:true;active:section.index===2&&panel.visible&&section.open;visible:active
@@ -452,7 +452,7 @@ ColumnLayout {
                 }
                 Text {
                     Layout.fillWidth:true;text:qsTr("Imported .cube files are kept in runtime_local/luts in the program folder; exports use the same copy.")
-                    color:Theme.t3;font.pixelSize:11;wrapMode:Text.WordWrap
+                    color:Theme.t3;font.pixelSize:12;wrapMode:Text.WordWrap
                 }
                 }
             }

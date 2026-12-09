@@ -165,7 +165,7 @@ DialogLayer {
                 : qsTr("No text in the area right now")
             color: reading.length ? Theme.t2 : Theme.t3
             font.family: Theme.fontUi
-            font.pixelSize: 12
+            font.pixelSize: 13
             wrapMode: Text.Wrap
             maximumLineCount: 3
             elide: Text.ElideRight

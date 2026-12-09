@@ -183,7 +183,7 @@ Popup {
                     text: modelData
                     color: Theme.accent
                     font.family: Theme.fontMono
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     font.strikeout: parent.repeated
                 }
             }
@@ -309,7 +309,7 @@ Popup {
                     text: qsTr("Step %1 of %2").arg(guide.stepIndex + 1).arg(guide.steps.length)
                     color: Theme.accent
                     font.family: Theme.fontUi
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
                 GuideButton {
                     id: closeButton

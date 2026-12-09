@@ -30,7 +30,7 @@ Rectangle {
              : tag.kind === "ok" ? Theme.ok
              : Theme.t2
         font.family: Theme.fontUi
-        font.pixelSize: 11
+        font.pixelSize: 12
         font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
     }
 }

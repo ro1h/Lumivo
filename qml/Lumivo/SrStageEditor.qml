@@ -40,7 +40,7 @@ ColumnLayout {
                 text: qsTr("Source is already 4K, no upscaling applied")
                 color: Theme.warn
                 font.family: Theme.fontUi
-                font.pixelSize: 12
+                font.pixelSize: 13
                 font.weight: Font.DemiBold
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
@@ -49,7 +49,7 @@ ColumnLayout {
                 text: qsTr("Console 4K output is often upscaled from 1080p/1440p, enable Smart SR in one click to descale and re-upscale cleanly, switch to 1:1 AI Deblur for same-resolution sharpening, or raise target size to 5K–8K.")
                 color: Theme.t1
                 font.family: Theme.fontUi
-                font.pixelSize: 11
+                font.pixelSize: 12
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
             }
@@ -135,7 +135,7 @@ ColumnLayout {
         opacity: enabled ? 1 : 0.4
         VSwitch { objectName: editor.namePrefix+"-smart-sr-toggle"; checked: lumivo.smartSr; onToggled: checked => lumivo.smartSr=checked }
     }
-    Text { text: lumivo.smartSrStatus; visible: text.length>0 && !editor.deblur && lumivo.smartSr; color: Theme.t2; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+    Text { text: lumivo.smartSrStatus; visible: text.length>0 && !editor.deblur && lumivo.smartSr; color: Theme.t2; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
     VRow {
         visible: !editor.deblur
         label: qsTr("Double super resolution")
@@ -259,6 +259,6 @@ ColumnLayout {
         }
     }
     // Running sizes of double SR or supersampling, and why a choice did not apply.
-    Text { text: lumivo.srStageSummary; visible:text.length>0; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize:11; wrapMode:Text.WordWrap; Layout.fillWidth:true }
-    Text { text: lumivo.srStageNote; visible:text.length>0; color:Theme.t2; font.pixelSize:11; wrapMode:Text.WordWrap; Layout.fillWidth:true }
+    Text { text: lumivo.srStageSummary; visible:text.length>0; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize:12; wrapMode:Text.WordWrap; Layout.fillWidth:true }
+    Text { text: lumivo.srStageNote; visible:text.length>0; color:Theme.t2; font.pixelSize:12; wrapMode:Text.WordWrap; Layout.fillWidth:true }
 }

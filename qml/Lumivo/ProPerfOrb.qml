@@ -100,7 +100,7 @@ Item {
             text: "ms"
             color: Theme.t3
             font.family: Theme.fontMono
-            font.pixelSize: 8
+            font.pixelSize: 10
         }
     }
     Text {
@@ -111,7 +111,7 @@ Item {
         text: orb.label
         color: Theme.t3
         font.family: Theme.fontUi
-        font.pixelSize: 10
+        font.pixelSize: 11
     }
     HoverHandler { id: orbHover }
     ToolTip.visible: orbHover.hovered && (orb.tip.length > 0 || !orb.showLabel)

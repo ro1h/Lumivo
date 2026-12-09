@@ -58,7 +58,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             text: qsTr("Original face restore: blends this frame's original (before any effect) back in along the face outline. Skin smoothing: softens skin and leaves the eyes, brows and lips out. Each can be switched on its own.")
-            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11; wrapMode: Text.WordWrap
+            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.WordWrap
         }
         VRow {
             label: qsTr("Presets")
@@ -236,6 +236,6 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: editor.showDetection && editor.status.length > 0
         text: editor.status
-        color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 11; wrapMode: Text.WordWrap
+        color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.WordWrap
     }
 }

@@ -330,7 +330,7 @@ VPage {
                         text: resume.last.summary || ""
                         color: Theme.t2
                         font.family: Theme.fontUi
-                        font.pixelSize: 12
+                        font.pixelSize: 13
                         elide: Text.ElideRight
                     }
                 }
@@ -364,7 +364,7 @@ VPage {
                     text: qsTr("Recent")
                     color: Theme.t3
                     font.family: Theme.fontUi
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
                 Repeater {
                     model: lumivo.recentFiles
@@ -399,7 +399,7 @@ VPage {
                                 text: modelData.label
                                 color: chipHover.hovered && modelData.exists ? Theme.t1 : Theme.t2
                                 font.family: Theme.fontUi
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                             }
                         }
                         ToolTip.visible: chipHover.hovered && (!modelData.exists || chipText.truncated)

@@ -63,7 +63,7 @@ Rectangle {
                 visible: text.length > 0
                 color: card.locked ? Theme.t3 : Theme.exp
                 font.family: Theme.fontUi
-                font.pixelSize: 10
+                font.pixelSize: 11
             }
         }
 

@@ -1627,7 +1627,7 @@ VPage {
                                   + qsTr("When using in-app FG (VFG / DLSS / XeSS), disable Smooth Motion in the NVIDIA App to avoid double-interpolation stutter.")
                             color: Theme.t2
                             font.family: Theme.fontUi
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             wrapMode: Text.WordWrap
                             lineHeight: 1.3
                         }

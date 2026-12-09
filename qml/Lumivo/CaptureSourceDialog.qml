@@ -8,12 +8,15 @@ DialogLayer {
     signal guideRequested()
     id: captureDialog
     property bool onboardingActive: false
+    // Everyday setup shows the device, resolution, frame rate and pixel format;
+    // everything else waits behind "Advanced options" (remembered).
+    readonly property bool showAdvanced: onboardingActive || lumivo.preferences.captureShowAdvanced === true
     instantTransition: onboardingActive
     objectName: "capture-dialog"
     key: "capture"
     glyph: "video"
     title: qsTr("Capture card")
-    sub: qsTr("After connecting the device, turn enhancement off to check the base picture first, then turn on what you need")
+    sub: qsTr("Pick your device, check the format and connect.")
     dialogWidth: 660
     foot: qsTr("Close other software using the same capture card")
     actions: [
@@ -128,7 +131,7 @@ DialogLayer {
                 text: captureDialog.live ? qsTr("The picture plays in the main window") : qsTr("Shows the picture in the main window once connected")
                 color: Theme.t3
                 font.family: Theme.fontUi
-                font.pixelSize: 12
+                font.pixelSize: 13
             }
         }
         RowLayout {
@@ -154,7 +157,7 @@ DialogLayer {
                       : (lumivo.captureFormatLabel.length ? lumivo.captureFormatLabel : qsTr("Choose a device and format, then connect"))
                 color: Theme.t2
                 font.family: Theme.fontMono
-                font.pixelSize: 11
+                font.pixelSize: 12
                 elide: Text.ElideRight
             }
         }
@@ -231,7 +234,7 @@ DialogLayer {
         VRow {
             id: resolutionRow
             label: qsTr("Resolution")
-            hint: qsTr("Choose a resolution first, then a frame rate and pixel format supported at that resolution.")
+            hint: qsTr("Use the resolution your console or camera sends.")
             VSelect {
                 objectName: "capture-resolution"
                 enabled: !lumivo.captureQueryBusy
@@ -243,6 +246,7 @@ DialogLayer {
             }
         }
         VRow {
+            visible: captureDialog.showAdvanced
             label: qsTr("Custom resolution")
             hint: qsTr("Only sizes within driver bounds and granularity are accepted; the actual format is checked on connection")
             RowLayout {
@@ -255,7 +259,7 @@ DialogLayer {
         VRow {
             id: captureRateRow
             label: qsTr("Frame rate")
-            hint: qsTr("Lists discrete rates and candidates within driver bounds; device FPS 0 uses this selection, verified on connection")
+            hint: qsTr("Match the refresh rate of the source.")
             VSelect {
                 objectName: "capture-frame-rate"
                 enabled: !lumivo.captureQueryBusy && lumivo.captureResolutionId.length > 0
@@ -267,10 +271,28 @@ DialogLayer {
             }
         }
         VRow {
+            // 4K on many cards (HD60 X, for example) tops out at 30 fps. Offer the two
+            // ways to a 60 fps picture: a lower capture size, or frame generation.
+            objectName: "capture-sixty-hint"
+            readonly property real fps: parseFloat(captureDialog.labelOf(lumivo.captureFrameRateOptions, lumivo.captureFrameRateId, "0"))
+            visible: fps > 0 && fps < 50
+            label: qsTr("Want 60 fps?")
+            hint: lumivo.fgEnabled
+                ? qsTr("Frame generation is on: Lumivo doubles this to about %1 fps.").arg(Math.round(fps * 2))
+                : qsTr("Turn on frame generation to double %1 fps to about %2 fps, or pick a lower resolution where the card captures at 60 fps.").arg(Math.round(fps)).arg(Math.round(fps * 2))
+            VButton {
+                objectName: "capture-sixty-fg"
+                visible: !lumivo.fgEnabled
+                iconName: "zap"
+                text: qsTr("Turn on frame generation")
+                onClicked: lumivo.fgEnabled = true
+            }
+        }
+        VRow {
             // Some cards list every rate from 1 to 120 fps (logs(18)). The frame-rate menu
             // shows the common rates the card offers; this lists the rest too.
             objectName: "capture-all-rates-row"
-            visible: lumivo.captureHiddenFrameRates > 0
+            visible: captureDialog.showAdvanced && (lumivo.captureHiddenFrameRates > 0)
             label: qsTr("Show all available frame rates")
             hint: qsTr("Only common frame rates are listed by default: 24, 25, 30, 50, 60, 100, 120, 144, 165, 240 (including non-integer rates such as 59.94). This card reports %1 more").arg(lumivo.captureHiddenFrameRates)
             VSwitch {
@@ -287,7 +309,7 @@ DialogLayer {
             // Never search lumivo.captureFormats here: a card can list 15000+ (logs(18)).
             hint: lumivo.captureFormatCostHint
                 ? qsTr("This format needs extra decoding/conversion (higher latency & CPU use). Prefer NV12 (lowest bandwidth), YUY2 (sharper text), or P010 (HDR).")
-                : qsTr("Recommended: NV12 (lowest bandwidth, universal) or YUY2 (sharper text); choose P010 for HDR")
+                : qsTr("NV12 works everywhere. Use P010 for HDR.")
             VSelect {
                 objectName: "capture-format"
                 enabled: !lumivo.captureQueryBusy && lumivo.captureResolutionId.length > 0 && lumivo.captureFrameRateId.length > 0
@@ -299,6 +321,7 @@ DialogLayer {
             }
         }
         VRow {
+            visible: captureDialog.showAdvanced
             objectName: "capture-legacy-entry"
             label: qsTr("Legacy format selection")
             hint: qsTr("View the full list, including modes hidden by the common frame rate filter")
@@ -311,7 +334,7 @@ DialogLayer {
         }
         VRow {
             objectName: "capture-driver-settings-row"
-            visible: lumivo.captureDeviceId.length > 0
+            visible: captureDialog.showAdvanced && (lumivo.captureDeviceId.length > 0)
             label: qsTr("Driver settings")
             hint: captureDialog.live ? qsTr("Disconnect capture before configuring the driver")
                   : lumivo.captureBlackmagicDevice
@@ -337,6 +360,7 @@ DialogLayer {
             }
         }
         VRow {
+            visible: captureDialog.showAdvanced
             objectName: "capture-blackmagic-native-row"
             label: qsTr("Blackmagic native capture")
             hint: qsTr("Off by default. On uses DeckLink; off uses DirectShow. Requires Desktop Video. Reselect the device and format, then reconnect. Driver preferences are not changed.")
@@ -349,6 +373,7 @@ DialogLayer {
             }
         }
         VRow {
+            visible: captureDialog.showAdvanced
             objectName: "capture-magewell-row"
             label: qsTr("Magewell low-latency mode")
             hint: !lumivo.captureMagewellDevice
@@ -364,6 +389,7 @@ DialogLayer {
             }
         }
         VRow {
+            visible: captureDialog.showAdvanced
             label: qsTr("Device frame rate (FPS)")
             hint: qsTr("0 = use the selected format; a device that returns another frame rate reports an error instead of frames being dropped silently")
             DialogTextField {
@@ -381,6 +407,14 @@ DialogLayer {
             }
         }
     }
+    VButton {
+        objectName: "capture-advanced-toggle"
+        Layout.alignment: Qt.AlignLeft
+        ghost: true
+        iconName: captureDialog.showAdvanced ? "down" : "right"
+        text: captureDialog.showAdvanced ? qsTr("Hide advanced options") : qsTr("Advanced options")
+        onClicked: lumivo.setPreference("captureShowAdvanced", !captureDialog.showAdvanced)
+    }
     DialogSection { text: qsTr("Audio") }
     DialogGroup {
         VRow {
@@ -396,7 +430,7 @@ DialogLayer {
             }
         }
         VRow {
-            visible: lumivo.captureAudioLayouts.length > 0
+            visible: captureDialog.showAdvanced && (lumivo.captureAudioLayouts.length > 0)
             label: qsTr("PCM input channels")
             hint: qsTr("Match the console’s speaker layout. Applies when capture reconnects.")
             VSeg {
@@ -447,7 +481,7 @@ DialogLayer {
             }
         }
         VRow {
-            visible: !captureDialog.pcmOnlyInput && lumivo.captureAudioChannels === 0
+            visible: captureDialog.showAdvanced && (!captureDialog.pcmOnlyInput && lumivo.captureAudioChannels === 0)
             label: qsTr("Dolby / DTS bitstream")
             VSeg {
                 objectName: "capture-audio-ingress"
@@ -531,8 +565,9 @@ DialogLayer {
             lineHeight: 1.3
         }
     }
-    DialogSection { text: qsTr("Format and picture") }
+    DialogSection { text: qsTr("Format and picture"); visible: captureDialog.showAdvanced }
     DialogGroup {
+        visible: captureDialog.showAdvanced
         VRow {
             id: inputColorRow
             visible: lumivo.captureMjpegSelected !== true

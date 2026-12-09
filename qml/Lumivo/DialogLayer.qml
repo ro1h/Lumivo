@@ -235,7 +235,7 @@ Rectangle {
                     text: dlg.sub
                     color: Theme.t3
                     font.family: Theme.fontUi
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     wrapMode: Text.WordWrap
                 }
             }
@@ -289,7 +289,7 @@ Rectangle {
                 text: dlg.foot
                 color: Theme.t3
                 font.family: Theme.fontUi
-                font.pixelSize: 11
+                font.pixelSize: 12
                 elide: Text.ElideRight
             }
             Item { Layout.fillWidth: true; visible: dlg.foot.length === 0 }

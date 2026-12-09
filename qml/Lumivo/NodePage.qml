@@ -545,7 +545,7 @@ VPage {
                                     text: modelData.k
                                     color: Theme.t3
                                     font.family: Theme.fontUi
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                 }
                                 Text {
                                     text: modelData.v.length > 0 ? modelData.v : "–"
@@ -673,7 +673,7 @@ VPage {
                 text: qsTr("%1 to close").arg("Home")
                 color: Theme.t3
                 font.family: Theme.fontUi
-                font.pixelSize: 11
+                font.pixelSize: 12
             }
 
             // .canvas dot grid: 22px spacing, drawn over the viewport only, since
@@ -710,7 +710,7 @@ VPage {
                       (lumivo.chainValid ? qsTr("Right-click empty canvas to add · Drag onto a wire to insert · Drag away or release with Alt to disconnect · Drag/click ports to wire · Middle-drag or Ctrl+left-drag to pan · Or enable Pan mode / use Alt+Arrow keys · Wheel to zoom") : lumivo.chainError)
                 color: Theme.t3
                 font.family: Theme.fontUi
-                font.pixelSize: 11
+                font.pixelSize: 12
                 wrapMode: Text.Wrap
             }
 
@@ -772,7 +772,7 @@ VPage {
                         Text {
                             Layout.fillWidth: true
                             text: lumivo.sourceSummary.length > 0 ? lumivo.sourceSummary : qsTr("No source open")
-                            color: Theme.t3; font.family: Theme.fontMono; font.pixelSize: 10; elide: Text.ElideRight
+                            color: Theme.t3; font.family: Theme.fontMono; font.pixelSize: 11; elide: Text.ElideRight
                         }
                         VSelect {
                             objectName: "node-flow-choice"
@@ -817,7 +817,7 @@ VPage {
                         Text {
                             Layout.fillWidth: true
                             text: qsTr("Shared by frame generation and NR, computed once after the input, not repeated per node.")
-                            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 10
+                            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11
                             wrapMode: Text.WordWrap
                         }
                     }
@@ -852,7 +852,7 @@ VPage {
                         Text {
                             Layout.fillWidth: true
                             text: lumivo.outputSummary.length > 0 ? lumivo.outputSummary : qsTr("No output")
-                            color: Theme.t3; font.family: Theme.fontMono; font.pixelSize: 10; elide: Text.ElideRight
+                            color: Theme.t3; font.family: Theme.fontMono; font.pixelSize: 11; elide: Text.ElideRight
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 6
@@ -865,7 +865,7 @@ VPage {
                                 valueFromModel: true; defaultValue: 1
                                 onMoved: value => lumivo.volume = value
                             }
-                            VSliderValue { slider: nodeVolume; text: Math.round(lumivo.volume * 100) + "%"; color: Theme.t2; pixelSize: 10 }
+                            VSliderValue { slider: nodeVolume; text: Math.round(lumivo.volume * 100) + "%"; color: Theme.t2; pixelSize: 11 }
                             VSwitch { objectName: "node-out-mute"; checked: !lumivo.muted; onToggled: checked => lumivo.muted = !checked }
                         }
                         VRow {
@@ -887,7 +887,7 @@ VPage {
                         RowLayout {
                             Layout.fillWidth: true; spacing: 6
                             visible: lumivo.audioSyncMode === 1
-                            Text { text: qsTr("Offset"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 10 }
+                            Text { text: qsTr("Offset"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11 }
                             VSlider {
                                 id: nodeOffset
                                 Layout.fillWidth: true
@@ -895,13 +895,13 @@ VPage {
                                 from: -250; to: 250; value: lumivo.audioOffsetMs
                                 onMoved: value => lumivo.audioOffsetMs = Math.round(value)
                             }
-                            VSliderValue { slider: nodeOffset; text: lumivo.audioOffsetMs + " ms"; color: Theme.t2; pixelSize: 10 }
+                            VSliderValue { slider: nodeOffset; text: lumivo.audioOffsetMs + " ms"; color: Theme.t2; pixelSize: 11 }
                         }
                         Text {
                             Layout.fillWidth: true
                             visible: lumivo.audioSyncMode === 0
                             text: lumivo.audioSyncLive ? qsTr("Estimated compensation ") + lumivo.audioCompensationMs.toFixed(0) + " ms" : qsTr("Auto estimate: applies to live capture card / PS5 input")
-                            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 10; wrapMode: Text.WordWrap
+                            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11; wrapMode: Text.WordWrap
                         }
                         HudProtectControl { objectName: "node-hud-protect"; namePrefix: "node" }
                         // Display sync / Output cap: presentation belongs to the output.
@@ -1099,7 +1099,7 @@ VPage {
                 x: Math.min(marquee.from.x, marquee.to.x); y: Math.min(marquee.from.y, marquee.to.y)
                 width: Math.abs(marquee.to.x - marquee.from.x); height: Math.abs(marquee.to.y - marquee.from.y)
                 z: 5
-                color: Qt.rgba(1, 138 / 255, 61 / 255, 0.10)
+                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10)
                 border.width: 1
                 border.color: Theme.accent
             }
@@ -1201,7 +1201,7 @@ VPage {
                         text: lumivo.chain.length + qsTr(" nodes · ") + (lumivo.chainValid ? qsTr("Chain is valid") : qsTr("Draft not run"))
                         color: Theme.t3
                         font.family: Theme.fontUi
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                 }
             }
@@ -1277,7 +1277,7 @@ VPage {
                                       : modelData.state === "sdk" ? qsTr("SDK internal") : modelData.state === "fused" ? qsTr("Merge into input") : qsTr("Waiting for samples"))
                                 color: modelData.measured ? Qt.rgba(0, 0, 0, 0.8) : Theme.t3
                                 font.family: Theme.fontUi
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
                             }
                             HoverHandler { id: segHover; cursorShape: Qt.PointingHandCursor }
@@ -1303,7 +1303,7 @@ VPage {
                             anchors.centerIn: parent
                             visible: parent.width > 90
                             text: qsTr("Headroom ") + timingStrip.spare.toFixed(1) + " ms"
-                            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 10
+                            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11
                         }
                     }
                 }
@@ -1315,7 +1315,7 @@ VPage {
     component NodeLabel: Text {
         color: Theme.t3
         font.family: Theme.fontUi
-        font.pixelSize: 10
+        font.pixelSize: 11
     }
     // A draggable fixed box (Input / Optical flow / Output). The top strip (or the whole box
     // when it has no controls) is the drag handle.
@@ -1600,7 +1600,7 @@ VPage {
                             }
                             color: timing.state === "measured" ? Theme.t1 : Theme.t3
                             font.family: Theme.fontMono
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
                         }
                     }
@@ -1772,7 +1772,7 @@ VPage {
                 Text {
                     Layout.fillWidth: true
                     text: lumivo.videoHdrStatus.length > 0 ? lumivo.videoHdrStatus : qsTr("SDR → HDR, before frame generation")
-                    color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11; wrapMode: Text.WordWrap
+                    color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.WordWrap
                 }
                 Repeater {
                     model: [{key:"contrast",label:qsTr("Contrast"),from:0,to:200,def:125},
@@ -1804,7 +1804,7 @@ VPage {
                 Text {
                     Layout.fillWidth: true
                     text: qsTr("Fixed as the last step of the chain; can be moved on the canvas")
-                    color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11; wrapMode: Text.WordWrap
+                    color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.WordWrap
                 }
                 VRow {
                     label: qsTr("Frame generation method")
@@ -2247,7 +2247,7 @@ VPage {
                         Layout.fillWidth: true
                         text: modelData
                         color: Theme.t2
-                        font.family: Theme.fontUi; font.pixelSize: 12
+                        font.family: Theme.fontUi; font.pixelSize: 13
                         wrapMode: Text.WordWrap
                     }
                 }

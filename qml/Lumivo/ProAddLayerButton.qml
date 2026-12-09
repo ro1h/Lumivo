@@ -71,7 +71,7 @@ Rectangle {
             text: addLayer.note
             color: Theme.t3
             font.family: Theme.fontUi
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
     }
     HoverHandler { id: addHover; cursorShape: addLayer.full ? Qt.ArrowCursor : Qt.PointingHandCursor }

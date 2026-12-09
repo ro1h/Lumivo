@@ -226,7 +226,7 @@ Window {
                         font.family: Theme.fontUi; font.pixelSize: 16; font.weight: Font.DemiBold
                         color: Theme.t1
                     }
-                    Text { text: qsTr("%1 items").arg(win.playlist.count); font.pixelSize: 11; color: Theme.t3 }
+                    Text { text: qsTr("%1 items").arg(win.playlist.count); font.pixelSize: 12; color: Theme.t3 }
                     Item { Layout.fillWidth: true }
                     VButton {
                         objectName: "playlist-pin"
@@ -362,7 +362,7 @@ Window {
                                 Text {
                                     Layout.fillWidth: true
                                     text: row.entryName; elide: Text.ElideRight; color: row.entryCurrent ? Theme.accent : Theme.t1
-                                    font.family: Theme.fontUi; font.pixelSize: 12
+                                    font.family: Theme.fontUi; font.pixelSize: 13
                                 }
                                 Text {
                                     objectName: "playlist-state-" + row.index
@@ -379,7 +379,7 @@ Window {
                                         }
                                     }
                                     color: row.entryState === "failed" ? Theme.err : Theme.accent
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                 }
                             }
                             Text {
@@ -388,7 +388,7 @@ Window {
                                 text: row.entrySize + " · " + row.entryModified
                                 color: Theme.t3
                                 elide: Text.ElideRight
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                             }
                         }
                         VButton {
@@ -404,7 +404,7 @@ Window {
                     visible: win.playlist.count === 0
                     text: win.playlist.busy ? qsTr("Scanning folders…") : qsTr("Import a folder, or drop files / folders here\nIncludes subfolders · Double-click to play · Drag the left handle to reorder")
                     color: Theme.t3; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-                    font.family: Theme.fontUi; font.pixelSize: 12; lineHeight: 1.5
+                    font.family: Theme.fontUi; font.pixelSize: 13; lineHeight: 1.5
                 }
                 Rectangle {
                     visible: win.dragging; x: 0; y: Math.max(0, Math.min(list.height - 2, win.dragY))
@@ -420,7 +420,7 @@ Window {
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
-                Text { text: qsTr("Play next when finished"); color: Theme.t2; font.pixelSize: 11 }
+                Text { text: qsTr("Play next when finished"); color: Theme.t2; font.pixelSize: 12 }
                 VSwitch { objectName: "playlist-auto-advance"; checked: win.playlist.autoAdvance; onToggled: checked => win.playlist.autoAdvance = checked }
                 Item { Layout.fillWidth: true }
                 VButton {
@@ -439,7 +439,7 @@ Window {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     text: win.failure || win.playlist.status || qsTr("Drops append without interrupting playback")
-                    color: win.failure ? Theme.err : Theme.t3; elide: Text.ElideRight; font.pixelSize: 10
+                    color: win.failure ? Theme.err : Theme.t3; elide: Text.ElideRight; font.pixelSize: 11
                 }
                 VButton {
                     id: clearHistory

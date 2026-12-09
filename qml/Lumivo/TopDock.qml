@@ -242,7 +242,7 @@ Item {
                                 text: btn.modelData.tip
                                 color: Theme.accentInk
                                 font.family: Theme.fontUi
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 font.weight: Font.DemiBold
                                 opacity: btn.current ? 1 : 0
                                 visible: opacity > 0.01
@@ -276,7 +276,7 @@ Item {
                                     text: btn.modelData.tip
                                     color: Theme.t1
                                     font.family: Theme.fontUi
-                                    font.pixelSize: 11   // 11.5px; pixelSize is an int (fractional sizes: G3)
+                                    font.pixelSize: 12   // 11.5px; pixelSize is an int (fractional sizes: G3)
                                 }
                             }
                             // Export badge: a running export marks the export button
@@ -332,7 +332,7 @@ Item {
                         text: dockRoot.pillHidden ? qsTr("Show playback bar") : qsTr("Hide playback bar")
                         color: Theme.t1
                         font.family: Theme.fontUi
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                 }
                 HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
@@ -413,7 +413,7 @@ Item {
                             text: wbtn.modelData.tip
                             color: Theme.t1
                             font.family: Theme.fontUi
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                     }
                     HoverHandler { id: whover; cursorShape: Qt.PointingHandCursor }

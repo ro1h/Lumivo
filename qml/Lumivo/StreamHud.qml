@@ -56,7 +56,7 @@ Rectangle {
                 + (hud.xboxOn && s.tier !== undefined ? " · " + (s.tier === 2 ? qsTr("HQ") : s.tier === 0 ? qsTr("720p") : qsTr("1080p")) : "")
             color: Theme.t1
             font.family: Theme.fontMono
-            font.pixelSize: 12
+            font.pixelSize: 13
             font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
         }
         Text {
@@ -66,14 +66,14 @@ Rectangle {
                 + qsTr("  ·  bitrate ") + (s.videoMbps > 0 ? s.videoMbps.toFixed(1) + " Mbps" : "–")
             color: Theme.t2
             font.family: Theme.fontMono
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
         Text {
             visible: hud.xboxOn
             text: qsTr("Round trip ") + hud.ms(s.rttMs) + qsTr("  ·  decode ") + hud.ms(s.decodeMs) + qsTr("  ·  bitrate ") + (s.videoMbps > 0 ? s.videoMbps.toFixed(1) + " Mbps" : "–")
             color: Theme.t2
             font.family: Theme.fontMono
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
         Text {
             objectName: "stream-hud-ps5-bitrate"
@@ -83,7 +83,7 @@ Rectangle {
                 + "  ·  " + qsTr("Requested bitrate") + " " + (s.requestedMbps > 0 ? s.requestedMbps.toFixed(0) + " Mbps" : "–")
             color: Theme.t2
             font.family: Theme.fontMono
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
         Text {
             objectName: "stream-hud-ps5-packets"
@@ -92,7 +92,7 @@ Rectangle {
                 + "  ·  " + qsTr("Lost %1").arg(s.lost === undefined ? "–" : s.lost)
             color: (s.lost || 0) > 0 ? Theme.warn : Theme.t2
             font.family: Theme.fontMono
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
         Text {
             objectName: "stream-hud-rates"
@@ -108,7 +108,7 @@ Rectangle {
                   + qsTr("  ·  FEC recovered ") + (s.recovered || 0) + qsTr("  ·  unrecovered ") + (s.lost || 0) + qsTr("  ·  dropped ") + (s.dropped || 0)
             color: (s.lost || 0) > 0 ? Theme.warn : Theme.t2
             font.family: Theme.fontMono
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
         Text {
             objectName: "stream-hud-ps5-mic"
@@ -116,14 +116,14 @@ Rectangle {
             text: (hud.player.ps5 && hud.player.ps5.micMuted ? qsTr("Microphone muted") : qsTr("Microphone on")) + " · Ctrl+Alt+Shift+M"
             color: hud.player.ps5 && hud.player.ps5.micMuted ? Theme.warn : Theme.ok
             font.family: Theme.fontUi
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
         Text {
             text: hud.consoleOn ? qsTr("Ctrl+Alt+Shift+S to hide") :
                   hud.player.moonlightCaptured ? qsTr("Keyboard and mouse handed to the host · Ctrl+Alt+Shift+Z releases · +Q disconnects") : qsTr("Keyboard and mouse not captured · click the picture to capture")
             color: !hud.consoleOn && hud.player.moonlightCaptured ? Theme.ok : Theme.t3
             font.family: Theme.fontUi
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
     }
 }

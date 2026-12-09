@@ -186,7 +186,7 @@ ColumnLayout {
                     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.Wrap
                     color: index === pad.selectedAxis ? Theme.t1 : Theme.t2
-                    font.family: Theme.fontUi; font.pixelSize: 11
+                    font.family: Theme.fontUi; font.pixelSize: 12
                 }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: pad.selectAxis(index) }
@@ -196,7 +196,7 @@ ColumnLayout {
     Text {
         Layout.fillWidth: true
         text: qsTr("Solid: current · Dashed: default. Outward increases the value; higher is not always better.")
-        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11; wrapMode: Text.Wrap
+        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.Wrap
     }
     RowLayout {
         Layout.fillWidth: true
@@ -204,8 +204,8 @@ ColumnLayout {
         spacing: 8
         ColumnLayout {
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: pad.selected.label ?? ""; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.Wrap }
-            Text { Layout.fillWidth: true; text: pad.selected.hint ?? ""; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11; wrapMode: Text.Wrap }
+            Text { Layout.fillWidth: true; text: pad.selected.label ?? ""; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 13; wrapMode: Text.Wrap }
+            Text { Layout.fillWidth: true; text: pad.selected.hint ?? ""; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.Wrap }
         }
         VSlider {
             id: valueSlider

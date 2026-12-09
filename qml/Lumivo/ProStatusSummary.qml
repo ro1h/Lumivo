@@ -22,7 +22,7 @@ GridLayout {
         text: qsTr("Enabled: %1").arg(lumivo.runOptions.join("\uff1b")) // full-width semicolon separator
         color: Theme.t2
         font.family: Theme.fontUi
-        font.pixelSize: 11
+        font.pixelSize: 12
         wrapMode: Text.NoWrap
         maximumLineCount: 1
         elide: Text.ElideRight

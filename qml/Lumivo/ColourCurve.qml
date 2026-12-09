@@ -184,7 +184,7 @@ ColumnLayout {
         }
     }
     RowLayout {
-        Text { Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap; text: qsTr("Click the curve to add a point and drag · right-click to remove · up to 8 points"); color: Theme.t3; font.pixelSize: 11 }
+        Text { Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap; text: qsTr("Click the curve to add a point and drag · right-click to remove · up to 8 points"); color: Theme.t3; font.pixelSize: 12 }
         VButton { text: qsTr("Reset channel"); ghost: true; onClicked: root.edited(root.channel, [{x:0,y:0},{x:1,y:1}]) }
     }
 }

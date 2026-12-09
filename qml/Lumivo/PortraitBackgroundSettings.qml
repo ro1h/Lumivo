@@ -82,7 +82,7 @@ VGroup {
                         text: side.isLeft ? panel.words.left : panel.words.right
                         color: Theme.t2
                         font.family: Theme.fontUi
-                        font.pixelSize: 12
+                        font.pixelSize: 13
                     }
                 }
             }

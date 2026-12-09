@@ -143,7 +143,7 @@ Rectangle {
                 text: lumivo.positionText
                 color: Theme.t2
                 font.family: Theme.fontMono
-                font.pixelSize: 10
+                font.pixelSize: 11
                 font.weight: Font.Medium
                 font.variableAxes: Theme.axesMedium
             }
@@ -280,7 +280,7 @@ Rectangle {
                         text: previewFrame.status === Image.Loading ? qsTr("Loading") : qsTr("Preview unavailable")
                         color: Qt.rgba(1, 1, 1, 0.5)
                         font.family: Theme.fontUi
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                     Text {
                         anchors.left: parent.left
@@ -294,7 +294,7 @@ Rectangle {
                               : lumivo.formatTime(lumivo.timelineSeconds(seekArea.hoverFrac))
                         color: "#F3F3F5"
                         font.family: Theme.fontMono
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.weight: Font.Medium
                         font.variableAxes: Theme.axesMedium
                         Rectangle { anchors.fill: parent; z: -1; color: "#121216" }
@@ -352,7 +352,7 @@ Rectangle {
                 visible: !lumivo.liveTimeshift.available
                 color: Theme.t3
                 font.family: Theme.fontMono
-                font.pixelSize: 10
+                font.pixelSize: 11
             }
 
             Rectangle {
@@ -368,7 +368,7 @@ Rectangle {
                     text: qsTr("Go live")
                     color: liveRetHover.hovered ? Theme.accentInk : Theme.accent
                     font.family: Theme.fontUi
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.weight: Font.Medium
                 }
                 HoverHandler { id: liveRetHover; cursorShape: Qt.PointingHandCursor }
@@ -488,7 +488,7 @@ Rectangle {
                             text: Math.round(lumivo.volume * 100) + "%"
                             color: Theme.t1
                             font.family: Theme.fontMono
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                         }
                     }
 
@@ -525,7 +525,7 @@ Rectangle {
                             slider: volumeSlider
                             text: Math.round(lumivo.volume * 100) + "%"
                             color: Theme.t2
-                            pixelSize: 10
+                            pixelSize: 11
                         }
                     }
                 }
@@ -576,7 +576,7 @@ Rectangle {
                         text: lumivo.sourceName.length > 0 ? lumivo.sourceName : qsTr("Not open")
                         color: Theme.t1
                         font.family: Theme.fontUi
-                        font.pixelSize: 12
+                        font.pixelSize: 13
                         font.weight: Font.DemiBold
                         font.variableAxes: Theme.axesDemiBold
                         elide: Text.ElideRight
@@ -588,7 +588,7 @@ Rectangle {
                         text: "·  " + lumivo.sourceSummary
                         color: Theme.t3
                         font.family: Theme.fontUi
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         elide: Text.ElideRight
                     }
                     Item { Layout.fillWidth: true }
@@ -629,7 +629,7 @@ Rectangle {
                             elide: Text.ElideRight
                             color: Theme.t1
                             font.family: Theme.fontUi
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.weight: Font.Medium
                         }
                     }

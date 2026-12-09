@@ -119,7 +119,7 @@ ColumnLayout {
                             text: bandCard.modelData.sub
                             color: Theme.t3
                             font.family: Theme.fontUi
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                         }
                         Item { Layout.fillWidth: true }
                         Text {

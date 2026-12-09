@@ -172,22 +172,23 @@ QtObject {
     readonly property var easeOut: [0.2, 0.8, 0.2, 1.0, 1.0, 1.0]
 
     // --- type (--f-ui / --f-mono and the .h1/.h2/.h3 scale) ---------------
+    // English is the source language; only Japanese and Korean need their own UI face.
     readonly property bool cjk: Qt.uiLanguage === "ja" || Qt.uiLanguage === "ko"
-                                || Qt.uiLanguage === "zh-TW" || Qt.uiLanguage === "zh-CN" || Qt.uiLanguage === ""
+    // Body text uses the classic Segoe UI: it is hinted for small sizes and reads
+    // crisply on every DPI. The variable face is kept for large display titles.
     readonly property string fontUi: Qt.uiLanguage === "ja" ? "Yu Gothic UI"
                                    : Qt.uiLanguage === "ko" ? "Malgun Gothic"
-                                   : Qt.uiLanguage === "zh-TW" ? "Microsoft JhengHei UI"
-                                   : cjk ? "Noto Sans SC" : "Segoe UI Variable"
+                                   : "Segoe UI"
     readonly property string fontDisplay: cjk ? fontUi : "Segoe UI Variable"
     readonly property var axesDemiBold: ({ "wght": 600 })
     readonly property var axesMedium: ({ "wght": 500 })
     readonly property string fontMono: "Consolas"
-    readonly property real fsEyebrow: 11
-    readonly property real fsSmall: 12
-    readonly property real fsBody: 13
-    readonly property real fsH3: 15.5
-    readonly property real fsH2: 20
-    readonly property real fsH1: 28
+    readonly property real fsEyebrow: 12
+    readonly property real fsSmall: 13
+    readonly property real fsBody: 14
+    readonly property real fsH3: 16.5
+    readonly property real fsH2: 21
+    readonly property real fsH1: 29
 
     // --- component metrics from the CSS -----------------------------------
     readonly property int ctlHeight: 34

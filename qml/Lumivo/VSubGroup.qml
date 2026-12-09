@@ -49,14 +49,14 @@ Rectangle {
                     text: sub.label
                     color: Theme.t2
                     font.family: Theme.fontUi
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
                 Text {
                     visible: sub.count > 0
                     text: sub.count + qsTr(" items")
                     color: Theme.t3
                     font.family: Theme.fontUi
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                 }
                 VIcon {
                     name: "down"

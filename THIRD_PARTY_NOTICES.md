@@ -599,6 +599,12 @@ FidelityFX SDK 1.1.4, upstream commit `c6efa6bf7f2027b3ec94f28578bb5965eabb9e55`
 
 The package includes unmodified x64 `vcruntime140.dll`, `vcruntime140_1.dll`, and `msvcp140.dll` from the Visual Studio 2022 C++ Redistributables directory for FFmpeg and XeSS. These are Microsoft Distributable Code under the [Visual Studio software terms](https://visualstudio.microsoft.com/license-terms/vs2022-ga-diagnosticbuildtools/); Windows system and GPU driver DLLs are not copied. Lumivo itself uses the static MSVC runtime.
 
+## Font Awesome Free icons
+
+Source: https://fontawesome.com (npm `@fortawesome/fontawesome-free` 7.3.1)
+
+The Qt/QML interface draws Font Awesome Free solid icons (the `svgs-full` 640x640 set), stored as path data in `qml/Lumivo/IconData.js` (`fa`) and rendered by `qml/Lumivo/VIcon.qml`. Icons: Creative Commons Attribution 4.0 International (CC BY 4.0), Copyright 2026 Fonticons, Inc. Lumivo uses no Font Awesome font files, kit or network request. The upstream licence is preserved in `assets/icons/fontawesome/LICENSE.txt`. The icon geometry is unmodified; Lumivo only selects icons and gives them its own names.
+
 ## Lucide UI icons
 
 Source: https://github.com/lucide-icons/lucide/tree/a537cb6eb323b885f4c60baf3cec1a995982d167
@@ -607,7 +613,7 @@ Source: https://github.com/lucide-icons/lucide/tree/a537cb6eb323b885f4c60baf3cec
 
 `assets/icons/lucide/manifest.json` records the pinned revision and per-file SHA256. `scripts/generate-lucide-icons.py` converts the SVG geometry to GDI+ paths in `apps/lumivo/ui/LucideIcons.h`, using development-only fonttools 4.64.0. Lumivo requires no fonttools, network request, icon font or external icon runtime.
 
-The Qt/QML interface draws Lucide icon geometry stored as path data in `qml/Lumivo/IconData.js`, rendered by `qml/Lumivo/VIcon.qml`; the same Lucide ISC / Feather MIT notices in `assets/icons/lucide/LICENSE` apply. `back10`, `fwd10`, `playfill` and `pausefill` in that file are custom inline SVGs, not Lucide.
+Icons without a Font Awesome mapping fall back to Lucide icon geometry stored as path data in `qml/Lumivo/IconData.js` (`paths`), rendered by `qml/Lumivo/VIcon.qml`; the same Lucide ISC / Feather MIT notices in `assets/icons/lucide/LICENSE` apply. `back10`, `fwd10`, `playfill` and `pausefill` in that file are custom inline SVGs, not Lucide.
 
 The sponsor page (2026-10-19) adds Lucide `coffee` and `external-link` (as `external`) from lucide-static 1.51.0 to the same
 `icons.js`, under the same ISC notice.

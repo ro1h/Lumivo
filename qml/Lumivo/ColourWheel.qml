@@ -12,7 +12,7 @@ ColumnLayout {
     property bool showLuminanceSlider: true
     signal edited(real hue, real saturation, real luminance)
     spacing: 6
-    Text { Layout.alignment:Qt.AlignHCenter; text:root.title; color:Theme.t2; font.pixelSize:12 }
+    Text { Layout.alignment:Qt.AlignHCenter; text:root.title; color:Theme.t2; font.pixelSize:13 }
     Item {
         Layout.alignment:Qt.AlignHCenter
         Layout.preferredWidth:Math.min(root.width,132)
@@ -89,6 +89,6 @@ ColumnLayout {
         visible: root.showLuminanceSlider
         Layout.alignment:Qt.AlignHCenter
         text:"H "+Math.round(root.hue)+"° · S "+Math.round(root.saturation)+" · L "+Math.round(root.luminance)
-        color:Theme.t3;font.pixelSize:10
+        color:Theme.t3;font.pixelSize:11
     }
 }

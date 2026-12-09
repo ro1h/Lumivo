@@ -237,7 +237,7 @@ ColumnLayout {
         visible: !editor.residualStack && editor.manualSize
         text: editor.amdNr ? qsTr("Manual scale is relative to the input within the 1080p budget. It applies to preview and video export; the output size is unchanged.")
                           : qsTr("Manual scale changes the width and height of this layer’s input; 50% is about one quarter of the pixels. It applies to preview and video export; the output size is unchanged.")
-        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11
+        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12
         wrapMode: Text.WordWrap
     }
     Text {
@@ -245,7 +245,7 @@ ColumnLayout {
         visible: !editor.residualStack && editor.layerData.sizePolicy === 6
         text: qsTr("Auto adjusts preview processing from 100% to 40% using enhancement time. Prebuilt instances add about 1.7GB of VRAM and half a second of startup time. Video export uses a fixed maximum of 1440p; the output size is unchanged.") +
               (lumivo.nrAutoStatus.length > 0 ? "\n" + lumivo.nrAutoStatus : "")
-        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11
+        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12
         wrapMode: Text.WordWrap
     }
     Text {
@@ -253,7 +253,7 @@ ColumnLayout {
         visible: !editor.residualStack
         text: editor.amdNr ? qsTr("AMD NR preview and video export use up to internal 1080p processing while keeping the video output size. Image export must still fit the model size budget.")
                           : qsTr("Preview and video export both process NR at the selected internal resolution, keeping the aspect ratio without upscaling small inputs; the output size is unchanged. Image export is still fully processed.")
-        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11
+        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12
         wrapMode: Text.WordWrap
     }
     Text {
@@ -261,7 +261,7 @@ ColumnLayout {
         visible: !editor.residualStack && !editor.amdNr && editor.layerCount > 1 &&
                  (!editor.listControls || (lumivo.nrLayers.length > 0 && editor.layerData.index === lumivo.nrLayers[0].index))
         text: qsTr("For multiple NR layers, try 720p first and 1080p last; for three layers, try 480p / 720p / 1080p. Lowering the earlier layers changes the image. Video export also uses each layer's selected resolution.")
-        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11
+        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12
         wrapMode: Text.WordWrap
     }
     VButton {
@@ -285,7 +285,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: !editor.residualStack && (editor.amdNr || !Support.available(lumivo, "nr" + editor.layerData.runtime))
         text: !Support.available(lumivo, "nr" + editor.layerData.runtime) ? Support.reason(lumivo, "nr" + editor.layerData.runtime) : qsTr("AMD AI Enhancement (experimental): for RX 7000 / 9000 (requires a recent HIP driver). Performance mode uses the lightweight Small model, off uses the original model; up to 1080p internal pixel budget with native HDR base preservation.")
-        color: Theme.t3; font.pixelSize: 11; wrapMode: Text.WordWrap
+        color: Theme.t3; font.pixelSize: 12; wrapMode: Text.WordWrap
     }
     VSubGroup {
         objectName: "nr-model-group"
@@ -461,7 +461,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: editor.layerData.correctionEnabled ?? false
             text: qsTr("Automatic values are tuned for styles 0/1/2. Manual controls independently retain color, lightness and shadows, reducing the corresponding changes. Temporal stability uses optical flow; switching modes preserves manual values.")
-            color: Theme.t3; font.pixelSize: 11; wrapMode: Text.WordWrap
+            color: Theme.t3; font.pixelSize: 12; wrapMode: Text.WordWrap
         }
     }
     VSubGroup {
@@ -594,7 +594,7 @@ ColumnLayout {
                     objectName: "nr-lab-status"
                     Layout.fillWidth: true
                     text: labPage.status
-                    color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 11
+                    color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 12
                     wrapMode: Text.WordWrap
                 }
                 DialogTextField {

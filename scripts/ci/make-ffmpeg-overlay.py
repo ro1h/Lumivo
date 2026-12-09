@@ -13,9 +13,9 @@ PATCHES = {
     # 32 -> 256 H.264 slices (PS5 Remote Play streams)
     'ps5-h264-slices.patch': 'e7d138926873faf479ebdb17b59cecfd654086f5062220ba45ab08ccee9fae26',
     # D3D12 deinterlace filter: per-slot allocators/fences, PTS fix
-    'deinterlace-d3d12-async.patch': 'e93c2c40877a19d2da0319056ff19cf70c1ca5fc5386b06b3cc48cfe9fb6f461',
+    'deinterlace-d3d12-async.patch': 'b58a4e2553e50fd4df0a9c80755db0328b2460db5d9ef68a494f1f3c4cd0c98e',
     # D3D12VA reference-only resource slots (PS5 H.264/HEVC on affected drivers).
-    'd3d12va-reference-only-pool.patch': '85c3ba4a730b10cd2d217224a7fda6d2bd0b705c5bb515250dbbc09ade3289ed',
+    'd3d12va-reference-only-pool.patch': 'fe3650f6d911aab782368e8ad72c07442f203ee8e53e5411e5e52f9c885057d2',
 }
 FFMPEG_VERSION = '9.0.2'
 FFMPEG_SHA512 = '21bf3fbcdfd2f41ea6edeab40433fecfe362b09ecaa177a652471b54f9357011b4f74dab18245ab1c26f1a473b94205490baecb42289afd2effd603cd0b22b59'

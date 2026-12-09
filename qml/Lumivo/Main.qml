@@ -1532,7 +1532,7 @@ Window {
             text: toast.message
             color: toast.isError ? "#FFC9C9" : toast.isWarning ? "#FFE3B6" : "#BDF3D2"
             font.family: Theme.fontUi
-            font.pixelSize: 12
+            font.pixelSize: 13
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
         }
@@ -1568,7 +1568,7 @@ Window {
                 Layout.fillWidth: true
                 text: backendWarningBanner.warningText
                 color: "#FFE3B6"
-                font.family: Theme.fontUi; font.pixelSize: 12
+                font.family: Theme.fontUi; font.pixelSize: 13
                 wrapMode: Text.WordWrap
                 maximumLineCount: 3
                 elide: Text.ElideRight
@@ -1607,7 +1607,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Applying picture settings…")
                 color: Theme.t1
-                font.family: Theme.fontUi; font.pixelSize: 12
+                font.family: Theme.fontUi; font.pixelSize: 13
             }
         }
     }
@@ -1650,7 +1650,7 @@ Window {
                         color: perfPill.recording ? "#FF5D6C" : "#3DDC84"; visible: perfPill.recording || perfPill.diag.state === "done" }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                color: "#ECEAF2"; font.family: Theme.fontUi; font.pixelSize: 12
+                color: "#ECEAF2"; font.family: Theme.fontUi; font.pixelSize: 13
                 text: !perfPill.diag ? ""
                       : perfPill.recording ? qsTr("Diagnostics recording %1 / %2 · Ctrl+Alt+M to mark").arg(perfPill.clock(perfPill.diag.elapsedSeconds)).arg(perfPill.clock(perfPill.diag.durationSeconds))
                       : perfPill.diag.state === "analyzing" ? qsTr("Diagnostics: analysing…")

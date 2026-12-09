@@ -32,7 +32,7 @@ Popup {
     }
     width: Math.min(menuAvailableWidth, Math.max(220, anchorItem ? anchorItem.width : 0, Math.min(720, measuredWidth)))
     FontMetrics { id: labelMetrics; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody; font.weight: Font.Medium }
-    FontMetrics { id: titleMetrics; font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.Medium }
+    FontMetrics { id: titleMetrics; font.family: Theme.fontUi; font.pixelSize: 12; font.weight: Font.Medium }
     signal picked(int index, var item)
 
     // The design's local copy of the checked flags, so the tick moves on click
@@ -249,7 +249,7 @@ Popup {
                     text: pop.title
                     color: Theme.t3
                     font.family: Theme.fontUi
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     font.weight: Font.Medium
                     font.letterSpacing: 0.44
                 }
@@ -275,7 +275,7 @@ Popup {
                                 text: row.modelData.head
                                 color: Theme.t3
                                 font.family: Theme.fontUi
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.weight: Font.Medium
                                 wrapMode: Text.Wrap
                             }
@@ -323,7 +323,7 @@ Popup {
                                             text: row.modelData.note || ""
                                             color: Theme.t3
                                             font.family: Theme.fontUi
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             wrapMode: Text.Wrap
                                         }
                                     }

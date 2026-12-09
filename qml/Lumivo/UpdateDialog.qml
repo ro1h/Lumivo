@@ -67,7 +67,7 @@ DialogLayer {
                       : dialog.update.sizeText
                 color: Theme.t3
                 font.family: Theme.fontMono
-                font.pixelSize: 11
+                font.pixelSize: 12
             }
         }
 
