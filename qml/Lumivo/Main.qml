@@ -40,7 +40,7 @@ Window {
     readonly property int controllerInset: controllerPanel.rightInset
     readonly property int videoAreaWidth: Math.max(0, width - controllerInset)
     onControllerInsetChanged: Qt.callLater(videoHost.syncRect)
-    readonly property real topChromeInset: (!root.fullscreen && (dock.pinned || perfPill.visible)) ? 48 : 0
+    readonly property real topChromeInset: (!root.fullscreen && (dock.pinned || perfPill.visible)) ? 44 : 0
     onTopChromeInsetChanged: Qt.callLater(videoHost.syncRect)
     // The node page splitter: height of its video card (picture + 40px bar).
     property real nodeVideoHeight: 330

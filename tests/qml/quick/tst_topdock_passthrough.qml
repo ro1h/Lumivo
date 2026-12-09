@@ -14,7 +14,7 @@ Item {
         property bool captureRecovering: false
     }
 
-    // Underlying control positioned directly behind TopDock's open capsule (y: 8..52).
+    // Underlying control positioned directly behind the TopDock bar (y: 0..44).
     VSeg {
         id: behindSeg
         anchors.horizontalCenter: parent.horizontalCenter
@@ -66,11 +66,11 @@ Item {
 
         function test_clicking_dock_buttons_does_not_leak_underneath() {
             // Wait for spring animation if any (test env typically instant or fast).
-            tryVerify(() => Math.abs(dock.barY - 8) < 2, 1000)
+            tryVerify(() => Math.abs(dock.barY) < 2, 1000)
 
             // Click center of the capsule (directly over behindSeg and behindMouse).
             const cx = dock.width / 2
-            const cy = 30
+            const cy = 22
             mouseClick(dock, cx, cy)
             compare(behindSeg.pickedCount, 0, "underlying VSeg must NOT receive click through TopDock")
             compare(behindMouse.clicks, 0, "underlying MouseArea must NOT receive click through TopDock")

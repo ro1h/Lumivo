@@ -1,12 +1,13 @@
-// The top dock, rebuilt from the design (index.html .dock-zone/.dock/.dock-handle
-// and app.css's .dock* rules).
+// The title bar: a full-width strip along the top of the window.
 //
-// Design facts this follows:
-//   * a 12px hit zone plus a 44x4 grab handle at the very top;
-//   * the dock itself is a black pill, 40px tall buttons with SVG icons and a
-//     tooltip; a separate indicator slides behind the selected button;
-//   * it drops in from above and retracts 450ms after the pointer leaves;
-//   * `dockPinned` keeps it open (the design uses that state for the 16:9 frame).
+//   Left    the Lumivo mark and name (back to Home).
+//   Middle  the pages as tabs; a 2 px accent line slides under the current one.
+//   Right   playback-bar toggle, controller mapping, the engine dot and the
+//           window buttons.
+//
+// Pinned (the default) it always shows. Unpinned, and in fullscreen, it slides
+// away and drops back in when the pointer touches the top edge.
+// Dragging the empty part of the bar moves the window; a double click maximizes.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -16,11 +17,11 @@ Item {
     z: 40
     anchors.top: parent ? parent.top : undefined
     width: parent ? parent.width : 0
-    height: 12 + 46 + 20
+    height: barHeight + 8
 
+    readonly property int barHeight: 44
     required property string currentPage
     signal requestPage(string page)
-    // Frameless window controls live in the capsule (user decision 2026-09-28).
     property bool maximized: false
     signal requestMinimize()
     signal requestMaximize()
@@ -35,99 +36,61 @@ Item {
     signal requestControllerPanel()
 
     property bool opened: false
-    // Mirrors st.dockPinned in the design: pinned stays open regardless of hover.
     property bool pinned: false
-    // Review: holds one button's tooltip shown (--tip).
+    // Review: holds one tab's tooltip shown (--tip). Tabs carry their own labels,
+    // so this only marks the tab.
     property string forcedTip: ""
-    // The pill's top edge, read by the motion probe (G0.5).
+    // The bar's top edge, read by the motion probe (G0.5).
     readonly property real barY: bar.y
 
-    // --- page definitions (order and tooltips from core.js) ---------------
     readonly property var items: [
-        { id: "min",   icon: "tv", tip: qsTr("Minimal") },
-        { id: "pro",   icon: "sliders", tip: qsTr("Pro mode") },
-        { id: "exp",   icon: "upload", tip: qsTr("Export") },
-        { id: "set",   icon: "settings", tip: qsTr("Settings") }
+        { id: "home", icon: "home", tip: qsTr("Home") },
+        { id: "min",  icon: "tv", tip: qsTr("Minimal") },
+        { id: "pro",  icon: "sliders", tip: qsTr("Pro mode") },
+        { id: "exp",  icon: "upload", tip: qsTr("Export") },
+        { id: "set",  icon: "settings", tip: qsTr("Settings") }
     ]
 
-    // .dock-zone { height:12px } and .dock-handle { 44x4, top:5 }
-    Item {
-        id: zone
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 12
-        // Leaving the zone for anywhere but the dock retracts it (closeDock).
-        HoverHandler { onHoveredChanged: if (hovered) dockRoot.open(); else if (!barHover.hovered) retract.restart() }
-        // The top strip is the title bar: drag moves, double click maximizes.
-        DragHandler { target: null; onActiveChanged: if (active) dockRoot.requestMove() }
-        TapHandler { onDoubleTapped: dockRoot.requestMaximize() }
-    }
-    Rectangle {
-        id: handle
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: 5
-        width: dockRoot.opened ? 18 : 44
-        height: 4
-        radius: 4
-        color: Theme.tint(0.28)
-        opacity: dockRoot.opened ? 0 : 1
-        Behavior on width { NumberAnimation { duration: Theme.d(400); easing.bezierCurve: Theme.spring } }
-        Behavior on opacity { NumberAnimation { duration: Theme.d(200) } }
-        HoverHandler { onHoveredChanged: if (hovered) dockRoot.open() }
-    }
-
     function open() { retract.stop(); if (!locked) opened = true }
-    // Fullscreen lock (Ctrl+L): the pointer no longer brings the dock down.
+    // Fullscreen lock (Ctrl+L): the pointer no longer brings the bar down.
     property bool locked: false
-    // Retract 450ms after the pointer leaves, exactly like closeDock().
     Timer {
         id: retract
         interval: 450
         onTriggered: if (!dockRoot.pinned) dockRoot.opened = false
     }
 
-    // .dock: black pill, radius 999, 1px hairline, heavy drop shadow.
+    // A thin strip at the top edge that brings a hidden bar back.
+    Item {
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 8
+        visible: !dockRoot.opened
+        HoverHandler { onHoveredChanged: if (hovered) dockRoot.open() }
+    }
+
     Rectangle {
         id: bar
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: dockRoot.opened ? 8 : -56
-        implicitWidth: content.implicitWidth + 16
-        height: 46
-        radius: 15
-        antialiasing: true
-        color: Theme.dockBg
-        border.width: 1
-        border.color: Theme.dockBorder
         // Over the picture on the cinema page: cut out of the video window.
         objectName: "videoCover"
-        property real coverRadius: radius
-        Behavior on implicitWidth { NumberAnimation { duration: Theme.d(420); easing.bezierCurve: Theme.spring } }
+        property real coverRadius: 0
+        x: 0
+        y: dockRoot.opened ? 0 : -dockRoot.barHeight - 2
+        width: dockRoot.width
+        height: dockRoot.barHeight
+        color: Theme.dockBg
+        Behavior on y { NumberAnimation { duration: Theme.d(260); easing.type: Easing.OutCubic } }
         Rectangle {
-            visible: !Theme.light
-            anchors.top: parent.top
-            anchors.topMargin: 1
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width - 30
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
             height: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.5; color: Qt.rgba(0.7, 0.68, 1, 0.28) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-        // .dock { transform: translate(-50%,-120%); transition: transform .55s spring }
-        Behavior on anchors.topMargin {
-            NumberAnimation { duration: Theme.d(550); easing.bezierCurve: Theme.spring }
+            color: Theme.tint(0.07)
         }
 
-        // Shield underlying controls (e.g. ProPage list/node toggle when the window
-        // is narrow) from receiving clicks or wheel events that hit the dock capsule.
+        // Swallow clicks and wheel events so nothing behind the bar reacts.
         MouseArea {
-            id: barBlocker
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
             hoverEnabled: true
@@ -139,7 +102,6 @@ Item {
             id: barHover
             onHoveredChanged: if (hovered) dockRoot.open(); else retract.restart()
         }
-        // Dragging the capsule moves the window, as a title bar would.
         DragHandler {
             objectName: "dock-move"
             target: null
@@ -147,201 +109,155 @@ Item {
             onActiveChanged: if (active) dockRoot.requestMove()
         }
 
-        RowLayout {
-            id: content
-            anchors.centerIn: parent
-            spacing: 2
-
-            // .dock .logo: 40x30, returns to the empty state.
-            // M3: background .2s, :active scale .9 over .4s --spring.
-            Item {
-                implicitWidth: 40
-                implicitHeight: 30
-                scale: logoTap.pressed ? 0.9 : 1
-                Behavior on scale { NumberAnimation { duration: Theme.d(400); easing.bezierCurve: Theme.spring } }
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 1
-                    radius: 10
-                    color: logoHover.hovered ? Theme.dockHover : "transparent"
-                    Behavior on color { ColorAnimation { duration: Theme.d(200) } }
-                }
+        // --- left: brand ------------------------------------------------------
+        Item {
+            id: brand
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            width: brandRow.implicitWidth + 12
+            height: 32
+            Rectangle {
+                anchors.fill: parent
+                radius: 8
+                color: brandHover.hovered ? Theme.dockHover : "transparent"
+                Behavior on color { ColorAnimation { duration: Theme.d(150) } }
+            }
+            Row {
+                id: brandRow
+                anchors.centerIn: parent
+                spacing: 8
                 Image {
-                    anchors.centerIn: parent
+                    anchors.verticalCenter: parent.verticalCenter
                     source: Theme.markImage
-                    width: 22; height: 22
+                    width: 20; height: 20
                     sourceSize: Qt.size(64, 64)
                     smooth: true
                 }
-                HoverHandler { id: logoHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
-                    id: logoTap
-                    gesturePolicy: TapHandler.WithinBounds
-                    onTapped: dockRoot.requestPage("home")
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: dockRoot.width >= 760
+                    text: "Lumivo"
+                    color: Theme.t1
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 15
+                    font.weight: Font.Bold
                 }
             }
+            HoverHandler { id: brandHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: dockRoot.requestPage("home") }
+        }
 
-            // .dock-sep
-            Rectangle { implicitWidth: 1; implicitHeight: 16; color: Theme.tint(0.14) }
+        // --- middle: page tabs ------------------------------------------------
+        Item {
+            id: tabs
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: tabRow.implicitWidth
 
-            // .dock-items with the sliding .dock-ind behind the active button.
-            Item {
-                implicitWidth: itemsRow.implicitWidth
-                implicitHeight: 32
-                Rectangle {
-                    id: indicator
-                    readonly property Item target: {
-                        for (let i = 0; i < dockItems.count; ++i) {
-                            const it = dockItems.itemAt(i)
-                            if (it && it.modelData.id === dockRoot.currentPage) return it
+            Row {
+                id: tabRow
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                spacing: 2
+                Repeater {
+                    id: dockItems
+                    model: dockRoot.items
+                    delegate: Item {
+                        id: tab
+                        required property var modelData
+                        readonly property bool current: dockRoot.currentPage === modelData.id
+                        readonly property bool compactTab: dockRoot.width < 760
+                        width: tabContent.implicitWidth + 24
+                        height: tabRow.height
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.width - 4
+                            height: 30
+                            radius: 8
+                            color: tabHover.hovered && !tab.current ? Theme.dockHover : "transparent"
+                            Behavior on color { ColorAnimation { duration: Theme.d(150) } }
                         }
-                        return null
-                    }
-                    width: target ? target.width : 34
-                    height: 32
-                    radius: 10
-                    color: "transparent"
-                    VAccentFill { anchors.fill: parent; radius: parent.radius }
-                    x: target ? target.x : 0
-                    visible: dockRoot.currentPage !== "home" && target !== null
-                    Behavior on x { NumberAnimation { duration: Theme.d(480); easing.bezierCurve: Theme.spring } }
-                    Behavior on width { NumberAnimation { duration: Theme.d(480); easing.bezierCurve: Theme.spring } }
-                }
-                Row {
-                    id: itemsRow
-                    spacing: 2
-                    Repeater {
-                        id: dockItems
-                        model: dockRoot.items
-                        delegate: Item {
-                            id: btn
-                            required property var modelData
-                            readonly property bool current: dockRoot.currentPage === modelData.id
-                            // Every page shows its name, so the bar reads without hovering.
-                            width: 34 + btnLabel.implicitWidth + 6
-                            height: 32
-                            Behavior on width { NumberAnimation { duration: Theme.d(480); easing.bezierCurve: Theme.spring } }
-                            // M4: .dock-btn:active scale .86 over .45s --spring.
-                            scale: btnTap.pressed ? 0.86 : 1
-                            Behavior on scale { NumberAnimation { duration: Theme.d(450); easing.bezierCurve: Theme.spring } }
-                            // .dock-btn: color rgba(255,255,255,.45), hover or selected #fff.
+                        Row {
+                            id: tabContent
+                            anchors.centerIn: parent
+                            spacing: 7
                             VIcon {
-                                id: btnIcon
-                                x: 9
                                 anchors.verticalCenter: parent.verticalCenter
-                                name: btn.modelData.icon
-                                strokeWidth: 1.7
-                                color: btn.current ? Theme.accentInk : Theme.dockFg
-                                opacity: btn.current || tip.on ? 1.0 : (Theme.light ? 0.72 : 0.5)
-                                Behavior on opacity { NumberAnimation { duration: Theme.d(200) } }
+                                name: tab.modelData.icon
+                                size: 14
+                                color: tab.current ? Theme.accent : Theme.dockFg
+                                opacity: tab.current || tabHover.hovered ? 1 : 0.6
                             }
                             Text {
-                                id: btnLabel
-                                anchors.left: btnIcon.right
-                                anchors.leftMargin: 7
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: btn.modelData.tip
-                                color: btn.current ? Theme.accentInk : Theme.dockFg
+                                visible: !tab.compactTab || tab.current
+                                text: tab.modelData.tip
+                                color: tab.current ? Theme.t1 : Theme.dockFg
+                                opacity: tab.current || tabHover.hovered ? 1 : 0.7
                                 font.family: Theme.fontUi
                                 font.pixelSize: 13
-                                font.weight: btn.current ? Font.DemiBold : Font.Medium
-                                opacity: btn.current ? 1 : (Theme.light ? 0.8 : 0.7)
-                                visible: opacity > 0.01
-                                Behavior on opacity { NumberAnimation { duration: Theme.d(220) } }
+                                font.weight: tab.current ? Font.DemiBold : Font.Medium
                             }
-                            // M5: .tip 38px below, opacity .15s, scale .85 -> 1 over .3s
-                            // --spring from its top centre.
-                            Rectangle {
-                                id: tip
-                                readonly property bool on: dockRoot.forcedTip === btn.modelData.id
-                                // Below the dock it sits over the video: cut out of it.
-                                objectName: "videoCover"
-                                property real coverRadius: 7
-                                x: (btn.width - width) / 2
-                                y: 38
-                                width: tipText.implicitWidth + 16 + 2
-                                height: tipText.implicitHeight + 8 + 2
-                                radius: 7
-                                color: Theme.popover
-                                border.width: 1
-                                border.color: Theme.light ? Theme.dockBorder : Theme.stroke2
-                                opacity: on ? 1 : 0
-                                visible: opacity > 0
-                                scale: on ? 1 : 0.85
-                                transformOrigin: Item.Top
-                                Behavior on opacity { NumberAnimation { duration: Theme.d(150) } }
-                                Behavior on scale { NumberAnimation { duration: Theme.d(300); easing.bezierCurve: Theme.spring } }
-                                Text {
-                                    id: tipText
-                                    anchors.centerIn: parent
-                                    text: btn.modelData.tip
-                                    color: Theme.t1
-                                    font.family: Theme.fontUi
-                                    font.pixelSize: 12   // 11.5px; pixelSize is an int (fractional sizes: G3)
-                                }
-                            }
-                            // Export badge: a running export marks the export button
-                            // with the design's pulsing .dot.warn; engine state only.
-                            VDot {
-                                visible: btn.modelData.id === "exp" && lumivo.exportRunning
-                                warn: true
-                                x: btn.width - width - 3
-                                y: 3
-                                width: 6; height: 6; radius: 3
-                            }
-                            HoverHandler { id: btnHover; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { id: btnTap; gesturePolicy: TapHandler.WithinBounds; onTapped: dockRoot.requestPage(btn.modelData.id) }
                         }
+                        VDot {
+                            visible: tab.modelData.id === "exp" && lumivo.exportRunning
+                            warn: true
+                            x: tab.width - width - 6
+                            y: 10
+                            width: 6; height: 6; radius: 3
+                        }
+                        ToolTip.visible: (tabHover.hovered && tab.compactTab && !tab.current) || dockRoot.forcedTip === tab.modelData.id
+                        ToolTip.text: tab.modelData.tip
+                        ToolTip.delay: 300
+                        HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: dockRoot.requestPage(tab.modelData.id) }
+                        Accessible.role: Accessible.PageTab
+                        Accessible.name: tab.modelData.tip
                     }
                 }
             }
 
-            Rectangle { implicitWidth: 1; implicitHeight: 16; color: Theme.tint(0.14) }
+            // The accent line under the current tab.
+            Rectangle {
+                id: underline
+                readonly property Item target: {
+                    for (let i = 0; i < dockItems.count; ++i) {
+                        const it = dockItems.itemAt(i)
+                        if (it && it.modelData.id === dockRoot.currentPage) return it
+                    }
+                    return null
+                }
+                visible: target !== null
+                x: target ? target.x + 10 : 0
+                width: target ? target.width - 20 : 0
+                anchors.bottom: parent.bottom
+                height: 2
+                radius: 1
+                color: Theme.accent
+                Behavior on x { NumberAnimation { duration: Theme.d(260); easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: Theme.d(260); easing.type: Easing.OutCubic } }
+            }
+        }
 
-            // Show / hide the cinema pill (field request 2026-10-01). Only where the pill lives.
-            Item {
+        // --- right: tools and window buttons ----------------------------------
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+
+            BarButton {
                 objectName: "dock-pill-toggle"
                 visible: dockRoot.pillToggleVisible
-                implicitWidth: visible ? 32 : 0
-                implicitHeight: 30
-                scale: pillTap.pressed ? 0.86 : 1
-                Behavior on scale { NumberAnimation { duration: Theme.d(450); easing.bezierCurve: Theme.spring } }
-                VIcon {
-                    anchors.centerIn: parent
-                    name: dockRoot.pillHidden ? "eye" : "eyeoff"
-                    color: Theme.dockFg
-                    opacity: pillHover.hovered ? 1.0 : (Theme.light ? 0.72 : 0.45)
-                }
-                Rectangle {
-                    objectName: "videoCover"
-                    property real coverRadius: 7
-                    readonly property bool on: pillHover.hovered
-                    x: (parent.width - width) / 2
-                    y: 38
-                    width: pillTipText.implicitWidth + 18
-                    height: pillTipText.implicitHeight + 10
-                    radius: 7
-                    color: Theme.popover
-                    border.width: 1
-                    border.color: Theme.light ? Theme.dockBorder : Theme.stroke2
-                    opacity: on ? 1 : 0
-                    visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.d(150) } }
-                    Text {
-                        id: pillTipText
-                        anchors.centerIn: parent
-                        text: dockRoot.pillHidden ? qsTr("Show playback bar") : qsTr("Hide playback bar")
-                        color: Theme.t1
-                        font.family: Theme.fontUi
-                        font.pixelSize: 12
-                    }
-                }
-                HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { id: pillTap; gesturePolicy: TapHandler.WithinBounds; onTapped: dockRoot.requestTogglePill() }
+                iconName: dockRoot.pillHidden ? "eye" : "eyeoff"
+                tipText: dockRoot.pillHidden ? qsTr("Show playback bar") : qsTr("Hide playback bar")
+                onTapped: dockRoot.requestTogglePill()
             }
-
             ControllerPanelButton {
                 objectName: "controller-panel-dock"
+                anchors.verticalCenter: parent.verticalCenter
                 visible: dockRoot.controllerPanelAvailable
                 icon: true
                 iconName: "gamepad"
@@ -349,86 +265,81 @@ Item {
                 tip: qsTr("Controller mapping")
                 onClicked: dockRoot.requestControllerPanel()
             }
-
-            // .dock-live: the engine-running lamp. Lit only when the engine really
-            // reports running; no decorative lamp.
             Item {
-                implicitWidth: 19
-                implicitHeight: 30
+                width: 22
+                height: 32
                 VDot { anchors.centerIn: parent; off: !lumivo.running; warn: lumivo.captureRecovering }
+                ToolTip.visible: dotHover.hovered
+                ToolTip.text: lumivo.running ? qsTr("Engine running") : qsTr("Engine idle")
+                HoverHandler { id: dotHover }
             }
-
-            Rectangle { implicitWidth: 1; implicitHeight: 16; color: Theme.tint(0.14) }
-
-            // Window controls: minimize, maximize/restore, close.
+            Rectangle { width: 1; height: 18; anchors.verticalCenter: parent.verticalCenter; color: Theme.tint(0.1) }
             Repeater {
                 model: [
                     { id: "min", icon: "minus", tip: qsTr("Minimize") },
                     { id: "max", icon: "max", tip: dockRoot.maximized ? qsTr("Reset") : qsTr("Maximize") },
                     { id: "close", icon: "x", tip: qsTr("Close") }
                 ]
-                delegate: Item {
-                    id: wbtn
+                delegate: BarButton {
                     required property var modelData
                     objectName: "window-" + modelData.id
-                    implicitWidth: 30
-                    implicitHeight: 30
-                    scale: wtap.pressed ? 0.86 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.d(450); easing.bezierCurve: Theme.spring } }
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: height / 2
-                        color: whover.hovered ? (wbtn.modelData.id === "close" ? Qt.rgba(0.92, 0.25, 0.25, Theme.light ? 0.16 : 0.22) : Theme.dockHover) : "transparent"
-                        Behavior on color { ColorAnimation { duration: Theme.d(200) } }
-                    }
-                    VIcon {
-                        anchors.centerIn: parent
-                        name: wbtn.modelData.icon
-                        size: 13
-                        strokeWidth: Theme.light ? 1.8 : 1.7
-                        color: whover.hovered && wbtn.modelData.id === "close" ? Theme.err : Theme.dockFg
-                        opacity: whover.hovered ? 1.0 : (Theme.light ? 0.72 : 0.45)
-                        Behavior on opacity { NumberAnimation { duration: Theme.d(200) } }
-                    }
-                    Rectangle {
-                        objectName: "videoCover"
-                        property real coverRadius: 7
-                        readonly property bool on: whover.hovered
-                        x: (wbtn.width - width) / 2
-                        y: 38
-                        width: wtipText.implicitWidth + 18
-                        height: wtipText.implicitHeight + 10
-                        radius: 7
-                        color: Theme.popover
-                        border.width: 1
-                        border.color: Theme.light ? Theme.dockBorder : Theme.stroke2
-                        opacity: on ? 1 : 0
-                        visible: opacity > 0
-                        scale: on ? 1 : 0.85
-                        transformOrigin: Item.Top
-                        Behavior on opacity { NumberAnimation { duration: Theme.d(150) } }
-                        Behavior on scale { NumberAnimation { duration: Theme.d(300); easing.bezierCurve: Theme.spring } }
-                        Text {
-                            id: wtipText
-                            anchors.centerIn: parent
-                            text: wbtn.modelData.tip
-                            color: Theme.t1
-                            font.family: Theme.fontUi
-                            font.pixelSize: 12
-                        }
-                    }
-                    HoverHandler { id: whover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
-                        id: wtap
-                        gesturePolicy: TapHandler.WithinBounds
-                        onTapped: {
-                            if (wbtn.modelData.id === "min") dockRoot.requestMinimize()
-                            else if (wbtn.modelData.id === "max") dockRoot.requestMaximize()
-                            else dockRoot.requestClose()
-                        }
+                    glyph: modelData.id === "max" && dockRoot.maximized ? "restore" : modelData.id
+                    tipText: modelData.tip
+                    danger: modelData.id === "close"
+                    width: 44
+                    onTapped: {
+                        if (modelData.id === "min") dockRoot.requestMinimize()
+                        else if (modelData.id === "max") dockRoot.requestMaximize()
+                        else dockRoot.requestClose()
                     }
                 }
             }
         }
+    }
+
+    // A square icon button for the right side of the bar.
+    component BarButton: Item {
+        id: bb
+        property string iconName
+        property string tipText
+        property bool danger: false
+        // Window buttons draw their own thin glyphs: min, max, restore or close.
+        property string glyph: ""
+        readonly property color glyphColor: bbHover.hovered && bb.danger ? "#FFFFFF" : Theme.dockFg
+        signal tapped()
+        width: 34
+        height: 32
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        Rectangle {
+            anchors.fill: parent
+            radius: 8
+            color: bbHover.hovered ? (bb.danger ? Qt.rgba(0.92, 0.25, 0.25, 0.85) : Theme.dockHover) : "transparent"
+            Behavior on color { ColorAnimation { duration: Theme.d(120) } }
+        }
+        Item {
+            visible: bb.glyph !== ""
+            anchors.centerIn: parent
+            width: 10; height: 10
+            opacity: bbHover.hovered ? 1 : 0.75
+            Rectangle { visible: bb.glyph === "min"; anchors.centerIn: parent; width: 10; height: 1; color: bb.glyphColor }
+            Rectangle { visible: bb.glyph === "max"; anchors.fill: parent; color: "transparent"; border.width: 1; border.color: bb.glyphColor; radius: 1.5 }
+            Rectangle { visible: bb.glyph === "restore"; x: 2; y: 0; width: 8; height: 8; color: "transparent"; border.width: 1; border.color: bb.glyphColor; radius: 1.5 }
+            Rectangle { visible: bb.glyph === "restore"; x: 0; y: 2; width: 8; height: 8; color: Theme.dockBg; border.width: 1; border.color: bb.glyphColor; radius: 1.5 }
+            Rectangle { visible: bb.glyph === "close"; anchors.centerIn: parent; width: 13; height: 1; rotation: 45; color: bb.glyphColor; antialiasing: true }
+            Rectangle { visible: bb.glyph === "close"; anchors.centerIn: parent; width: 13; height: 1; rotation: -45; color: bb.glyphColor; antialiasing: true }
+        }
+        VIcon {
+            visible: bb.glyph === ""
+            anchors.centerIn: parent
+            name: bb.iconName
+            size: 13
+            color: bbHover.hovered && bb.danger ? "#FFFFFF" : Theme.dockFg
+            opacity: bbHover.hovered ? 1 : 0.65
+        }
+        ToolTip.visible: bbHover.hovered
+        ToolTip.text: bb.tipText
+        ToolTip.delay: 500
+        HoverHandler { id: bbHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: bb.tapped() }
     }
 }

@@ -12,9 +12,20 @@ ColumnLayout {
     spacing: 8
     property bool showHeader: true
 
-    readonly property bool canSr: Support.available(lumivo, "super-resolution")
+    // A preset is possible when any backend works, not only the one picked now:
+    // apply() switches to the first working one (in the order the lists give).
+    function firstUsable(choices, skip) {
+        for (const c of choices || []) {
+            if (!c.disabled && !c.download && !c.danger && (skip || []).indexOf(c.id) < 0) return c.id
+        }
+        return ""
+    }
+    readonly property string fgPick: Support.available(lumivo, "frame-generation") ? lumivo.fgBackendName
+                                   : firstUsable(lumivo.fgBackendChoices)
+    readonly property string srPick: firstUsable(lumivo.srBackendChoices)
+    readonly property bool canSr: Support.available(lumivo, "super-resolution") || srPick !== ""
     readonly property bool canNr: Support.available(lumivo, "nr-enhance")
-    readonly property bool canFg: Support.available(lumivo, "frame-generation")
+    readonly property bool canFg: fgPick !== ""
     readonly property bool canHdr: Support.available(lumivo, "video-hdr") && lumivo.displayHdr > 0
 
     // Which preset matches what is switched on right now ("" when it is a custom mix).
@@ -54,6 +65,9 @@ ColumnLayout {
         const sr = (id === "sharp" || id === "max") && canSr
         const fg = (id === "smooth" || id === "max") && canFg
         const nr = id === "max" && canNr
+        if (sr && !Support.available(lumivo, "super-resolution") && srPick !== "")
+            lumivo.videoSrQuality = lumivo.srQualityFor(srPick, lumivo.srTierOf(lumivo.videoSrQuality))
+        if (fg && fgPick !== "" && lumivo.fgBackendName !== fgPick) lumivo.fgBackendName = fgPick
         lumivo.srEnabled = sr
         lumivo.nrEnabled = nr
         if (fg && lumivo.fgMultiplier < 2) lumivo.fgMultiplier = 2
