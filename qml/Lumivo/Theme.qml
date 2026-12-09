@@ -177,13 +177,16 @@ QtObject {
     readonly property bool cjk: Qt.uiLanguage === "ja" || Qt.uiLanguage === "ko"
     // Body text uses the classic Segoe UI: it is hinted for small sizes and reads
     // crisply on every DPI. The variable face is kept for large display titles.
-    readonly property string fontUi: Qt.uiLanguage === "ja" ? "Yu Gothic UI"
+    // macOS has none of these Windows faces: it uses the system font (San Francisco).
+    readonly property bool mac: Qt.platform.os === "osx"
+    readonly property string fontUi: mac ? ".AppleSystemUIFont"
+                                   : Qt.uiLanguage === "ja" ? "Yu Gothic UI"
                                    : Qt.uiLanguage === "ko" ? "Malgun Gothic"
                                    : "Segoe UI"
-    readonly property string fontDisplay: cjk ? fontUi : "Segoe UI Variable"
+    readonly property string fontDisplay: mac || cjk ? fontUi : "Segoe UI Variable"
     readonly property var axesDemiBold: ({ "wght": 600 })
     readonly property var axesMedium: ({ "wght": 500 })
-    readonly property string fontMono: "Consolas"
+    readonly property string fontMono: mac ? "Menlo" : "Consolas"
     readonly property real fsEyebrow: 12
     readonly property real fsSmall: 13
     readonly property real fsBody: 14

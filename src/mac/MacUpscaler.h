@@ -51,6 +51,10 @@ id<MTLTexture> makeOutputTexture(id<MTLDevice> device, int width, int height);
 // Lanczos-3 with anti-ringing (Quality, Ultra), then adaptive sharpening.
 std::unique_ptr<Upscaler> makeMetalUpscaler(id<MTLDevice> device, Quality quality, float sharpness, std::string* error);
 
+// Plain bilinear stretch, no sharpening: the "before" side of the
+// before/after comparison (what a display scaler would show).
+std::unique_ptr<Upscaler> makeBilinearScaler(id<MTLDevice> device, std::string* error);
+
 // MetalFX spatial scaler. Sized at creation: rebuild it when the input or
 // output size changes. nullptr (with *error) when the device has no MetalFX.
 bool metalFxSupported(id<MTLDevice> device);

@@ -5,10 +5,10 @@ name: macOS portable checks
 on:
   push:
     branches: [main]
-    paths: ['macos/**', 'src/mac/**', 'tools/mac_upscale_bench/**', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
+    paths: ['macos/**', 'src/mac/**', 'apps/lumivo-mac/**', 'scripts/release/package-macos.sh', 'tools/mac_upscale_bench/**', 'assets/lumivo-app-icon.png', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
             'shaders/YuvToLinearRgb.hlsl', 'CMakeLists.txt', '.github/workflows/macos-checks.yml']
   pull_request:
-    paths: ['macos/**', 'src/mac/**', 'tools/mac_upscale_bench/**', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
+    paths: ['macos/**', 'src/mac/**', 'apps/lumivo-mac/**', 'scripts/release/package-macos.sh', 'tools/mac_upscale_bench/**', 'assets/lumivo-app-icon.png', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
             'shaders/YuvToLinearRgb.hlsl', 'CMakeLists.txt', '.github/workflows/macos-checks.yml']
   workflow_dispatch:
 permissions:
@@ -58,7 +58,7 @@ jobs:
 
   macos-portable:
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:
@@ -85,6 +85,38 @@ jobs:
           fi
       - name: Unit tests
         run: ctest --test-dir out/mac --output-on-failure --timeout 120 -E lumivo_qml_quick_tests
+      - name: End-to-end test on Apple Silicon (file -> AVPlayer -> Metal -> screen)
+        shell: bash
+        run: |
+          # perl's alarm stands in for timeout(1), which macOS lacks.
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          out/mac/macos/lumivo_mac_upscale_bench --write-test-video "$RUNNER_TEMP/clip.mp4"
+          status=0
+          for engine in 0 1 2; do
+            LUMIVO_SMOKE_TEST=5 LUMIVO_SMOKE_OPEN="$RUNNER_TEMP/clip.mp4" LUMIVO_SMOKE_ENGINE=$engine               limit 60 out/mac/macos/Lumivo.app/Contents/MacOS/Lumivo > "smoke-$engine.txt" 2>&1 || status=1
+            grep -E "^SMOKE" "smoke-$engine.txt" | sed "s/^/::notice::engine $engine /" || true
+            grep -vE "^SMOKE" "smoke-$engine.txt" | grep -iE "error|warning|fail" | head -15 | sed 's/^/::warning::/' || true
+          done
+          LUMIVO_SMOKE_TEST=4 LUMIVO_SMOKE_OPEN="$RUNNER_TEMP/clip.mp4" LUMIVO_SMOKE_COMPARE=1             limit 60 out/mac/macos/Lumivo.app/Contents/MacOS/Lumivo > smoke-compare.txt 2>&1 || status=1
+          grep -E "^SMOKE" smoke-compare.txt | sed 's/^/::notice::before-after /' || true
+          { echo '## Lumivo.app end-to-end'; echo; echo '```'; cat smoke-*.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: Package Lumivo.app and DMG
+        shell: bash
+        run: |
+          VERSION=$(sed -nE 's/^project\(lumivo VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          scripts/release/package-macos.sh out/mac "$QT_ROOT_DIR" "$VERSION-ci.${GITHUB_SHA::7}" dist
+      - name: Packaged app starts
+        shell: bash
+        run: |
+          hdiutil attach dist/*.dmg -mountpoint /tmp/lumivo-dmg -nobrowse
+          LUMIVO_SMOKE_TEST=4 LUMIVO_SMOKE_OPEN="$RUNNER_TEMP/clip.mp4"             perl -e 'alarm 60; exec @ARGV' /tmp/lumivo-dmg/Lumivo.app/Contents/MacOS/Lumivo | tee smoke-dmg.txt
+          grep -E "^SMOKE" smoke-dmg.txt | sed 's/^/::notice::packaged /'
+          hdiutil detach /tmp/lumivo-dmg
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Lumivo-macOS-arm64
+          path: dist/
       - name: QML interface tests
         env:
           QT_QPA_PLATFORM: offscreen

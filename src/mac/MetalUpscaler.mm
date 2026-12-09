@@ -38,8 +38,10 @@ struct ScaleParams {
     float2 inSize;
     float2 outSize;
     float unused;
-    uint mode; // 0 Catmull-Rom, 1 Lanczos-2, 2 Lanczos-3 + anti-ringing
+    uint mode; // 0 Catmull-Rom, 1 Lanczos-2, 2 Lanczos-3 + anti-ringing, 3 bilinear
 };
+
+inline float triangleWeight(float x) { return max(0.0f, 1.0f - fabs(x)); }
 
 inline float lanczosWeight(float x, float a) {
     x = fabs(x);
@@ -64,16 +66,18 @@ kernel void scaleKernel(texture2d<float, access::read> src [[texture(0)]],
     const float2 srcPos = (float2(gid) + 0.5f) * (p.inSize / p.outSize) - 0.5f;
     const int2 base = int2(floor(srcPos));
     const float2 f = srcPos - float2(base);
-    const int radius = p.mode == 2 ? 3 : 2;
+    const int radius = p.mode == 2 ? 3 : p.mode == 3 ? 1 : 2;
     const float a = float(radius);
     const int2 maxCoord = int2(p.inSize) - 1;
     float4 sum = 0.0f;
     float weightSum = 0.0f;
     float4 lo = float4(1e9f), hi = float4(-1e9f);
     for (int j = 1 - radius; j <= radius; ++j) {
-        const float wy = p.mode == 0 ? cubicWeight(float(j) - f.y) : lanczosWeight(float(j) - f.y, a);
+        const float dy = float(j) - f.y;
+        const float wy = p.mode == 0 ? cubicWeight(dy) : p.mode == 3 ? triangleWeight(dy) : lanczosWeight(dy, a);
         for (int i = 1 - radius; i <= radius; ++i) {
-            const float wx = p.mode == 0 ? cubicWeight(float(i) - f.x) : lanczosWeight(float(i) - f.x, a);
+            const float dx = float(i) - f.x;
+            const float wx = p.mode == 0 ? cubicWeight(dx) : p.mode == 3 ? triangleWeight(dx) : lanczosWeight(dx, a);
             const int2 c = clamp(base + int2(i, j), int2(0), maxCoord);
             const float4 s = src.read(uint2(c));
             sum += s * (wx * wy);
@@ -188,8 +192,8 @@ namespace {
 
 class MetalUpscaler final : public Upscaler {
 public:
-    MetalUpscaler(std::shared_ptr<MetalKernels> kernels, Quality quality, float sharpness)
-        : kernels_(std::move(kernels)), quality_(quality), sharpness_(std::clamp(sharpness, 0.0f, 1.0f)) {}
+    MetalUpscaler(std::shared_ptr<MetalKernels> kernels, Quality quality, float sharpness, bool bilinear = false)
+        : kernels_(std::move(kernels)), quality_(quality), sharpness_(std::clamp(sharpness, 0.0f, 1.0f)), bilinear_(bilinear) {}
     Backend backend() const override { return Backend::Metal; }
     std::string description() const override {
         char text[128];
@@ -211,14 +215,17 @@ public:
 
 private:
     uint32_t mode() const {
+        if (bilinear_) return 3u;
         return quality_ == Quality::Performance ? 0u : quality_ == Quality::Balanced ? 1u : 2u;
     }
     const char* filterName() const {
+        if (bilinear_) return "bilinear";
         return quality_ == Quality::Performance ? "Catmull-Rom" : quality_ == Quality::Balanced ? "Lanczos-2" : "Lanczos-3";
     }
     std::shared_ptr<MetalKernels> kernels_;
     Quality quality_;
     float sharpness_;
+    bool bilinear_;
 };
 
 } // namespace
@@ -227,6 +234,12 @@ std::unique_ptr<Upscaler> makeMetalUpscaler(id<MTLDevice> device, Quality qualit
     auto kernels = MetalKernels::create(device, error);
     if (!kernels) return nullptr;
     return std::make_unique<MetalUpscaler>(std::move(kernels), quality, sharpness);
+}
+
+std::unique_ptr<Upscaler> makeBilinearScaler(id<MTLDevice> device, std::string* error) {
+    auto kernels = MetalKernels::create(device, error);
+    if (!kernels) return nullptr;
+    return std::make_unique<MetalUpscaler>(std::move(kernels), Quality::Performance, 0.0f, true);
 }
 
 std::unique_ptr<Upscaler> makeUpscaler(id<MTLDevice> device, const UpscaleSettings& settings,
