@@ -51,10 +51,10 @@ Item {
             verify(Theme.card.r > 0.95 && Theme.card.g > 0.95 && Theme.card.b > 0.95)
             verify(Theme.t1.r < 0.2 && Theme.t1.g < 0.2 && Theme.t1.b < 0.2)
             verify(Theme.accentInk.r > 0.95)
-            // White accent becomes dark graphite ink in light palette (never white-on-white).
+            // Lumivo's accent is always blue: a stored "white" choice is ignored.
             Theme.accentName = "white"
-            verify(Theme.accent.r < 0.2 && Theme.accent.g < 0.2 && Theme.accent.b < 0.25)
-            verify(Theme.accentInk.r > 0.95)
+            compare(Theme.accentWhite, false)
+            verify(Theme.accent.b > Theme.accent.r && Theme.accent.b > Theme.accent.g)
         }
         function test_classic_intro_timing_and_skip() {
             classicRevealSpy.clear()

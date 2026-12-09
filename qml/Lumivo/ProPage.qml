@@ -307,6 +307,17 @@ VPage {
     component AddLayerButton: ProAddLayerButton {}
 
     // Source and output belong together; the transport stays clear for seeking.
+    // The toolbar strip: a flat band across the page under the title bar.
+    Rectangle {
+        visible: !root.overlay
+        x: 0
+        y: root.topChromeInset
+        width: root.width
+        height: head.y + head.height + 4 - y
+        color: Theme.tint(0.025)
+        Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: Theme.tint(0.07) }
+    }
+
     Item {
         id: head
         objectName: "pro-header"
@@ -703,8 +714,9 @@ VPage {
 
     // One geometry contract for this layout and Main's native video HWND.
     // These are available before the first layout pass when a source is opened.
-    readonly property bool metersCollapsed: !root.onboardingActive && !!lumivo.preferences.proMetersCollapsed
-    readonly property real videoColumnWidth: Math.max(1, root.width - root.inspectorWidth - 14 * 2 - 10)
+    // Collapsed to one line by default: the picture gets the room; Details opens the full meters.
+    readonly property bool metersCollapsed: !root.onboardingActive && lumivo.preferences.proMetersCollapsed !== false
+    readonly property real videoColumnWidth: Math.max(1, root.width - root.inspectorWidth - 14 - 10)
     readonly property real expandedMetersHeight: Math.max(176, stageGrid.implicitHeight + 66)
     readonly property real compactMetersHeight: 56
     readonly property real metersGap: 12
@@ -714,7 +726,7 @@ VPage {
     readonly property real videoCardHeight: Math.max(transport.height + 1,
         pictureSpace + transport.height - (showMeters ? metersHeight + metersGap : 0))
     // The picture column sits on the right; the settings panel leads on the left.
-    readonly property real videoColumnX: root.width - 14 - root.videoColumnWidth
+    readonly property real videoColumnX: 14
     readonly property rect videoViewport: Qt.rect(root.videoColumnX, 14 + root.topChromeInset + head.height + 10,
         root.videoColumnWidth, root.videoCardHeight - transport.height)
 
@@ -722,8 +734,8 @@ VPage {
     Rectangle {
         id: vwrap
         visible: !root.overlay
-        anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.left: parent.left
+        anchors.leftMargin: 14
         anchors.top: head.bottom
         anchors.topMargin: 10
         width: root.videoColumnWidth
@@ -1688,15 +1700,15 @@ VPage {
     // (field request 2026-10-05); the width is remembered, a double click on the
     // gap returns to the design's 376px. It never goes narrower than that, and
     // the picture keeps at least 640px, where the meters under it still read.
-    readonly property real inspectorMax: Math.max(376, root.width - 14 * 2 - 10 - 640)
+    readonly property real inspectorMax: Math.max(440, root.width - 14 - 10 - 640)
     property real inspectorDrag: -1
-    readonly property real inspectorWidth: Math.max(376, Math.min(inspectorMax,
-        inspectorDrag >= 0 ? inspectorDrag : Number(lumivo.preferences.listInspectorWidth || 376)))
+    readonly property real inspectorWidth: Math.max(440, Math.min(inspectorMax,
+        inspectorDrag >= 0 ? inspectorDrag : Number(lumivo.preferences.listInspectorWidth || 440)))
     MouseArea {
         id: inspectorSplit
         objectName: "pro-inspector-split"
         visible: !root.overlay
-        x: insp.x + insp.width
+        x: insp.x - width
         y: insp.y
         width: 10
         height: insp.height
@@ -1712,7 +1724,7 @@ VPage {
         }
         onPositionChanged: mouse => {
             if (!pressed) return
-            root.inspectorDrag = Math.max(376, Math.min(root.inspectorMax, pressWidth + (mapToItem(root, mouse.x, 0).x - pressX)))
+            root.inspectorDrag = Math.max(440, Math.min(root.inspectorMax, pressWidth - (mapToItem(root, mouse.x, 0).x - pressX)))
         }
         onReleased: {
             const width = Math.round(root.inspectorWidth)
@@ -1720,7 +1732,7 @@ VPage {
             lumivo.setPreference("listInspectorWidth", width)
         }
         onCanceled: root.inspectorDrag = -1
-        onDoubleClicked: lumivo.setPreference("listInspectorWidth", 376)
+        onDoubleClicked: lumivo.setPreference("listInspectorWidth", 440)
         // A hairline handle while the pointer is on the gap.
         Rectangle {
             anchors.centerIn: parent
@@ -1745,23 +1757,30 @@ VPage {
         objectName: "pro-inspector"
         readonly property bool videoCover: root.overlay
         property real coverRadius: radius
-        anchors.left: parent.left
-        anchors.leftMargin: 14
+        // The settings panel sits on the right, flush with the window edge.
+        anchors.right: parent.right
         anchors.top: head.bottom
         anchors.topMargin: 10
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 14
         width: root.overlay ? 376 : root.inspectorWidth
-        radius: Theme.rCard
+        radius: root.overlay ? Theme.rCard : 0
         color: Theme.card
-        border.width: 1
+        border.width: root.overlay ? 1 : 0
         border.color: Theme.stroke
+        Rectangle {
+            visible: !root.overlay
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 1
+            color: Theme.tint(0.07)
+        }
         clip: true
         // Quick-adjust: the same panel on the left edge of the fullscreen picture.
         states: State {
             name: "overlay"
             when: root.overlay
-            AnchorChanges { target: insp; anchors.left: root.left; anchors.top: root.top }
+            AnchorChanges { target: insp; anchors.left: root.left; anchors.right: undefined; anchors.top: root.top }
             PropertyChanges { target: insp; anchors.leftMargin: 16; anchors.topMargin: 16; anchors.bottomMargin: 16 }
         }
         // A click on the panel's own background is not a click on the picture.
@@ -1773,21 +1792,19 @@ VPage {
             anchors.rightMargin: root.tab === "color" ? insp.border.width : 0
             spacing: 0
 
-            // Section tiles: an icon over a short label; the chosen tile is lit.
-            Rectangle {
+            // Section tabs: icon and label in a row, an accent line under the chosen one.
+            Item {
                 Layout.fillWidth: true
-                Layout.margins: 8
-                implicitHeight: tabRow.implicitHeight + 8
-                radius: 14
-                color: Theme.tint(0.025)
-                border.width: 1
-                border.color: Theme.stroke
+                implicitHeight: 46
+                Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: Theme.tint(0.07) }
                 RowLayout {
                     id: tabRow
                     anchors.fill: parent
-                    anchors.margins: 4
-                    spacing: 4
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
+                    spacing: 0
                     Repeater {
+                        id: tabRepeater
                         model: [
                             { id: "quality", label: qsTr("Quality"), icon: "sparkles" },
                             { id: "fg", label: qsTr("Frame Gen"), icon: "zap" },
@@ -1795,43 +1812,52 @@ VPage {
                             { id: "audio", label: qsTr("Audio"), icon: "music" },
                             { id: "display", label: qsTr("Display"), icon: "monitor" }
                         ]
-                        delegate: Rectangle {
+                        delegate: Item {
                             id: tabItem
                             required property var modelData
                             readonly property bool current: root.tab === modelData.id
+                            readonly property bool iconOnly: insp.width < 420 && !current
                             Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            implicitWidth: tabLabel.implicitWidth + 8
-                            implicitHeight: Math.max(50, tabLabel.implicitHeight + 34)
-                            radius: 10
-                            color: current ? Theme.accentSoft : (tabHover.hovered ? Theme.tint(0.05) : "transparent")
-                            border.width: current ? 1 : 0
-                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
-                            Behavior on color { ColorAnimation { duration: Theme.d(200) } }
-                            VIcon {
-                                id: tabIcon
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.top: parent.top
-                                anchors.topMargin: 8
-                                name: tabItem.modelData.icon
-                                size: 16
-                                color: tabItem.current ? Theme.accent : Theme.t3
+                            Layout.fillHeight: true
+                            Layout.preferredWidth: iconOnly ? 1 : 2
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: parent.width - 4
+                                height: 32
+                                radius: 8
+                                color: tabHover.hovered && !tabItem.current ? Theme.tint(0.05) : "transparent"
                             }
-                            Text {
-                                id: tabLabel
-                                width: Math.max(1, parent.width - 4)
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.top: tabIcon.bottom
-                                anchors.topMargin: 5
-                                horizontalAlignment: Text.AlignHCenter
-                                wrapMode: Text.Wrap
-                                text: tabItem.modelData.label
-                                color: tabItem.current ? Theme.t1 : Theme.t3
-                                Behavior on color { ColorAnimation { duration: Theme.d(200) } }
-                                font.family: Theme.fontUi
-                                font.pixelSize: Theme.fsSmall
-                                font.weight: tabItem.current ? Font.DemiBold : Font.Medium
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 6
+                                VIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: tabItem.modelData.icon
+                                    size: 14
+                                    color: tabItem.current ? Theme.accent : Theme.t3
+                                }
+                                Text {
+                                    id: tabLabel
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: !tabItem.iconOnly
+                                    text: tabItem.modelData.label
+                                    color: tabItem.current ? Theme.t1 : Theme.t2
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 13
+                                    font.weight: tabItem.current ? Font.DemiBold : Font.Medium
+                                }
                             }
+                            Rectangle {
+                                visible: tabItem.current
+                                anchors.bottom: parent.bottom
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width - 12
+                                height: 2
+                                radius: 1
+                                color: Theme.accent
+                            }
+                            ToolTip.visible: tabHover.hovered && tabItem.iconOnly
+                            ToolTip.text: tabItem.modelData.label
                             HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: root.tab = tabItem.modelData.id }
                             Accessible.role: Accessible.PageTab
