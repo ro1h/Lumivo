@@ -58,6 +58,8 @@ jobs:
           if-no-files-found: ignore
 
   macos-portable:
+    # One Apple Silicon runner at a time: two at once were not being assigned.
+    needs: macos-metal-engine
     runs-on: macos-15
     timeout-minutes: 60
     steps:
