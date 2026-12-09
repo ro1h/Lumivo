@@ -139,8 +139,8 @@ public:
         session_ = [AVCaptureSession new];
         queue_ = dispatch_queue_create("lumivo.capture", dispatch_queue_attr_make_with_qos_class(
             DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
+        // No preset: on macOS the device's activeFormat (chosen below) decides.
         [session_ beginConfiguration];
-        session_.sessionPreset = AVCaptureSessionPresetInputPriority;
         NSError* error = nil;
         AVCaptureDeviceInput* input = [AVCaptureDeviceInput deviceInputWithDevice:device error:&error];
         if (!input || ![session_ canAddInput:input]) {
@@ -164,15 +164,15 @@ public:
         AVCaptureSession* session = session_;
         auto state = state_;
         auto start = ^{ dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ [session startRunning]; }); };
-        switch ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo]) {
-        case AVAuthorizationStatusAuthorized: start(); break;
-        case AVAuthorizationStatusNotDetermined:
+        const AVAuthorizationStatus access = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
+        if (access == AVAuthorizationStatusAuthorized) {
+            start();
+        } else if (access == AVAuthorizationStatusNotDetermined) {
             [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL granted) {
                 if (granted) start();
                 else { std::lock_guard lock(state->mutex); state->error = "Camera access was declined"; }
             }];
-            break;
-        default:
+        } else {
             state_->error = "Lumivo may not use capture devices. Turn it on in System Settings > Privacy & Security > Camera.";
         }
     }

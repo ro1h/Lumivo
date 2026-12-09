@@ -71,7 +71,10 @@ QtObject {
     // pipeline measured and exits 0 only if upscaled frames reached the screen.
     const int smokeSeconds = qEnvironmentVariableIntValue("LUMIVO_SMOKE_TEST");
     if (smokeSeconds > 0) {
-        auto* video = engine.rootObjects().first()->findChild<MacVideoItem*>(QStringLiteral("mac-video"));
+        QObject* rootObject = engine.rootObjects().first();
+        auto* video = rootObject->findChild<MacVideoItem*>(QStringLiteral("mac-video"));
+        if (auto* window = qobject_cast<QQuickWindow*>(rootObject); !video && window)
+            video = window->contentItem()->findChild<MacVideoItem*>(QStringLiteral("mac-video"));
         if (!video) { std::fprintf(stderr, "SMOKE no video item\n"); return 2; }
         if (qEnvironmentVariableIsSet("LUMIVO_SMOKE_ENGINE")) video->setEngine(qEnvironmentVariableIntValue("LUMIVO_SMOKE_ENGINE"));
         if (qEnvironmentVariableIsSet("LUMIVO_SMOKE_COMPARE")) video->setCompare(true);
