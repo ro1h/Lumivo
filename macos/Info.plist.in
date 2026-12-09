@@ -19,6 +19,7 @@
   <key>LSRequiresNativeExecution</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+  <key>NSCameraUseContinuityCameraDeviceType</key><true/>
   <key>NSCameraUsageDescription</key><string>Lumivo shows and upscales the picture from your capture card or camera.</string>
   <key>NSMicrophoneUsageDescription</key><string>Lumivo plays the audio of your capture card while it shows the picture.</string>
   <key>CFBundleDocumentTypes</key>

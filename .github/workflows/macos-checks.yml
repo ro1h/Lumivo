@@ -89,11 +89,11 @@ jobs:
           out/mac/macos/lumivo_mac_upscale_bench --write-test-video "$RUNNER_TEMP/clip.mp4"
           status=0
           for engine in 0 1 2; do
-            LUMIVO_SMOKE_TEST=5 LUMIVO_SMOKE_OPEN="$RUNNER_TEMP/clip.mp4" LUMIVO_SMOKE_ENGINE=$engine               limit 60 out/mac/macos/Lumivo.app/Contents/MacOS/Lumivo > "smoke-$engine.txt" 2>&1 || status=1
-            grep -E "^SMOKE" "smoke-$engine.txt" | sed "s/^/::notice::engine $engine /" || true
+            LUMIVO_SMOKE_TEST=5 LUMIVO_SMOKE_OPEN="$RUNNER_TEMP/clip.mp4" LUMIVO_SMOKE_TARGET=2560x1440 LUMIVO_SMOKE_ENGINE=$engine               limit 60 out/mac/macos/Lumivo.app/Contents/MacOS/Lumivo > "smoke-$engine.txt" 2>&1 || status=1
+            grep -E "^SMOKE" "smoke-$engine.txt" | cut -c1-1500 | sed "s/^/::notice::engine $engine /" || true
             grep -vE "^SMOKE" "smoke-$engine.txt" | grep -iE "error|warning|fail" | head -15 | sed 's/^/::warning::/' || true
           done
-          LUMIVO_SMOKE_TEST=4 LUMIVO_SMOKE_OPEN="$RUNNER_TEMP/clip.mp4" LUMIVO_SMOKE_COMPARE=1             limit 60 out/mac/macos/Lumivo.app/Contents/MacOS/Lumivo > smoke-compare.txt 2>&1 || status=1
+          LUMIVO_SMOKE_TEST=4 LUMIVO_SMOKE_OPEN="$RUNNER_TEMP/clip.mp4" LUMIVO_SMOKE_TARGET=2560x1440 LUMIVO_SMOKE_COMPARE=1             limit 60 out/mac/macos/Lumivo.app/Contents/MacOS/Lumivo > smoke-compare.txt 2>&1 || status=1
           grep -E "^SMOKE" smoke-compare.txt | sed 's/^/::notice::before-after /' || true
           { echo '## Lumivo.app end-to-end'; echo; echo '```'; cat smoke-*.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $status
@@ -101,7 +101,11 @@ jobs:
         shell: bash
         run: |
           VERSION=$(sed -nE 's/^project\(lumivo VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
-          scripts/release/package-macos.sh out/mac "$QT_ROOT_DIR" "$VERSION-ci.${GITHUB_SHA::7}" dist
+          if ! scripts/release/package-macos.sh out/mac "$QT_ROOT_DIR" "$VERSION-ci.${GITHUB_SHA::7}" dist > package.log 2>&1; then
+            tail -60 package.log | paste -sd'~' - | fold -w 3500 | sed 's/^/::error::/'
+            exit 1
+          fi
+          tail -3 package.log
       - name: Packaged app starts
         shell: bash
         run: |
