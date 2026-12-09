@@ -223,8 +223,10 @@ def main():
     args.label = args.label or args.version
     if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
         p.error("--version must be X.Y.Z")
-    if not re.fullmatch(re.escape(args.version) + r"(-(alpha|beta|rc)(\.\d+)?)?", args.label):
-        p.error("--label must be <version> or <version>-alpha|beta|rc[.N]")
+    # Release tags give <version>[-alpha|beta|rc[.N]]; branch builds in CI give
+    # <version>-ci.<short sha> (windows-build.yml, "Resolve version").
+    if not re.fullmatch(re.escape(args.version) + r"(-(alpha|beta|rc)(\.\d+)?|-ci\.[0-9a-f]{7,40})?", args.label):
+        p.error("--label must be <version>, <version>-alpha|beta|rc[.N] or <version>-ci.<sha>")
     args.output.mkdir(parents=True, exist_ok=True)
     base = f"Lumivo-v{args.label}-Windows-x64"
 
