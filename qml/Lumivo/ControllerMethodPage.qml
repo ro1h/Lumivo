@@ -224,17 +224,20 @@ ColumnLayout {
             anchors.margins: 12
             spacing: 10
 
-            RowLayout {
+            // Title on its own line, the two calibration buttons under it: side by
+            // side they ran past the panel's right edge.
+            Text {
+                Layout.fillWidth: true
+                text: qsTr("Gyro Aiming (Map to Right Stick)")
+                color: Theme.t1
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fsBody
+                font.weight: Font.DemiBold
+                wrapMode: Text.WordWrap
+            }
+            Flow {
                 Layout.fillWidth: true
                 spacing: 8
-                Text {
-                    Layout.fillWidth: true
-                    text: qsTr("Gyro Aiming (Map to Right Stick)")
-                    color: Theme.t1
-                    font.family: Theme.fontUi
-                    font.pixelSize: Theme.fsBody
-                    font.weight: Font.DemiBold
-                }
                 ControllerPanelButton {
                     objectName: "controller-panel-gyro-l2-cal"
                     text: qsTr("L2 Auto-Calibrate")

@@ -388,7 +388,7 @@ VPage {
                 + loadingSpace
                 + (outputTag.visible ? outputTag.implicitWidth + spacing : 0)
                 + spacing
-            readonly property real maxPossibleSourceText: Math.max(0, width - 68 - loadingSpace
+            readonly property real maxPossibleSourceText: Math.max(0, width - 80 - loadingSpace
                 - (outputTag.visible ? outputTag.implicitWidth + spacing : 0)
                 - (formatTag.visible ? spacing : 0) - spacing)
             readonly property real sourceFloor: Math.max(32, Math.min(96, maxPossibleSourceText))
@@ -402,7 +402,7 @@ VPage {
                 text: lumivo.sourceTitle.length > 0 ? lumivo.sourceTitle : qsTr("Source")
                 tip: text
                 maxTextWidth: Math.max(sourceInfo.sourceFloor,
-                    Math.min(260, sourceInfo.width - 68 - sourceInfo.reservedOtherFull))
+                    Math.min(260, sourceInfo.width - 80 - sourceInfo.reservedOtherFull))
                 Layout.maximumWidth: Math.max(68, sourceInfo.width)
                 trailingIcon: "down"
                 onClicked: sourceMenu.openAt(this, "down")
@@ -1979,6 +1979,7 @@ VPage {
             // that would do nothing.
             Flickable {
                 id: inspFlick
+                objectName: "pro-inspector-flick"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.topMargin: 8

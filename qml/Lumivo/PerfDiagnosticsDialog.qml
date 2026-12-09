@@ -13,7 +13,8 @@ Popup {
     // Implicit, not explicit, size: a window popup re-sizes itself from its
     // implicit size when it is opened again, which would drop a width binding.
     implicitWidth: Math.min(560, parent ? parent.width - 32 : 560)
-    implicitHeight: body.implicitHeight + 36
+    // Never taller than the window: the body scrolls instead.
+    implicitHeight: Math.min(body.implicitHeight + 36, parent ? parent.height - 16 : body.implicitHeight + 36)
     x: parent ? (parent.width - width) / 2 : 0
     y: parent ? (parent.height - height) / 2 : 0
     padding: 18
@@ -48,11 +49,18 @@ Popup {
         border.width: 1; border.color: Theme.stroke2
     }
 
-    contentItem: ColumnLayout {
+    contentItem: Flickable {
+        id: scroller
+        clip: true
+        contentWidth: width
+        contentHeight: body.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: VScrollBar { }
+    ColumnLayout {
         id: body
         // Wrapped texts below use preferredWidth 0 so their single-line width
         // never widens the dialog; the body takes the popup's width.
-        width: dialog.availableWidth
+        width: scroller.width
         spacing: 14
 
         Text {
@@ -268,10 +276,10 @@ Popup {
         }
 
         // --- buttons ---------------------------------------------------------
-        RowLayout {
+        // Wraps when the four "done" buttons do not fit next to each other.
+        Flow {
             Layout.fillWidth: true
             spacing: 8
-            Item { Layout.fillWidth: true }
             VButton {
                 visible: dialog.state === "idle"
                 text: qsTr("Cancel"); onClicked: dialog.close()
@@ -317,5 +325,6 @@ Popup {
                 onClicked: { dialog.diag.dismiss(); dialog.close() }
             }
         }
+    }
     }
 }

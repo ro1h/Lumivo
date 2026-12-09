@@ -34,7 +34,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: small ? 6 : 10
         spacing: 3
-        VH3 { id: title; font.pixelSize: section.small ? 13.5 : Theme.fsH3 }
+        VH3 { id: title; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: section.small ? 13.5 : Theme.fsH3 }
         Text {
             id: hintText
             Layout.fillWidth: true
@@ -46,7 +46,8 @@ ColumnLayout {
         }
     }
 
-    VH1 { text: qsTr("Support the author") }
+    // Wraps so the title cannot hold the panel wider than a narrow window.
+    VH1 { text: qsTr("Support the author"); Layout.fillWidth: true; wrapMode: Text.WordWrap }
 
     // The appeal, on the accent-tinted plate the home page uses for Continue.
     Rectangle {

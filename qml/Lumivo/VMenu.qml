@@ -25,7 +25,8 @@ Popup {
     readonly property real measuredWidth: {
         let widest = titleMetrics.advanceWidth(title) + 44
         for (const o of items) {
-            const extra = 52 + (o.icon ? 28 : 0) + (o.tag ? labelMetrics.advanceWidth(o.tag) + 30 : 0)
+            // 12 frame + 20 row margins + 10 spacing + 16 check mark, plus rounding slack.
+            const extra = 64 + (o.icon ? 28 : 0) + (o.tag ? labelMetrics.advanceWidth(o.tag) + 30 : 0)
             widest = Math.max(widest, labelMetrics.advanceWidth(o.label || o.head || "") + extra)
         }
         return widest

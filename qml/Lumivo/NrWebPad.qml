@@ -179,7 +179,9 @@ ColumnLayout {
                 width: pad.axes.length > 6 ? Math.min(92, Math.max(48, surface.width * 0.25)) : Math.min(106, Math.max(76, surface.width * 0.27))
                 height: pad.axes.length > 6 ? 54 : 50
                 x: Math.max(0, Math.min(surface.width - width, end.x + dx * (pad.axes.length > 6 ? 46 : 34) - width / 2))
-                y: pad.axes.length > 6 ? surface.height / 2 + dy * (surface.height / 2 - height / 2 - 6) - height / 2 : end.y + dy * 23 - height / 2
+                // Kept inside the surface on both axes, like x: longer labels sat past its edge.
+                y: Math.max(0, Math.min(surface.height - height,
+                    pad.axes.length > 6 ? surface.height / 2 + dy * (surface.height / 2 - height / 2 - 6) - height / 2 : end.y + dy * 23 - height / 2))
                 Text {
                     anchors.fill: parent
                     text: modelData.label + "\n" + (pad.dragging && index === pad.selectedAxis ? pad.draft : pad.valueAt(index)).toFixed(2)
@@ -195,6 +197,7 @@ ColumnLayout {
     }
     Text {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         text: qsTr("Solid: current · Dashed: default. Outward increases the value; higher is not always better.")
         color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.Wrap
     }
@@ -202,15 +205,18 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: pad.axes.length > 0
         spacing: 8
+        // Minimum widths of 0: long English labels wrap instead of widening the pad.
         ColumnLayout {
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: pad.selected.label ?? ""; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 13; wrapMode: Text.Wrap }
-            Text { Layout.fillWidth: true; text: pad.selected.hint ?? ""; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.Wrap }
+            Layout.minimumWidth: 0
+            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: pad.selected.label ?? ""; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 13; wrapMode: Text.Wrap }
+            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: pad.selected.hint ?? ""; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; wrapMode: Text.Wrap }
         }
         VSlider {
             id: valueSlider
             objectName: pad.objectName + "-value"
             Layout.preferredWidth: 110
+            Layout.minimumWidth: 64
             valueFromModel: true; resettable: true
             enabledControl: pad.editable
             from: pad.selected.min ?? 0; to: pad.selected.max ?? 1
@@ -239,6 +245,9 @@ ColumnLayout {
     VButton {
         objectName: pad.objectName + "-undo"
         text: qsTr("Undo last adjustment"); ghost: true
+        tip: text
+        // Capped so it cannot widen the pad in a narrow panel; the tip has the full text.
+        maxTextWidth: 160
         enabled: pad.editable && pad.undoEdit !== null && pad.undoEdit.identity === pad.identity
         onClicked: { const last = pad.undoEdit; pad.undoEdit = null; pad.edited(last.key, last.before) }
     }

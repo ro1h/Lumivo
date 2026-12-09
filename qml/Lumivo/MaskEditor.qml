@@ -23,7 +23,8 @@ ColumnLayout {
         font.family: Theme.fontUi
         font.pixelSize: 12
     }
-    RowLayout {
+    // Wraps in a narrow panel instead of pushing the buttons past its edge.
+    Flow {
         Layout.fillWidth: true
         spacing: 6
         VButton {
@@ -38,7 +39,6 @@ ColumnLayout {
             primary: editor.drawShape==="ellipse"
             onClicked: editor.bridge.beginMaskDraw(editor.hud,editor.drawShape==="ellipse"?"":"ellipse")
         }
-        Item { Layout.fillWidth: true }
         VButton {
             text: qsTr("Clear")
             ghost: true

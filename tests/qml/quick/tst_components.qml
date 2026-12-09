@@ -8,7 +8,8 @@ import LumivoTest 1.0
 Item {
     id: root
     width: 1480
-    height: 1500
+    // English rows run taller than the original CJK ones: room for the full NR card.
+    height: 2600
 
     // Owned the way every page owns a switch: bound to a model value, written back on toggle.
     property bool swModel: false
@@ -116,7 +117,7 @@ Item {
         id: nrFixture
         Item {
             id: fixture
-            width: 1480; height: 1500; z: 20
+            width: 1480; height: 2600; z: 20
             property int lastIndex: -1
             property string lastKey: ""
             property int editCount: 0

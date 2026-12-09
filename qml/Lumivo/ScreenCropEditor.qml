@@ -100,7 +100,8 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 16
-        width: actions.implicitWidth + 20
+        // Never wider than the window: the hint elides first, the buttons stay reachable.
+        width: Math.min(actions.implicitWidth + 20, parent.width - 24)
         height: actions.implicitHeight + 14
         radius: 10
         color: Theme.card
@@ -108,7 +109,11 @@ Item {
         RowLayout {
             id: actions
             anchors.centerIn: parent
+            width: parent.width - 20
             Text {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                elide: Text.ElideRight
                 text: editor.ready ? qsTr("Drag the edges or move the crop · %1 × %2")
                                          .arg(lumivo.sourceWidth - editor.cut.left - editor.cut.right)
                                          .arg(lumivo.sourceHeight - editor.cut.top - editor.cut.bottom) : lumivo.statusText

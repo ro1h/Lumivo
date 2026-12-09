@@ -72,6 +72,10 @@ Item {
                 popup.openAt(warningSelect,"down")
             }
             tryVerify(()=>popup.visible)
+            // Measure after the first layout pass: a reused menu still has the
+            // previous items' width for one frame. The spring runs for 450 ms.
+            verify(waitForPolish(popup.contentItem))
+            wait(0)
             const label=labels(popup.contentItem,[])[0]
             verify(label!==undefined)
             const start=label.mapToItem(popup.contentItem,0,0)

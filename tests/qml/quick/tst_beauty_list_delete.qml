@@ -80,12 +80,25 @@ Item {
         // display) while the fixture is 1800 px: lift the page so the target
         // is inside the window, or the click lands nowhere.
         function ensureInWindow(item) {
+            // Inside the settings panel, scroll the panel first: a row below its
+            // visible area is covered by the panel footer.
+            const flick=findChild(page,"pro-inspector-flick")
+            if(flick&&isAncestor(flick.contentItem,item)){
+                const y=item.mapToItem(flick.contentItem,0,0).y
+                if(y<flick.contentY||y+item.height>flick.contentY+flick.height-8)
+                    flick.contentY=Math.max(0,Math.min(y-40,flick.contentHeight-flick.height))
+                wait(30)
+            }
             const overflow=item.mapToItem(null,0,item.height).y+40-fixture.Window.height
             if(overflow>0){page.y-=overflow;wait(30)}
             const top=item.mapToItem(null,0,0).y
             if(top<0){page.y-=top-40;wait(30)}
             verify(item.mapToItem(null,0,item.height).y<=fixture.Window.height)
             verify(item.mapToItem(null,0,0).y>=0)
+        }
+        function isAncestor(parentItem,item) {
+            for(let p=item;p;p=p.parent) if(p===parentItem) return true
+            return false
         }
         // Deleting a layer asks first (no undo); accept through the real button.
         function confirmDelete() {
