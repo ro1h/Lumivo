@@ -65,118 +65,97 @@ VPage {
         // in the code (secSponsor) but is not listed. See README "Credits".
     ].filter(entry => entry.id !== "xbox" || !!lumivo.xbox)
 
-    // --- nav ---------------------------------------------------------------
-    Rectangle {
+    // --- header: title and the category tiles ------------------------------
+    // Lumivo's settings open as a centred sheet: the categories wrap as tiles
+    // across the top and the chosen one's options sit in one column below.
+    readonly property real sheetWidth: Math.min(root.width - 28, 920)
+    Item {
         id: navCard
-        anchors.left: parent.left
-        anchors.leftMargin: 14
+        anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: 14 + root.topChromeInset
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 14
-        width: 236
-        radius: 22
-        // A faint glass rail instead of a boxed card.
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.tint(0.045) }
-            GradientStop { position: 1.0; color: Theme.tint(0.01) }
-        }
-        border.width: 0
+        anchors.topMargin: 18 + root.topChromeInset
+        width: root.sheetWidth
+        height: navColumn.implicitHeight
 
-        Flickable {
-            id: navScroll
-            objectName: "settings-navigation"
-            anchors.fill: parent
-            anchors.margins: 10
-            contentWidth: width
-            contentHeight: navColumn.implicitHeight
-            flickableDirection: Flickable.VerticalFlick
-            boundsBehavior: Flickable.StopAtBounds
-            clip: true
-            ScrollBar.vertical: VScrollBar { }
-        }
         ColumnLayout {
             id: navColumn
-            parent: navScroll.contentItem
-            width: navScroll.width - (navScroll.contentHeight > navScroll.height ? 8 : 0)
-            spacing: 3
+            width: parent.width
+            spacing: 14
             RowLayout {
-                Layout.margins: 8
-                Layout.bottomMargin: 2
-                spacing: 10
-                Image {
-                    source: Theme.markImage
-                    sourceSize: Qt.size(56, 56)
-                    Layout.preferredWidth: 26
-                    Layout.preferredHeight: 26
-                    smooth: true; mipmap: true
+                Layout.fillWidth: true
+                spacing: 12
+                Rectangle {
+                    implicitWidth: 40; implicitHeight: 40; radius: 10
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: Theme.accentFrom }
+                        GradientStop { position: 1; color: Theme.accentTo }
+                    }
+                    VIcon { anchors.centerIn: parent; name: "settings"; size: 20; color: "#FFFFFF" }
                 }
-                Text {
-                    text: qsTr("Settings")
-                    color: Theme.t1
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: 21
-                    font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
+                ColumnLayout {
+                    spacing: 0
+                    Text {
+                        text: qsTr("Settings")
+                        color: Theme.t1
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 26
+                        font.weight: Font.Bold
+                    }
+                    Text {
+                        text: root.sections.find(e => e.id === root.section)?.label ?? ""
+                        color: Theme.t3
+                        font.family: Theme.fontUi
+                        font.pixelSize: Theme.fsBody
+                    }
+                }
+                Item { Layout.fillWidth: true }
+            }
+            Flow {
+                id: navScroll
+                objectName: "settings-navigation"
+                Layout.fillWidth: true
+                spacing: 6
+                Repeater {
+                    model: root.sections
+                    delegate: Rectangle {
+                        id: navItem
+                        required property var modelData
+                        readonly property bool current: root.section === modelData.id
+                        width: navRow.implicitWidth + 24
+                        height: 36
+                        radius: 8
+                        color: current ? Theme.accentSoft : navHover.hovered ? Theme.tint(0.07) : Theme.tint(0.035)
+                        border.width: 1
+                        border.color: current ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55) : "transparent"
+                        Behavior on color { ColorAnimation { duration: Theme.d(180) } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.d(180) } }
+                        RowLayout {
+                            id: navRow
+                            anchors.centerIn: parent
+                            spacing: 8
+                            VIcon {
+                                name: navItem.modelData.icon
+                                size: 14
+                                color: navItem.current ? Theme.accent : Theme.t3
+                            }
+                            Text {
+                                id: navLabel
+                                text: navItem.modelData.label
+                                color: navItem.current ? Theme.t1 : Theme.t2
+                                font.family: Theme.fontUi
+                                font.pixelSize: 13
+                                font.weight: navItem.current ? Font.DemiBold : Font.Medium
+                            }
+                        }
+                        HoverHandler { id: navHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: root.section = navItem.modelData.id }
+                        Accessible.role: Accessible.PageTab
+                        Accessible.name: navItem.modelData.label
+                    }
                 }
             }
-            Item { implicitHeight: 10 }
-            Repeater {
-                model: root.sections
-                delegate: Rectangle {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    id: navItem
-                    readonly property bool current: root.section === modelData.id
-                    implicitHeight: 38
-                    radius: 12
-                    color: current ? Theme.accentSoft
-                         : navHover.hovered ? Theme.tint(0.05) : "transparent"
-                    Behavior on color { ColorAnimation { duration: Theme.d(200) } }
-                    // The chosen section carries a short gradient bar on its left edge.
-                    VAccentFill {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 3
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 3
-                        height: navItem.current ? 18 : 0
-                        radius: 1.5
-                        opacity: navItem.current ? 1 : 0
-                        Behavior on height { NumberAnimation { duration: Theme.d(260); easing.type: Easing.OutBack } }
-                        Behavior on opacity { NumberAnimation { duration: Theme.d(160) } }
-                    }
-                    // .setnav button: icon, 10px, label.
-                    RowLayout {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 11
-                        VIcon {
-                            name: modelData.icon
-                            size: 15
-                            color: modelData.tint !== undefined ? modelData.tint
-                                 : navItem.current ? Theme.accent : Theme.t3
-                        }
-                        Text {
-                            id: navLabel
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            elide: Text.ElideRight
-                            text: modelData.label
-                            color: navItem.current ? Theme.t1 : Theme.t2
-                            font.family: Theme.fontUi
-                            font.pixelSize: 13
-                            font.weight: navItem.current ? Font.DemiBold : Font.Medium
-                        }
-                    }
-                    ToolTip.visible: navHover.hovered && navLabel.truncated
-                    ToolTip.text: navLabel.text
-                    ToolTip.delay: 500
-                    HoverHandler { id: navHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: root.section = modelData.id }
-                }
-            }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.stroke }
         }
     }
 
@@ -184,11 +163,11 @@ VPage {
     Rectangle {
         id: bodyCard
         anchors.left: parent.left
-        anchors.leftMargin: 14 + 236 + 6
+        anchors.leftMargin: 14
         anchors.right: parent.right
         anchors.rightMargin: 14
-        anchors.top: parent.top
-        anchors.topMargin: 14 + root.topChromeInset
+        anchors.top: navCard.bottom
+        anchors.topMargin: 6
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 14
         // Open canvas: the settings sit on the page itself, not in a second card.
@@ -204,9 +183,9 @@ VPage {
 
             ColumnLayout {
                 id: body
-                x: 34
-                y: 26
-                width: Math.min(parent.width - 68, 760)
+                x: Math.round((settingsBodyScroll.width - width) / 2)
+                y: 18
+                width: Math.min(settingsBodyScroll.width - 28, root.sheetWidth)
                 spacing: 14
 
                 // --- Appearance ---
