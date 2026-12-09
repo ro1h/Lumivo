@@ -217,7 +217,8 @@ Item {
                             id: btn
                             required property var modelData
                             readonly property bool current: dockRoot.currentPage === modelData.id
-                            width: current ? 34 + btnLabel.implicitWidth + 4 : 34
+                            // Every page shows its name, so the bar reads without hovering.
+                            width: 34 + btnLabel.implicitWidth + 6
                             height: 32
                             Behavior on width { NumberAnimation { duration: Theme.d(480); easing.bezierCurve: Theme.spring } }
                             // M4: .dock-btn:active scale .86 over .45s --spring.
@@ -240,11 +241,11 @@ Item {
                                 anchors.leftMargin: 7
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: btn.modelData.tip
-                                color: Theme.accentInk
+                                color: btn.current ? Theme.accentInk : Theme.dockFg
                                 font.family: Theme.fontUi
                                 font.pixelSize: 13
-                                font.weight: Font.DemiBold
-                                opacity: btn.current ? 1 : 0
+                                font.weight: btn.current ? Font.DemiBold : Font.Medium
+                                opacity: btn.current ? 1 : (Theme.light ? 0.8 : 0.7)
                                 visible: opacity > 0.01
                                 Behavior on opacity { NumberAnimation { duration: Theme.d(220) } }
                             }
@@ -252,7 +253,7 @@ Item {
                             // --spring from its top centre.
                             Rectangle {
                                 id: tip
-                                readonly property bool on: (btnHover.hovered && !btn.current) || dockRoot.forcedTip === btn.modelData.id
+                                readonly property bool on: dockRoot.forcedTip === btn.modelData.id
                                 // Below the dock it sits over the video: cut out of it.
                                 objectName: "videoCover"
                                 property real coverRadius: 7

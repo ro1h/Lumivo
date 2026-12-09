@@ -14,6 +14,9 @@ import QtQuick.Layouts
 VPage {
     id: root
     signal requestPage(string page)
+    // The page Settings was opened from; Back and Esc return there.
+    property string backPage: "home"
+    function goBack() { root.requestPage(root.backPage === "set" ? "home" : root.backPage) }
     property Item fullscreenBackground
     property var fullscreenDisplays: []
     property real topChromeInset: 0
@@ -110,6 +113,12 @@ VPage {
                     }
                 }
                 Item { Layout.fillWidth: true }
+                VButton {
+                    objectName: "settings-back"
+                    iconName: "left"
+                    text: qsTr("Back")
+                    onClicked: root.goBack()
+                }
             }
             Flow {
                 id: navScroll
@@ -184,7 +193,7 @@ VPage {
             ColumnLayout {
                 id: body
                 x: Math.round((settingsBodyScroll.width - width) / 2)
-                y: 18
+                y: 0
                 width: Math.min(settingsBodyScroll.width - 28, root.sheetWidth)
                 spacing: 14
 
@@ -255,11 +264,11 @@ VPage {
                         }
                         VRow {
                             label: qsTr("Page switcher")
-                            hint: qsTr("Hidden normally; drops down when the pointer touches the top of the window")
+                            hint: qsTr("Always show (default) keeps every page one click away; Auto-hide drops it down when the pointer touches the top")
                             VSeg {
                                 objectName: "set-dock"
                                 options: [{ id: "auto", label: qsTr("Auto-hide") }, { id: "always", label: qsTr("Always show") }]
-                                current: lumivo.preferences.dockPinned === true ? "always" : "auto"
+                                current: lumivo.preferences.dockPinned !== false ? "always" : "auto"
                                 onPicked: id => lumivo.setPreference("dockPinned", id === "always")
                             }
                         }

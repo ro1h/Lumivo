@@ -89,6 +89,8 @@ Window {
     readonly property real reportedAspect: lumivo.previewAspect
     onReportedAspectChanged: if (reportedAspect < 0.2) fitToFilm(16 / 9)
     property string lastPage: "home"
+    // Where Settings returns to: the page it was opened from.
+    property string settingsBackPage: "home"
     property real heightBeforeCinema: 0
     // The floating playback bar now sits inside the picture's bottom edge in Minimal mode,
     // matching fullscreen with zero overhang below the window.
@@ -160,6 +162,7 @@ Window {
         // Leaving Minimal gives the window back the height it had before (core.js
         // clears the cinema height on any other page).
         const wasCinema = lastPage === "min"
+        if (page === "set" && lastPage !== "set") settingsBackPage = lastPage
         lastPage = page
         if (!screenSized && wasCinema && page !== "min" && widthBeforeNarrow > 0) {
             // A tall film narrowed the window; the other pages get their width back.
@@ -566,6 +569,7 @@ Window {
                 home: pages
                 topChromeInset: root.topChromeInset
                 fullscreenBackground: ultrawideBackground
+                backPage: root.settingsBackPage
                 fullscreenDisplays: root.fullscreenDisplays
                 onSectionChanged: root.settingsSection = section
                 onRequestPage: p => {
@@ -650,7 +654,7 @@ Window {
         // The node page is the professional mode's node view.
         currentPage: root.page === "node" ? "pro" : root.page
         maximized: root.maximized || root.fullscreen
-        pinned: root.test.dockPinned === true || lumivo.preferences.dockPinned === true
+        pinned: root.test.dockPinned === true || lumivo.preferences.dockPinned !== false
         locked: root.fullLocked
         forcedTip: root.test.tip !== undefined ? root.test.tip : ""
         opened: pinned
