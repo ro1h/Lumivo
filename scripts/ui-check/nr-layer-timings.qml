@@ -17,7 +17,8 @@
             if (ticks === 18) lumivo.logUi("uitest", "UITEST_SHOT pro")
             if (ticks === 19) {
                 const labels = lumivo.stageTimings.map(r => r.label)
-                const ok = labels.indexOf("NR 第1层") >= 0 && labels.indexOf("NR 第2层") >= 0
+                // Chinese "NR layer 1" / "NR layer 2" labels (escaped).
+                const ok = labels.indexOf("NR \u7b2c1\u5c42") >= 0 && labels.indexOf("NR \u7b2c2\u5c42") >= 0
                 lumivo.logUi("uitest", ok ? "UITEST_DONE" : "UITEST_FAIL " + labels.join(","))
                 running = false
             }

@@ -13,7 +13,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-HAN = re.compile('[一-鿿぀-ヿ]')
+# CJK Unified Ideographs plus Hiragana / Katakana (escaped).
+HAN = re.compile('[\u4e00-\u9fff\u3040-\u30ff]')
 
 
 def literals(text):

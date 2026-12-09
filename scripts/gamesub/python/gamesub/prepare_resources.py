@@ -219,7 +219,7 @@ def prepare(root):
         scratch = Path(directory)
         all_verified = len(existing) == len(outputs)
         if not all_verified:
-            print('首次准备游戏字幕资源，请稍候。Preparing offline GameSub resources...', flush=True)
+            print('Preparing offline GameSub resources...', flush=True)
             for prefix,spec in recipe['postings'].items():
                 if not all(prefix+name in existing for name in POSTING_FILES):
                     restore_postings(payload, scratch, prefix, spec)

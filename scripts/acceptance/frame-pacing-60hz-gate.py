@@ -129,7 +129,8 @@ def find_ffmpeg(exe_path: Path | None) -> Path | None:
     if exe_path is not None:
         candidates.append(exe_path.parent / "ffmpeg.exe")
     candidates.extend([
-        Path(r"E:\项目\Lumivo\deps\core\ffmpeg\bin\ffmpeg.exe"),
+        # E:\<project>\Lumivo: the folder name is Chinese, written with escapes.
+        Path("E:\\\u9879\u76ee\\Lumivo\\deps\\core\\ffmpeg\\bin\\ffmpeg.exe"),
         Path(r"C:\lumivo-deps\ffmpeg\bin\ffmpeg.exe"),
     ])
     for c in candidates:

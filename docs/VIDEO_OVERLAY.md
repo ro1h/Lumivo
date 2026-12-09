@@ -1,16 +1,16 @@
-# Qt Quick 字幕与 HUD 显示层
+# Qt Quick Subtitle and HUD Display Layer
 
-2026-12-04，本机源码接入。这里记录的是可审阅的实现与本机验证，不代表已安装的 Windows 发行包。
+Integrated into the local source tree on 2026-12-04. This records the reviewable implementation and local verification; it does not represent an installed Windows release package.
 
-当前源码已将具体字幕/HUD 从 Main.qml 的直接引用改为可选显示包。`VideoHudHost.qml` 只保留加载和接口核验，实际入口为便携根目录 `GameSub/ui/Hud.qml`。电台、播客、NPC 与警频继续使用这里的 Qt Quick 组件。独立更新方式、HUD 接口 1 和音频接口 1 见 [显示包说明](../scripts/gamesub/HUD.md)。下文的组件示例用于源码开发和预览，生产宿主通过 `hudState` 值快照接入。
+The current source no longer references the concrete subtitle/HUD components directly from Main.qml; they are now an optional display package. `VideoHudHost.qml` only handles loading and interface validation, and the actual entry point is `GameSub/ui/Hud.qml` in the portable root directory. Radio, podcast, NPC and police-channel captions continue to use the Qt Quick components described here. For the independent update method, HUD interface 1 and audio interface 1, see the [display package notes](../scripts/gamesub/HUD.md). The component examples below are for source development and previews; the production host connects through the `hudState` value snapshot.
 
-在「设置 → 录制」打开「录制时包含 GameSub HUD」，下次手动录制会在 MP4 的视频画面中叠加已启用的 GameSub 字幕、歌词和警频显示。默认关闭，不影响预览；即时回放仍保持原样。录制复用同一份 `Hud.qml`，按实际录制帧尺寸布局，不受预览窗口尺寸、菜单和控制条影响。此功能随宿主更新，HUD 接口仍为 1。
+Turn on "Include GameSub HUD in Recordings" under "Settings → Recording", and the next manual recording will overlay the enabled GameSub subtitles, lyrics and police-channel display onto the video frames of the MP4. It is off by default and does not affect the preview; instant replay stays unchanged. Recording reuses the same `Hud.qml`, laid out at the actual recording frame size, unaffected by preview window size, menus and the control bar. This feature ships with host updates; the HUD interface is still 1.
 
-## 数据与绘制
+## Data and rendering
 
-`GameSubController` 继续管理识别进程、epoch、音频时间及字幕有效期。`channelCaptions()` 保留已校验包中的频道，不改变识别算法。`QmlPlayerBridge.gameSubCaption` 输出原始英文、定稿译文、来源、audioId 及可选 channels；暂停、禁用、切源及重置继续由现有播放合同清空。
+`GameSubController` continues to manage the recognition process, epoch, audio time and subtitle validity period. `channelCaptions()` keeps the channels from validated packets and does not change the recognition algorithm. `QmlPlayerBridge.gameSubCaption` outputs the original English, the finalized translation, the source, the audioId and optional channels; pause, disable, source switching and reset are still cleared by the existing playback contract.
 
-`qml/Lumivo/overlay/VideoOverlayLayer.qml` 是共同显示入口。`GameSubCaption.qml` 绘制电台/播客，`PoliceChannelOverlay.qml` 绘制警频字幕和状态，未来被动 HUD 通过 `hudItems` 默认子项插槽加入。额外 HUD 的坐标原点在 videoRect 左上角，父项尺寸是实际视频内容尺寸。
+`qml/Lumivo/overlay/VideoOverlayLayer.qml` is the shared display entry point. `GameSubCaption.qml` draws radio/podcast captions, `PoliceChannelOverlay.qml` draws police-channel captions and status, and future passive HUDs join through the `hudItems` default child slot. The coordinate origin for extra HUDs is the top-left corner of videoRect, and the parent size is the actual video content size.
 
 ```qml
 VideoOverlayLayer {
@@ -18,30 +18,30 @@ VideoOverlayLayer {
     videoRect: projectedVideoRect
     gameSubCaption: lumivo.gameSubCaption
     gameSubDisplayMode: lumivo.gameSubDisplayMode
-    policeStatus: confirmedPoliceStatus // 外部事件归并器的定稿状态
+    policeStatus: confirmedPoliceStatus // Finalized status from the external event aggregator
     Rectangle { x: 16; y: 16; width: 80; height: 24; color: "#AA18202B" }
 }
 ```
 
-`gameSubCaption` 单频道格式为 `{visible, original, translation, source, audioId}`。多频道时可另有 `channels: [{visible, original, translation, source, channel, audioId}]`。来源使用识别进程明确提供的 `radio`、`podcast`、`police`；不从音频 ID 猜测。警频使用左上条，其他字幕留在 GameSub 区。保留多个娱乐声道的换行文本；多个警用资源同时给出候选时，沿用 worker 既有优先顺序显示第一条警频，不另建延迟队列。
+The single-channel format of `gameSubCaption` is `{visible, original, translation, source, audioId}`. With multiple channels there may also be `channels: [{visible, original, translation, source, channel, audioId}]`. Sources use the `radio`, `podcast` and `police` values explicitly provided by the recognition process; they are never guessed from the audio ID. Police-channel captions use the top-left bar, and other subtitles stay in the GameSub area. Line-wrapped text from multiple entertainment channels is preserved; when several police resources produce candidates at the same time, the first police-channel caption is shown following the worker's existing priority order, without building a separate delay queue.
 
-警用外观使用 `policeStatus.appearances` 完整快照，每项为 `{subjectId, description, marking?, updatedAt, name?, identityConfirmed?}`。稳定的 `suspect_a`、`suspect_b` 显示“嫌犯 A/B”，姓名需要显式身份确认；无归属条目显示“未归属”。两人的衣着、标记与时间独立，身份确认不刷新衣着时间；归并器更新一人时须保留另一人。UI 不根据性别代词、数组位置或主角名单推断归属。空数组明确清空；旧单对象 `appearance` 仅在未提供数组时作为未归属条目显示。所有窗口尺寸均保留标题、独立计时和完整标记，整套警频 HUD 随实际视频内容等比缩放。
+Police appearances use the complete `policeStatus.appearances` snapshot, where each item is `{subjectId, description, marking?, updatedAt, name?, identityConfirmed?}`. The stable `suspect_a` and `suspect_b` show "Suspect A/B", and names require explicit identity confirmation; unassigned entries show "Unassigned". The two people's clothing, markings and times are independent, and identity confirmation does not refresh the clothing time; when the aggregator updates one person it must keep the other. The UI does not infer assignment from gendered pronouns, array position or a list of protagonists. An empty array explicitly clears; the old single-object `appearance` is shown as an unassigned entry only when no array is provided. At every window size the title, independent timers and full markings are kept, and the whole police-channel HUD scales proportionally with the actual video content.
 
-模式编号保持 0=译文优先、1=原文、2=双语。译文缺失回退原文；原文模式缺原文时隐藏。相同中英文不重复。娱乐字幕在底部小窗先收起英文辅助行，再减少主字幕行数；若视频保留区域连最小可读主行都容纳不了则隐藏，不覆盖游戏原生对白。文字先转义，只给本地来源前缀/暂定颜色添加受控 StyledText 标记。StyledText 支持实际的行数限制与省略，不依赖 RichText 被忽略的 maximumLineCount。
+Mode numbers stay as 0 = translation first, 1 = original, 2 = bilingual. A missing translation falls back to the original; in original mode, a missing original hides the caption. Identical Chinese and English text is not repeated. In a small window, entertainment subtitles at the bottom first collapse the English secondary line and then reduce the number of main subtitle lines; if the reserved video area cannot fit even the smallest readable main line, the subtitle is hidden rather than covering the game's native dialogue. Text is escaped first, and controlled StyledText markup is added only for local source prefixes and provisional colors. StyledText supports real line limits and elision, and does not rely on maximumLineCount, which RichText ignores.
 
-## 原生视频与透明窗口
+## Native video and transparent window
 
-Lumivo 视频位于独立 D3D12 子 HWND，普通主窗口 QML 文字会被其遮住。`Main.qml` 增加同进程的透明 Qt Quick 附属 Window，使用 Tool、Frameless、TransparentForInput、DoesNotAcceptFocus，跟随 videoHost 位置、大小和屏幕 DPI。它不读回视频、不把视频搬入 QML，也不切换用户选择的 UI 绘制后端。
+Lumivo video lives in a separate D3D12 child HWND, which would cover ordinary QML text in the main window. `Main.qml` adds a transparent Qt Quick auxiliary Window in the same process, using Tool, Frameless, TransparentForInput and DoesNotAcceptFocus, which follows the position, size and screen DPI of videoHost. It does not read back the video, does not move the video into QML, and does not switch the UI rendering backend chosen by the user.
 
-`VideoOverlayLayout.h` 复用既有 PreviewView 与 GameSubBand，在物理像素中投影缩放、平移、旋转、黑边、原生像素及自适应宽屏，再转换成 QML 逻辑坐标；控件避让距离也按同一 DPI 转换。无有效视频或字幕区域时返回空矩形。
+`VideoOverlayLayout.h` reuses the existing PreviewView and GameSubBand to project zoom, pan, rotation, black bars, native pixels and adaptive widescreen in physical pixels, then converts the result to QML logical coordinates; control avoidance distances are converted with the same DPI. When there is no valid video or subtitle area it returns an empty rectangle.
 
-`main.cpp::syncVideoCovers` 使用现有菜单/对话框区域裁剪该透明窗口。全遮挡时隐藏窗口，不能用空 QWindow mask 表示全遮挡，因为空 mask 会恢复无裁剪。窗口不设置置顶全桌面标志；页面切换、最小化、无内容和引导页会隐藏它。GPU 场景图重建纳入现有恢复通知。
+`main.cpp::syncVideoCovers` clips this transparent window using the existing menu/dialog regions. When fully covered the window is hidden; full coverage cannot be expressed with an empty QWindow mask, because an empty mask restores no clipping. The window does not set an always-on-top, desktop-wide flag; page switches, minimizing, no content and the onboarding page hide it. GPU scene graph rebuilds are included in the existing recovery notifications.
 
-`Subtitles.cpp` 停止把 GameSub 重复交给旧 GDI 叠加层；普通外部/内嵌字幕、ASS、PGS 和既有实时翻译继续使用其专用路径。游戏原生对白已经包含在视频像素中，位置避让仍保留 76%–86% 视频高度。
+`Subtitles.cpp` no longer hands GameSub to the old GDI overlay as a duplicate; ordinary external/embedded subtitles, ASS, PGS and the existing live translation keep using their dedicated paths. The game's native dialogue is already part of the video pixels, and position avoidance still reserves 76%–86% of the video height.
 
-## 验证与剩余边界
+## Verification and remaining limits
 
-可在源码根运行：
+Run from the source root:
 
 ```bash
 clang++ -std=c++20 -Wall -Wextra -I include tests/unit/VideoOverlayLayoutTests.cpp -o /tmp/lumivo-overlay-layout-test
@@ -50,40 +50,40 @@ uv run --with PySide6-Essentials python3 tests/qml/test_video_overlay.py --out-d
 PYTHONPATH=scripts/gamesub/python uv run --with numpy --with scipy python3 -m unittest discover -s scripts/gamesub/tests -p test_lumivo_worker.py -q
 ```
 
-几何测试也接入 CMake 的 `lumivo_video_overlay_layout_tests`。QML 测试使用真实 Qt Quick，覆盖透明像素、三种字幕模式、长句限行、多频道分区、窄窗、额外 HUD 坐标，以及从生产 Main.qml 直接加载的透明窗口生命周期合同。本轮增加双人衣着独立更新、姓名确认、未知归属、标记归属、单人/未来通报和明确清空检查。GTA6Sub 根项目的警用演示覆盖完整状态与双人外观，当前帧和验收 JSON 位于 `qml/police/previews-people/`，之前的验收帧保留。
+The geometry tests are also wired into CMake as `lumivo_video_overlay_layout_tests`. The QML tests use real Qt Quick and cover transparent pixels, the three subtitle modes, line limits for long sentences, multi-channel partitioning, narrow windows, extra HUD coordinates, and the transparent window lifecycle contract loaded directly from the production Main.qml. This round adds checks for independent clothing updates for two people, name confirmation, unknown assignment, marking assignment, single-person/future reports and explicit clearing. The police demo in the GTA6Sub root project covers the full status and both people's appearances; the current frames and acceptance JSON are in `qml/police/previews-people/`, and earlier acceptance frames are kept.
 
-本机 Qt 版本为 6.12.1；Windows 源码基线要求 Qt >=6.8。尚未完成 Windows C++ 编译和原生 D3D12 合成验收；发布前应在实际 Windows 包检查点击透传、菜单层级、全屏/最小化、跨屏 DPI、GPU/软件 UI 两种设置与录制输出行为。本轮不生成安装包或替换用户运行版本。
+The local Qt version is 6.12.1; the Windows source baseline requires Qt >=6.8. Windows C++ compilation and native D3D12 compositing acceptance are not yet done; before release, the actual Windows package should be checked for click-through, menu layering, fullscreen/minimize, cross-screen DPI, both GPU/software UI settings, and recording output behavior. This round does not produce an installer or replace the user's running version.
 
-警频字幕已具备显示桥；结构化 HUD 目前仍由演示/调用方提供 `policeStatus`。从音频匹配事件到同一警情、同一目标状态的归并与清理不属于本轮显示层接入，不能把演示状态视为生产识别结果。
+Police-channel captions already have a display bridge; the structured HUD still gets `policeStatus` from the demo/caller. Aggregating and clearing audio-match events into the same incident and same target status is not part of this round's display-layer integration, and demo status must not be treated as production recognition results.
 
-## 2026-12-04 审阅修订与双行阅读
+## 2026-12-04 review revisions and two-line reading
 
-警用组件现在保留末次目视图形与状态、合并同时间的失视/搜索行、统一地点角色，并将载具/地点的视觉新鲜度与无关的追踪信号解耦。失联追踪器不再显示“未报新位置”；旧到场部署保留历史阶段特征。身份事实在外观标题旁保留独立时间，风险使用 certainty 分级。
+The police components now keep the last visual-contact graphic and status, merge loss-of-sight/search rows with the same time, unify location roles, and decouple the visual freshness of vehicles/locations from unrelated tracking signals. A lost tracker no longer shows "No New Location Reported"; old on-scene deployments keep their historical stage characteristics. Identity facts keep an independent time next to the appearance title, and risk is graded by certainty.
 
-GameSubCaption 在 authoritative captionRect 或默认布局之后应用 `topObstacle`，VideoOverlayLayer 从警用卡片实际矩形提供障碍。警频字幕两行分页，所有页面保留原译文的源切片；页码只属于显示层。警频 HUD 按 1080p 基准画布等比缩放，缩小不改变字幕位置、换行或分页。
+GameSubCaption applies `topObstacle` after the authoritative captionRect or the default layout, and VideoOverlayLayer provides the obstacle from the actual rectangle of the police card. Police-channel captions are paged in two lines, and every page keeps the source slice of the original and translation; page numbers belong only to the display layer. The police-channel HUD scales proportionally on a 1080p reference canvas, and shrinking does not change subtitle position, wrapping or paging.
 
-`lumivo_worker._Stream` 仅对明确 police 来源增加 4–60 秒、按文字长度计算的阅读保持。首次确认时固定期限，原音频结束更晚则保留原结束时间；新确认句立即打断，RESET/GAP/offset 清除。`presentation_id` 由既有 timeline revision、audioId 和 cue 边界组成，经 GameSubController 的 channel map 到 QML identity，用于区分同文的独立播报，不建立字幕队列。暂停/切源仍由既有播放门控清空。来源依据显式 metadata source_kind 或 police category，不从文件名猜测。
+`lumivo_worker._Stream` adds a reading hold of 4–60 seconds, computed from text length, only for explicit police sources. The deadline is fixed at first confirmation, and if the original audio ends later the original end time is kept; a newly confirmed sentence interrupts immediately, and RESET/GAP/offset clear it. `presentation_id` is built from the existing timeline revision, audioId and cue boundaries, and goes through the GameSubController channel map to the QML identity, where it distinguishes independent broadcasts with the same text without building a subtitle queue. Pause/source switching is still cleared by the existing playback gate. The source is based on explicit metadata source_kind or the police category, never guessed from file names.
 
-独立透明预览入口为 GTA6Sub 根目录的 `qml/police/render_police_only.py`；当前预览位于 `qml/police/previews-reviewed/`，历史帧保留。Windows 编译和 D3D12 实机验收、生产事件归并器仍未在本轮完成。
+The standalone transparent preview entry point is `qml/police/render_police_only.py` in the GTA6Sub root directory; the current previews are in `qml/police/previews-reviewed/`, and historical frames are kept. Windows compilation, real-device D3D12 acceptance and the production event aggregator are still not done in this round.
 
-## 2026-12-04 对齐精修
+## 2026-12-04 alignment polish
 
-依据现有视觉规范与 impeccable/polish 统一组件网格，不改状态模型或来源语义。fact 标签宽、图标宽、间距和公共年龄列宽集中定义；人物衣着预留同一图标栏，车辆/地点/衣着内容左缘一致，主行/追踪/各事实的时间右缘一致。不同字号的文本和行内徽标通过 baselineOffset + AlignBaseline 对齐；页码列居中，状态胶囊共用 FontMetrics 推导的高度。
+Following the existing visual guidelines and impeccable/polish, the component grid is unified without changing the status model or source semantics. Fact label width, icon width, spacing and the shared age column width are defined in one place; person clothing reserves the same icon column, the left edges of vehicle/location/clothing content line up, and the right edges of the times on the main row, tracking row and each fact line up. Text of different font sizes and inline badges are aligned through baselineOffset + AlignBaseline; the page number column is centered, and status pills share a height derived from FontMetrics.
 
-纯 UI 渲染器记录 106 项实际几何差值，覆盖三档密度，最大 0 逻辑像素；当前图片与 JSON 在 GTA6Sub/qml/police/previews-aligned/。19 帧/603 项原回归和共享层 122 项检查通过，无 QML 警告。自动翻页的动态检查等待真实 pageIndexChanged 信号并设置有界超时，避免测试计时竞速。Windows/原生 D3D12 的既有未验边界不变。
+The pure UI renderer records 106 actual geometry deltas across three density levels, with a maximum of 0 logical pixels; the current images and JSON are in GTA6Sub/qml/police/previews-aligned/. The original regression of 19 frames/603 items and the 122 shared-layer checks pass, with no QML warnings. The dynamic check for automatic paging waits for a real pageIndexChanged signal with a bounded timeout, avoiding timing races in the tests. The existing unverified Windows/native D3D12 limits are unchanged.
 
-## 2026-12-04 按浏览器批注修订
+## 2026-12-04 revisions from browser annotations
 
-新增可选 caption.speakerRole：dispatcher/officer 对应中央调度/警员及不同图形，未知保留警频。角色来自显式录音元数据，不从句型或措辞推断。GameSubController 保留 speaker_role（回退 speaker）到 channel map 的 speakerRole；VideoOverlayLayer 将其传入警频字幕。两个角色的底板按内容收紧，图标与名称整体居中，各侧保留 4px 内边距；底板左缘、图标及正文起点固定，底板上缘对齐正文首行字形上缘。
+Added the optional caption.speakerRole: dispatcher/officer map to central dispatch/officer with different graphics, and unknown keeps the police channel. The role comes from explicit recording metadata and is never inferred from sentence patterns or wording. GameSubController keeps speaker_role (falling back to speaker) as speakerRole in the channel map; VideoOverlayLayer passes it to the police-channel caption. The backing plates of both roles are tightened to their content, the icon and name are centered as a group, and each side keeps 4px of padding; the plate's left edge, icon and body text start are fixed, and the plate's top edge aligns with the top of the glyphs on the first line of body text.
 
-移除独立车辆追踪器条和仅由该字段撑起的状态卡，其他位置来源语义不变。状态卡右侧内边距为 10，移除隐式尺寸叠加；底板尺寸取整并添加前景描边；短划线 9 高/5 间隔、两端对称。验证位置/人物基线、角色标识顶部、内边距、短划线以及底边像素，当前结果在 GTA6Sub/qml/police/previews-feedback/。
-
-
-### GTA VI HUD Skill 样式（2026-12-04）
-
-警频面板与字幕采用 2px 小圆角、1px 低对比边框和中性白灰文字；徽标 1px 小圆角，颜色只承担状态或来源语义。角色框按内容宽度收紧并居中。主体底板 87%、字幕底板 86%，静默降亮仅应用于内容，底板不跟随淡化。元信息在 1080p 设计坐标下限为 11px；进场 150ms、退场 200ms，减少动态效果时均为 0。所有值集中在 PoliceChannelOverlay 既有样式区，不新增宿主依赖或显示接口。Qt Quick 6.12.1 样式与显示包验证通过；Windows Qt/D3D12 验收仍待实际构建。
+Removed the separate vehicle tracker bar and the status card that was propped up only by that field; the semantics of other location sources are unchanged. The status card's right padding is 10, implicit size stacking is removed, plate sizes are rounded, and a foreground stroke is added; dashes are 9 high with 5 spacing, symmetric at both ends. Location/person baselines, the top of the role badge, padding, dashes and bottom-edge pixels are verified; current results are in GTA6Sub/qml/police/previews-feedback/.
 
 
-### 游戏画面比例（2026-12-04 用户确认）
+### GTA VI HUD skill style (2026-12-04)
 
-警频组件采用统一 1920×1080 设计画布，hudScale=min(videoRect.width/1920,videoRect.height/1080)，单一缩放因子保持几何与字体纵横比。仅物理 videoRect 裁切层使用显示坐标；内部布局使用设计坐标，topInset/bottomInset 反算，statusBounds 乘回 hudScale 供共享字幕避让。窗口缩小不切换信息密度，不收起计时/英文，不将字幕移到右侧；同句分页和当前页码保持稳定。模块 API 与宿主依赖未增加。
+The police-channel panel and captions use a 2px small corner radius, a 1px low-contrast border and neutral white-gray text; badges use a 1px small corner radius, and color carries only status or source meaning. Role boxes are tightened to content width and centered. The main plate is 87% and the caption plate 86%; quiet dimming applies only to content, and the plates do not fade with it. Metadata has a lower limit of 11px in 1080p design coordinates; enter is 150ms and exit 200ms, both 0 with reduced motion. All values are kept in the existing style section of PoliceChannelOverlay, with no new host dependencies or display interfaces. Qt Quick 6.12.1 style and display package verification pass; Windows Qt/D3D12 acceptance still awaits an actual build.
+
+
+### Game frame aspect ratio (2026-12-04, confirmed by user)
+
+The police-channel component uses a unified 1920×1080 design canvas, hudScale=min(videoRect.width/1920,videoRect.height/1080), and a single scale factor preserves the aspect ratio of geometry and fonts. Only the physical videoRect clipping layer uses display coordinates; the internal layout uses design coordinates, topInset/bottomInset are back-computed, and statusBounds is multiplied back by hudScale for shared subtitle avoidance. Shrinking the window does not switch information density, does not collapse timers/English, and does not move subtitles to the right; paging of the same sentence and the current page number stay stable. No module API or host dependencies were added.

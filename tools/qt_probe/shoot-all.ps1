@@ -5,8 +5,9 @@
 # With a clip the app jumps to the minimal page and the native video window covers the
 # QML layer, so dialogs and the dock would not be visible; the design frames have no
 # film either (the minimal page is black until a source plays).
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
 param(
-  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qml-ref',
+  [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\qml-ref",
   [string[]]$Frames = @(),
   [int]$WaitSeconds = 5
 )

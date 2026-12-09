@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Police reading lifetime is separate from acoustic identity confidence."""
 import json
 import unittest
@@ -9,7 +10,7 @@ from gamesub import lumivo_worker as worker
 
 class PoliceReadingTest(unittest.TestCase):
 
-    def police_display(self, text='嫌犯穿深灰色上衣，衣物有染料标记。', audio='police', stamp=17.):
+    def police_display(self, text='\u5acc\u72af\u7a7f\u6df1\u7070\u8272\u4e0a\u8863\uff0c\u8863\u7269\u6709\u67d3\u6599\u6807\u8bb0\u3002', audio='police', stamp=17.):
         display = worker.Display()
         display.duration = 120
         display.source_kind = 'police'
@@ -39,22 +40,22 @@ class PoliceReadingTest(unittest.TestCase):
         with patch.object(worker, '_write') as emit:
             stream.publish(self.police_display(), 17_100_000)
             previous = emit.call_args.kwargs
-            stream.publish(self.police_display('空中单位已到场。', 'air', 17.15), 17_160_000)
+            stream.publish(self.police_display('\u7a7a\u4e2d\u5355\u4f4d\u5df2\u5230\u573a\u3002', 'air', 17.15), 17_160_000)
             current = emit.call_args.kwargs
-            self.assertEqual(current['translation'], '空中单位已到场。')
+            self.assertEqual(current['translation'], '\u7a7a\u4e2d\u5355\u4f4d\u5df2\u5230\u573a\u3002')
             self.assertNotEqual(current['presentation_id'], previous['presentation_id'])
             self.assertLess(17_160_000, previous['valid_until_us'])
 
     def test_new_radio_keeps_the_full_voice_plus_two_seconds(self):
         stream = worker._Stream(Config(), stack_police=True)
         stream.epoch = 3
-        long = self.police_display('在路口。', 'long', 17.)
-        long.cues = [(10, 18, 'At the junction.', '在路口。', None)]
+        long = self.police_display('\u5728\u8def\u53e3\u3002', 'long', 17.)
+        long.cues = [(10, 18, 'At the junction.', '\u5728\u8def\u53e3\u3002', None)]
         with patch.object(worker, '_write') as emit:
             stream.publish(long, 18_000_000)
             first, = emit.call_args.kwargs['channels']
             self.assertGreaterEqual(first['valid_until_us'], 28_000_000)
-            stream.publish(self.police_display('收到。', 'short', 26.), 26_100_000)
+            stream.publish(self.police_display('\u6536\u5230\u3002', 'short', 26.), 26_100_000)
             short, held = emit.call_args.kwargs['channels']
             self.assertEqual(held, first)
             self.assertEqual(short['audio_id'], 'short')
@@ -73,11 +74,11 @@ class PoliceReadingTest(unittest.TestCase):
             return dict(source_kind='police', audio_id=str(i), channel='dispatch',
                         presentation_id=f'cue-{i}', capture_timestamp=start/1e6,
                         police_dwell_us=duration, police_started_us=start,
-                        valid_until_us=start+duration, source_text='Call', translated_text='呼叫')
+                        valid_until_us=start+duration, source_text='Call', translated_text='\u547c\u53eb')
 
         live = [cue(2, 20_200_000), cue(1, 20_100_000, 40_000_000), cue(3, 20_300_000, 4_000_000)]
         display = SimpleNamespace(snapshot=lambda now: dict(captions=live, source_text='Call',
-            translated_text='呼叫', audio_id='dispatch', state='LOCKED', valid_until_us=0))
+            translated_text='\u547c\u53eb', audio_id='dispatch', state='LOCKED', valid_until_us=0))
         with patch.object(worker, '_write') as emit:
             stream.publish(display, 20_400_000)
             self.assertEqual([c['audio_id'] for c in emit.call_args.kwargs['channels']], ['3','2','1'])
@@ -95,8 +96,8 @@ class PoliceReadingTest(unittest.TestCase):
         # 2.375 s through the same recording. Only the tracker revision changed.
         stream = worker._Stream(Config(), stack_police=True)
         stream.epoch = 3
-        display = self.police_display('路口注意。', 'shared')
-        display.cues = [(0., 3.4737708333333335, 'Watch the junction.', '路口注意。', None)]
+        display = self.police_display('\u8def\u53e3\u6ce8\u610f\u3002', 'shared')
+        display.cues = [(0., 3.4737708333333335, 'Watch the junction.', '\u8def\u53e3\u6ce8\u610f\u3002', None)]
 
         def publish(captured_at, position, revision):
             match = Match('shared', position, captured_at, .9, 24, 0, 0)
@@ -135,8 +136,8 @@ class PoliceReadingTest(unittest.TestCase):
         self.assertEqual(track_source_kind('{"categories":["police"]}'),'police')
         self.assertEqual(track_source_kind('{"source_kind":"police"}'),'police')
         self.assertEqual(track_source_kind('{"title":"police radio"}'),'')
-        self.assertEqual(worker._police_reading_us('', '短句'),4_000_000)
-        self.assertEqual(worker._police_reading_us('', '长'*1000),60_000_000)
+        self.assertEqual(worker._police_reading_us('', '\u77ed\u53e5'),4_000_000)
+        self.assertEqual(worker._police_reading_us('', '\u957f'*1000),60_000_000)
 
     def test_multi_channel_presenter_keeps_the_police_reading_deadline(self):
         from gamesub.multi import channel_presentation
@@ -155,7 +156,7 @@ class PoliceReadingTest(unittest.TestCase):
         captions = [dict(channel='radio',capture_timestamp=17.,valid_until_us=20_000_000),
                     dict(channel='police',capture_timestamp=17.,valid_until_us=25_000_000,presentation_id='first')]
         display = SimpleNamespace(snapshot=lambda now:dict(captions=captions,source_text='same source',
-            translated_text='同一译文',audio_id='same recording',state='LOCKED',valid_until_us=20_000_000))
+            translated_text='\u540c\u4e00\u8bd1\u6587',audio_id='same recording',state='LOCKED',valid_until_us=20_000_000))
         with patch.object(worker, '_write') as emit:
             stream.publish(display,17_100_000)
             captions[1]=dict(captions[1],presentation_id='second',valid_until_us=26_000_000)

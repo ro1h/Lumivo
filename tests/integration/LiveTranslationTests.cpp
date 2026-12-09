@@ -37,7 +37,7 @@ int fixtureReader() {
     const auto mode = qgetenv("LUMIVO_TEST_CAPTION_SCENARIO");
     for (int i = 0; i < 44; ++i) {
         if (mode == "zh") {
-            std::puts(R"({"ready":true,"text":"請選擇簡體中文。"})");
+            std::puts(R"({"ready":true,"text":"\u8acb\u9078\u64c7\u7c21\u9ad4\u4e2d\u6587\u3002"})");
         } else if (mode == "burst" && i >= 7) {
             std::puts(R"({"ready":true,"text":"The bridge is closed. Take the next exit. Drop this queued request. Use the middle road. This is the latest complete sentence. Please wait a little longer."})");
         } else {
@@ -115,9 +115,9 @@ void speechHypothesisChecks() {
     check(result.committed == QStringLiteral("Keep left."), "a repeat spoken outside the overlap is retained");
 
     speech.reset();
-    speech.update(1, 1000000, 2000000, QStringLiteral("沿着这条路走到出口"), true);
-    result = speech.update(2, 1800000, 3000000, QStringLiteral("到出口，然后左转。"), true);
-    check(result.committed == QStringLiteral("然后左转。"), "overlap can align text without spaces");
+    speech.update(1, 1000000, 2000000, QStringLiteral("\u6cbf\u7740\u8fd9\u6761\u8def\u8d70\u5230\u51fa\u53e3"), true);
+    result = speech.update(2, 1800000, 3000000, QStringLiteral("\u5230\u51fa\u53e3\uff0c\u7136\u540e\u5de6\u8f6c\u3002"), true);
+    check(result.committed == QStringLiteral("\u7136\u540e\u5de6\u8f6c\u3002"), "overlap can align text without spaces");
 
     speech.reset();
     speech.update(1, 1000000, 2000000, QStringLiteral("Hold."), false);
@@ -361,8 +361,8 @@ void apiChecks(const QString& root, const QByteArray& mode = {}) {
                 && msg.value(QStringLiteral("model")).toString() == QStringLiteral("fixture-model")
                 && (data.contains("The bridge is closed.") || data.contains("Take the next exit."));
             const QByteArray json = requests == 1
-                ? R"({"choices":[{"message":{"content":"桥已关闭。"}}]})"
-                : R"({"choices":[{"message":{"content":"请走下一个出口。"}}]})";
+                ? R"({"choices":[{"message":{"content":"\u6865\u5df2\u5173\u95ed\u3002"}}]})"
+                : R"({"choices":[{"message":{"content":"\u8bf7\u8d70\u4e0b\u4e00\u4e2a\u51fa\u53e3\u3002"}}]})";
             socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "
                 + QByteArray::number(json.size()) + "\r\n\r\n" + json);
             socket->disconnectFromHost();
@@ -380,7 +380,7 @@ void apiChecks(const QString& root, const QByteArray& mode = {}) {
         if (mode == "burst") {
             check(QTest::qWaitFor([&]{ return waitingOnSecond; }, 2500), "second sentence is awaiting translation");
             const auto pair = translation.displayCaption();
-            check(pair.original == QLatin1String("The bridge is closed.") && pair.translated == QStringLiteral("桥已关闭。"),
+            check(pair.original == QLatin1String("The bridge is closed.") && pair.translated == QStringLiteral("\u6865\u5df2\u5173\u95ed\u3002"),
                   "pending new speech keeps the displayed translation paired with its original");
             check(QTest::qWaitFor([&]{ return secondCancelled && received.contains(QStringLiteral("This is the latest complete sentence.")); }, 4800),
                   "an evicted in-flight translation is cancelled and visible work advances");
@@ -388,7 +388,7 @@ void apiChecks(const QString& root, const QByteArray& mode = {}) {
                   "evicted queued sentences never reach the network");
         } else {
             check(QTest::qWaitFor([&]{ return !translation.translated().isEmpty(); }, 3500)
-                  && translation.translated() == QStringLiteral("请选择简体中文。") && requests == 0,
+                  && translation.translated() == QStringLiteral("\u8bf7\u9009\u62e9\u7b80\u4f53\u4e2d\u6587\u3002") && requests == 0,
                   "zh recognition maps to Simplified Chinese locally without a translation request");
         }
         translation.setEnabled(false);
@@ -402,9 +402,9 @@ void apiChecks(const QString& root, const QByteArray& mode = {}) {
     // Reopen the reader to simulate the first new sentence after playback starts.
     translation.setEnabled(false);
     translation.setEnabled(true);
-    check(QTest::qWaitFor([&] { return translation.translated() == QStringLiteral("请走下一个出口。"); }, 9000)
+    check(QTest::qWaitFor([&] { return translation.translated() == QStringLiteral("\u8bf7\u8d70\u4e0b\u4e00\u4e2a\u51fa\u53e3\u3002"); }, 9000)
           && requestCorrect, "real Qt request sends caption and returns a translated line");
-    check(requests == 2 && translation.translated() == QStringLiteral("请走下一个出口。"),
+    check(requests == 2 && translation.translated() == QStringLiteral("\u8bf7\u8d70\u4e0b\u4e00\u4e2a\u51fa\u53e3\u3002"),
           "two sentence IDs receive distinct Unicode replies");
     translation.setPlayback(45, true, true);
     check(translation.caption().isEmpty() && translation.translated().isEmpty(), "source/seek reset clears live captions");
@@ -414,7 +414,7 @@ void apiChecks(const QString& root, const QByteArray& mode = {}) {
     translation.setEnabled(false);
     translation.setPlayback(46, true, true);
     translation.setEnabled(true);
-    check(QTest::qWaitFor([&] { return translation.translated() == QStringLiteral("请走下一个出口。"); }, 3500)
+    check(QTest::qWaitFor([&] { return translation.translated() == QStringLiteral("\u8bf7\u8d70\u4e0b\u4e00\u4e2a\u51fa\u53e3\u3002"); }, 3500)
           && requests == 2, "repeated sentences use the provider-language cache");
     translation.setEnabled(false);
 }

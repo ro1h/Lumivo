@@ -744,22 +744,22 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
         const char* source = nullptr;
         switch (notice) {
         case instance::Notice::StartingOrClosing:
-            source = "Lumivo 正在打开或退出。请稍候再试。";
+            source = "Lumivo is starting or closing. Wait a moment and try again.";
             break;
         case instance::Notice::AlreadyOpen:
-            source = "Lumivo 已经打开。请切换到原窗口继续使用。";
+            source = "Lumivo is already open. Switch to its window to continue.";
             break;
         case instance::Notice::Hung:
-            source = "Lumivo（PID %1）未响应。请在任务管理器中检查此进程后重试。";
+            source = "Lumivo (PID %1) is not responding. Check this process in Task Manager and try again.";
             break;
         case instance::Notice::ConfirmEnd:
-            source = "Lumivo（PID %1）未响应。结束进程可能丢失正在写入的录制。是否结束它并重新打开 Lumivo？";
+            source = "Lumivo (PID %1) is not responding. Ending it may lose an ongoing recording. End this process and reopen Lumivo?";
             break;
         case instance::Notice::EndPending:
-            source = "旧的 Lumivo（PID %1）仍未退出，Windows 可能还在等待设备操作结束。如果使用 USB 采集卡，请重新插拔后再打开。问题仍在时请重启电脑。";
+            source = "Lumivo (PID %1) has not exited. Windows may still be waiting for a device operation. If you use a USB capture card, reconnect it and open Lumivo again. Restart Windows if the problem persists.";
             break;
         case instance::Notice::EndFailed:
-            source = "Windows 无法确认 Lumivo（PID %1）已退出。请在任务管理器中查看此进程。";
+            source = "Windows could not confirm that Lumivo (PID %1) exited. Check the process in Task Manager.";
             break;
         }
         if (!source) return false;
@@ -769,10 +769,10 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
         auto message = ui::i18n::text(QString::fromUtf8(source));
         if (value) message = message.arg(value);
         if (!dump.empty()) {
-            message += QStringLiteral("\n\n") + ui::i18n::text(QStringLiteral("反馈时请附上以下转储文件。"))
+            message += QStringLiteral("\n\n") + ui::i18n::text(QStringLiteral("Attach this dump when reporting the issue."))
                        + QStringLiteral("\n") + QString::fromStdWString(dump.wstring());
         }
-        ui::i18n::apply(QStringLiteral("zh-CN"));
+        ui::i18n::apply(QStringLiteral("en"));
         const UINT flags = (notice == instance::Notice::ConfirmEnd
             ? MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING : MB_OK | MB_ICONINFORMATION)
             | MB_SETFOREGROUND | MB_TOPMOST;
@@ -823,7 +823,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
     _set_invalid_parameter_handler(fatalInvalidParameterHandler);
     logStartupStage(startupOrigin, "log-ready");
 
-    // Interface scale (设置 → 界面缩放) has to be fixed before Qt starts, so the
+    // Interface scale (Settings → Interface scale) has to be fixed before Qt starts, so the
     // preference file is read here, from the same data directory the bridge uses.
     // "Auto" leaves Qt following the Windows display scale.
     int uiScale = saved.value(QStringLiteral("uiScale")).toInt();
@@ -870,7 +870,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
     const bool douyin = !GetEnvironmentVariableW(L"LUMIVO_TEST_IGNORE_DOUYIN", nullptr, 0) && overlays.douyin;
     const bool obsAtStart = !GetEnvironmentVariableW(L"LUMIVO_TEST_IGNORE_OBS", nullptr, 0) && overlays.obs;
     const bool obsGameCapture = obsGameCaptureArg || lumivo::ui::obsCompatibilityEnabled(obsMode,obsAtStart);
-    // 设置 → 界面绘制 (software unless GPU is chosen) together with the compatibility
+    // Settings → Interface rendering (software unless GPU is chosen) together with the compatibility
     // rules above, which are unchanged: lumivo/ui/InterfaceRenderer.h.
     const auto renderer = lumivo::ui::decideInterfaceRenderer({gpuUiChosen, obsGameCapture, overlayCompatAuto,
         rivaTuner || nvidiaOverlay || gamePP || douyin, overlayCompatRestart, forcedRenderer[0] != 0});
@@ -892,7 +892,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
         lumivo::log::info("app", std::format("GPU UI: {}", forcedRenderer[0] ? "renderer forced by LUMIVO_UI_RHI" : "interface drawing preference: GPU"));
     {
         // A GPU interface keeps RTSS from drawing in this process at all, so a RivaTuner
-        // started after Lumivo (or kept with 监控软件兼容 off) cannot take the device down.
+        // started after Lumivo (or kept with monitoring-software compatibility off) cannot take the device down.
         // RTSS reads the variable when it loads its profile here; a software interface
         // leaves it out (and clears it after a restart from a GPU-interface run).
         wchar_t current[64]{};
@@ -936,7 +936,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
     }
     app.setWindowIcon(appIcon);
     lumivo::log::info("app-icon", std::format("embedded window icon sizes={}", appIcon.availableSizes().size()));
-    // A GPU interface (设置 → 界面绘制 = GPU, or LUMIVO_UI_RHI) draws with Direct3D 12, like the video. Qt's default is Direct3D 11,
+    // A GPU interface (Settings → Interface rendering = GPU, or LUMIVO_UI_RHI) draws with Direct3D 12, like the video. Qt's default is Direct3D 11,
     // and a D3D11 device in the process changed how overlays treat it: RivaTuner (MSI
     // Afterburner) then crashed in d3d11.dll inside its own hooks while drawing its OSD on
     // the XeSS swapchain through D3D11On12 (field dumps 2026-10-01). 1.4.4 drew its UI with
@@ -1003,7 +1003,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
         if (!migration.ok) {
             lumivo::log::error("app", "2.0.0 data migration failed: " + migration.error);
             showFatalStartupError(quietStartupFailure,
-                                  /* i18n: bilingual */ L"配置数据目录初始化失败，请检查安装/数据目录权限。",
+                                  /* i18n: bilingual */ L"Failed to initialize the Lumivo data directory. Check folder permissions.",
                                   L"Failed to initialize the Lumivo data directory. Check folder permissions.",
                                   logPath, migration.error);
             return 2;
@@ -1125,7 +1125,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
             outcome.toStdString(), cache.digest.isEmpty() ? "none" : cache.digest.toStdString(), cache.files, cache.bytes, ms));
     }
 
-    // The 日落 startup music (StartupMusic.h): the user's file next to the program, if any.
+    // The Dusk startup music (StartupMusic.h): the user's file next to the program, if any.
     // Declared before the engine, so it outlives every QML reference to it.
     ui::StartupMusic startupMusic(updateProbe ? QString{} :
         QCoreApplication::applicationDirPath() + QStringLiteral("/media/startup-music.mp3"));
@@ -1170,7 +1170,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
     //   --exit-after <ms>       quit the app by itself after N ms, so a test run ends
     //                           through the engine's own teardown instead of a kill
     //   --video-probe <normal|hidden|no-region|covers-only>  native-window diagnosis
-    //   --diagnostic-trace <dir>  start a 性能诊断 recording into <dir> at launch
+    //   --diagnostic-trace <dir>  start a performance diagnostics recording into <dir> at launch
     //   --diagnostic-seconds <n>  its length (30–1800, default 180)
     const QStringList args = QCoreApplication::arguments();
     QString openPath;
@@ -1291,7 +1291,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
     if (engine.rootObjects().isEmpty()) {
         lumivo::log::error("qml", "no root object: the QML module failed to load");
         showFatalStartupError(quietStartupFailure,
-                              /* i18n: bilingual */ L"界面模块加载失败，安装文件可能不完整。请重新解压或使用官方安装包修复。",
+                              /* i18n: bilingual */ L"Failed to load the Lumivo QML interface. Re-extract the package or repair with the official installer.",
                               L"Failed to load the Lumivo QML interface. Re-extract the package or repair with the official installer.",
                               logPath);
         return 1;
@@ -1301,7 +1301,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
     if (!window) {
         lumivo::log::error("qml", "root object is not a window");
         showFatalStartupError(quietStartupFailure,
-                              /* i18n: bilingual */ L"主窗口创建失败，请检查日志并修复安装。",
+                              /* i18n: bilingual */ L"Failed to create the main Lumivo window. Check the log file and repair the installation.",
                               L"Failed to create the main Lumivo window. Check the log file and repair the installation.",
                               logPath);
         return 1;
@@ -1372,7 +1372,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
         lumivo::Logger::instance().flush();
         QCoreApplication::quit();
     }, Qt::DirectConnection);
-    // 性能诊断: a recording still running at exit keeps its raw data.
+    // Performance diagnostics: a recording still running at exit keeps its raw data.
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &bridge, [&bridge] {
         if (auto* diagnostics = bridge.diagnosticsSession()) diagnostics->shutdown();
     });
@@ -1463,7 +1463,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
         // every animation frame can starve input and timers before any source opens.
         if (!bridge.hasSource()) {
             // The window stays up for the presenter, but empty: the QML stage and its
-            // "正在连接" pill show instead of the last source's frozen frame.
+            // "Connecting" pill show instead of the last source's frozen frame.
             if (bridge.openingSource()) { blankVideo("opening"); return; }
             if (IsWindowVisible(g_video)) {
                 lumivo::log::info("qml-window", "follow: hide video because source snapshot is inactive");
@@ -1494,8 +1494,8 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
             syncVideoCovers(window, host, sceneInsetFraction(window), bridge.hdrOutputActive());
     };
     // Hold-to-compare (V by default) is the bridge's application event filter:
-    // the key is rebindable (设置 → 快捷键) and can be switched off (显示 →
-    // 按住 V 查看原画). A second hard-wired V filter here used to override both.
+    // the key is rebindable (Settings → Shortcuts) and can be switched off (Display →
+    // Hold V to view the original). A second hard-wired V filter here used to override both.
     QObject::connect(window, &QQuickWindow::afterAnimating, &app, follow);
     QObject::connect(&bridge, &ui::QmlPlayerBridge::mediaStateChanged, &app, follow);
     QObject::connect(&bridge, &ui::QmlPlayerBridge::snapshotChanged, &app, follow);

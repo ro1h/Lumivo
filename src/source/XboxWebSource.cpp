@@ -285,8 +285,8 @@ void XboxWebSource::run(XboxConnectDesc desc) {
     const auto cancelled = [&] { return cancel_.load() || (p.desc.stopRequested && p.desc.stopRequested->load()); };
 
     try {
-        if (!p.desc.account || !p.desc.account->signedIn()) { fail(L"请先登录 Xbox 账号。"); return; }
-        setState(XboxStats::State::Starting, L"正在登录 Xbox 串流服务…");
+        if (!p.desc.account || !p.desc.account->signedIn()) { fail(L"Sign in to your Xbox account first."); return; }
+        setState(XboxStats::State::Starting, L"Signing in to the Xbox streaming service…");
         const xbox::StreamingAccess access = p.desc.account->streamingAccess();
         p.http = xbox::makeWinHttpTransport(&cancel_);
         p.api = std::make_unique<xbox::StreamApi>(p.http, access.host, access.gsToken);
@@ -302,7 +302,7 @@ void XboxWebSource::run(XboxConnectDesc desc) {
         p.gsToken = access.gsToken;
         log::info("xbox-web", "streaming region " + access.regionName + " host " + access.host);
 
-        setState(XboxStats::State::Starting, L"正在唤醒主机并准备串流…");
+        setState(XboxStats::State::Starting, L"Waking the console and preparing the stream…");
         if (p.desc.controlOnly) p.desc.profile.tier = xbox::QualityTier::P720;
         p.sessionId = p.desc.controlOnly
             ? p.api->play(p.desc.serverId, p.desc.locale, true, p.desc.resolution)
@@ -321,8 +321,8 @@ void XboxWebSource::run(XboxConnectDesc desc) {
         bool connectSent = false;
         const auto deadline = Clock::now() + std::chrono::seconds(120);
         for (;;) {
-            if (cancelled()) { fail(L"已取消。"); return; }
-            if (Clock::now() > deadline) { fail(L"主机长时间没有准备好串流。请确认主机开着并且网络正常。"); return; }
+            if (cancelled()) { fail(L"Cancelled."); return; }
+            if (Clock::now() > deadline) { fail(L"The host was not ready to stream for a long time. Make sure it is on and the network works."); return; }
             const xbox::SessionState state = p.api->state(p.sessionId);
             log::info("xbox-web", "session state " + state.state);
             if (state.state == "Provisioned") break;
@@ -340,7 +340,7 @@ void XboxWebSource::run(XboxConnectDesc desc) {
             std::this_thread::sleep_for(std::chrono::seconds(1));
         }
 
-        setState(XboxStats::State::Connecting, L"正在建立连接…");
+        setState(XboxStats::State::Connecting, L"Connecting…");
 
         // Audio output: stereo float at 48 kHz (v1 plumbing). Skipped in lightweight controlOnly mode.
         if (!p.desc.controlOnly) {
@@ -424,7 +424,7 @@ void XboxWebSource::run(XboxConnectDesc desc) {
                 p.connected = false;
                 p.inputReady = false;
                 p.end("connection lost", p.streaming.load()
-                    ? L"与主机的连接中断了。"
+                    ? L"The connection to the host was lost."
                     : xbox::describeIceOrConnectionFailure("WebRTC " + state, 2));
             } else {
                 p.stateCv.notify_all();
@@ -447,7 +447,7 @@ void XboxWebSource::run(XboxConnectDesc desc) {
             p.rumbleUntil = Clock::now() + std::chrono::milliseconds(r.durationMs > 0 ? r.durationMs : 1000);
         };
         callbacks.failed = [&p](std::string reason) {
-            p.end("webview failed", L"WebView2 运行出错（" + widen(reason) + L"）。请确认已安装 WebView2 运行时。");
+            p.end("webview failed", L"WebView2 runtime error (" + widen(reason) + L"). Make sure the WebView2 runtime is installed.");
         };
 
         // The signalling worker: blocking REST exchanges run here, in arrival
@@ -471,7 +471,7 @@ void XboxWebSource::run(XboxConnectDesc desc) {
                         bool first;
                         { std::lock_guard lock(p.signalTaskMutex); first = p.firstExchange; }
                         // A chat renegotiation failure must not tear down a running stream.
-                        if (first) p.end("sdp exchange failed", L"Xbox 连接失败：SDP 交换出错（" + widen(e.what()) + L"）。");
+                        if (first) p.end("sdp exchange failed", L"Xbox connection failed: SDP exchange error (" + widen(e.what()) + L"\uFF09\u3002");  // U+3002 ideographic full stop, U+FF09 fullwidth ) (value unchanged)
                     }
                 } else {
                     try {
@@ -488,13 +488,13 @@ void XboxWebSource::run(XboxConnectDesc desc) {
 
         if (!p.web.start(nullptr, std::move(callbacks), std::chrono::seconds(30))) {
             const std::string why = p.web.startFailureReason();
-            fail(L"WebView2 启动失败" + (why.empty()
-                ? std::wstring(L"（超时）。请确认已安装 Microsoft Edge WebView2 运行时。")
-                : L"：" + widen(why)),
+            fail(L"WebView2 failed to start" + (why.empty()
+                ? std::wstring(L" (timeout). Make sure the Microsoft Edge WebView2 runtime is installed.")
+                : L"\uFF1A" + widen(why)),  // U+FF1A fullwidth colon (value unchanged)
                 "webview-init-failed");
             return;
         }
-        if (cancelled()) { fail(L"已取消。"); return; }
+        if (cancelled()) { fail(L"Cancelled."); return; }
 
         // Player config: force H264 (the decode chain is FFmpeg H264), carry
         // the profile's bitrate cap and the first TURN server, if configured.
@@ -523,7 +523,7 @@ void XboxWebSource::run(XboxConnectDesc desc) {
                 const bool ready = p.desc.controlOnly ? p.inputReady.load() : p.connected.load();
                 return ready || p.ended.load() || cancelled();
             });
-            if (cancelled()) { fail(L"已取消。"); return; }
+            if (cancelled()) { fail(L"Cancelled."); return; }
             if (p.ended.load()) {
                 std::wstring reason;
                 std::string code;
@@ -602,7 +602,7 @@ void XboxWebSource::run(XboxConnectDesc desc) {
                     p.api->keepalive(p.sessionId, renew);
                 } catch (const xbox::ServiceError& e) {
                     log::warn("xbox-web", std::format("keepalive HTTP {}", e.status));
-                    if (e.status == 404) p.end("session expired", L"串流会话已在服务器端结束。");
+                    if (e.status == 404) p.end("session expired", L"The streaming session was ended on the server side.");
                 } catch (const std::exception& e) {
                     log::warn("xbox-web", std::string("keepalive: ") + e.what());
                 }
@@ -657,14 +657,14 @@ void XboxWebSource::run(XboxConnectDesc desc) {
         std::wstring message = xbox::describeServiceBodyFailure(e.body);
         if (message.empty()) message = xbox::describeXboxError(e.body);
         if (message.empty()) {
-            if (e.status == 401 || e.status == 403 || std::string(e.what()) == "sign-in expired") message = L"Xbox 登录已失效，请重新登录。";
-            else message = std::format(L"Xbox 服务返回错误（HTTP {}）。", e.status);
+            if (e.status == 401 || e.status == 403 || std::string(e.what()) == "sign-in expired") message = L"Xbox sign-in has expired; sign in again.";
+            else message = std::format(L"The Xbox service returned an error (HTTP {}).", e.status);
         }
         if (!initialized_) fail(std::move(message));
         else setState(XboxStats::State::Failed, std::move(message));
     } catch (const xbox::NetworkError& e) {
         log::error("xbox-web", std::string("network: ") + e.what());
-        std::wstring message = cancel_ ? L"已取消。" : L"连不上 Xbox 服务，请检查网络、Windows 代理或 Clash TUN / 加速器分流设置。（" + widen(e.what()) + L"）";
+        std::wstring message = cancel_ ? L"Cancelled." : L"Cannot reach Xbox services. Check your network, Windows proxy, or Clash TUN / booster routing. (" + widen(e.what()) + L"\uFF09";  // U+FF09 fullwidth ) (value unchanged)
         if (!initialized_) fail(std::move(message));
         else setState(XboxStats::State::Failed, std::move(message));
         if (p.desc.controlOnly && !cancelled()) {
@@ -674,8 +674,8 @@ void XboxWebSource::run(XboxConnectDesc desc) {
         }
     } catch (const std::exception& e) {
         log::error("xbox-web", std::string("session failed: ") + e.what());
-        if (!initialized_) fail(L"Xbox 串流出错：" + widen(e.what()));
-        else setState(XboxStats::State::Failed, L"Xbox 串流出错：" + widen(e.what()));
+        if (!initialized_) fail(L"Xbox streaming error: " + widen(e.what()));
+        else setState(XboxStats::State::Failed, L"Xbox streaming error: " + widen(e.what()));
     }
 }
 
@@ -696,7 +696,7 @@ void XboxWebSource::decodeLoop() {
             requestKeyframe();
             return true;
         }
-        setState(XboxStats::State::Failed, L"Xbox 串流持续未收到可用关键帧。请重新连接并保留日志。");
+        setState(XboxStats::State::Failed, L"The Xbox stream did not receive a usable keyframe. Reconnect and keep the log.");
         p.ended = true;
         return false;
     };
@@ -737,7 +737,7 @@ void XboxWebSource::decodeLoop() {
                                 forceSoftware ? nullptr : p.desc.decodeQueue.get(),
                                 useD3D11 ? CaptureCompressedDecoder::HardwareMode::D3D11Retained : CaptureCompressedDecoder::HardwareMode::Default)) {
                 log::error("xbox-web", "no usable H.264 decoder");
-                setState(XboxStats::State::Failed, L"没有可用的 H.264 解码器。");
+                setState(XboxStats::State::Failed, L"No H.264 decoder available.");
                 p.ended = true;
                 break;
             }
@@ -790,7 +790,7 @@ void XboxWebSource::decodeLoop() {
                 log::warn("xbox-web-decode-recovery", std::format("action={} backend={} errors={} detail={}",
                     name, p.decoder.backendName(), p.errors.load(), error));
                 if (action == xbox::VideoDecodeRecoveryAction::Stop) {
-                    setState(XboxStats::State::Failed, L"Xbox 视频解码连续失败，恢复后仍无法出画。请重连，并保留日志。");
+                    setState(XboxStats::State::Failed, L"Xbox video decoding failed repeatedly and could not recover a picture. Reconnect and keep the logs.");
                     p.ended = true;
                     break;
                 }

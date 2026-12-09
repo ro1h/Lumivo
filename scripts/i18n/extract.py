@@ -12,6 +12,10 @@ Adjacent C++ literals ("a" "b") are joined, as the compiler does.
 
 Entries no source uses any more are dropped. --check reports placeholder mismatches
 ({} count, %1..%9) and missing translations without writing anything.
+
+Note: the catalog is now keyed by English (the "en" field; there are no "zh" / "zh-TW"
+fields and Chinese is no longer a UI language). This script still describes and implements
+the earlier Chinese-keyed layout.
 """
 import json
 import re
@@ -21,7 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / 'i18n/catalog.json'
 LANGS = ('zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'pt-BR', 'ru', 'tr')
-HAN = re.compile('[一-鿿]')
+# CJK Unified Ideographs block (escaped).
+HAN = re.compile('[\u4e00-\u9fff]')
 ESC = {'n': '\n', 't': '\t', '"': '"', "'": "'", '\\': '\\', '0': '\0'}
 
 
@@ -54,7 +59,7 @@ def qml_strings(text):
         yield unescape(text[i:j]), ctx.group(1) if ctx else ''
 
 
-# tr("关闭", "off"): a C++ string with a disambiguation.
+# tr("<Chinese text>", "off"): a C++ string with a disambiguation.
 CPP_DISAMBIGUATED = re.compile(r'\btr\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"([^"]*)"\s*\)')
 
 
@@ -123,7 +128,7 @@ def collect():
     # The bridge's private state/default strings moved out of its translation
     # unit. Keep collecting exactly that source alongside its domain modules.
     cpp += [ROOT / 'src/ui/QmlPlayerBridge_p.h']
-    # The live status words (正常 / 输出未达标 / ...) come from this header and
+    # The live status words ("normal" / "output below target" / ...) come from this header and
     # are shown through uiText() in the status bar.
     cpp += [ROOT / 'apps/lumivo/ui/LiveStatusHistory.h']
     for d in ('engine', 'source', 'gfx', 'pipeline', 'moonlight', 'xbox', 'remoteplay', 'sink', 'media', 'ngx', 'base'):

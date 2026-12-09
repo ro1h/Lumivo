@@ -1,170 +1,170 @@
-# GameSub 字幕与增强 HUD 显示包
+# GameSub Caption and Enhancement HUD Display Package
 
-本包由 Qt Quick/QML 绘制电台、播客、NPC、警频字幕和被动 HUD，安装位置为 `GameSub/ui/`。播放器只保留透明窗口、画面几何和 `VideoHudHost.qml` 加载入口，显示包使用播放器已有的 Qt 运行库。打包时可选附带 `GameSub/app/gamesub/` 后端源码，供已有兼容运行时的用户一起更新。
+This package uses Qt Quick/QML to draw radio, podcast, NPC and police-radio captions plus the passive HUD, and is installed to `GameSub/ui/`. The player keeps only the transparent window, the picture geometry and the `VideoHudHost.qml` loading entry point; the display package uses the Qt runtime the player already ships. When packaging, the `GameSub/app/gamesub/` backend source can optionally be included so users who already have a compatible runtime can update it at the same time.
 
-需要包含 HUD 加载入口的 Lumivo。逐句歌曲歌词还需要宿主提供 `gameSubMusic` 快照桥；此前只有普通字幕桥的 EXE 需要随宿主更新。此包不包含识别运行时、指纹或字幕数据库。
+Requires a Lumivo build that includes the HUD loading entry point. Line-by-line song lyrics also need the host to provide the `gameSubMusic` snapshot bridge; EXEs that previously only had the plain caption bridge need to be updated along with the host. This package does not contain the recognition runtime, fingerprints or caption databases.
 
-## 安装与更新
+## Installation and Updates
 
-完全退出播放器，将 ZIP 中的 `GameSub/ui/` 放到 Lumivo 根目录。分版本便携版使用 `Lumivo.exe` 所在根目录，位于 `versions/` 外部。首次安装直接复制；更新时先将原 `ui` 文件夹重命名保留，再放入新文件夹。重开播放器并启用 GameSub。关闭 GameSub 即卸载显示实例；移走 `ui` 可以关闭附加显示，播放不受影响。
+Fully exit the player and place `GameSub/ui/` from the ZIP in the Lumivo root directory. For the versioned portable build, use the root directory containing `Lumivo.exe`, outside `versions/`. For a first install, just copy it; when updating, first rename the existing `ui` folder to keep it, then put the new folder in place. Reopen the player and enable GameSub. Turning GameSub off unloads the display instance; moving `ui` away turns off the add-on display without affecting playback.
 
-后端更新位于 `GameSub/app/` 和所需的独立运行库中；资源更新使用既有 `resources.json` 或数据库。显示更新只需替换 `ui`，不修改播放器的 EXE、主界面 QML、着色器和资源库。QML 及 Python 代码更新均需重开播放器，资源清单热重载不等于代码热重载。
+Backend updates live in `GameSub/app/` and the separate runtime libraries it needs; resource updates use the existing `resources.json` or databases. A display update only replaces `ui` and does not modify the player's EXE, main UI QML, shaders or resource library. Both QML and Python code updates require reopening the player; hot reloading the resource manifest is not the same as hot reloading code.
 
-## HUD 接口 1
+## HUD Interface 1
 
-入口为 `ui/Hud.qml`，根对象提供 `readonly property int hudApiVersion: 1`、可写 `property var hudState` 和 `readonly property bool hasContent`。宿主只在接口匹配后传入状态并显示该对象。缺包、加载失败或接口不兼容时隐藏附加显示并报告原因；关闭功能时不加载包。
+The entry point is `ui/Hud.qml`. The root object provides `readonly property int hudApiVersion: 1`, a writable `property var hudState` and `readonly property bool hasContent`. The host only passes state to and shows this object after the interface matches. If the package is missing, fails to load or has an incompatible interface, the host hides the add-on display and reports the reason; when the feature is turned off the package is not loaded.
 
-警频 HUD 随包加载思源黑体 SC Medium 和 Roboto Condensed Medium（均为 500 字重）。中文情报及中文播报使用思源黑体，双语原文行和纯英文播报使用 Roboto Condensed。字体及 OFL 许可在 `ui/fonts/`，无需安装到系统。文字沿用 Qt Quick 的可缩放渲染并提高字形采样精度；圆角、描边与图标仍保留抗锯齿。
+The police-radio HUD loads Source Han Sans SC Medium and Roboto Condensed Medium (both weight 500) from the package. Chinese intel and Chinese broadcasts use Source Han Sans; bilingual original-text lines and English-only broadcasts use Roboto Condensed. The fonts and their OFL licences are in `ui/fonts/` and do not need to be installed system-wide. Text keeps Qt Quick's scalable rendering with higher glyph sampling precision; rounded corners, outlines and icons remain anti-aliased.
 
-`hudState` 是值快照，不传入 Lumivo QObject、Theme、视频纹理或渲染器。字段如下：
+`hudState` is a value snapshot; no Lumivo QObject, Theme, video texture or renderer is passed in. Fields:
 
-| 字段 | 含义 |
+| Field | Meaning |
 |---|---|
-| `active` | 是否允许显示，false 清空字幕和 HUD |
-| `caption` | 已通过后端和宿主时效核验的字幕；字段沿用 `visible/original/translation/source/audioId/channels` |
-| `layout` | QML 逻辑坐标中的 `videoRect`、`captionRect` 和 `fontPx`，沿用宿主画面投影；空字幕矩形明确表示隐藏 |
-| `displayMode` | 0 中文优先、1 原文、2 双语 |
-| `size` / `position` | 现有三档字号和 `belowOfficial/top/aboveOfficial` 位置 |
-| `music` | 可选歌曲快照：`visible/audioId/title/artist/currentIndex/cues`；每条歌词含 `index/original/translation`，由后端音频时钟选择当前句 |
-| `musicEnabled` / `musicPosition` | 歌词开关和 `right/left/top/bottom` 位置；左右位置显示曲目信息 |
-| `musicSize` | 独立歌词字号：0小、1中、2大，默认1；与电台/播客字幕字号分别保存 |
-| `bottomInset` / `reducedMotion` | 控件避让和减少动画设置 |
-| `timeSeconds` / `policeStatus` | 可选的同一时间基准及定稿警情状态；未接入生产归并器时省略，不填演示状态 |
-| `policeDisplayMode` | 警频显示：0为“简洁播报”，只显示字幕；1为“详细信息”，同时显示警方情报面板，省略时默认1 |
-| `policePosition` | 警频位置：`topLeft`（默认）或 `bottomRight`；右下角字幕在上、情报卡在下，右边距32px、从原位置上移100px（底部共预留132px，1080p基准），宽度独立变化并按实际视频等比缩放；播放器控件需要更多空间时继续上移 |
+| `active` | Whether display is allowed; false clears captions and the HUD |
+| `caption` | Caption that has passed the backend's and host's freshness checks; fields are still `visible/original/translation/source/audioId/channels` |
+| `layout` | `videoRect`, `captionRect` and `fontPx` in QML logical coordinates, following the host's picture projection; an empty caption rect explicitly means hidden |
+| `displayMode` | 0 Chinese first, 1 original, 2 bilingual |
+| `size` / `position` | The existing three font sizes and the `belowOfficial/top/aboveOfficial` positions |
+| `music` | Optional song snapshot: `visible/audioId/title/artist/currentIndex/cues`; each lyric line contains `index/original/translation`, and the backend audio clock selects the current line |
+| `musicEnabled` / `musicPosition` | Lyrics toggle and the `right/left/top/bottom` position; left and right positions show track info |
+| `musicSize` | Separate lyrics font size: 0 small, 1 medium, 2 large, default 1; stored separately from the radio/podcast caption size |
+| `bottomInset` / `reducedMotion` | Control avoidance and reduced-motion setting |
+| `timeSeconds` / `policeStatus` | Optional shared time base and finalised police-incident status; omitted when the production merger is not connected, never filled with demo state |
+| `policeDisplayMode` | Police-radio display: 0 is "Brief Broadcast", captions only; 1 is "Detailed Info", which also shows the police intel panel; defaults to 1 when omitted |
+| `policePosition` | Police-radio position: `topLeft` (default) or `bottomRight`. In the bottom-right corner captions are on top and the intel card below, with a 32px right margin, moved up 100px from the original position (132px reserved at the bottom in total, at 1080p), width changing independently and scaled proportionally to the actual video; moves further up when the player controls need more room |
 
-歌曲和电台/播客各自保留识别时间轴，可以同时显示；位于相同顶部或底部区域时，播报暂时遮挡歌词，歌曲时间轴继续推进，播报结束后恢复歌词。电台/播客锁定后，按录音时钟切字幕句，核验可补充新证据；某个查询窗口漏掉时多留一个查询节拍，仍受跟踪有效期限制。真正静音时只保留短期的定位锚点，等待同一录音的声音重新得到核验，不播放下一句。电台/播客与路人使用逐句字幕组件，歌曲使用滚动歌词组件；电台或有效歌曲存在时隐藏路人，包括前奏、间奏与纯音乐。歌词开关只控制歌词显示。电台/歌曲清空后，仅显示当前仍有效的路人快照。警频独立显示，不参与这一来源选择。
+Songs and radio/podcasts each keep their own recognition timeline and can be shown at the same time. When they share the same top or bottom area, a broadcast temporarily covers the lyrics while the song timeline keeps advancing, and the lyrics come back when the broadcast ends. Once a radio/podcast is locked, caption lines switch according to the recording clock, and verification can add new evidence; if one query window is missed, one extra query beat is allowed, still bounded by the tracking validity period. During real silence only a short-lived position anchor is kept, waiting for sound from the same recording to be verified again; the next line is not played. Radio/podcasts and NPCs use the line-by-line caption component, songs use the scrolling lyrics component; when radio or a valid song is present, NPCs are hidden, including during intros, interludes and instrumentals. The lyrics toggle only controls lyric display. After radio/songs clear, only the NPC snapshot that is still valid is shown. Police radio is displayed independently and does not take part in this source selection.
 
-### 电台逐句歌词
+### Radio Line-by-Line Lyrics
 
-设置中的“电台逐句歌词”默认开启，位置可选右侧、左侧、顶部、底部。左右歌词和曲目信息距画面边缘约 1.5%，宽度为 1080p 下的 360 px，随游戏画面等比缩放。侧边在固定阅读位置显示当前句，空间足够时上下分别显示淡色的上一句和下一句。双语模式下，侧边可见的相邻歌词也显示原文辅助行，每种语言限一行，超长时省略。顶部在罗盘下方纵向显示三句，底部在 87.2%–95% 字幕带内横向显示三句；这两个位置仅当前句双语，不显示歌名、歌手。没有进度条、播放按钮、时间或封面。
+The "Radio Line-by-Line Lyrics" setting is on by default; the position can be right, left, top or bottom. Left and right lyrics and track info sit about 1.5% from the picture edge, 360 px wide at 1080p, scaled proportionally with the game picture. The sides show the current line at a fixed reading position and, when there is room, the previous and next lines dimmed above and below. In bilingual mode the visible neighbouring lyrics on the sides also show the original-text helper line, one line per language, truncated with an ellipsis when too long. The top position shows three lines vertically below the compass, and the bottom position shows three lines horizontally in the 87.2%-95% caption band; in these two positions only the current line is bilingual, and the song title and artist are not shown. There is no progress bar, play button, time or cover art.
 
-控件在 `videoRect` 内以 1920×1080 画布统一缩放；字号、留白与占比一起变化。左侧和顶部避让警情状态卡，底部继续避让游戏原生主线对白。滚动缓存最多九句。侧边逐句向上切换，位置、比例和透明度由同一个最长 300 ms 的缓出动画驱动；短句按实际时间间隔缩短动画。到位后保持静止，减少动画时立即切换。
+The control is scaled uniformly inside `videoRect` on a 1920x1080 canvas; font size, padding and proportions change together. Left and top avoid the police status card, and bottom keeps avoiding the game's native main-story dialogue. The scroll cache holds at most nine lines. The sides switch upwards line by line, with position, scale and opacity driven by the same ease-out animation of at most 300 ms; short lines shorten the animation according to the actual time gap. Once in place it stays still; with reduced motion it switches immediately.
 
-侧边按实际字体测量当前句的换行高度。启用动画且当前长句还有至少 2.4 秒可显示时，超过两行的文字先显示两行和省略号，再在同一歌词内滚动显示剩余文字；双语各在固定的区域内滚动。续读时让上一句在切换后淡出，下一句放得下就继续预览。滚动只按整句剩余时间安排阅读，不拟造句内唱词时间。减少动画或剩余时间较短时沿用静态排版：当前句优先使用整个显示区，超出整栏才省略。底部前后句各占外侧四分之一区域，当前句占中间一半；窄底栏只有放不下双语时才等比缩小当前双语。
+The sides measure the wrapped height of the current line with the actual font. When animation is enabled and a long current line still has at least 2.4 seconds to display, text exceeding two lines first shows two lines with an ellipsis, then scrolls the remaining text within the same lyric; in bilingual mode each language scrolls within its own fixed area. During the continued reading the previous line fades out after the switch, and the next line keeps previewing if it fits. Scrolling is scheduled only from the remaining time of the whole line; it does not invent sung-word timing within the line. With reduced motion or little remaining time, static layout is used: the current line gets the whole display area first and is only truncated if it exceeds the full column. At the bottom the previous and next lines each take an outer quarter and the current line the middle half; a narrow bottom bar only scales down the current bilingual line proportionally when the bilingual text does not fit.
 
-上一句和下一句到位时分别缩放到 60% 和 66%。纵向布局按缩放后的文字高度决定间距，接近上下边界时整组淡出。四个位置的邻句均直接绘制文字，靠大小和明度区别主次。侧边保持正常字形比例；顶部和底部保留原有 380 ms 滚筒弧面投影。四个位置都保留原生字幕安全区。
+Once in place, the previous and next lines are scaled to 60% and 66% respectively. Vertical layouts set spacing from the scaled text height, and the whole group fades out near the top and bottom bounds. In all four positions neighbouring lines are drawn directly as text, distinguished from the main line by size and brightness. The sides keep normal glyph proportions; top and bottom keep the existing 380 ms drum-surface projection. All four positions keep the native caption safe area.
 
-多资源模式只从 `music` 资源发布曲目；曲目的 `tracks.info.categories` 须明确包含 `music`。歌名、歌手和歌词时间轴来自该游戏录音。只在当前唱词的时间范围内高亮；前奏、间奏和尾奏时，左右歌词区淡显存在的上一句和下一句，不高亮。顶部和底部仅在有当前唱词时显示歌词。歌词只由歌词组件按设置位置绘制；歌曲快照缺失或过期时，即使普通字幕流里还有残留歌词，也不进入人声字幕区。未匹配、锁定过期、暂停、切源、RESET/GAP 时清空。纯音乐沿用资源中的“纯音乐，请欣赏”提示。
+In multi-resource mode tracks are published only from the `music` resource; a track's `tracks.info.categories` must explicitly include `music`. The song title, artist and lyric timeline come from the game recording. Highlighting happens only within the time range of the current sung line; during intros, interludes and outros, the left and right lyric areas show the existing previous and next lines dimmed, without highlighting. Top and bottom only show lyrics when there is a current sung line. Lyrics are drawn only by the lyrics component at the configured position; when the song snapshot is missing or stale, any leftover lyrics in the plain caption stream do not enter the voice caption area either. Cleared on no match, lock expiry, pause, source switch and RESET/GAP. Instrumentals keep the resource's own instrumental notice (the literal Chinese text from the resource, meaning "Instrumental, please enjoy").
 
-歌曲库单独安装。使用随歌曲库提供的 `music` 资源条目，将数据库、字幕与 `engine.json` 路径按安装目录加入现有 `GameSub/resources.json`；保留原来的电台、路人和警频条目。仅替换显示或后端代码包不会自动安装歌曲数据库。
+The song library is installed separately. Use the `music` resource entry supplied with the song library, and add the database, captions and `engine.json` paths, according to the install directory, to the existing `GameSub/resources.json`; keep the existing radio, NPC and police-radio entries. Replacing only the display or backend code package does not install the song database automatically.
 
-音频管道另发 `event: "music"`，携带与普通字幕相同的 `epoch/offset_ms/npc_mode/npc_mode_revision`。快照内含 `audio_id/title/artist/instrumental/current_index/cues/position_seconds/playout_us/valid_until_us`；每次最多传三条歌词。没有当前歌词时 `current_index` 为 -1，`cues` 可包含间奏前、后的两条内容。宿主沿用播放时钟、偏移及修订号校验，并在有效期结束后清空，再把字段转成上述 QML 值快照。显示包不另设歌曲计时器，也不从视频画面识别歌曲。
+The audio pipeline also sends `event: "music"`, carrying the same `epoch/offset_ms/npc_mode/npc_mode_revision` as plain captions. The snapshot contains `audio_id/title/artist/instrumental/current_index/cues/position_seconds/playout_us/valid_until_us`; at most three lyric lines are sent each time. When there is no current lyric, `current_index` is -1 and `cues` can contain the two entries before and after the interlude. The host reuses the playback clock, offset and revision checks, clears the snapshot once its validity ends, and converts the fields into the QML value snapshot above. The display package has no separate song timer and does not recognise songs from the video picture.
 
-路人字幕采用白字黑边、无底板，只有来源前缀“路人：”用淡黄色（`#F7E6A5`）；电台/播客前缀保留粉色。支持中文优先、原文和双语，译文缺失回退原文。默认位于原生对白区下方，窄窗先收起英文辅助行，容纳不下最小主行时隐藏；不推断人物姓名、位置或声线。低误报/会话补全仍由后端控制，显示样式相同。
+NPC captions use white text with a black outline and no backing plate; only the source prefix (the literal Chinese label `\u8def\u4eba\uff1a`, "Passerby:") is pale yellow (`#F7E6A5`); the radio/podcast prefix stays pink. Chinese first, original and bilingual are supported; a missing translation falls back to the original. By default they sit below the native dialogue area; in narrow windows the English helper line is collapsed first, and the caption is hidden when even the smallest main line does not fit. Character names, positions and voices are not inferred. Low-false-positive/session completion is still controlled by the backend, with the same display style.
 
-电台/播客和路人沿用 `Microsoft YaHei UI` 常规字重（400）。歌词正文及歌手名称使用随包附带的思源黑体 SC Regular（中文）或 Roboto Condensed Regular（英文），歌曲名称使用相同字体的 Medium（500）。1080p 标准档歌词为中文主行 30px、英文主行 25px 正体、双语英文辅助行 20px 斜体。小档依次为 26/22/17px，大档依次为 34/28/23px。主语言在上，双语辅助行在下；当前句以较大的字号和较高的明度突出。
+Radio/podcasts and NPCs keep `Microsoft YaHei UI` at regular weight (400). Lyric body text and artist names use the bundled Source Han Sans SC Regular (Chinese) or Roboto Condensed Regular (English), and song titles use the Medium (500) weight of the same fonts. At the 1080p standard size, lyrics are 30px for the Chinese main line, 25px upright for the English main line and 20px italic for the bilingual English helper line. The small size is 26/22/17px and the large size 34/28/23px. The primary language is on top with the bilingual helper line below; the current line stands out with a larger font size and higher brightness.
 
-警频字幕仍使用实际原声对应的定稿译文；状态栏保留各事实自己的更新时间。普通视频字幕轨和既有实时翻译继续使用其原有绘制路径。
+Police-radio captions still use the finalised translation that matches the actual original audio; the status bar keeps each fact's own update time. Ordinary video subtitle tracks and the existing live translation keep their original rendering paths.
 
-设置 → 游戏字幕增强（独立一级菜单）集中管理总开关、字幕语言、时间微调，以及电台与播客、路人 NPC、音乐歌词、警用电台 4 类字幕的独立开关和对应样式。各频道开关分别保存为 `gameSubRadioEnabled`、`gameSubNpcEnabled`、`gameSubLyricsEnabled`、`gameSubPoliceEnabled`（均默认 1），宿主转成 `hudState.radioEnabled`、`npcEnabled`、`musicEnabled`、`policeEnabled` 后即时生效。警用电台显示可选择“简洁播报”或“详细信息”，默认“详细信息”，保存为 `gameSubPoliceDisplayMode`（0/1），宿主转成 `hudState.policeDisplayMode` 后即时生效。简洁播报隐藏情报卡、支援状态及临时警情提示，保留警频字幕、身份标签与切句动效；字幕语言沿用既有显示选择。切换只影响呈现，完整警方状态继续保留，恢复详细信息不刷新事实时间。
+Settings > Game Caption Enhancement (a separate top-level menu) centralises the master switch, caption language, timing adjustment, and the independent toggles and matching styles for the four caption types: radio and podcasts, NPC passers-by, music lyrics and police radio. The channel toggles are stored as `gameSubRadioEnabled`, `gameSubNpcEnabled`, `gameSubLyricsEnabled` and `gameSubPoliceEnabled` (all default 1), and take effect immediately once the host converts them into `hudState.radioEnabled`, `npcEnabled`, `musicEnabled` and `policeEnabled`. The police-radio display can be set to "Brief Broadcast" or "Detailed Info", defaulting to "Detailed Info", stored as `gameSubPoliceDisplayMode` (0/1), and takes effect immediately once the host converts it into `hudState.policeDisplayMode`. Brief Broadcast hides the intel card, support status and temporary incident notices, and keeps police-radio captions, identity labels and line-switch animation; the caption language follows the existing display choice. Switching only affects presentation: the full police status is still kept, and returning to Detailed Info does not refresh fact times.
 
-显示包只导入标准 QtQuick 模块，目标为宿主已有的 Qt >= 6.8。使用新 Qt 类型或改变根接口前需要升级接口并验证宿主；增加可选状态字段不改变接口版本。当前 Windows D3D12、菜单裁剪、DPI、全屏及录制输出仍须以实际 Windows 包验收。
+The display package imports only standard QtQuick modules and targets the host's existing Qt >= 6.8. Before using new Qt types or changing the root interface, the interface version must be bumped and the host verified; adding optional state fields does not change the interface version. Windows D3D12, menu clipping, DPI, fullscreen and recording output must still be signed off with an actual Windows package.
 
-## 音频接口
+## Audio Interface
 
-接口 1 保留现有 VASR 二进制帧和 16 kHz 单声道 float32 PCM。后端 `ready` 返回 `protocol: 1`；已发行两端缺少该字段时仍按接口 1 处理。后端同时声明 `audio_protocols: [1, 2]` 时，新宿主可用接口 2 传送 48 kHz 原始声道 PCM。此时 CONFIG 携带 `protocol: 2`、`sample_rate`、`channels`、`channel_mask` 和 `sample_format: "f32le"`。旧宿主或旧后端继续使用接口 1。
+Interface 1 keeps the existing VASR binary frames and 16 kHz mono float32 PCM. The backend's `ready` returns `protocol: 1`; when this field is missing on both already-released sides, interface 1 is still assumed. When the backend also declares `audio_protocols: [1, 2]`, a new host can use interface 2 to send 48 kHz PCM with the original channels. CONFIG then carries `protocol: 2`, `sample_rate`, `channels`, `channel_mask` and `sample_format: "f32le"`. Old hosts or old backends keep using interface 1.
 
-两种接口共用播放时钟、epoch、RESET/GAP 和按字节计的 credit 流控。接口 2 支持 1–8 声道，格式变化会清除旧音频窗口和在途结果。字幕有效期和 NPC 模式修订号的既有规则保持不变。
+Both interfaces share the playback clock, epoch, RESET/GAP and byte-based credit flow control. Interface 2 supports 1-8 channels, and a format change clears the old audio window and in-flight results. The existing rules for caption validity and the NPC mode revision number are unchanged.
 
-## 打包
+## Packaging
 
-在 Lumivo 源码目录运行：
+Run in the Lumivo source directory:
 
 ```sh
 python3 scripts/gamesub/package_hud.py --output /absolute/path/GameSub-HUD.zip
 python3 scripts/gamesub/package_hud.py --with-backend --output /absolute/path/GameSub-Modules.zip
 ```
 
-显示源码继续在 `qml/Lumivo/overlay/` 编辑，显示 ZIP 只含 `GameSub/ui/`；带后端的代码更新 ZIP 另含 `GameSub/app/gamesub/`，不覆盖运行库、用户配置或数据库。保留当前编辑与预览路径，播放器运行时不再从 `qml/Lumivo/overlay/` 加载具体字幕/HUD。完整运行时 staging 也会自动放入同一份显示包。
+Display source is still edited in `qml/Lumivo/overlay/`; the display ZIP contains only `GameSub/ui/`. The code update ZIP with backend additionally contains `GameSub/app/gamesub/` and does not overwrite runtime libraries, user configuration or databases. The current edit and preview paths are kept, but at runtime the player no longer loads specific captions/HUD from `qml/Lumivo/overlay/`. Full runtime staging also includes the same display package automatically.
 
-## 警用音频 metadata 到 UI（2026-12-04）
+## Police Audio Metadata to UI (2026-12-04)
 
-本版接入 schema 3 的 `音频元数据.sqlite`。识别后的入口是 `police_metadata.update_from_audio_id(catalog, state, audio_id, confirmed=True, timestamp=播放时钟秒数, occurrence=本次播报唯一标识)`；返回 `report` 和 `status`。重复通知使用同一个 occurrence，下一次独立播报使用新标识。候选输入不改状态；前端 RESET/GAP 时新建 PoliceState 并清空显示。
+This version connects the schema 3 `\u97f3\u9891\u5143\u6570\u636e.sqlite` (the literal Chinese file name, meaning "audio metadata"). After recognition the entry point is `police_metadata.update_from_audio_id(catalog, state, audio_id, confirmed=True, timestamp=<playback clock seconds>, occurrence=<unique id for this broadcast>)`; it returns `report` and `status`. Repeated notifications use the same occurrence, and the next independent broadcast uses a new id. Candidate input does not change state; on a front-end RESET/GAP a new PoliceState is created and the display is cleared.
 
-资源清单可以为警频条目添加 `"police_metadata": "police/音频元数据.sqlite"`。该路径与指纹及字幕数据库独立；库在识别线程只读打开，确认音频后按 asset_id 查询，不参与匹配评分。声音匹配结果的原始 PCM 别名全部参与核对；冲突时仅提交共同信息。数据库及现场喊话范围保持原交付约定。
+The resource manifest can add `"police_metadata": "police/\u97f3\u9891\u5143\u6570\u636e.sqlite"` to the police-radio entry. This path is independent of the fingerprint and caption databases; the library is opened read-only on the recognition thread, queried by asset_id after the audio is confirmed, and does not take part in match scoring. All raw PCM aliases of a sound match result take part in the cross-check; on conflict only the shared information is committed. The scope of the database and on-scene callouts stays as originally agreed for delivery.
 
-中央/航空调度保留完整 DispatchEvent 编号集合；警用无线电保留 SpeechContext 名称和哈希。UI 字段仅投射有明确语义的目视、地点、车辆、外观、威胁、追踪及部署信息，完整信息保留在 status.lastReport；普通通报不额外生成汇总横条。请求、尝试、结果不相互替换。语境中文释义不是逐字字幕；字幕继续使用独立的实际录音字幕。
+Central/air dispatch keeps the full DispatchEvent id set; police radio keeps SpeechContext names and hashes. UI fields only project sighting, location, vehicle, appearance, threat, pursuit and deployment information with clear semantics; the full information is kept in status.lastReport, and ordinary reports do not generate an extra summary banner. Requests, attempts and results do not replace one another. The Chinese gloss of the context is not a verbatim caption; captions keep using the separate captions of the actual recording.
 
-载具栏按具体型号、车辆类别、未知车辆依次显示；徒步沿用“移动：徒步”。`mobility` 增加 `model/modelKey`、`vehicleClass/vehicleClassKey`、`colorKey/colorLabel`，`description` 是用于显示的名称。型号来自 `automobile model` 或 `a automobile model`；汽车、摩托、自行车、航空器、船只和特殊车辆的类别均使用已核验原始参数。车型和具体衣物使用字体染色表达明确颜色，不显示色点。黑色、深灰等采用可读性提亮；无法确定单一色相时使用中性色，不虚构色值。车辆多色/鲜艳等原有限定词继续保留；衣着只显示具体类型，不添加图案或品牌词。
+The vehicle row shows, in order of preference, the specific model, the vehicle class, or unknown vehicle; on foot keeps "Moving: On Foot". `mobility` gains `model/modelKey`, `vehicleClass/vehicleClassKey` and `colorKey/colorLabel`, and `description` is the name used for display. The model comes from `automobile model` or `a automobile model`; the classes for cars, motorcycles, bicycles, aircraft, boats and special vehicles all use verified raw parameters. Vehicle models and specific clothing express a definite colour through font tinting, without colour dots. Black, dark grey and similar colours are brightened for readability; when no single hue can be determined a neutral colour is used, and no colour value is invented. Existing vehicle qualifiers such as multicoloured/bright are kept; clothing shows only the specific type, without adding pattern or brand words.
 
-描述第一部分的类别/颜色与第二部分的型号可以补充合并；明确换车、移动方式改变、型号/类别/颜色冲突时清除旧车属性。字段保留各自 `…UpdatedAt`；行计时采用当前可见信息的最早时间，补报型号不刷新旧颜色。保留原始参数和完整播报，不从外部车型知识推断类别。
+The class/colour from the first part of a description and the model from the second part can be merged as complements; an explicit vehicle change, a change of mode of movement, or a model/class/colour conflict clears the old vehicle attributes. Each field keeps its own `...UpdatedAt`; the row timer uses the earliest time of the currently visible information, and a later model report does not refresh an older colour. The raw parameters and full broadcast are kept, and classes are not inferred from external vehicle-model knowledge.
 
-后端另发 `event: "police"`，沿用 epoch、offset_ms、npc_mode、npc_mode_revision；status 为警情快照或 null。新宿主通过 `gameSubPolice` 传入 `hudState.policeStatus` 与同一播放时钟的 `timeSeconds`，每 250 ms 刷新事实年龄。详情沿用双布局演示的状态：情报变旧后降低亮度，不因 60 秒静默删除；撤回作为搜索状态显示，不将整张卡强行隐藏。暂停、切源、RESET/GAP 清空。需要包含此桥的新版宿主，单独更新显示/Python ZIP 不会给旧 EXE 增加 C++ 接口。
-
-
-### 官方地点译名修正
-
-schema-3 metadata 可以包含 `official_parameter_translations`，以槽位及原始英文为键保存官方中文、原译文和游戏文本 label 证据。PoliceCatalog 在返回参数和中文释义时应用该表，原始 JSON、英文和事件集合保留。参数同时返回 original_value_zh、translation_basis、translation_evidence。当前 86 个地点/建筑参数已批量修正，覆盖 9,034 条已核验音频；旧库没有该表时仍可读取。位置行保留“最后位置”与原始计时，tracker 来源不显示右侧标识。
+The backend also sends `event: "police"`, reusing epoch, offset_ms, npc_mode and npc_mode_revision; status is the incident snapshot or null. A new host passes `hudState.policeStatus` and the `timeSeconds` of the same playback clock through `gameSubPolice`, refreshing fact ages every 250 ms. Details follow the state of the two-layout demo: intel is dimmed once it becomes old and is not removed after 60 seconds of silence; a withdrawal is shown as a search state rather than forcibly hiding the whole card. Cleared on pause, source switch and RESET/GAP. This requires a new host that includes this bridge; updating only the display/Python ZIP does not add the C++ interface to an old EXE.
 
 
-### 位置栏内容
+### Official Place-Name Translation Fixes
 
-位置行仅显示非空的 `place`，单行显示，超长时省略号截断；完整名称留在值快照及无障碍名称中。警员目视与追踪器来源不显示位置行徽标，顶部仍显示目视状态；其他已确认来源沿用原规则。`direction`、`heading` 保留在 metadata 值快照中，不绘制方向文字或箭头；只有方向、没有地点的报告不生成位置行。地点的来源、角色和原始时间继续按现有字段处理。
-
-
-### 简化位置、提示与计时
-
-按用户确认，所有已映射的位置角色统一显示“最后位置”，原始 role/source 留在 metadata。车辆失能和发现弃车等报告沿用正常字幕，不新增常驻状态或额外提醒。普通地点、车辆、衣着与请求/实施中通报不再由 meaning_zh 自动生成横条；重点提示仅由已确认语义产生，当前支持警员倒地。PIT 的请求、批准、实施、结果，以及夹堵、撞击、射击轮胎只保留普通逐句字幕。提示内容用简短文案，原始变体说明留在完整报告；不同规则或 PCM 别名只有共同的重点语义才会提示。普通更新不刷新已有重点提示的时间，提示按原时长到期退场。
-
-所有区域的时间统一显示“刚刚”“N秒前”“N分钟前”，一分钟以上按整数分钟显示；一小时显示“60分钟前”，不切换为小时。主时间列固定预留当前字体的“999分钟前”宽度，支援标识预留“59秒前/1分钟前”宽度，各事实原始 updatedAt 不变。前三秒时间为白色，之后逐渐降低明度。
-
-### 路障与支援的短时状态
-
-增援/救援请求、路障部署与设置、警力调派和到场，以及空中单位不可用、返航、加油等通报，写入 `deployments`。每项为 `{unit, stage, label?, assetId, updatedAt}`；同一单位的新阶段替换旧阶段，其他单位和原时间独立保留。覆盖普通警力、特警、战术单位、空中单位、急救、消防、警犬、国安局、海岸警卫队、军方、坦克、水上和绳降单位。调度阶段依据该条已核验的原始英文语句区分请求、已调派、在途、即将到场和已到场，不能仅凭规则名把请求提升为到场。
-
-HUD 默认至少显示20秒（`deploymentDurationSec`）；匹配同一 `assetId` 的已确认字幕仍在显示时，延长到该字幕结束后约5秒（`deploymentCaptionTailSec`）。暂定字幕和其他音频不续期；支援单独显示时也使用相同期限。各单位独立退场，过期只隐藏状态标识，不将原始部署事实改为撤回。不同单位可同时显示并自动换行。
-
-### 信息更新动效（2026-12-05）
-
-目视/搜索、载具、最后位置、人物衣着及情境标识在对应已确认事实更新时做150ms、4设计像素上浮淡入；文字内容立即替换，词条的浅色高光在900ms内消退。字体颜色在150ms内平滑变化，并跨快照重建保留原过渡截止时间。计时文本每秒变化不会重播动效，其他人物或事实也不会因整份快照重建而闪动。新通报让左侧竖条短暂提亮；单位已到场时竖条在250ms内转为警示红色。
-
-支援标识按单位保留实例，新增时从右下方轻微滑入并150ms淡入，到期时200ms淡出后移除；同一单位的新阶段在原位置更新，标签宽度、背景和边框在250ms内过渡。“已到场”触发一次1→1.04→1的240ms强调。底部容器独立进行240ms高度展开/收起，卡片直接跟随该高度，不叠加第二次高度动画；正文仅在实际内容变化后重新测量，避免列表重建导致高度抖动。若新通报在退场期间到来，取消旧退场并更新该单位。`reducedMotion` 为真时立即应用最终状态；中途开启同样停止动效。原始状态、独立计时、20秒最低显示期及字幕后5秒保留期不因动效改变。RESET清空状态与动画缓存。
-
-### 有界自适应尺寸与衣着排列
-
-面板按实际内容测量宽度，默认 `statusMinWidth: 260`、`statusMaxWidth: 468`、`statusMaxHeight: 520`，均为1920×1080设计坐标，随视频整体等比缩放。真实文字、人物列和支援条目增减驱动240ms宽高过渡；时间列使用固定预留宽度，不因秒数变化重新撑宽。正文宽度跟随当前面板宽度，不超出正在变化的外框。地点/车型/衣物在宽度上限内单行显示，超长省略；达到高度上限时在面板边界裁切，完整metadata不受影响。高度同时受原生字幕安全区限制。
-
-人物A/B并列，头部穿戴、上装/全身服装、下装由上到下排列，显示 `type` 中的具体分类，如棒球帽、战术背心、紧身裤。只显示实际报告的部位；A/B共有的身体部位行保持对齐，两人都没有通报的部位可收起，不补未知衣物。衣着字号仍为14，每部位行在字体度量外只加2设计像素，人物列内部间距2设计像素。
-
-### 警频切句动效（2026-12-05）
-
-身份区与正文区分层切换。跨身份时，旧标签与旧正文先用60ms退场，随后新标签从下方5设计像素进入，新正文从左侧6设计像素推入，入场140ms，总计约200ms。调度中心用暖白、警员用警蓝、空中支援用青色，身份区及左侧竖条短暂提亮；正文保持高对比度白色。身份依据已有 `speakerRole`，未知身份保留“警频”，不推断声线或具体警员。
-
-同身份续句时，标签和图标不另做进出动效，图标短亮；只有正文60ms退场，再从左侧4设计像素用120ms进入，总计约180ms。退场期间锁住旧句的排版与容器尺寸；旧句消失后原子切换身份、全文及英文辅助行，再将底板平滑变为新尺寸。新旧中文不叠加，不使用打字机。分页及阅读时长沿用原规则，重复快照不重置当前页，暂定文字不反复触发切句动画。
-
-正文按实际可见字形度量去除字体上下留白，正文整体在底板内垂直居中；单行、双行或带英文时，说话人框始终与正文整体中心对齐。页码/暂定标记独立放在说话人框下方，不挤偏框的中心。底板高度变化时，标签跟随平滑变化的中线，不另做跳入动画。
-
-快速连续更新只提交最新待显示句；清空、暂停或RESET立即取消待显示文字，减少动画模式立即应用最终内容、位置与尺寸。切句不更改音频识别、metadata或宿主接口。
+Schema-3 metadata can contain `official_parameter_translations`, keyed by slot and original English, which stores the official Chinese, the previous translation and the game-text label evidence. PoliceCatalog applies this table when returning parameters and Chinese glosses; the raw JSON, English and event sets are kept. Parameters also return original_value_zh, translation_basis and translation_evidence. 86 location/building parameters have currently been fixed in bulk, covering 9,034 verified audio clips; older libraries without the table can still be read. The location row keeps "Last Position" (the literal Chinese label `\u6700\u540e\u4f4d\u7f6e`) and the original timing, and tracker sources show no badge on the right.
 
 
-### 双版本共同显示功能
+### Location Row Contents
 
-2.2.2和2.2.3维护分支共用本显示包与GameSub Python模块；播放器版本及GPU后端各自保留。歌词支持独立字号、四个位置、当前句层级、邻句缩放、侧栏歌名/歌手和四条音量动画；减少动画时停止滚动与音量动画。歌曲在1.5秒起查，先用最新1.5秒查询，未命中时保留资源原长窗口复核；身份和时间轴仍需两次确认。歌声被遮盖或掉匹配时，从末次新鲜声学证据起最多保持5秒；连续静音仍按原1.5秒快速清空，RESET立即清空。相邻句间隔或切歌确认期间保留有效歌曲时间轴。详见docs/GAMESUB_FEATURE_PARITY.md；本轮源码同步不等同于Windows构建或用户已安装更新。
-
-
-## 警频面板出现与收起（2026-12-06）
-
-警频在原安全边界内按“点 → 竖线 → 横向面板”展开，收起按相反顺序执行。1080p两侧边距均固定32px：左上角从左边界向右展开，右下角从右边界向左展开；不从屏幕外滑入。入场360ms（点约50ms、竖线约80ms、横向展开约230ms），收起300ms。最终排版、300px情报上限、独立300–500px字幕、字体与警星描边沿用现有设置；信息更新仍使用原阻尼宽高过渡，不重播整组入场。
-
-正常警频内容结束时，呈现层保留最后的文字、图标、警星样式和滚动位置，收拢完成后再清空。`hasContent`包含尚未完成的呈现退场，宿主不能在输入刚清空时提前隐藏。切换简洁模式也先收起详细情报，再释放其占位；`reducedMotion`立即应用最终显示或隐藏状态。
-
-### 双警频字幕与底色透明度（2026-12-06）
-
-警频按语音时间倒序展示，每条至少保留对应语音时长加 2 秒。识别切到下一句时，上一句仍独立计时。屏幕最多显示三条；满位时，新播报立即替换最旧的一条，不排队。每条按 presentationId/audioId 区分，保留独立的 300–500 设计像素宽度和中英文单行滚动。单个 caption 输入仍可用于演示。
-
-新条目从左侧展开，左上角的已有条目随之下移。自然到期的条目向左收回，收回期间保留文字与滚动位置，之后剩余条目补位。右下角以原安全边界为锚点，仍是最新在上。各条间距 8 设计像素，顶部字幕避让复用原实例。重复及矛盾的纯目视播报仍独立过滤，对应支援信息仍可由匹配字幕延长。
-
-按用户最终确认，情报卡与无线电底色均为40%透明度（alpha=0.60），文字和外框配色沿用当前设定。本次扩展显示输入，未增加混音语音分离或同库多目标识别；真实同时发声的识别覆盖需另行以混合PCM验证。
+The location row shows only a non-empty `place`, on a single line, truncated with an ellipsis when too long; the full name stays in the value snapshot and the accessible name. Officer-sighting and tracker sources show no badge on the location row, and the top still shows the sighting status; other confirmed sources follow the existing rules. `direction` and `heading` are kept in the metadata value snapshot, but no direction text or arrow is drawn; a report with only a direction and no place does not produce a location row. The source, role and original time of the place are still handled by the existing fields.
 
 
-### 警频状态与支援提示整合（2026-12-06，取代上述对应旧说明）
+### Simplified Location, Notices and Timers
 
-- 保留最多三条独立无线电字幕，每条独立身份、300–500px 宽度、滚动、双语和进退场；支援提示不占字幕名额。
-- 原临时警情条改为支援/路障提示槽。新支援行动先提示 2 秒，然后提示收起与主卡对应标识增加共用一个 300ms 进度，同时开始、同时结束，不做框体搬移动画。多单位提示按单位排队，同一合并阶段内的原始阶段变化不重复提示。已有旧快照不会重播新提示；减少动画仍保留 2 秒阅读时间，但切换立即完成。
-- 空中、战术等单位的请求、命令、批准、调派、预计、在途、临近到场和部署阶段统一显示“单位在途”。明确到场保留“单位已到场”；路障的部署中/已设置统一为“路障已设置”，待部署保留。仅提及单位而无行动阶段的 reported 信息只显示字幕，不覆盖已有明确行动。
-- 顶栏与“警方掌握的外观”以主卡中轴居中，侧边图标、计时和持械徽标不挤偏标题。载具和位置共用标签、图标、正文列，位置来源保留在 metadata，避免来源小徽标改变每行正文中心。衣物保持最多两人、每人最多三行、居中等距及原字体颜色；未确定归属时标题为“嫌疑人”，不显示“未归属/衣物归属不明”。
-- 主卡只有一条位置行。`policeStatus.displayLocation` 为显示投影，包含 `kind: known|deployment`、`place`、`role`、`source`、`updatedAt`、`timeScope`、`certainty`，不改变原始 `location` 嫌犯位置的含义。
-- “已知位置”包含当前观察、最后已知、报警人/监控、电子定位和案发/报警地点；“警力部署点”包含响应目的地、搜索区域、路障及布控地点。新的有效位置播报更新同一行的类别和内容，二者互斥。嫌犯前往/途经/离开的地点，以及其他人/物的位置仅走字幕。
-- 明确获得/恢复/保持直接目视时，“已知位置”整行退场并平滑收拢主卡；失视后恢复保留的位置事实及其真实更新时间。“警力部署点”不因嫌犯被目视而隐藏。电子定位、追捕命令或单独追捕阶段不能冒充直接目视。
-- 主卡最大 300px、最小 260px，字幕独立 300–500px；所有尺寸继续随实际视频画面等比缩放，保留现有两侧安全距离、16px 主卡圆角、2px 外框、40% 透明度和警星配色。此次不改变 Windows 渲染引擎与帧率设置。
+As confirmed by the user, all mapped location roles uniformly show "Last Position" (`\u6700\u540e\u4f4d\u7f6e`), with the original role/source kept in the metadata. Reports such as a disabled vehicle or a found abandoned vehicle use normal captions and add no persistent state or extra alert. Ordinary place, vehicle, clothing and requested/in-progress reports no longer generate a banner automatically from meaning_zh; key notices are produced only by confirmed semantics, currently only officer down. The request, approval, execution and result of a PIT, as well as boxing in, ramming and shooting tyres, keep only ordinary line-by-line captions. Notice text is kept short, with the raw variant description kept in the full report; different rules or PCM aliases only produce a notice when they share the key semantics. Ordinary updates do not refresh the time of an existing key notice, and notices leave when their original duration expires.
+
+Times in all areas are uniformly shown as "Just Now", "Ns Ago" and "N Min Ago"; anything over one minute is shown in whole minutes, and one hour is shown as "60 Min Ago" without switching to hours. The main time column always reserves the width of "999 Min Ago" in the current font, and support badges reserve the width of "59s Ago/1 Min Ago"; each fact's original updatedAt is unchanged. The time is white for the first three seconds and then gradually dims.
+
+### Short-Lived Roadblock and Support Status
+
+Reinforcement/rescue requests, roadblock deployment and setup, police dispatch and arrival, and reports of air units being unavailable, returning to base or refuelling are written to `deployments`. Each item is `{unit, stage, label?, assetId, updatedAt}`; a new stage for the same unit replaces the old stage, while other units and their original times are kept independently. Covers regular police, SWAT, tactical units, air units, EMS, fire, K9, NOOSE, coast guard, military, tanks, water units and rappel units. The dispatch stage is determined from the verified original English line of that entry: requested, dispatched, en route, arriving soon and arrived. A request must not be promoted to arrival based on the rule name alone.
+
+The HUD shows each item for at least 20 seconds by default (`deploymentDurationSec`); while a confirmed caption matching the same `assetId` is still showing, it is extended to about 5 seconds after that caption ends (`deploymentCaptionTailSec`). Provisional captions and other audio do not extend it; support shown on its own uses the same duration. Each unit leaves independently, and expiry only hides the status badge without turning the original deployment fact into a withdrawal. Different units can be shown at the same time and wrap automatically.
+
+### Information Update Animation (2026-12-05)
+
+Sighting/search, vehicle, last position, suspect clothing and situation badges play a 150ms, 4-design-pixel rise-and-fade-in when the corresponding confirmed fact updates; the text content is replaced immediately, and a light highlight on the entry fades within 900ms. Font colour changes smoothly within 150ms, and the original transition end time is kept across snapshot rebuilds. Timer text changing every second does not replay the animation, and other people or facts do not flicker because the whole snapshot was rebuilt. A new report briefly brightens the left accent bar; when a unit has arrived, the bar turns alert red within 250ms.
+
+Support badges keep one instance per unit. A new one slides in slightly from the lower right with a 150ms fade-in, and on expiry it fades out over 200ms before being removed; a new stage for the same unit updates in place, with label width, background and border transitioning within 250ms. "Arrived" triggers a single 240ms emphasis of 1>1.04>1 scale. The bottom container runs its own 240ms height expand/collapse, and the card follows that height directly without stacking a second height animation; the body is only re-measured after the content actually changes, avoiding height jitter caused by list rebuilds. If a new report arrives during the exit, the old exit is cancelled and the unit is updated. When `reducedMotion` is true the final state is applied immediately; turning it on mid-animation also stops the animation. The original state, independent timers, the 20-second minimum display period and the 5-second post-caption hold are not changed by the animation. RESET clears the state and animation cache.
+
+### Bounded Adaptive Size and Clothing Layout
+
+The panel measures its width from the actual content, with defaults `statusMinWidth: 260`, `statusMaxWidth: 468` and `statusMaxHeight: 520`, all in 1920x1080 design coordinates and scaled proportionally with the whole video. Changes in actual text, person columns and support entries drive a 240ms width/height transition; the time column uses a fixed reserved width and does not widen as the seconds change. The body width follows the current panel width and does not exceed the frame while it is changing. Place/vehicle model/clothing are shown on a single line within the width limit and truncated when too long; when the height limit is reached, content is clipped at the panel edge, without affecting the full metadata. The height is also limited by the native caption safe area.
+
+Suspects A/B are side by side, with headwear, top/full-body clothing and bottoms arranged top to bottom, showing the specific category from `type`, such as baseball cap, tactical vest or leggings. Only the body parts actually reported are shown; body-part rows shared by A/B stay aligned, parts reported for neither person can be collapsed, and unknown clothing is not filled in. The clothing font size is still 14, each body-part row adds only 2 design pixels beyond the font metrics, and the spacing inside a person column is 2 design pixels.
+
+### Police-Radio Line-Switch Animation (2026-12-05)
+
+The identity area and body area switch in separate layers. When the identity changes, the old label and old body first exit in 60ms, then the new label enters from 5 design pixels below and the new body pushes in from 6 design pixels to the left, with a 140ms entrance, about 200ms in total. Dispatch uses warm white, officers police blue and air support cyan; the identity area and left accent bar briefly brighten, and the body keeps high-contrast white. Identity is based on the existing `speakerRole`; an unknown identity keeps the police-radio label (the literal Chinese label `\u8b66\u9891`, "Police Radio"), and neither the voice nor the specific officer is inferred.
+
+For a continued line from the same identity, the label and icon get no in/out animation and the icon briefly brightens; only the body exits in 60ms and then enters from 4 design pixels to the left over 120ms, about 180ms in total. During the exit the old line's layout and container size are locked; once the old line has gone, identity, full text and the English helper line switch atomically, and then the backing plate smoothly resizes to the new size. Old and new Chinese text do not overlap, and no typewriter effect is used. Pagination and reading time follow the existing rules; repeated snapshots do not reset the current page, and provisional text does not repeatedly trigger the line-switch animation.
+
+The body trims the font's top and bottom whitespace based on the actual visible glyph metrics, and the body as a whole is vertically centred in the backing plate; for one line, two lines or with English, the speaker box is always aligned to the overall centre of the body. The page number/provisional marker sits separately below the speaker box and does not push the box off centre. When the backing plate height changes, the label follows the smoothly changing centre line, with no separate jump-in animation.
+
+Rapid consecutive updates submit only the latest pending line; clear, pause or RESET immediately cancel pending text, and reduced-motion mode immediately applies the final content, position and size. Line switching does not change audio recognition, metadata or the host interface.
+
+
+### Display Features Shared by Both Versions
+
+The 2.2.2 and 2.2.3 maintenance branches share this display package and the GameSub Python modules; the player version and GPU backend are kept separately for each. Lyrics support a separate font size, four positions, current-line hierarchy, neighbouring-line scaling, side-panel song title/artist and four volume animations; reduced motion stops the scrolling and volume animations. Song queries start at 1.5 seconds, first using the latest 1.5 seconds, and on a miss re-check with the resource's original-length window; identity and timeline still need two confirmations. When the singing is masked or the match drops, the song is held for at most 5 seconds from the last fresh acoustic evidence; continuous silence still clears quickly after the original 1.5 seconds, and RESET clears immediately. The valid song timeline is kept during the gap between adjacent lines or while a song change is being confirmed. See docs/GAMESUB_FEATURE_PARITY.md for details; this round's source sync is not the same as a Windows build or an update the user has installed.
+
+
+## Police-Radio Panel Appearance and Collapse (2026-12-06)
+
+The police radio expands within the original safe bounds in the order "dot > vertical line > horizontal panel", and collapses in the reverse order. At 1080p both side margins are fixed at 32px: the top-left corner expands rightwards from the left edge, and the bottom-right corner expands leftwards from the right edge; nothing slides in from off-screen. The entrance takes 360ms (dot about 50ms, vertical line about 80ms, horizontal expansion about 230ms) and the collapse 300ms. The final layout, 300px intel cap, independent 300-500px captions, fonts and police-star outline keep the existing settings; information updates still use the existing damped width/height transition and do not replay the whole entrance.
+
+When normal police-radio content ends, the presentation layer keeps the last text, icons, police-star style and scroll position, and clears only after the collapse completes. `hasContent` includes a presentation exit that has not yet finished, so the host must not hide early as soon as the input is cleared. Switching to brief mode also collapses the detailed intel first before releasing its space; `reducedMotion` immediately applies the final shown or hidden state.
+
+### Dual Police-Radio Captions and Background Opacity (2026-12-06)
+
+Police radio is shown in reverse order of speech time, and each entry is kept for at least the length of its speech plus 2 seconds. When recognition moves to the next line, the previous line keeps its own timer. At most three entries are shown on screen; when full, a new broadcast immediately replaces the oldest one, without queueing. Each entry is distinguished by presentationId/audioId and keeps its own 300-500 design-pixel width and single-line Chinese/English scrolling. A single caption input can still be used for demos.
+
+New entries expand from the left, and existing entries in the top-left corner move down accordingly. Entries that expire naturally retract to the left, keeping their text and scroll position during the retraction, after which the remaining entries fill the gap. The bottom-right corner is anchored to the original safe bounds, still newest on top. Entries are spaced 8 design pixels apart, and top caption avoidance reuses the existing instance. Duplicate and contradictory sighting-only broadcasts are still filtered independently, and the matching support information can still be extended by a matching caption.
+
+As finally confirmed by the user, both the intel card and the radio background use 40% transparency (alpha=0.60); text and border colours keep the current settings. This change extends the display input only; it does not add mixed-audio voice separation or multi-target recognition within the same library. Recognition coverage of genuinely simultaneous speech needs separate verification with mixed PCM.
+
+
+### Police Status and Support Notice Consolidation (2026-12-06, supersedes the corresponding older notes above)
+
+- Keeps up to three independent radio captions, each with its own identity, 300-500px width, scrolling, bilingual text and enter/exit; support notices do not take a caption slot.
+- The former temporary incident bar becomes a support/roadblock notice slot. A new support action is first announced for 2 seconds, then the notice collapse and the addition of the matching badge on the main card share a single 300ms progress, starting and ending together, with no box-move animation. Notices for multiple units queue per unit, and raw stage changes within the same merged stage are not announced again. Existing old snapshots do not replay new notices; reduced motion still keeps the 2-second reading time, but the switch completes immediately.
+- The request, order, approval, dispatch, ETA, en route, approaching and deployment stages of air, tactical and similar units are uniformly shown as "Unit En Route". Explicit arrival keeps "Unit Arrived"; roadblock deploying/set up is uniformly shown as "Roadblock Set", and pending deployment is kept. Reported information that only mentions a unit without an action stage is shown only as a caption and does not override an existing explicit action.
+- The top bar and "Appearance Known to Police" are centred on the main card's central axis, and side icons, timers and the armed badge do not push the title off centre. Vehicle and location share the label, icon and body columns; the location source is kept in the metadata, so small source badges do not shift the centre of each row's body. Clothing keeps at most two people, at most three rows per person, centred with equal spacing and the existing font colours; when ownership is undetermined the heading is "Suspect", and "Unassigned/Clothing Owner Unknown" is not shown.
+- The main card has only one location row. `policeStatus.displayLocation` is the display projection and contains `kind: known|deployment`, `place`, `role`, `source`, `updatedAt`, `timeScope` and `certainty`; it does not change the meaning of the original `location` suspect position.
+- "Known Location" covers current observation, last known, caller/CCTV, electronic tracking and incident/call location; "Police Deployment Point" covers response destination, search area, roadblock and cordon locations. A new valid location broadcast updates the category and content of the same row, and the two are mutually exclusive. Places the suspect is heading to/passing through/leaving, and locations of other people/objects, go only to captions.
+- When direct visual contact is explicitly gained/regained/maintained, the whole "Known Location" row exits and the main card smoothly contracts; after visual is lost, the retained location fact and its real update time are restored. "Police Deployment Point" is not hidden when the suspect is in sight. Electronic tracking, pursuit orders or a pursuit stage on its own cannot pass for direct visual contact.
+- The main card is at most 300px and at least 260px, captions independently 300-500px; all sizes continue to scale proportionally with the actual video picture, keeping the existing safe distance on both sides, 16px main-card corner radius, 2px border, 40% transparency and police-star colours. This change does not alter the Windows rendering engine or frame-rate settings.

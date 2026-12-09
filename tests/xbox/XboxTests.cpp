@@ -134,8 +134,8 @@ void apiTests() {
     check(StreamApi::teredoIpv4("2001:0:4136:e378:8000:63bf:3fff:fdd2", &ip, &port) && ip == "192.0.2.45" && port == 40000, "Teredo address decodes to the RFC 4380 example");
     check(!StreamApi::teredoIpv4("2001:db8::1", &ip, &port), "a non-Teredo 2001: address is not decoded");
 
-    const auto consoles = StreamApi::parseConsoles(R"({"totalItems":2,"results":[{"deviceName":"客厅 Series X","serverId":"F4001234ABCD5678","powerState":"ConnectedStandby","consoleType":"XboxSeriesX","playPath":"x","outOfHomeWarning":false},{"deviceName":"broken"}],"continuationToken":null})");
-    check(consoles.size() == 1 && consoles[0].serverId == "F4001234ABCD5678" && consoles[0].name == "客厅 Series X" && consoles[0].powerState == "ConnectedStandby", "console list (entries without a server id are skipped)");
+    const auto consoles = StreamApi::parseConsoles(R"({"totalItems":2,"results":[{"deviceName":"Living Room Series X","serverId":"F4001234ABCD5678","powerState":"ConnectedStandby","consoleType":"XboxSeriesX","playPath":"x","outOfHomeWarning":false},{"deviceName":"broken"}],"continuationToken":null})");
+    check(consoles.size() == 1 && consoles[0].serverId == "F4001234ABCD5678" && consoles[0].name == "Living Room Series X" && consoles[0].powerState == "ConnectedStandby", "console list (entries without a server id are skipped)");
 
     const auto ice = StreamApi::parseIce(R"([{"candidate":"a=candidate:1 1 UDP 100 2001:0:4136:e378:8000:63bf:3fff:fdd2 9002 typ host","sdpMid":"0","sdpMLineIndex":"0"},{"candidate":"a=candidate:2 1 UDP 90 192.168.1.30 9002 typ host","sdpMid":"0","sdpMLineIndex":0},{"candidate":"a=end-of-candidates"}])");
     check(ice.size() == 4, "a Teredo candidate adds two IPv4 candidates; end-of-candidates is dropped");
@@ -374,10 +374,10 @@ void profileTests() {
     // Actionable user-facing diagnostics for common provisioning & ICE/WebRTC failures.
     {
         const std::wstring reg = describeSessionFailure("WNSError", "WaitingForServerToRegister");
-        check(reg.find(L"远程功能") != std::wstring::npos && reg.find(L"睡眠") != std::wstring::npos,
+        check(reg.find(L"Remote features") != std::wstring::npos && reg.find(L"Sleep") != std::wstring::npos,
               "WaitingForServerToRegister guidance names remote features and sleep mode");
         const std::wstring inUse = describeSessionFailure("InUse", "Console is InUse");
-        check(inUse.find(L"远程游玩") != std::wstring::npos && inUse.find(L"占用") != std::wstring::npos,
+        check(inUse.find(L"Remote Play") != std::wstring::npos && inUse.find(L"in use") != std::wstring::npos,
               "InUse guidance tells the user to close other active Xbox Remote Play sessions");
         const std::wstring iceV1 = describeIceOrConnectionFailure("timed out connecting to the console", 1);
         check(iceV1.find(L"TUN") != std::wstring::npos && iceV1.find(L"V2") != std::wstring::npos,
@@ -530,7 +530,7 @@ void accountTests() {
         try { account.transferToken(); } catch (const ServiceError& e) { expired = e.status == 400; }
         check(expired && !account.signedIn() && !std::filesystem::exists(file), "a refused refresh signs out and deletes the saved sign-in");
     }
-    check(describeXboxError(R"({"Identity":"0","XErr":2148916233,"Message":""})").find(L"Xbox 档案") != std::wstring::npos, "XErr: no Xbox profile");
+    check(describeXboxError(R"({"Identity":"0","XErr":2148916233,"Message":""})").find(L"Xbox profile") != std::wstring::npos, "XErr: no Xbox profile");
     check(describeXboxError("not json").empty(), "an unknown error has no sentence");
     std::error_code ec;
     std::filesystem::remove_all(dir, ec);

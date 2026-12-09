@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 import unittest
 import threading
 """Falsification cases, separate from captured discovery and its metrics."""
@@ -60,27 +61,27 @@ class SequenceMetadataTests(unittest.TestCase):
     def test_subtitle_only_first_utterance_does_not_block_later_detail(self):
         self.publish(self.lane(0,10,11,{},asset='acknowledgement'))
         result=self.publish(self.lane(0,12,13,dict(visual=dict(state='lost'),
-            mobility=dict(mode='car',model='警车')),asset='description'))
+            mobility=dict(mode='car',model='\u8b66\u8f66')),asset='description'))
         self.assertEqual(result['visual']['state'],'lost')
-        self.assertEqual(result['mobility']['model'],'警车')
+        self.assertEqual(result['mobility']['model'],'\u8b66\u8f66')
         self.assertEqual(result['lastReport']['asset_id'],'description')
 
     def test_reused_slot_accepts_repeated_recording_but_not_repeat_delivery(self):
-        lane=self.lane(0,10,11,dict(mobility=dict(mode='car',model='警车')))
+        lane=self.lane(0,10,11,dict(mobility=dict(mode='car',model='\u8b66\u8f66')))
         self.publish(lane)
         # A duplicate is not an observation and must not renew fact freshness.
         self.state.status['mobility']['updatedAt']=5
         self.assertEqual(self.publish(lane)['mobility']['updatedAt'],5)
-        result=self.publish(self.lane(0,14,15,dict(mobility=dict(mode='car',model='警车'))))
+        result=self.publish(self.lane(0,14,15,dict(mobility=dict(mode='car',model='\u8b66\u8f66'))))
         self.assertEqual(result['mobility']['updatedAt'],15)
 
     def test_two_lanes_keep_independent_occurrences_and_visual_transitions(self):
-        air=self.lane(1,10,12,dict(deployment=dict(unit='空中单位',stage='en_route')))
+        air=self.lane(1,10,12,dict(deployment=dict(unit='\u7a7a\u4e2d\u5355\u4f4d',stage='en_route')))
         self.publish(self.lane(0,10,11,dict(visual=dict(state='lost'))),air)
         result=self.publish(self.lane(0,14,15,dict(visual=dict(state='regained'))),air)
         self.assertEqual(result['visual']['state'],'regained')
         self.assertEqual(result['deployments'][0]['updatedAt'],12)
-        result=self.publish(self.lane(1,16,17,dict(deployment=dict(unit='空中单位',stage='on_scene'))))
+        result=self.publish(self.lane(1,16,17,dict(deployment=dict(unit='\u7a7a\u4e2d\u5355\u4f4d',stage='on_scene'))))
         self.assertEqual(result['deployments'][0]['stage'],'on_scene')
 
     def test_local_occurrence_changes_within_one_utterance_still_apply(self):
@@ -148,7 +149,7 @@ class SequenceTests(unittest.TestCase):
         channel=SequenceChannel.__new__(SequenceChannel)
         channel.cv=threading.Condition();channel.resource=NS(id='police_unified',priority=30,config=cfg)
         channel.lane_presentations={};channel.published_lanes=[]
-        for slot,(aid,text) in enumerate((('A','收到。'),('B','各单位注意，嫌犯正在向东行驶，请立即前往下一个路口进行拦截。'))):
+        for slot,(aid,text) in enumerate((('A','\u6536\u5230\u3002'),('B','\u5404\u5355\u4f4d\u6ce8\u610f\uff0c\u5acc\u72af\u6b63\u5728\u5411\u4e1c\u884c\u9a76\uff0c\u8bf7\u7acb\u5373\u524d\u5f80\u4e0b\u4e00\u4e2a\u8def\u53e3\u8fdb\u884c\u62e6\u622a\u3002'))):
             display=Display();display.duration=3.;display.source_kind='police'
             display.cues=[(0,3.,aid,text,None)]
             m=Match(aid,1.,101.,1.,20,0,0)

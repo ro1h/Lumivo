@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 import copy
 from dataclasses import replace
 import json
@@ -23,13 +24,13 @@ def match(aid, now, pos):
 
 def fixture(root):
     lib = Library(root/'npc.sqlite', Config())
-    rows = [('a1', 'ca1', 'va', 2., 'Long first sentence', '第一段长话'),
-            ('a2', 'ca2', 'va', 2.5, 'Another long sentence', '第二段长话'),
-            ('b1', 'cb1', 'vb', .8, 'Yeah.', '对。'),
-            ('b1other', 'cb1', 'vc', 1., 'YEAH!', '对！'),
-            ('b2', 'cb2', 'vb', .9, 'Absolutely.', '当然。'),
-            ('b2other', 'cb2', 'vc', .9, 'No way.', '没门。'),
-            ('unrelated', 'elsewhere', 'vx', 5., 'Other conversation', '其他话题')]
+    rows = [('a1', 'ca1', 'va', 2., 'Long first sentence', '\u7b2c\u4e00\u6bb5\u957f\u8bdd'),
+            ('a2', 'ca2', 'va', 2.5, 'Another long sentence', '\u7b2c\u4e8c\u6bb5\u957f\u8bdd'),
+            ('b1', 'cb1', 'vb', .8, 'Yeah.', '\u5bf9\u3002'),
+            ('b1other', 'cb1', 'vc', 1., 'YEAH!', '\u5bf9\uff01'),
+            ('b2', 'cb2', 'vb', .9, 'Absolutely.', '\u5f53\u7136\u3002'),
+            ('b2other', 'cb2', 'vc', .9, 'No way.', '\u6ca1\u95e8\u3002'),
+            ('unrelated', 'elsewhere', 'vx', 5., 'Other conversation', '\u5176\u4ed6\u8bdd\u9898')]
     with lib.db:
         lib.db.executemany('INSERT INTO meta VALUES(?,?)', [('resource_id','npc'),('audio_revision','test-audio')])
         for n, (aid, context, voice, duration, src, zh) in enumerate(rows, 1):
@@ -73,7 +74,7 @@ class ConversationTests(unittest.TestCase):
         self.state.observe(match('a2',104.8,1.))
         consensus = self.lib.conversations.consensus(self.state.choices(self.state.scenes[0],3))
         self.assertEqual(consensus[0],'b2')
-        self.assertEqual(consensus[2][0][3],'当然。')
+        self.assertEqual(consensus[2][0][3],'\u5f53\u7136\u3002')
 
     def test_candidates_are_limited_to_current_and_next_two_script_slots(self):
         self.state.observe(match('a1',101.8,1.8))
@@ -108,7 +109,7 @@ class ConversationTests(unittest.TestCase):
         with patch.object(self.lib,'evidence',return_value=Evidence()),patch.object(engine.scoped,'match',return_value=(match('b1',102.18,.18),['b1'])),patch.object(engine.scoped,'support',return_value={'accepted':True,'strong':False}):
             engine.step(self.pcm,102.18)
         self.assertEqual(display.conversation['mode'],'context')
-        self.assertEqual(display.snapshot(102.3)['translated_text'],'对。')
+        self.assertEqual(display.snapshot(102.3)['translated_text'],'\u5bf9\u3002')
 
     def test_unknown_slot_and_same_role_variations_are_not_guessed(self):
         self.lib.conversations.topics['scene'][1]['contexts']=['missing-recording']
@@ -142,17 +143,17 @@ class ConversationTests(unittest.TestCase):
             return Evidence(discovery=match('a1',end,end-100)) if end<=101.8 else Evidence()
         with patch.object(self.lib,'evidence',side_effect=global_result),patch.object(engine.scoped,'match',return_value=None),patch.object(engine.scoped,'support',return_value={'accepted':True,'strong':False}):
             engine.step(self.pcm,101.3);engine.step(self.pcm,101.8)
-            self.assertEqual(display.snapshot(101.8)['translated_text'],'第一段长话')
+            self.assertEqual(display.snapshot(101.8)['translated_text'],'\u7b2c\u4e00\u6bb5\u957f\u8bdd')
             engine.step(self.pcm,101.95)
             self.assertEqual(display.conversation['mode'],'coast')
             engine.step(self.pcm,102.4)
-            self.assertEqual(display.snapshot(102.4)['translated_text'],'对！')
+            self.assertEqual(display.snapshot(102.4)['translated_text'],'\u5bf9\uff01')
             self.assertEqual(display.conversation['mode'],'predicted')
             token=display.presentation_token
             with patch.object(self.lib,'evidence',side_effect=lambda y,end,*args: Evidence(discovery=match('a2',end,end-102.4),can_switch=True)):
                 engine.step(self.pcm,103.2)
                 engine.step(self.pcm,103.7)
-            self.assertEqual(display.snapshot(103.7)['translated_text'],'第二段长话')
+            self.assertEqual(display.snapshot(103.7)['translated_text'],'\u7b2c\u4e8c\u6bb5\u957f\u8bdd')
             self.assertGreater(display.presentation_token,token)
             engine.step(np.zeros_like(self.pcm),104.)
             self.assertEqual(display.snapshot(104.)['translated_text'],'')
@@ -181,7 +182,7 @@ class ConversationTests(unittest.TestCase):
         wav=self.root/'short.wav';sf.write(wav,y,11025,subtype='FLOAT');lib.add(wav,'short')
         with lib.db:
             lib.db.executemany('INSERT INTO meta VALUES(?,?)',[('resource_id','npc'),('audio_revision','acoustic')])
-            lib.db.execute('INSERT INTO cue VALUES(?,?,?,?,?,NULL)',(lib.by_id['short'],0,1.2,'Yep','没错'))
+            lib.db.execute('INSERT INTO cue VALUES(?,?,?,?,?,NULL)',(lib.by_id['short'],0,1.2,'Yep','\u6ca1\u9519'))
         doc=dict(version=1,resource_id='npc',audio_revision='acoustic',clips={'short':dict(context='reply',voice='v',acoustic_id='short')},topics=[])
         catalog=ConversationCatalog(doc,lib);scoped=ScopedMatcher(catalog)
         query=y[-round(.7*11025):]
@@ -198,7 +199,7 @@ class ConversationTests(unittest.TestCase):
         # must come from the scoped logical clip, not an arbitrary canonical row.
         with lib.db:
             lib.db.execute('INSERT INTO tracks VALUES(2,?,?,?,?)',('alias','alias',1.2,'{}'))
-            lib.db.execute('INSERT INTO cue VALUES(2,0,1.2,?,?,NULL)',('Other text','另一个字幕'))
+            lib.db.execute('INSERT INTO cue VALUES(2,0,1.2,?,?,NULL)',('Other text','\u53e6\u4e00\u4e2a\u5b57\u5e55'))
         lib.tracks[2]=('alias','alias',1.2);lib.by_id['alias']=2
         doc['clips']['alias']=dict(context='other',voice='v2',acoustic_id='short')
         scoped=ScopedMatcher(ConversationCatalog(doc,lib))

@@ -33,11 +33,11 @@ Rectangle {
                 Layout.fillWidth: true
                 VButton {
                     Layout.fillWidth: true
-                    text: qsTr("性能与耗时") + (panel.expanded ? "  ▾" : "  ▸")
+                    text: qsTr("Performance and timing") + (panel.expanded ? "  ▾" : "  ▸")
                     onClicked: panel.expanded = !panel.expanded
                 }
                 VButton {
-                    text: qsTr("%1 关闭").arg("Home")
+                    text: qsTr("%1 to close").arg("Home")
                     onClicked: panel.closeRequested()
                 }
             }
@@ -51,7 +51,7 @@ Rectangle {
                     font.pixelSize: Theme.fsSmall
                 }
                 Text {
-                    text: qsTr("上屏") + " " + (lumivo.scanoutFpsKnown ? lumivo.scanoutFps.toFixed(1) : "–")
+                    text: qsTr("Display") + " " + (lumivo.scanoutFpsKnown ? lumivo.scanoutFps.toFixed(1) : "–")
                     color: lumivo.scanoutFpsKnown ? Theme.ok : Theme.t2
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fsSmall
@@ -77,12 +77,12 @@ Rectangle {
             }
             Text {
                 visible: panel.expanded
-                text: lumivo.stageBudgetMs > 0 ? qsTr("源帧预算 %1 ms").arg(lumivo.stageBudgetMs.toFixed(2)) : qsTr("源帧预算 –")
+                text: lumivo.stageBudgetMs > 0 ? qsTr("Source frame budget %1 ms").arg(lumivo.stageBudgetMs.toFixed(2)) : qsTr("Source frame budget –")
                 color: Theme.t2
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fsSmall
             }
-            VEyebrow { visible: panel.expanded; text: qsTr("GPU · 平均 / P95") }
+            VEyebrow { visible: panel.expanded; text: qsTr("GPU · Mean / P95") }
             Repeater {
                 model: panel.visible && panel.expanded ? lumivo.stageTimings.length : 0
                 delegate: TimingRow {

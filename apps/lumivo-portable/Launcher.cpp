@@ -63,7 +63,7 @@ FailureText failureText(FailureKind kind) {
     case FailureKind::Wait: return {L"wait", wait, L"Windows could not wait for the program to exit."};
     case FailureKind::ExitCode: return {L"exit-code", exitCode, L"Windows could not read the program's exit code."};
     case FailureKind::Loader: return {L"loader", start, L"Windows could not load the program."};
-    case FailureKind::Crash: return {L"crash", L"主程序在启动阶段意外退出。", L"The main program exited unexpectedly during startup."};
+    case FailureKind::Crash: return {L"crash", L"The main program exited unexpectedly during startup.", L"The main program exited unexpectedly during startup."};
     case FailureKind::Lock: return {L"lock", lock, L"Windows could not acquire the installation lock. Check access to the Lumivo folder."};
     case FailureKind::Start: return {L"start", start, L"Windows could not start the program."};
     }

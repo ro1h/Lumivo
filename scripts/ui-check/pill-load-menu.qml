@@ -1,5 +1,5 @@
 
-    // ---- 极简 pill: the 载入 icon opens the sources menu; picking 采集卡 opens its dialog ----
+    // ---- Minimal pill: the Load icon opens the sources menu; picking Capture card opens its dialog ----
     function uitestFind(item, test) {
         if (!item) return null
         if (test(item)) return item
@@ -22,7 +22,7 @@
             }
             if (ticks === 8) lumivo.logUi("uitest", "UITEST_SHOT menu")
             if (ticks === 9) {
-                const t = uitestFind(fullBar.contentItem, it => it.text === "采集卡" && it.visible)
+                const t = uitestFind(fullBar.contentItem, it => it.text === "\u91c7\u96c6\u5361" && it.visible)  // Chinese "Capture card" (escaped)
                 if (!t) { lumivo.logUi("uitest", "UITEST_FAIL menu item not found"); running = false; return }
                 const p = t.mapToGlobal(t.width / 2, t.height / 2)
                 lumivo.logUi("uitest", "UITEST_CLICK " + p.x + " " + p.y)

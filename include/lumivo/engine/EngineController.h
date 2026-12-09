@@ -62,7 +62,7 @@ struct PlayerOptions { bool nr=false,sr=false,fg=false,realtime=true; uint32_t f
     bool captureCpuUnpack=false; // N1 diagnostic: legacy per-pixel CPU unpack
     bool softwareDecode=false; // user setting: files skip D3D12VA and decode on the CPU
     bool deinterlace=true; // automatic file deinterlace, preserves progressive bypass
-    bool hardwareDecodeOnly=false; // user setting "强制硬解": files fail instead of falling back to software
+    bool hardwareDecodeOnly=false; // user setting "Force hardware decoding": files fail instead of falling back to software
     media::NetworkSettings network; // buffering / reconnect / damaged-picture choices for network sources and servers
     // Separate audio address for a DASH source (Bilibili): the video container has
     // no audio track, so the audio pipeline opens this instead.
@@ -96,7 +96,7 @@ struct PlayerSnapshot {
     bool vramFullscreenUnsafe=false;
     // Known injected components loaded when the growth was seen (gfx::riskyInjections).
     std::wstring vramInjected;
-    std::wstring status=L"请打开视频或图片";
+    std::wstring status=L"Open a video or image";
     // Set only after the encoder has finished. The actual extension can differ
     // from the request (e.g. HDR-only JXR); when dual SDR+HDR mode saves both,
     // savedFrameSecondaryPath carries the companion .jxr path.
@@ -248,7 +248,7 @@ struct PlayerSnapshot {
     double displayFgRefreshHz=0,displayFgContentFps=0;
     // Variable refresh of the presenting monitor (NVIDIA only, gfx::vrrLevel):
     // 0 unknown, 1 the monitor cannot do VRR, 2 it can but VRR is not possible
-    // now, 3 possible, 4 active. presentationVrrSync: the 可变刷新 switch made
+    // now, 3 possible, 4 active. presentationVrrSync: the Variable refresh switch made
     // Automatic present like Vsync for it.
     unsigned displayVrr=0;
     double displayVrrMinimumHz=0;
@@ -329,7 +329,7 @@ public:
     };
     RemoteStreamEndStatus remotePlayEndStatus() const;
     bool endRemotePlay(bool standby);
-    // PS5 手柄控制 beside a capture card: a controller-only Remote Play session
+    // PS5 controller control beside a capture card: a controller-only Remote Play session
     // (the console's keepalive video and audio are dropped on receipt). Start and
     // stop are queued to a dedicated thread, so callers never wait for the
     // console, and a newer request replaces a queued one. The session survives
@@ -379,7 +379,7 @@ public:
     void pause(bool p);
     bool setPlaybackRate(double rate);
     void setFullscreenMemoryProtection(bool enabled);
-    // G2b (deep-perf 2026-11-30): 处理尺寸跟随显示器. Read when a graph is described.
+    // G2b (deep-perf 2026-11-30): processing size follows the display. Read when a graph is described.
     void setDisplayProcessing(bool enabled){displayProcessing_=enabled;}
     void setFullscreenFrameStats(int corner){fullscreenFrameStatsCorner_=corner;}
     void observeHdrCoverage(bool on){hdrCoverageObserved_=on;}
@@ -450,7 +450,7 @@ private:
     std::shared_ptr<FrameFlowWindow> activeFlow_;
     std::shared_ptr<source::RemotePlaySessionSource> activeRemote_;
 #ifdef LUMIVO_ENABLE_REMOTEPLAY
-    std::shared_ptr<source::RemotePlaySessionSource> controlRemote_; // mutex_; PS5 手柄控制
+    std::shared_ptr<source::RemotePlaySessionSource> controlRemote_; // mutex_; PS5 controller control
     remoteplay::GyroToStick::Config gyroToStickConfig_{};
     remoteplay::AimCurve gyroAimCurve_{};
     uint64_t activeRemoteSessionId_=0,controlRemoteRequestId_=0; // mutex_

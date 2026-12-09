@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 import contextlib
 import http.client
 import io
@@ -37,7 +38,7 @@ class LumivoObsTest(unittest.TestCase):
             self.assertEqual(state(self.port)['source_text'], '')
             self.assertEqual(request(self.port, '/')[0], 200)
             with patch.object(worker, '_clock_us', return_value=1_000_000):
-                stream._caption(reason='update', source='original <b>', translation='中文',
+                stream._caption(reason='update', source='original <b>', translation='\u4e2d\u6587',
                                 audio_id='resource-1', state='LOCKED', valid_until_us=2_000_000)
                 got = state(self.port)
                 host = pipe.call_args.kwargs
@@ -50,8 +51,8 @@ class LumivoObsTest(unittest.TestCase):
                     styled = state(self.port)
                     self.assertEqual((styled['source_text'], styled['translated_text'],
                                       styled['caption_size'], styled['caption_position']),
-                                     ('original <b>', '中文', 2, position))
-                labels = {'radio_label': '電台:\u00a0', 'podcast_label': 'Podcast:\u00a0'}
+                                     ('original <b>', '\u4e2d\u6587', 2, position))
+                labels = {'radio_label': '\u96fb\u53f0:\u00a0', 'podcast_label': 'Podcast:\u00a0'}
                 stream._accept(worker.FrameType.CONFIG, 1, 0, json.dumps(labels).encode())
                 localized = state(self.port)
                 self.assertEqual((localized['radio_label'], localized['podcast_label']),

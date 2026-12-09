@@ -49,8 +49,8 @@ Window { width:1920; height:1080; visible:false
         assert passed, name
         checks.append(name)
 
-    sparse = dict(mobility=dict(mode="car", description="警用车辆", updatedAt=99),
-                  appearance=dict(description="白人男性 · 健壮", updatedAt=99))
+    sparse = dict(mobility=dict(mode="car", description="\u8b66\u7528\u8f66\u8f86", updatedAt=99),
+                  appearance=dict(description="\u767d\u4eba\u7537\u6027 · \u5065\u58ee", updatedAt=99))
     police.setProperty("status", sparse)
     # No grabWindow(), exposure, ensurePolished(), or test-only forceLayout().
     # This is the player's real precondition while its native HUD is hidden.
@@ -62,7 +62,7 @@ Window { width:1920; height:1080; visible:false
 
     # Changing information while hidden must also update its natural positions.
     full = dict(sparse, visual=dict(state="lost", updatedAt=99),
-                location=dict(place="海德岛", updatedAt=99))
+                location=dict(place="\u6d77\u5fb7\u5c9b", updatedAt=99))
     reference = None
     for corner in ("topLeft", "bottomRight"):
         for width, height, video in (

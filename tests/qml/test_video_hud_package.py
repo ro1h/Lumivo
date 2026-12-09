@@ -91,27 +91,27 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
         check('standalone display ZIP loads through HUD interface 1', value(host, 'ready') and not value(host, 'errorText'))
         state = dict(active=True, reducedMotion=True, displayMode=2, size=1, position='belowOfficial',
                      layout=dict(videoRect=QRectF(0,0,1920,1080), captionRect=QRectF(192,942,1536,84), fontPx=27))
-        for kind, label in [('radio', '电台：'), ('podcast', '播客：'), ('npc', '路人：'), ('police', '')]:
-            state['caption'] = dict(visible=True, source=kind, original='Actual source line.', translation='实际原声对应的字幕。')
+        for kind, label in [('radio', '\u7535\u53f0\uff1a'), ('podcast', '\u64ad\u5ba2\uff1a'), ('npc', '\u8def\u4eba\uff1a'), ('police', '')]:
+            state['caption'] = dict(visible=True, source=kind, original='Actual source line.', translation='\u5b9e\u9645\u539f\u58f0\u5bf9\u5e94\u7684\u5b57\u5e55\u3002')
             host.setProperty('hudState', state.copy())
             settle()
             radio = window.findChild(QObject, 'gameSubCaption')
             police = window.findChild(QObject, 'policeOverlay')
             check(kind+' is drawn from the external package', value(host, 'hasContent'))
             if kind == 'police':
-                check('police routes to faithful caption strip', value(police, 'captionDisplayPlain')=='实际原声对应的字幕。')
+                check('police routes to faithful caption strip', value(police, 'captionDisplayPlain')=='\u5b9e\u9645\u539f\u58f0\u5bf9\u5e94\u7684\u5b57\u5e55\u3002')
             else:
-                check(kind+' keeps text and existing source label', value(radio, 'primary')=='实际原声对应的字幕。'
+                check(kind+' keeps text and existing source label', value(radio, 'primary')=='\u5b9e\u9645\u539f\u58f0\u5bf9\u5e94\u7684\u5b57\u5e55\u3002'
                       and value(radio, 'secondary')=='Actual source line.' and value(radio, 'prefix')==label)
-        state['caption'] = dict(visible=True, source='music', original='Current lyric.', translation='当前演唱句。')
+        state['caption'] = dict(visible=True, source='music', original='Current lyric.', translation='\u5f53\u524d\u6f14\u5531\u53e5\u3002')
         state['music'] = dict(visible=True, audioId='song-01', title='Test Song', artist='Test Artist',
-                             currentIndex=1, cues=[dict(index=i,original=f'Lyric {i}',translation=f'第{i}句。')
+                             currentIndex=1, cues=[dict(index=i,original=f'Lyric {i}',translation=f'\u7b2c{i}\u53e5\u3002')
                                                    for i in range(3)])
         state['musicPosition'] = 'right'
         host.setProperty('hudState', state.copy())
         settle()
         lyrics = window.findChild(QObject, 'radioLyricsOverlay')
-        check('packaged song HUD draws the selected lyric', value(lyrics, 'currentText')=='第1句。'
+        check('packaged song HUD draws the selected lyric', value(lyrics, 'currentText')=='\u7b2c1\u53e5\u3002'
               and value(lyrics, 'metadataVisible') and value(host, 'hasContent'))
         check('packaged song HUD replaces the ordinary music caption',
               not value(window.findChild(QObject, 'gameSubCaption'), 'captionVisible'))
@@ -122,18 +122,18 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
               and not value(lyrics, 'metadataVisible'))
         del state['music']
         state['caption'] = dict(visible=True, source='mixed', channels=[
-            dict(visible=True, source='radio', original='Radio.', translation='电台字幕。'),
-            dict(visible=True, source='npc', original='Dialogue.', translation='路人对白。'),
-            dict(visible=True, source='police', original='Air unit on scene.', translation='空中单位已到场。')])
+            dict(visible=True, source='radio', original='Radio.', translation='\u7535\u53f0\u5b57\u5e55\u3002'),
+            dict(visible=True, source='npc', original='Dialogue.', translation='\u8def\u4eba\u5bf9\u767d\u3002'),
+            dict(visible=True, source='police', original='Air unit on scene.', translation='\u7a7a\u4e2d\u5355\u4f4d\u5df2\u5230\u573a\u3002')])
         state['timeSeconds'] = 20
         state['policeStatus'] = dict(visual=dict(state='lost', updatedAt=12),
-                                     location=dict(place='演示地点', source='officer', updatedAt=12))
+                                     location=dict(place='\u6f14\u793a\u5730\u70b9', source='officer', updatedAt=12))
         host.setProperty('hudState', state.copy())
         settle()
         radio = window.findChild(QObject, 'gameSubCaption')
         police = window.findChild(QObject, 'policeOverlay')
-        check('radio owns the shared subtitle renderer ahead of NPC', value(radio, 'primary')=='电台字幕。'
-              and value(radio, 'prefix')=='电台：')
+        check('radio owns the shared subtitle renderer ahead of NPC', value(radio, 'primary')=='\u7535\u53f0\u5b57\u5e55\u3002'
+              and value(radio, 'prefix')=='\u7535\u53f0\uff1a')
         check('HUD and police caption coexist with entertainment subtitles', value(police, 'hasAnyStatus') and value(police, 'captionVisible'))
         image = window.grabWindow()
         check('external display renders a transparent QA frame', not image.isNull() and image.pixelColor(960,540).alpha()==0
@@ -159,7 +159,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
         host.setProperty('active', True)
         settle()
         check('unsupported display interface is hidden with a useful error', not value(host, 'ready')
-              and not value(host, 'hasContent') and '不兼容' in value(host, 'errorText') and window.isVisible())
+              and not value(host, 'hasContent') and 'incompatible' in value(host, 'errorText') and window.isVisible())
         host.setProperty('source', QUrl.fromLocalFile(str(missing_interface)))
         settle()
         check('ordinary QML without the HUD contract is refused', not value(host, 'ready') and bool(value(host, 'errorText')))
@@ -169,7 +169,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
         (updated/'Hud.qml').write_text(text.replace('readonly property int hudApiVersion: 1',
             'readonly property int hudApiVersion: 1\n    readonly property string displayRevision: "independent-update"'))
         host.setProperty('source', QUrl.fromLocalFile(str(updated/'Hud.qml')))
-        state['caption'] = dict(visible=True, source='npc', translation='更新后的独立显示包。')
+        state['caption'] = dict(visible=True, source='npc', translation='\u66f4\u65b0\u540e\u7684\u72ec\u7acb\u663e\u793a\u5305\u3002')
         host.setProperty('hudState', state.copy())
         settle()
         loaded = host.findChild(QObject, 'videoHudLoader').property('item')

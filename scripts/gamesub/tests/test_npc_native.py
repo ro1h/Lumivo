@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """NPC native calculation must preserve the existing library's evidence."""
 from collections import defaultdict
 from dataclasses import asdict
@@ -16,7 +17,7 @@ from gamesub.resources import Resource
 class NpcNativeTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.path = Path(self.temp.name)/'路人.sqlite'
+        self.path = Path(self.temp.name)/'\u8def\u4eba.sqlite'
         self.cfg = Config(max_postings=24)
         self.base = Library(self.path, self.cfg)
         with self.base.db:

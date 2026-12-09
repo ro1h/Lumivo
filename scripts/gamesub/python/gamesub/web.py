@@ -1,5 +1,6 @@
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import json,threading
+# OBS caption page; the default Chinese radio / podcast prefixes in render() are escaped.
 HTML="""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>
 html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:#fafafa;font-family:'Microsoft YaHei UI','PingFang SC',sans-serif}
 main{--em:min(2.5vh,1.40625vw);position:absolute;inset:87.2% 10% 5%;overflow:hidden;display:flex;
@@ -23,7 +24,7 @@ let previous;
 function render(s){
 const primary=s.translated_text||s.source_text||'';
 const secondary=s.translated_text&&s.translated_text!==s.source_text?(s.source_text||''):'';
-const label=primary?(s.source_kind==='radio'?(s.radio_label||'电台:\\u00a0'):s.source_kind==='podcast'?(s.podcast_label||'播客:\\u00a0'):''):'';
+const label=primary?(s.source_kind==='radio'?(s.radio_label||'\u7535\u53f0:\\u00a0'):s.source_kind==='podcast'?(s.podcast_label||'\u64ad\u5ba2:\\u00a0'):''):'';
 const presentation=JSON.stringify([s.caption_size,s.caption_position,primary,secondary,label]);
 if(presentation===previous)return;
 previous=presentation;

@@ -1,7 +1,8 @@
 """Summarize matched ordinary exports, separating complete job and processing costs."""
 from pathlib import Path
 import json,re,statistics,sys
-BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004';label=sys.argv[1]
+# The project folder name in this path is Chinese ("project"), written with escapes.
+BASE=Path('E:/\u9879\u76ee/Lumivo');TASK='perf-nr-20261004';label=sys.argv[1]
 folder=BASE/'logs'/TASK/(label+'-summary');data=json.loads((folder/'summary.json').read_text(encoding='utf-8'));rows=[]
 for run in data['runs']:
  assert run['passed'];line=run['pipeline'][-1];values=dict(re.findall(r'(\w+)=([-\w.]+)',line))

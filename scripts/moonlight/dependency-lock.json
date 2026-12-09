@@ -16,7 +16,7 @@
         "license": "MIT"
       }
     },
-    "local_path": "E:/项目/Lumivo/deps/moonlight/moonlight-common-c",
+    "local_path": "E:/\u9879\u76ee/Lumivo/deps/moonlight/moonlight-common-c",
     "patches": []
   },
   "moonlight_qt_reference": {
@@ -25,7 +25,7 @@
     "commit_date": "2026-09-27",
     "license": "GPL-3.0",
     "note": "Reference only: pairing, launch and serverinfo logic in src/moonlight/ is a port of app/backend/{nvhttp,nvpairingmanager,identitymanager,nvcomputer}.cpp with the Qt types replaced; nothing from this tree is compiled.",
-    "local_path": "E:/项目/Lumivo/deps/moonlight/moonlight-qt",
+    "local_path": "E:/\u9879\u76ee/Lumivo/deps/moonlight/moonlight-qt",
     "ported_files": [
       "app/backend/nvhttp.cpp",
       "app/backend/nvpairingmanager.cpp",

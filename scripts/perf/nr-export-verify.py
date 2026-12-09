@@ -1,7 +1,8 @@
 """Verify all completed exports after timed processes exit; whole decoded frames + PTS."""
 from pathlib import Path
 import importlib.util,json,os,shutil,subprocess,sys
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
+# The project folder name in this path is Chinese ("project"), written with escapes.
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/\u9879\u76ee/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 labels=sys.argv[1:];assert labels;matrix.assert_gpu_tests_idle();ffmpeg=shutil.which('ffmpeg');ffprobe=shutil.which('ffprobe');assert ffmpeg and ffprobe
 results=[];references={}

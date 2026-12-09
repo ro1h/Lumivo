@@ -296,7 +296,7 @@ class Session:
         lib=None
         try:
             lib=Library(self.path,self.cfg,True)
-            if not lib.tracks: raise ValueError('请先导入参考音频')
+            if not lib.tracks: raise ValueError('Import reference audio first')
             eng=Engine(lib,d)
             with d.lock: d.running=True; d.error=''; d.drops=0
             if file:
@@ -346,7 +346,7 @@ class Session:
                 cond.wait_for(lambda: self.stop.is_set() or epoch!=old_epoch or (seq-consumed>=interval and ns>=warmup),timeout=.4)
                 if self.stop.is_set(): break
                 if epoch!=old_epoch: eng.reset(); old_epoch=epoch
-                if not stream.active: raise RuntimeError('音频设备已停止，请重新选择输入')
+                if not stream.active: raise RuntimeError('The audio device stopped; choose the input again')
                 if seq-consumed<interval or ns<warmup: continue
                 parts=list(blocks); end=last; consumed=seq
             eng.step(resample_audio(np.concatenate(parts)[-window:],rate,c.rate),end)

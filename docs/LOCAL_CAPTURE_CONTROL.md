@@ -1,17 +1,17 @@
-# 本机录制和截图控制
+# Local recording and screenshot control
 
-在 **设置 → 播放 → 允许本机控制录制和截图** 中开启，再点 **复制连接信息**。将地址和 `Authorization: Bearer …` 请求头填入本机工具。每次启动时功能关闭，每次开启会生成新的凭据。关闭功能会立即作废凭据，并保留正在进行的录制供软件手动停止。
+Turn it on under **Settings → Playback → Allow Local Control of Recording and Screenshots**, then click **Copy Connection Info**. Enter the address and the `Authorization: Bearer …` header in your local tool. The feature is off at every launch, and each time it is turned on a new credential is generated. Turning the feature off invalidates the credential immediately and leaves any recording in progress running, so it can be stopped manually in the app.
 
-地址默认为 `http://127.0.0.1:18765/control/`。使用本机原生 HTTP 客户端，并在每个请求中带上复制的 `Authorization` 请求头。写操作使用空请求体，也可用 `Content-Type: application/json` 发送 `{}`。
+The default address is `http://127.0.0.1:18765/control/`. Use a native local HTTP client and send the copied `Authorization` header with every request. Write operations use an empty request body, or you can send `{}` with `Content-Type: application/json`.
 
-| 方法 | 路径 | 动作 |
+| Method | Path | Action |
 |---|---|---|
-| `GET` | `/control/state` | 查看录制、截图和即时回放状态 |
-| `POST` | `/control/screenshot` | 按现有截图设置保存当前画面 |
-| `POST` | `/control/record/start` | 按现有录制设置开始录制 |
-| `POST` | `/control/record/stop` | 停止录制并交给录制器收尾 |
-| `POST` | `/control/replay/save` | 写入现有即时回放缓冲，需先在软件开启即时回放 |
+| `GET` | `/control/state` | Query recording, screenshot and instant replay state |
+| `POST` | `/control/screenshot` | Save the current frame using the existing screenshot settings |
+| `POST` | `/control/record/start` | Start recording using the existing recording settings |
+| `POST` | `/control/record/stop` | Stop recording and let the recorder finalize |
+| `POST` | `/control/replay/save` | Write out the existing instant replay buffer; instant replay must first be turned on in the app |
 
-`202 accepted` 表示软件接受动作，文件仍由录制器或截图处理异步写入。重复开始或停止会返回 `200 unchanged`。状态接口返回 `recording`、`recordingFailed`、`replayEnabled`、`replaySaving`、`screenshotBusy` 和 `screenshotSaved`，均为布尔值。`409` 表示当前忙或操作不可用。`429` 表示请求过快，读请求至少间隔 250 毫秒，写请求至少间隔 300 毫秒。
+`202 accepted` means the app accepted the action; the file is still written asynchronously by the recorder or the screenshot handler. Starting or stopping again returns `200 unchanged`. The state endpoint returns `recording`, `recordingFailed`, `replayEnabled`, `replaySaving`, `screenshotBusy` and `screenshotSaved`, all booleans. `409` means the app is busy or the operation is unavailable. `429` means requests are too frequent: read requests must be at least 250 ms apart and write requests at least 300 ms apart.
 
-接口沿用了 Arucious 提议的本机录制控制入口。
+The interface follows the local recording control entry point proposed by Arucious.

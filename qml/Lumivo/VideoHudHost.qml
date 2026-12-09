@@ -11,8 +11,8 @@ Item {
     readonly property bool ready: loader.status === Loader.Ready && compatible && loader.item !== null
     readonly property bool hasContent: ready && loader.item !== null && loader.item.hasContent === true
     readonly property string errorText: !active ? ""
-        : String(source).length === 0 ? qsTr("未安装增强显示包，请检查 GameSub/ui/Hud.qml")
-        : loader.status === Loader.Error ? qsTr("增强显示包加载失败，请检查 GameSub/ui/Hud.qml")
+        : String(source).length === 0 ? qsTr("HUD display package is not installed; check GameSub/ui/Hud.qml")
+        : loader.status === Loader.Error ? qsTr("Failed to load the HUD display package; check GameSub/ui/Hud.qml")
         : incompatibility
     signal loadFailed(string message)
     property bool compatible: false
@@ -41,7 +41,7 @@ Item {
             root.compatible = item.hudApiVersion === root.hudApiVersion
                 && item.hudState !== undefined && typeof item.hasContent === "boolean"
             root.incompatibility = root.compatible ? ""
-                : qsTr("增强显示包接口不兼容，请安装支持 HUD 接口 %1 的版本").arg(root.hudApiVersion)
+                : qsTr("HUD display package API is incompatible; install a version supporting HUD API %1").arg(root.hudApiVersion)
         }
     }
     Binding {

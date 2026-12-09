@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Lumivo
 
-// 性能诊断 dialog against a scripted lumivo.perfDiagnostics: start, recording,
+// Performance diagnostics dialog against a scripted lumivo.perfDiagnostics: start, recording,
 // result with three findings, dismiss. Screenshots go to the working folder.
 Item {
     id: root
@@ -20,7 +20,7 @@ Item {
             property string headline: ""
             property string folder: ""
             property string zipPath: ""
-            property string outputRoot: "C:\\Users\\%USERNAME%\\Videos\\Lumivo\\诊断"
+            property string outputRoot: "C:\\Users\\%USERNAME%\\Videos\\Lumivo\\Diagnostics"
             property bool analyzerAvailable: true
             property int startedMinutes: 0
             property int markCalls: 0
@@ -72,9 +72,9 @@ Item {
             dialog.open()
             tryCompare(dialog, "opened", true)
             wait(300)
-            const start = root.byText(dialog.contentItem, "开始诊断")
+            const start = root.byText(dialog.contentItem, "Start diagnostics")
             verify(start !== null, "start button")
-            verify(root.byText(dialog.contentItem, "5 分钟") !== null, "duration choices")
+            verify(root.byText(dialog.contentItem, "5 min") !== null, "duration choices")
             root.save("idle")
             mouseClick(start, start.width / 2, start.height / 2)
             compare(d.startedMinutes, 5)
@@ -84,29 +84,29 @@ Item {
             dialog.open()
             tryCompare(dialog, "opened", true)
             wait(300)
-            verify(root.byText(dialog.contentItem, "记录中 01:05 / 05:00") !== null, "recording clock")
-            const mark = root.byText(dialog.contentItem, "标记")
+            verify(root.byText(dialog.contentItem, "Recording 01:05 / 05:00") !== null, "recording clock")
+            const mark = root.byText(dialog.contentItem, "Mark")
             verify(mark !== null)
             mouseClick(mark, mark.width / 2, mark.height / 2)
             compare(d.markCalls, 1)
             root.save("recording")
 
             d.state = "done"
-            d.headline = "平均 59.8 fps · 最慢 1% 平均 57.1 fps · 卡顿 3 次"
-            d.zipPath = "C:\\Users\\%USERNAME%\\Videos\\Lumivo\\诊断\\Lumivo诊断_2026-11-27_1530.zip"
+            d.headline = "Average 59.8 fps · slowest 1% average 57.1 fps · 3 stutters"
+            d.zipPath = "C:\\Users\\%USERNAME%\\Videos\\Lumivo\\Diagnostics\\Lumivo-Diagnostics_2026-11-27_1530.zip"
             d.findings = [
-                { id: "R1", severity: "high", title: "NVIDIA Smooth Motion 正作用于 Lumivo", advice: "在 NVIDIA App 里对 Lumivo 关闭 Smooth Motion。", evidence: "NvPresent64.dll 已加载" },
-                { id: "R9", severity: "medium", title: "补帧超出 GPU 预算", advice: "降低补帧档位。", evidence: "补帧对被拒 126/771" },
-                { id: "R14", severity: "info", title: "画面由系统合成（窗口模式）", advice: "全屏播放可减少约一帧延迟。", evidence: "" }
+                { id: "R1", severity: "high", title: "NVIDIA Smooth Motion is acting on Lumivo", advice: "In NVIDIA App, turn Smooth Motion off for Lumivo.", evidence: "NvPresent64.dll loaded" },
+                { id: "R9", severity: "medium", title: "Frame generation exceeds the GPU budget", advice: "Lower the frame generation tier.", evidence: "Frame generation pairs rejected 126/771" },
+                { id: "R14", severity: "info", title: "The picture is composed by the system (windowed)", advice: "Fullscreen saves about one frame of display latency.", evidence: "" }
             ]
             wait(300)
-            verify(root.byText(dialog.contentItem, "打开报告") !== null, "open report")
-            verify(root.byText(dialog.contentItem, "补帧超出 GPU 预算") !== null, "finding shown")
+            verify(root.byText(dialog.contentItem, "Open report") !== null, "open report")
+            verify(root.byText(dialog.contentItem, "Frame generation exceeds the GPU budget") !== null, "finding shown")
             const scanoutCard = root.byObjectName(dialog.contentItem, "perf-diagnostics-scanout-card")
             verify(scanoutCard !== null, "scanout card item exists")
             compare(scanoutCard.visible, false, "scanout card hidden when scanoutSummary is empty")
             root.save("done")
-            const done = root.byText(dialog.contentItem, "完成")
+            const done = root.byText(dialog.contentItem, "Done")
             mouseClick(done, done.width / 2, done.height / 2)
             verify(d.dismissed)
             tryCompare(dialog, "opened", false)
@@ -116,8 +116,8 @@ Item {
             const d = lumivo.perfDiagnostics
             d.state = "done"
             d.message = ""
-            d.headline = "平均 60.0 fps · 最慢 1% 平均 59.8 fps · 卡顿 0 次"
-            d.zipPath = "C:\\Users\\%USERNAME%\\Videos\\Lumivo\\诊断\\Lumivo诊断_2026-12-04_1800.zip"
+            d.headline = "Average 60.0 fps · slowest 1% average 59.8 fps · 0 stutters"
+            d.zipPath = "C:\\Users\\%USERNAME%\\Videos\\Lumivo\\Diagnostics\\Lumivo-Diagnostics_2026-12-04_1800.zip"
             d.findings = []
             d.scanoutSummary = { hasData: false, supported: false, verdict: "unsupported" }
 
@@ -136,9 +136,9 @@ Item {
                 hasData: true,
                 supported: true,
                 verdict: "pass",
-                verdictText: "通过 · 无丢帧",
-                metricsText: "上屏 60.0 fps · 1% low 60.0 · 丢帧 0 · 重复 0",
-                detail: "60 Hz 固定刷新 · 锁帧已生效",
+                verdictText: "Pass · No drops",
+                metricsText: "Display 60.0 fps · 1% low 60.0 · Drops 0 · Repeats 0",
+                detail: "60 Hz fixed refresh · Display lock active",
                 fps: 60.0,
                 low1Fps: 60.0,
                 drops: 0,
@@ -151,10 +151,10 @@ Item {
             wait(200)
             compare(card.visible, true, "scanout card visible on pass")
             compare(detailText.visible, true, "scanout detail visible on pass")
-            verify(root.byText(dialog.contentItem, "真实上屏检测") !== null, "scanout title shown")
-            verify(root.byText(dialog.contentItem, "通过 · 无丢帧") !== null, "pass badge shown")
-            verify(root.byText(dialog.contentItem, "上屏 60.0 fps · 1% low 60.0 · 丢帧 0 · 重复 0") !== null, "pass metrics shown")
-            verify(root.byText(dialog.contentItem, "60 Hz 固定刷新 · 锁帧已生效") !== null, "pass detail shown")
+            verify(root.byText(dialog.contentItem, "True Display Scanout") !== null, "scanout title shown")
+            verify(root.byText(dialog.contentItem, "Pass · No drops") !== null, "pass badge shown")
+            verify(root.byText(dialog.contentItem, "Display 60.0 fps · 1% low 60.0 · Drops 0 · Repeats 0") !== null, "pass metrics shown")
+            verify(root.byText(dialog.contentItem, "60 Hz fixed refresh · Display lock active") !== null, "pass detail shown")
             verify(dialog.height <= root.height, "dialog fits test window height on pass: " + dialog.height)
             root.save("scanout-pass")
 
@@ -163,22 +163,22 @@ Item {
                 {
                     id: "R21",
                     severity: "high",
-                    title: "真实上屏存在丢帧（稳态 104 帧，约 104.0 帧/分钟）",
-                    advice: "当前处于窗口系统合成，容易顶掉补帧画面；建议切换全屏播放，或在同步设置中开启自动同步并避免额外叠加层。",
-                    evidence: "稳态丢帧 104 · 重复 104"
+                    title: "True display scanout dropped frames (104 steady, ~104.0/min)",
+                    advice: "Windowed system composition easily overwrites generated frames; switch to fullscreen playback, keep Sync set to Auto, and avoid extra overlays.",
+                    evidence: "Steady drops 104 · Repeats 104"
                 },
                 {
                     id: "R22",
                     severity: "high",
-                    title: "真实上屏 1% low 偏低（中位 30.0 fps，达标线 55 fps）",
-                    advice: "提交侧 1% low 看似较高（59.5 fps），但屏幕上仍有明显长间隔；建议切换全屏、确认同步模式为“自动”并降低 GPU 压力。",
-                    evidence: "真实上屏 1% low 30.0 fps"
+                    title: "True display 1% low is low (median 30.0 fps, target 55 fps)",
+                    advice: "Submit-side 1% low looks high (59.5 fps), yet the screen still had noticeable long intervals; switch to fullscreen, confirm Sync is “Auto”, and reduce GPU load.",
+                    evidence: "True display 1% low 30.0 fps"
                 },
                 {
                     id: "R14",
                     severity: "info",
-                    title: "画面由系统合成（窗口模式）",
-                    advice: "全屏播放可减少约一帧延迟。",
+                    title: "The picture is composed by the system (windowed)",
+                    advice: "Fullscreen saves about one frame of display latency.",
                     evidence: ""
                 }
             ]
@@ -186,9 +186,9 @@ Item {
                 hasData: true,
                 supported: true,
                 verdict: "fail",
-                verdictText: "上屏丢帧异常",
-                metricsText: "上屏 58.2 fps · 1% low 30.0 · 丢帧 104 · 重复 104",
-                detail: "检测到系统合成，全屏可避免被顶掉",
+                verdictText: "Scanout drops detected",
+                metricsText: "Display 58.2 fps · 1% low 30.0 · Drops 104 · Repeats 104",
+                detail: "System composition detected · Fullscreen avoids dropped frames",
                 fps: 58.2,
                 low1Fps: 30.0,
                 drops: 104,
@@ -201,9 +201,9 @@ Item {
             wait(200)
             compare(card.visible, true, "scanout card visible on fail")
             compare(detailText.visible, true, "scanout detail visible on fail")
-            verify(root.byText(dialog.contentItem, "上屏丢帧异常") !== null, "fail badge shown")
-            verify(root.byText(dialog.contentItem, "上屏 58.2 fps · 1% low 30.0 · 丢帧 104 · 重复 104") !== null, "fail metrics shown")
-            verify(root.byText(dialog.contentItem, "检测到系统合成，全屏可避免被顶掉") !== null, "fail detail shown")
+            verify(root.byText(dialog.contentItem, "Scanout drops detected") !== null, "fail badge shown")
+            verify(root.byText(dialog.contentItem, "Display 58.2 fps · 1% low 30.0 · Drops 104 · Repeats 104") !== null, "fail metrics shown")
+            verify(root.byText(dialog.contentItem, "System composition detected · Fullscreen avoids dropped frames") !== null, "fail detail shown")
             verify(dialog.height <= root.height, "dialog fits test window height on fail: " + dialog.height)
             root.save("scanout-fail")
 
@@ -213,9 +213,9 @@ Item {
                 hasData: true,
                 supported: false,
                 verdict: "unsupported",
-                verdictText: "未测量",
+                verdictText: "Not measured",
                 metricsText: "",
-                detail: "允许撕裂模式下无法统计真实上屏",
+                detail: "True display scanout cannot be measured in Allow tearing mode",
                 fps: -1,
                 low1Fps: -1,
                 drops: 0,
@@ -228,8 +228,8 @@ Item {
             wait(200)
             compare(card.visible, true, "scanout card visible on unsupported")
             compare(detailText.visible, false, "secondary detail hidden when unsupported")
-            verify(root.byText(dialog.contentItem, "未测量") !== null, "unsupported badge shown")
-            verify(root.byText(dialog.contentItem, "允许撕裂模式下无法统计真实上屏") !== null, "unsupported reason shown")
+            verify(root.byText(dialog.contentItem, "Not measured") !== null, "unsupported badge shown")
+            verify(root.byText(dialog.contentItem, "True display scanout cannot be measured in Allow tearing mode") !== null, "unsupported reason shown")
             verify(dialog.height <= root.height, "dialog fits test window height on unsupported: " + dialog.height)
             root.save("scanout-unsupported")
 

@@ -14,7 +14,8 @@ from PIL import Image, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ARTIFACTS = Path("E:/项目/Lumivo")
+# The project folder name in this path is Chinese ("project"), written with escapes.
+ARTIFACTS = Path("E:/\u9879\u76ee/Lumivo")
 
 
 def load_packaging_module(name, filename):

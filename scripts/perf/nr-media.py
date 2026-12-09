@@ -5,7 +5,8 @@ import json
 import os
 import subprocess
 
-base=Path('E:/项目/Lumivo');task='perf-nr-20261004'
+# The project folder name in this path is Chinese ("project"), written with escapes.
+base=Path('E:/\u9879\u76ee/Lumivo');task='perf-nr-20261004'
 out=base/'tests/perf-matrix/media';out.mkdir(parents=True,exist_ok=True)
 logs=base/'logs'/task/'authored-media-v1';logs.mkdir(exist_ok=False)
 tmp=base/'tmp'/task/'authored-media-v1';tmp.mkdir(parents=True,exist_ok=False)

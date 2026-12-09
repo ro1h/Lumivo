@@ -2,10 +2,11 @@
 # fullscreen with the control window held shown, then held hidden (--full-bar), and
 # averages the engine's own [player-timing] P95 fields over the steady part of each
 # run. PresentMon is not on this machine; this compares the engine's present timing.
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
 param(
-  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
+  [string]$App = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tests\ui-qml-migration-20260925\qml-app",
   [string]$Clip = 'C:\Users\123\Desktop\Lumivo DLSS Video Player\loop\local\fixed_clips\test_av_1080p.mp4',
-  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\goal\g2.5\compare',
+  [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\goal\g2.5\compare",
   [int]$Seconds = 20,
   [int]$Rounds = 2
 )

@@ -11,7 +11,8 @@ p.add_argument('--tmp', type=Path, required=True)
 p.add_argument('--log', type=Path, required=True)
 # the output root and the MSVC environment were fixed to the
 # upstream developer's machine; both stay the default.
-p.add_argument('--root', type=Path, default=Path('E:/项目/Lumivo'),
+# The project folder name in this path is Chinese ("project"), written with escapes.
+p.add_argument('--root', type=Path, default=Path('E:/\u9879\u76ee/Lumivo'),
                help='every build/tmp/log path must lie under this directory')
 p.add_argument('--vcvars', default=r'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat')
 p.add_argument('--vcvars-ver', default='', help='optional -vcvars_ver toolset, e.g. 14.43')

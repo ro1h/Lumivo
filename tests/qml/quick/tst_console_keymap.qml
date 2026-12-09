@@ -73,15 +73,15 @@ Item {
             verify(overlay)
             const hint = findChild(overlay, "ps5-input-hint")
             overlay.active = true
-            expires(overlay, hint, "F2 键位速查")
+            expires(overlay, hint, "F2 Key reference")
             wait(1000)
             compare(hint.visible, false)
             overlay.locked = true
-            expires(overlay, hint, "F1 释放键鼠")
+            expires(overlay, hint, "F1 Release keyboard & mouse")
             mapper.driving = true
-            expires(overlay, hint, "Up 油门")
+            expires(overlay, hint, "Up Throttle")
             overlay.locked = false
-            expires(overlay, hint, "Ctrl+Alt+F1 手柄面板")
+            expires(overlay, hint, "Ctrl+Alt+F1 Controller panel")
         }
 
         function test_xbox_reference_uses_same_key_positions() {
@@ -94,7 +94,7 @@ Item {
             verify(primary && alternate)
             compare(primary.text, "F")
             compare(alternate.text, "Ctrl+F")
-            verify(primary.accessibleText.includes("Y，主键 F，备用键 Ctrl+F"))
+            verify(primary.accessibleText.includes("Y, primary F, alternate Ctrl+F"))
             compare(findChild(overlay, "controller-panel-list-primary-34").text, "T")
             mapper.quickReferenceRequested()
             compare(overlay.referenceOpen, false)
@@ -159,7 +159,7 @@ Item {
             const inward = findChild(reference, "controller-panel-list-primary-34")
             verify(inward)
             compare(inward.text, "T")
-            verify(inward.accessibleText.includes("双摇杆向内推"))
+            verify(inward.accessibleText.includes("Push both sticks inward"))
             if (data.tag === "narrow") {
                 const list = findChild(reference, "console-keymap-bindings")
                 tryVerify(() => list.contentHeight > list.height)

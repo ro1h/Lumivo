@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Cross-checks of full-length, positioned music entry and ambiguity; no game resources needed."""
 import json
 from pathlib import Path
@@ -39,7 +40,7 @@ class MusicStreamTests(unittest.TestCase):
         sf.write(base/'song.wav',cls.x,SR,subtype='FLOAT')
         cls.lib.add(base/'song.wav','song',info={'categories':['music'],'title':'Test song'})
         cls.lib.db.execute("insert into meta values('audio_revision','v1')")
-        cls.lib.db.execute("insert into cue values(1,0,30,'lyric','歌词','')")
+        cls.lib.db.execute("insert into cue values(1,0,30,'lyric','\u6b4c\u8bcd','')")
         cls.lib.db.commit()
         with StreamIndexBuilder(cls.path) as builder:
             builder.add_track('music','song',cls.x); builder.finish()
@@ -67,7 +68,7 @@ class MusicStreamTests(unittest.TestCase):
             song=eng.d.snapshot(end*256/SR)['music']
             self.assertIsNotNone(song); self.assertEqual(song['audio_id'],'song')
             self.assertAlmostEqual(song['position_seconds'],(601+end)*256/SR,delta=.09)
-            self.assertEqual(song['cues'][0]['translation'],'歌词')
+            self.assertEqual(song['cues'][0]['translation'],'\u6b4c\u8bcd')
             self.assertGreaterEqual(eng.stream_accepts,2)
             eng.reset()
             self.assertIsNone(eng.d.snapshot(5)['music'])
@@ -202,7 +203,7 @@ class MusicStreamTests(unittest.TestCase):
             sf.write(folder/'voice.wav',voice,SR,subtype='FLOAT')
             radio.add(folder/'voice.wav','dj',info={'categories':['banter']})
             radio.db.execute("insert into meta values('audio_revision','r1')")
-            radio.db.execute("insert into cue values(1,0,60,'intro','口播','DJ')")
+            radio.db.execute("insert into cue values(1,0,60,'intro','\u53e3\u64ad','DJ')")
             radio.db.commit()
             single=folder/'radio.gs'
             with StreamIndexBuilder(single) as builder:
@@ -226,7 +227,7 @@ class MusicStreamTests(unittest.TestCase):
             self.assertEqual(front.views_processed,searching_ticks)
             self.assertEqual(music.d.line.audio_id,'song');self.assertEqual(dj.d.line.audio_id,'dj')
             self.assertAlmostEqual(dj.d.line.pos,(140+end)*256/SR,delta=.09)
-            self.assertEqual(dj.d.snapshot(end*256/SR)['translated_text'],'口播')
+            self.assertEqual(dj.d.snapshot(end*256/SR)['translated_text'],'\u53e3\u64ad')
             self.assertAlmostEqual(music.d.line.pos,(605+end)*256/SR,delta=.09)
             self.assertIsNone(dj.d.snapshot(end*256/SR)['music'])
     def index(self):

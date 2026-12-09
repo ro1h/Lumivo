@@ -2,11 +2,12 @@
 # the front, walks the cursor through the given window-relative points and captures
 # after each step. Hover state needs a real pointer, which the other shot scripts do
 # not have; this is what exercises the dock's hot zone over a playing picture.
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
 param(
-  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
+  [string]$App = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tests\ui-qml-migration-20260925\qml-app",
   [string]$Page = 'min',
   [string]$Clip = '',
-  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\hover',
+  [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\hover",
   [string]$Extra = '',
   # "x,y,name[,waitMs[,action]]" per step, steps separated by ';', window-relative pixels.
   # action: click (a left click at the point), or keys "k<vk>[+<vk>..]" tapped in order with

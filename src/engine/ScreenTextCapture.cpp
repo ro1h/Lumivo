@@ -234,12 +234,12 @@ public:
                 if(score>best){best=score;pick=language;}
             }
             if(!pick){
-                error=std::format(L"Windows 未安装“{}”的文字识别（OCR）语言，请在 设置 → 时间和语言 → 语言和区域 中添加该语言",
+                error=std::format(L"Windows has no text recognition (OCR) for “{}”. Add that language in Settings → Time & language → Language & region",
                                   tag.empty()?std::wstring(L"en"):tag);
                 return false;
             }
             engine_=OcrEngine::TryCreateFromLanguage(pick);
-            if(!engine_){error=L"无法启动 Windows 文字识别（OCR）";return false;}
+            if(!engine_){error=L"Could not start Windows text recognition (OCR)";return false;}
             const auto name=pick.LanguageTag();
             language_.assign(name.c_str(),name.size());
             maxDim_=std::max(64u,OcrEngine::MaxImageDimension());
@@ -250,7 +250,7 @@ public:
             log::warn("screen-text",std::string("OCR engine ")+e.what());
         }
         engine_=nullptr;
-        error=L"无法启动 Windows 文字识别（OCR）";
+        error=L"Could not start Windows text recognition (OCR)";
         return false;
     }
     void close(){engine_=nullptr;language_.clear();}
@@ -490,9 +490,9 @@ void ScreenTextCapture::start(const ScreenTextOptions& requested){
         return (c>=L'a'&&c<=L'z')||(c>=L'A'&&c<=L'Z')||c==L'-';}))o.language=L"en";
     std::lock_guard lock(s.mutex);
     if(!s.worker.joinable()){
-        if(!s.wake||!s.gpuDone||!s.done){s.published.failed=true;s.published.error=L"无法启动画面文字识别";return;}
+        if(!s.wake||!s.gpuDone||!s.done){s.published.failed=true;s.published.error=L"Could not start on-screen text recognition";return;}
         try{s.worker=std::thread([state=state_]{state->run();});}
-        catch(const std::exception&){s.published.failed=true;s.published.error=L"无法启动画面文字识别";return;}
+        catch(const std::exception&){s.published.failed=true;s.published.error=L"Could not start on-screen text recognition";return;}
     }
     const bool changed=!(o==s.options);
     // (a dragged custom region changes on every slider step: only language/filter changes are logged)

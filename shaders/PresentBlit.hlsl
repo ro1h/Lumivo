@@ -12,7 +12,6 @@ Texture2D<float4> sourceTex : register(t0);
 
 cbuffer PresentBlitConstants : register(b0)
 {
-    // 64 = 输出前加抖动（12 位源量化到 10 位交换链时抑制色带）。
     // 64 = dither before output (suppresses banding when a 12-bit source is quantised
     // onto a 10-bit swapchain).
     float4 srcDims; // z flags: 1=sRGB encode, 2=fine, 4=PQ encode, 8=SDR white, 16=HDR curve, 32=PQ, 64/128=rotation, 256=dither decode
@@ -29,7 +28,7 @@ cbuffer PresentBlitConstants : register(b0)
     float4 extras;  // x=DV master peak nits, y=DV expansion ceiling nits (0 while off)
 };
 
-// Custom (完整 B): Dolby Vision per-pixel highlight expansion.
+// Custom (full B): Dolby Vision per-pixel highlight expansion.
 //
 // 257 entries of "nits of lift", packed four to a float4 (entry k -> k>>2, lane
 // k&3) and sent as a constant-buffer root descriptor, not a texture: the host

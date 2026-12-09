@@ -1,7 +1,8 @@
 """Preserve the approved dependency sources and add actual subtitle source inputs."""
 from pathlib import Path
 import hashlib,json,subprocess,zipfile,tarfile
-ROOT=Path(__file__).resolve().parents[1];BASE=Path('E:/项目/Lumivo');TASK='publish-2.0.4-20261006'
+# The project folder name in this path is Chinese ("project"), written with escapes.
+ROOT=Path(__file__).resolve().parents[1];BASE=Path('E:/\u9879\u76ee/Lumivo');TASK='publish-2.0.4-20261006'
 OUT=BASE/'releases'/TASK;OLD=BASE/'releases/release-2.0.3-20261004/Lumivo-2.0.3-dependency-source.zip'
 DOWNLOAD=BASE/'downloads/vcpkg-libass-20261005';VCPKG=Path('C:/lumivo-deps/vcpkg');INSTALLED=Path('E:/lumivo-ascii-20261005/installed/x64-windows-static')
 def sha(p):

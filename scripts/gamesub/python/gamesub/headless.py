@@ -62,10 +62,10 @@ def run(db, cfg, *, device=None, file=None, host='127.0.0.1', port=8765,
             try:
                 server = Server(view, host, port)
             except OSError as e:
-                print(f'无法启动 OBS 浏览器源：{e}；可换端口或使用 --no-web。', file=sys.stderr)
+                print(f'Could not start the OBS browser source: {e}; try another port or use --no-web.', file=sys.stderr)
                 return 1
             address = '127.0.0.1' if host == '0.0.0.0' else host
-            print(f'OBS 浏览器源：http://{address}:{server.http.server_port}/', file=sys.stderr, flush=True)
+            print(f'OBS browser source: http://{address}:{server.http.server_port}/', file=sys.stderr, flush=True)
         session.start(device=device, file=file)
         while session.th.is_alive():
             if display.running or previous is not None:

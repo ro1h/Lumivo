@@ -63,21 +63,21 @@ Item {
         function test_capture_without_tracks_can_restore_local_sound() {
             verify(menu.captureSource)
             verify(menu.monitorOff)
-            compare(menu.items[0].tag, qsTr("已关闭"))
+            compare(menu.items[0].tag, qsTr("Off"))
             compare(bridge.writes, 0)
-            clickOption(qsTr("本机音频监听"))
+            clickOption(qsTr("Local audio monitoring"))
             compare(bridge.preferences.captureAudioMonitor, true)
             compare(bridge.writes, 1)
             verify(!menu.monitorOff)
             verify(menu.items[0].checked)
-            clickOption(qsTr("本机音频监听"))
+            clickOption(qsTr("Local audio monitoring"))
             compare(bridge.preferences.captureAudioMonitor, false)
             compare(bridge.writes, 2)
             compare(bridge.selectedAudioTrack, -1)
         }
 
         function test_trackless_capture_opens_audio_settings() {
-            clickOption(qsTr("音频设置…"))
+            clickOption(qsTr("Audio settings…"))
             compare(settingsSpy.count, 1)
             compare(bridge.writes, 0)
         }

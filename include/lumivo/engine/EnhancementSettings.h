@@ -100,7 +100,7 @@ inline constexpr size_t kFgMultiplierChoiceCount=sizeof(kFgMultiplierChoices)/si
 // default. Labels are the UI strings for the same order.
 inline constexpr uint32_t kExportBitrateChoices[]={0,6,10,16,24,40,60,100,150,200};
 inline constexpr size_t kExportBitrateChoiceCount=sizeof(kExportBitrateChoices)/sizeof(kExportBitrateChoices[0]);
-inline constexpr const wchar_t* kExportBitrateLabels[]={L"自动 · 恒定质量",L"6 Mbps",L"10 Mbps",L"16 Mbps",L"24 Mbps",L"40 Mbps",L"60 Mbps",L"100 Mbps",L"150 Mbps",L"200 Mbps"};
+inline constexpr const wchar_t* kExportBitrateLabels[]={L"Auto · constant quality",L"6 Mbps",L"10 Mbps",L"16 Mbps",L"24 Mbps",L"40 Mbps",L"60 Mbps",L"100 Mbps",L"150 Mbps",L"200 Mbps"};
 inline size_t exportBitrateIndex(uint32_t mbps){for(size_t i=0;i<kExportBitrateChoiceCount;++i)if(kExportBitrateChoices[i]==mbps)return i;return 0;}
 // videoSrQuality values: 0 = DLSS SR, 1..4 = RTX video SR quality steps,
 // 5 = AMD FSR upscaling (vendor neutral; verified on an NVIDIA adapter).
@@ -179,11 +179,11 @@ inline constexpr uint32_t kFsrSrVersionCount=3;
 enum class CaptureAudioIngress { Auto, PcmOnly, BitstreamPreferred };
 constexpr std::wstring_view captureAudioIngressName(CaptureAudioIngress mode) {
     switch(mode) {
-    case CaptureAudioIngress::PcmOnly: return L"强制线性 PCM";
-    case CaptureAudioIngress::BitstreamPreferred: return L"位流优先（Dolby/DTS 直通解码）";
+    case CaptureAudioIngress::PcmOnly: return L"Force linear PCM";
+    case CaptureAudioIngress::BitstreamPreferred: return L"Bitstream first (Dolby/DTS passthrough decoding)";
     case CaptureAudioIngress::Auto: break;
     }
-    return L"自动（优先 PCM，必要时位流解码）";
+    return L"Auto (PCM first, bitstream decoding when needed)";
 }
 // Keep retired 0/1 IDs decodable; new builds migrate them to the SF slot.
 // 3 remains the explicitly selected NVIDIA original, 4 the AMD backend.
@@ -617,50 +617,50 @@ struct EnhancementSettings {
     FlowQuality flow=FlowQuality::Balanced;
     OpticalFlowBackend opticalFlowBackend=OpticalFlowBackend::Nvidia;
     bool amdFlowHalfResolution=false;
-    // UI "建筑/周期纹理稳流": phase-correlation pyramid + affine planes over AMD
+    // UI "Architecture/periodic texture stabilizer": phase-correlation pyramid + affine planes over AMD
     // FidelityFX optical flow (Issue #391). Global preference, default off.
     bool amdFlowPyramid=false;
     // Issue #391 object mode adds foreground-aware motion to AMD FidelityFX FG.
     bool amdFlowObject=false;
     uint32_t nvidiaFlowGrid=kDefaultNvidiaFlowGrid;
-    // UI "边缘神盾": refined optical-flow motion for frame generation (edge refinement and
+    // UI "Edge shield": refined optical-flow motion for frame generation (edge refinement and
     // the uncovered-background fill): DLSS, FSR and ANR, and XeSS with the optical-flow
     // source (2026-11-13; VFG estimates its own motion). A global control kept in shell
     // preferences.
     bool fgMotionRefine=true;
-    // UI "画面边缘修补": repairs fast-motion content entering/leaving the screen border
+    // UI "Screen edge repair": repairs fast-motion content entering/leaving the screen border
     // on generated frames across all in-graph FG backends (VFG, DLSS, FSR, ANR, AMF FRC,
     // RIFE). Present-sink XeSS FG is not supported. Global shell preference, default on.
     // Default OFF (2026-11-30): opt-in toggle so users without edge-panning artifacts pay zero overhead.
     bool fgBorderGuard=false;
-    // UI "补帧防闪烁": suppresses 30 Hz moving-detail brightness and sharpness pumping
+    // UI "Frame generation anti-flicker": suppresses 30 Hz moving-detail brightness and sharpness pumping
     // caused by nonlinear (sRGB / ST.2084 PQ) interpolation on generated frames across all
     // in-graph FG backends. Present-sink XeSS FG is not supported. Global preference, default off.
     bool fgAntiFlicker=false;
-    // UI "DLSS 性能模式": NVIDIA's DLSS-G performance mode (ngx/DlssgLite.h),
+    // UI "DLSS performance mode": NVIDIA's DLSS-G performance mode (ngx/DlssgLite.h),
     // DLSS frame generation only. A global control kept in shell preferences.
     bool dlssgLite=false;
-    // UI "VFG 自动调控": live 2X VFG runs a pair with the next faster model when the
+    // UI "VFG auto control": live 2X VFG runs a pair with the next faster model when the
     // chosen one would miss its refresh or the budget (LivePresentationTiming.h).
     // A global control kept in shell preferences.
     bool vfgAutoRegulate=false;
-    // UI "流畅补帧": live 2X VFG automatically promotes stretched 3-slot source pairs
+    // UI "Smooth frame generation": live 2X VFG automatically promotes stretched 3-slot source pairs
     // (e.g. 50 ms game frame drops in a 30 fps stream) to 3X so the extra display refresh
     // gets an interpolated frame instead of freezing. Global preference, default off.
     bool fgSmooth=false;
-    // UI "性能优化版": runs VFG on the DirectML + HLSL engine with 3X-8X backbone
+    // UI "Performance edition": runs VFG on the DirectML + HLSL engine with 3X-8X backbone
     // caching and native unpatched flow resolution scaling. Default ON; toggleable
     // on NVIDIA (OFF reverts to native CUDA VFG), locked ON on AMD GPUs.
     bool vfgPerfOptimized=true;
-    // UI "自适应倍率" (engine/AdaptiveFgMultiplier.h, from PushFPS): the multiplier is a
+    // UI "Adaptive multiplier" (engine/AdaptiveFgMultiplier.h, from PushFPS): the multiplier is a
     // ceiling and each source pair uses the one whose output lands closest to the target.
     // Changes only the per-pair multiplier, never the graph, so the configuration
     // comparisons below leave it out. A global control kept in shell preferences.
     bool fgAdaptive=false;
-    // UI "帧节奏修复" (engine/FramePacingRepair.h, from PushFPS): even times for a locked
+    // UI "Frame pacing repair" (engine/FramePacingRepair.h, from PushFPS): even times for a locked
     // game whose frames arrive unevenly (17/50 ms). Re-times frames on the engine thread only.
     bool pacingRepair=false;
-    // UI "HUD 自动锁定" (pipeline/HudLock.h, from PushFPS): a per-pixel HUD mask found every
+    // UI "HUD auto lock" (pipeline/HudLock.h, from PushFPS): a per-pixel HUD mask found every
     // frame. The selected scope restores either generated frames or every output.
     bool hudLock=false;
     HudProtectMode hudProtect=HudProtectMode::Off;

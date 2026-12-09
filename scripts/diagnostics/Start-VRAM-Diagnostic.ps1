@@ -22,13 +22,13 @@ function Add-Evidence($Stream,$Value) { $Stream.WriteLine(($Value | ConvertTo-Js
 $app=[IO.Path]::GetFullPath($AppDirectory)
 $exe=Join-Path $app 'lumivo-vram-diagnostic.exe'
 foreach($file in @($exe,(Join-Path $app 'Qt6Core.dll'),(Join-Path $app 'qt.conf'),(Join-Path $app 'qml/Lumivo/Main.qml'))) {
-    if(-not(Test-Path -LiteralPath $file -PathType Leaf)){throw '请将诊断 EXE 和启动文件放到解压后的 Lumivo 2.0.6 NVIDIA 主程序旁边。'}
+    if(-not(Test-Path -LiteralPath $file -PathType Leaf)){throw 'Put the diagnostic EXE and launch files next to the extracted Lumivo 2.0.6 NVIDIA main program.'}
 }
-if(@(Get-Process -Name 'lumivo_qml_ui','lumivo-vram-diagnostic','lumivo-flash-diagnostic' -ErrorAction SilentlyContinue).Count -gt 0){throw '请先退出其他 Lumivo 播放器，再启动诊断。'}
+if(@(Get-Process -Name 'lumivo_qml_ui','lumivo-vram-diagnostic','lumivo-flash-diagnostic' -ErrorAction SilentlyContinue).Count -gt 0){throw 'Exit any other Lumivo player first, then start the diagnostic.'}
 if(-not $ProfileSource){$ProfileSource=Join-Path $app 'runtime_local/user-data-2.0.0'}
 if(-not $OutputDirectory){$OutputDirectory=Join-Path $app ('logs/vram-diagnostic-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}
 $output=[IO.Path]::GetFullPath($OutputDirectory)
-if(Test-Path -LiteralPath $output){throw '输出目录已存在，拒绝覆盖已有诊断证据。'}
+if(Test-Path -LiteralPath $output){throw 'The output folder already exists; refusing to overwrite existing diagnostic evidence.'}
 $null=New-Item -ItemType Directory -Path $output
 $profile=Join-Path $output 'private-profile';$tmp=Join-Path $output 'tmp'
 $null=New-Item -ItemType Directory -Path $profile,$tmp
@@ -69,11 +69,11 @@ try{
     $null=$process.Handle
     $start=$process.StartTime.ToUniversalTime()
     Add-Evidence $records @{type='process';pid=$process.Id;startUtc=$start.ToString('o');executable=$exe;utc=[DateTime]::UtcNow.ToString('o');elapsedMs=$clock.ElapsedMilliseconds}
-    Write-Host '显存诊断已启动。按平时的方法复现；先保持设置不变，不要反复重启播放器。'
-    Write-Host '显存持续涨或明显卡顿时：停止播放，保持播放器打开约 30 秒，再正常退出。'
-    Write-Host '可选：切回此窗口按数字打标记（只记录，不替你改设置）：'
-    Write-Host '1 窗口播放  2 全屏播放  3 已关闭 NR  4 已开启 NR  5 已停止播放  6 已看到显存增长'
-    Write-Host ('退出诊断播放器后自动打包。输出：'+$output)
+    Write-Host 'VRAM diagnostic started. Reproduce the problem as usual; keep the settings unchanged and do not restart the player repeatedly.'
+    Write-Host 'When VRAM keeps growing or playback clearly stutters: stop playback, keep the player open for about 30 seconds, then exit normally.'
+    Write-Host 'Optional: switch back to this window and press a number to add a marker (recorded only; settings are not changed for you):'
+    Write-Host '1 windowed playback  2 fullscreen playback  3 NR turned off  4 NR turned on  5 playback stopped  6 VRAM growth seen'
+    Write-Host ('Packed automatically after the diagnostic player exits. Output: '+$output)
     $nextSample=0L;$lastGpu=$null;$phase='unmarked'
     while(-not $process.HasExited){
         try{
@@ -83,7 +83,7 @@ try{
                 if($labels.ContainsKey($key)){
                     $phase=$labels[$key]
                     Add-Evidence $markers @{type='user-marker';utc=[DateTime]::UtcNow.ToString('o');elapsedMs=$clock.ElapsedMilliseconds;pid=$process.Id;phase=$phase;meaning='User annotation, not automatic proof of actual state'}
-                    Write-Host ('已记录：'+$phase)
+                    Write-Host ('Recorded: '+$phase)
                 }
             }
         }catch{} # noninteractive consoles still collect evidence
@@ -113,8 +113,8 @@ try{
                 }
             }catch{$record.processOrModulesUnavailable=$_.Exception.Message}
             Add-Evidence $records $record
-            if($record.gpuAvailable){Write-Host ('[{0:hh\:mm\:ss}] 专用进程计数 {1:N0} MiB，共享 {2:N0} MiB，标记 {3}' -f $clock.Elapsed,($lastGpu/1MB),((($record.gpu | Measure-Object SharedUsage -Sum).Sum)/1MB),$phase)}
-            else{Write-Host 'GPU 计数暂不可用，已明确记录；没有用 0 代替。'}
+            if($record.gpuAvailable){Write-Host ('[{0:hh\:mm\:ss}] process dedicated {1:N0} MiB, shared {2:N0} MiB, marker {3}' -f $clock.Elapsed,($lastGpu/1MB),((($record.gpu | Measure-Object SharedUsage -Sum).Sum)/1MB),$phase)}
+            else{Write-Host 'GPU counters are unavailable for now; recorded as such, not replaced with 0.'}
             $nextSample=$clock.ElapsedMilliseconds+$SampleSeconds*1000
         }
         if($MaxSeconds -gt 0 -and $clock.Elapsed.TotalSeconds -gt $MaxSeconds+45){
@@ -126,7 +126,7 @@ try{
     if($null -eq $result){$result=125};if($forcedStop){$result=124}
 }catch{
     $failure=$_.Exception.Message;$reason='collector-error';$result=1
-    Write-Host ('采集失败，已有数据会保留：'+$failure)
+    Write-Host ('Collection failed; data collected so far is kept: '+$failure)
 }finally{
     foreach($name in $names){[Environment]::SetEnvironmentVariable($name,$saved[$name],'Process')}
     $records.Dispose();$modules.Dispose();$markers.Dispose()
@@ -148,5 +148,5 @@ try{& (Join-Path $PSScriptRoot 'Summarize-VRAM-Diagnostic.ps1') -EvidenceDirecto
 $allow=@('machine.json','process-memory.jsonl','modules.jsonl','markers.jsonl','dxgi-memory.csv','resource-events.csv','tracked-live-resources.csv','windows.csv','engine.log','console.log','stderr.log','receipt.json','summary.txt','summary.json','summary-failed.txt')
 $evidence=@($allow | ForEach-Object {Join-Path $output $_} | Where-Object {Test-Path -LiteralPath $_ -PathType Leaf})
 Compress-Archive -LiteralPath $evidence -DestinationPath ($output+'.zip') -CompressionLevel Optimal
-Write-Host ('完成。只需要发回这个文件：'+$output+'.zip')
+Write-Host ('Done. Only send back this file: '+$output+'.zip')
 exit $result

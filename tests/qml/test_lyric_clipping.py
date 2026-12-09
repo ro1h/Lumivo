@@ -39,7 +39,7 @@ Window { width:1920; height:1080; visible:true; color:"#38424b"
                 music = song()
                 for cue in music['cues']:
                     cue['original'] = 'The night keeps rolling over and I am driving down the coastline'
-                    cue['translation'] = '沿着这条海岸公路一直向前开，直到天边出现第一道晨光'
+                    cue['translation'] = '\u6cbf\u7740\u8fd9\u6761\u6d77\u5cb8\u516c\u8def\u4e00\u76f4\u5411\u524d\u5f00\uff0c\u76f4\u5230\u5929\u8fb9\u51fa\u73b0\u7b2c\u4e00\u9053\u6668\u5149'
                 host.setProperty('hudState', dict(active=True, reducedMotion=True, displayMode=mode,
                     music=music, musicPosition=position, musicSize=size,
                     layout=dict(videoRect=QRectF(0,0,1920,1080))))
@@ -77,7 +77,7 @@ Window { width:1920; height:1080; visible:true; color:"#38424b"
         music = song(4)
         for cue in music['cues']:
             cue['original'] = 'The night keeps rolling over and I am driving down the coastline ' * 3
-            cue['translation'] = '沿着这条海岸公路一直向前开，直到天边出现第一道晨光' * 3
+            cue['translation'] = '\u6cbf\u7740\u8fd9\u6761\u6d77\u5cb8\u516c\u8def\u4e00\u76f4\u5411\u524d\u5f00\uff0c\u76f4\u5230\u5929\u8fb9\u51fa\u73b0\u7b2c\u4e00\u9053\u6668\u5149' * 3
         host.setProperty('hudState', dict(active=True, reducedMotion=False, displayMode=2,
             music=music, musicPosition=position, musicSize=2,
             layout=dict(videoRect=QRectF(0,0,1920,1080))))

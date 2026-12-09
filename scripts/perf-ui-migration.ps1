@@ -2,6 +2,7 @@
 # command-line switches below are not implemented by the QML executable.
 # Callers must name the executable and UI contract explicitly; a staging folder
 # containing both front ends is otherwise ambiguous.
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
 [CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)][ValidateSet('legacy')][string]$UiTarget,
@@ -10,13 +11,13 @@ param(
   [Parameter(Mandatory = $true)][string]$BuildDirectory,
   [Parameter(Mandatory = $true)][string]$StagingDirectory,
   [string]$Fixtures = 'C:\Users\123\Desktop\Lumivo DLSS Video Player\loop\local\fixed_clips',
-  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\perf',
+  [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\perf",
   [string]$Save = '',
   [string]$Compare = '',
   [int]$Seconds = 8
 )
 $ErrorActionPreference = 'Stop'
-$env:TEMP = 'E:\项目\Lumivo\tmp\ui-qml-migration-20260925'
+$env:TEMP = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tmp\ui-qml-migration-20260925"
 $env:TMP = $env:TEMP
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $outPath = [IO.Path]::GetFullPath($Out)

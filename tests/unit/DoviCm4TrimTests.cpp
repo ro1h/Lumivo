@@ -1,12 +1,12 @@
-// Unit tests for 完整 C 的 Dolby Vision trim 算子与 retention 表。
+// Unit tests for the full C Dolby Vision trim operator and retention table.
 //
-// 模块是纯头文件（include/lumivo/pipeline/DoviCm4Trim.h），这里直接头文件测试，
-// 不需要链接引擎：retention 表是 CPU 侧算出来交给下层的，先把它钉住，GPU/上层
-// 才有参照。
+// The module is header-only (include/lumivo/pipeline/DoviCm4Trim.h), so it is tested directly through the header
+// with no engine link: the retention table is computed on the CPU and handed down, so it is pinned here first and
+// the GPU / upper layers have a reference.
 //
-// 覆盖：契约的 r(u) 公式（中性=1、slope 偏离、[0.5,1.15] 夹取、双锚点加权），
-// CM4 的 midtone/clipping 控制只在 L8 锚点上生效，以及无效输入（master 越界、
-// 锚点不可用、权重和不为 1）必须安全地返回 false 并把表填成中性。
+// Covers: the contract's r(u) formula (neutral = 1, slope deviation, [0.5,1.15] clamp, two-anchor weighting),
+// CM4 midtone/clipping controls taking effect only on L8 anchors, and invalid input (master out of range,
+// anchor unusable, weights not summing to 1) safely returning false with a neutral table.
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -37,7 +37,7 @@ lumivo::pipeline::DoviCm4Anchor anchorAt(double nits) {
     return anchor;
 }
 
-// 只设一个 trim 字，其余留 0（= 不存在）。用来单独钉住某个字段的解码。
+// Set a single trim word, leave the rest 0 (= absent). Used to pin the decoding of one field on its own.
 lumivo::pipeline::DoviCm4Anchor makeWord(uint16_t slope, uint16_t offset, uint16_t power) {
     lumivo::pipeline::DoviCm4Anchor anchor;
     anchor.trimSlope = slope;
@@ -46,7 +46,7 @@ lumivo::pipeline::DoviCm4Anchor makeWord(uint16_t slope, uint16_t offset, uint16
     return anchor;
 }
 
-// 所有 12-bit trim 字都放在中性 2048（= 1.0）。
+// All 12-bit trim words at neutral 2048 (= 1.0).
 void neutralise(lumivo::pipeline::DoviCm4Anchor& anchor) {
     anchor.trimSlope = 2048;
     anchor.trimOffset = 2048;
@@ -76,7 +76,7 @@ bool allNeutral(const std::array<float, lumivo::pipeline::kDoviRetentionEntries>
     return true;
 }
 
-// 单锚点、权重 1 的 selection。
+// Single-anchor selection with weight 1.
 lumivo::pipeline::DoviCm4Selection singleAnchor(const lumivo::pipeline::DoviCm4Anchor& anchor) {
     lumivo::pipeline::DoviCm4Selection selection;
     selection.nearAnchor = &anchor;
@@ -90,7 +90,7 @@ int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     using namespace lumivo::pipeline;
 
-    // ---- 1) 中性锚点：retention 恒为 1，trim 算子是恒等 ----
+    // ---- 1) Neutral anchor: retention is always 1 and the trim operator is the identity ----
     {
         DoviCm4Info info;
         info.count = 1;
@@ -102,12 +102,12 @@ int main() {
         check(finiteTable(r), "neutral anchor: table is finite");
         check(allNeutral(r), "neutral anchor: every r[k] is 1.0");
 
-        // master 和锚点峰值不同也一样：中性 trim 不依赖采样域。
+        // Also when master and anchor peak differ: a neutral trim does not depend on the sampling domain.
         check(buildDoviRetention(info, singleAnchor(info.anchors[0]), 4000.0, r),
               "neutral anchor: other master still builds");
         check(allNeutral(r), "neutral anchor: other master leaves r at 1.0");
 
-        // 算子本身必须是 nits 恒等（abs nits 域）。
+        // The operator itself must be the nits identity (absolute nits domain).
         bool identity = true;
         for (double nits : {0.0, 10.0, 100.0, 1000.0, 4000.0}) {
             const double in[3] = {nits, nits, nits};
@@ -119,13 +119,13 @@ int main() {
         check(identity, "neutral anchor: doviTrimApply is the identity in nits");
     }
 
-    // ---- 2) slope 偏离 2048：r 偏离 1，并被夹在 [0.5,1.15] ----
+    // ---- 2) Slope away from 2048: r moves away from 1 and is clamped to [0.5,1.15] ----
     {
         DoviCm4Info info;
         info.count = 1;
         info.anchors[0] = anchorAt(1000.0);
         neutralise(info.anchors[0]);
-        info.anchors[0].trimSlope = 2013;  // 略低于中性：-1.7%
+        info.anchors[0].trimSlope = 2013;  // slightly below neutral: -1.7%
         std::array<float, kDoviRetentionEntries> r;
         check(buildDoviRetention(info, singleAnchor(info.anchors[0]), 1000.0, r),
               "slope below neutral: retention builds");
@@ -137,14 +137,14 @@ int main() {
             if (double(r[std::size_t(k)]) > double(r[std::size_t(k - 1)]) + 1e-6) nonIncreasing = false;
         check(nonIncreasing, "slope below neutral: r is non-increasing over u");
 
-        info.anchors[0].trimSlope = 2600;  // 大幅高于中性：必须撞上 1.15 的夹取
+        info.anchors[0].trimSlope = 2600;  // far above neutral: must hit the 1.15 clamp
         check(buildDoviRetention(info, singleAnchor(info.anchors[0]), 1000.0, r),
               "slope above neutral: retention builds");
         bool allUpper = true;
         for (float v : r) allUpper = allUpper && close(double(v), 1.15, 1e-5);
         check(allUpper, "slope above neutral: r is pinned at the 1.15 clamp");
 
-        info.anchors[0].trimSlope = 1200;  // 大幅低于中性：必须撞上 0.5 的夹取
+        info.anchors[0].trimSlope = 1200;  // far below neutral: must hit the 0.5 clamp
         check(buildDoviRetention(info, singleAnchor(info.anchors[0]), 1000.0, r),
               "slope far below neutral: retention builds");
         bool allLower = true;
@@ -152,22 +152,22 @@ int main() {
         check(allLower, "slope far below neutral: r is pinned at the 0.5 clamp");
     }
 
-    // ---- 3) power 只产生有限的、单调的 guidance；极端字段不产生 NaN/Inf ----
+    // ---- 3) power only yields finite, monotonic guidance; extreme fields yield no NaN/Inf ----
     {
         DoviCm4Info info;
         info.count = 1;
         info.anchors[0] = anchorAt(1000.0);
         neutralise(info.anchors[0]);
-        // 2300 按 CB1 R1.3.0 的 code/4096+0.5 解出 1.0615，即略高于中性的幂。
-        // （2026-11-30 之前这里按 code/2048 解出 1.1230，是规范值的两倍。）
+        // 2300 decodes to 1.0615 with CB1 R1.3.0's code/4096+0.5, a power slightly above neutral.
+        // (Before 2026-11-30 this decoded with code/2048 to 1.1230, twice the specified value.)
         info.anchors[0].trimPower = 2300;
         std::array<float, kDoviRetentionEntries> r;
         check(buildDoviRetention(info, singleAnchor(info.anchors[0]), 1000.0, r),
               "power above neutral: retention builds");
         check(finiteTable(r) && withinBounds(r), "power above neutral: finite and clamped");
-        // 独立推算：u=0 时 x=10/1000，q=PQ(10)/PQ(1000)=0.398628，
-        // q^1.0615=0.376698 -> ratio 0.8086。旧阈值 0.7 是 code/2048 那个
-        // 双倍幂（1.1230）下的产物，用规范公式应为 0.8086。
+        // Independent derivation: at u=0, x=10/1000, q=PQ(10)/PQ(1000)=0.398628,
+        // q^1.0615=0.376698 -> ratio 0.8086. The old 0.7 threshold came from the doubled
+        // code/2048 power (1.1230); the specified formula gives 0.8086.
         check(close(double(r[0]), 0.8086, 0.01) && close(double(r[kDoviRetentionEntries - 1]), 1.0, 1e-4),
               "power above neutral: dark end drops to ~0.81, white stays at 1");
         bool nonDecreasing = true;
@@ -175,7 +175,7 @@ int main() {
             if (r[std::size_t(k)] < r[std::size_t(k - 1)] - 1e-6f) nonDecreasing = false;
         check(nonDecreasing, "power above neutral: r is non-decreasing over u");
 
-        // 所有字拉到最大值：无论算子内部怎么放大，表都必须有限且仍在夹取范围内。
+        // Every word at its maximum: however the operator amplifies internally, the table must stay finite and within the clamp.
         info.anchors[0] = anchorAt(1000.0);
         neutralise(info.anchors[0]);
         info.anchors[0].fromLevel8 = true;
@@ -197,7 +197,7 @@ int main() {
               "extreme trim words: operator output stays in [0,10000]");
     }
 
-    // ---- 4) 无效输入一律 false，且表退回中性 1.0 ----
+    // ---- 4) Invalid input is always false, and the table falls back to neutral 1.0 ----
     {
         DoviCm4Info info;
         info.count = 1;
@@ -233,7 +233,7 @@ int main() {
               "anchor without target peak: retention refuses");
 
         DoviCm4Selection halfWeight = selection;
-        halfWeight.nearWeight = 0.5;  // 权重和不是 1
+        halfWeight.nearWeight = 0.5;  // weights do not sum to 1
         check(!buildDoviRetention(info, halfWeight, 1000.0, r),
               "weights not summing to one: retention refuses");
 
@@ -265,14 +265,14 @@ int main() {
               "negative anchor weight: retention refuses");
     }
 
-    // ---- 5) CM4 的 midtone / clipping 控制只在 L8 锚点上生效 ----
+    // ---- 5) CM4 midtone / clipping controls take effect only on L8 anchors ----
     {
         DoviCm4Info info;
         info.count = 1;
         info.anchors[0] = anchorAt(1000.0);
         neutralise(info.anchors[0]);
         info.anchors[0].fromLevel8 = true;
-        info.anchors[0].targetMidContrast = 2400;  // 提高中间调对比
+        info.anchors[0].targetMidContrast = 2400;  // raise midtone contrast
         std::array<float, kDoviRetentionEntries> r;
         check(buildDoviRetention(info, singleAnchor(info.anchors[0]), 1000.0, r),
               "L8 mid contrast: retention builds");
@@ -283,16 +283,16 @@ int main() {
         check(close(double(r[kDoviRetentionEntries - 1]), 1.0, 1e-4),
               "L8 mid contrast: white point is preserved");
 
-        // 同样的字放在 L2 锚点上必须完全被忽略：CM2.9 没有这两个控制。
+        // The same words on an L2 anchor must be ignored entirely: CM2.9 has neither control.
         DoviCm4Info l2 = info;
         l2.anchors[0].fromLevel8 = false;
         check(buildDoviRetention(l2, singleAnchor(l2.anchors[0]), 1000.0, r),
               "L2 anchor with L8-only words: retention builds");
         check(allNeutral(r), "L2 anchor: midtone/clipping words are ignored");
 
-        // Highlight Clipping：只压高光，白点明显下降，暗部不动。
-        // 2800 按规范 code/4096-0.5 解出 0.1836（旧实现 code/2048-1 解出 0.3672，
-        // 是规范值的两倍）。独立推算 r[256]：q=1 经软膝后 ratio=0.7283。
+        // Highlight Clipping: compresses only highlights; the white point drops clearly, shadows stay.
+        // 2800 decodes to 0.1836 with the specified code/4096-0.5 (the old code/2048-1 gave 0.3672,
+        // twice the specified value). Independent derivation of r[256]: q=1 after the soft knee gives ratio=0.7283.
         info.anchors[0].targetMidContrast = 2048;
         info.anchors[0].clipTrim = 2800;
         check(buildDoviRetention(info, singleAnchor(info.anchors[0]), 1000.0, r),
@@ -302,7 +302,7 @@ int main() {
               "L8 highlight clipping: white point compressed to ~0.73");
         check(finiteTable(r) && withinBounds(r), "L8 highlight clipping: finite and clamped");
 
-        // L8 块里没带 midtone/clipping 字段（libdovi 留 0）时等价于中性。
+        // An L8 block without midtone/clipping fields (libdovi leaves 0) is equivalent to neutral.
         DoviCm4Info absent;
         absent.count = 1;
         absent.anchors[0] = anchorAt(1000.0);
@@ -314,16 +314,16 @@ int main() {
               "absent L8 midtone/clipping fields: neutral");
     }
 
-    // ---- 6) 两个锚点按 PQ 距离权重混合：先算响应，再线性加权 ----
+    // ---- 6) Two anchors mixed by PQ distance weight: compute responses first, then weight linearly ----
     {
         DoviCm4Info info;
         info.count = 2;
         info.anchors[0] = anchorAt(600.0);
         neutralise(info.anchors[0]);
-        info.anchors[0].trimSlope = 2200;  // 激进
+        info.anchors[0].trimSlope = 2200;  // aggressive
         info.anchors[1] = anchorAt(1000.0);
         neutralise(info.anchors[1]);
-        info.anchors[1].trimSlope = 1800;  // 保守
+        info.anchors[1].trimSlope = 1800;  // conservative
 
         std::array<float, kDoviRetentionEntries> blended, low, high;
         DoviCm4Selection both;
@@ -347,9 +347,9 @@ int main() {
               "two anchors: blended table is finite and clamped");
     }
 
-    // ---- 7) 算子本身的防御行为 ----
+    // ---- 7) Defensive behaviour of the operator itself ----
     {
-        DoviCm4Anchor noTarget;  // targetMaxPq == 0 -> 没有可用锚点
+        DoviCm4Anchor noTarget;  // targetMaxPq == 0 -> no usable anchor
         const double in[3] = {123.0, 45.0, 6.0};
         double out[3];
         doviTrimApply(noTarget, in, out);
@@ -358,7 +358,7 @@ int main() {
 
         DoviCm4Anchor dark = anchorAt(1000.0);
         neutralise(dark);
-        dark.trimSlope = 1024;  // 0.5x：一切都该变暗
+        dark.trimSlope = 1024;  // 0.5x: everything should get darker
         const double midGrey[3] = {500.0, 500.0, 500.0};
         doviTrimApply(dark, midGrey, out);
         check(out[0] < 500.0, "operator slope 0.5: mid grey goes down");
@@ -423,20 +423,20 @@ int main() {
     }
 
     // ---------------------------------------------------------------------
-    // L2/L8 字值解码公式（2026-11-30 回归防护）
+    // L2/L8 word decoding formula (2026-11-30 regression guard)
     //
-    // CB1 R1.3.0 `CB1/docs/CREATIVE-MAPPING.md` 给的是：
+    // CB1 R1.3.0 `CB1/docs/CREATIVE-MAPPING.md` gives:
     //   slope  = code/4096 + 0.5      offset = code/4096 - 0.5
-    //   power  = code/4096 + 0.5      中性码字 2048
+    //   power  = code/4096 + 0.5      neutral code word 2048
     //
-    // 之前这里是 code/2048（斜率两倍）。这个错误极难发现，因为两条公式在
-    // 中性点 2048 都恰好得 1.0--所有以中性锚点为基准的断言都会通过。
-    // 所以下面**必须**用非中性码字钉住，否则等于没测。
+    // This used to be code/2048 (twice the slope). The error is very hard to spot because both formulas
+    // give exactly 1.0 at the neutral point 2048 -- every assertion based on a neutral anchor passes.
+    // So the checks below **must** pin non-neutral code words, otherwise nothing is tested.
     // ---------------------------------------------------------------------
     {
         namespace d = dovi_cm4_trim_detail;
 
-        // 中性码字：三个字段都必须落回中性。
+        // Neutral code word: all three fields must come back neutral.
         check(close(d::slopeOf(makeWord(2048, 0, 0)), 1.0, 1e-9),
               "decode: slope 2048 is unity");
         check(close(d::offsetOf(makeWord(0, 2048, 0)), 0.0, 1e-9),
@@ -444,27 +444,27 @@ int main() {
         check(close(d::powerOf(makeWord(0, 0, 2048), DoviCm4TrimTuning{}), 1.0, 1e-9),
               "decode: power 2048 is unity");
 
-        // 非中性码字：规范值是 code/4096 ± 0.5，不是 code/2048。
-        // 1024 -> 0.75（旧实现给 0.5，偏低 33.3%）
+        // Non-neutral code words: the specified value is code/4096 +/- 0.5, not code/2048.
+        // 1024 -> 0.75 (the old implementation gave 0.5, 33.3% low)
         check(close(d::slopeOf(makeWord(1024, 0, 0)), 0.75, 1e-9),
               "decode: slope 1024 is 0.75 (spec code/4096+0.5, NOT code/2048=0.5)");
-        // 3072 -> 1.25（旧实现给 1.5，偏高 20%）
+        // 3072 -> 1.25 (the old implementation gave 1.5, 20% high)
         check(close(d::slopeOf(makeWord(3072, 0, 0)), 1.25, 1e-9),
               "decode: slope 3072 is 1.25 (spec, NOT code/2048=1.5)");
-        // offset 1024 -> -0.25（旧实现给 -0.5）
+        // offset 1024 -> -0.25 (the old implementation gave -0.5)
         check(close(d::offsetOf(makeWord(0, 1024, 0)), -0.25, 1e-9),
               "decode: offset 1024 is -0.25 (spec code/4096-0.5, NOT code/2048-1=-0.5)");
-        // offset 3072 -> +0.25（旧实现给 +0.5）
+        // offset 3072 -> +0.25 (the old implementation gave +0.5)
         check(close(d::offsetOf(makeWord(0, 3072, 0)), 0.25, 1e-9),
               "decode: offset 3072 is +0.25 (spec, NOT code/2048-1=+0.5)");
 
-        // 端点：4095 -> 4095/4096+0.5 = 1.49976（旧实现 1.99951，接近 2）
+        // End point: 4095 -> 4095/4096+0.5 = 1.49976 (old implementation 1.99951, close to 2)
         check(close(d::slopeOf(makeWord(4095, 0, 0)), 4095.0 / 4096.0 + 0.5, 1e-9),
               "decode: slope 4095 is ~1.4998 (spec), not ~2.0");
         check(d::slopeOf(makeWord(4095, 0, 0)) < 1.51,
               "decode: slope never reaches the old double-rate ~2.0");
 
-        // 缺字段（0）仍按中性推断，这条不能因为改公式而退化。
+        // A missing field (0) is still inferred as neutral; this must not regress with the formula change.
         check(close(d::slopeOf(makeWord(0, 0, 0)), 1.0, 1e-9),
               "decode: absent slope stays neutral 1.0");
         check(close(d::offsetOf(makeWord(0, 0, 0)), 0.0, 1e-9),

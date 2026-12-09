@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Extra NPC startup windows may use strong admission, never normal vote accumulation."""
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -38,7 +39,7 @@ class StartupAdmissionTests(unittest.TestCase):
             self.engine.step(self.pcm,101.5)
             self.assertEqual(self.display.snapshot(101.5)['translated_text'],'')
             self.assertTrue(self.engine.step_probe(self.pcm,101.75))
-            self.assertEqual(self.display.snapshot(101.75)['translated_text'],'第一段长话')
+            self.assertEqual(self.display.snapshot(101.75)['translated_text'],'\u7b2c\u4e00\u6bb5\u957f\u8bdd')
             self.assertEqual(self.engine.state.anchor.capture_timestamp,101.75)
 
     def test_failed_extra_windows_leave_original_pending_confirmation_intact(self):
@@ -52,7 +53,7 @@ class StartupAdmissionTests(unittest.TestCase):
                 self.assertEqual(self.engine.base.tracker.hits,1)
                 self.assertEqual(self.display.snapshot(end)['translated_text'],'')
             self.engine.step(self.pcm,102.)
-            self.assertEqual(self.display.snapshot(102.)['translated_text'],'第一段长话')
+            self.assertEqual(self.display.snapshot(102.)['translated_text'],'\u7b2c\u4e00\u6bb5\u957f\u8bdd')
         self.assertEqual((self.lib.cfg.interval,self.lib.cfg.confirm),(.5,2))
 
     def test_rivals_ambiguity_incomplete_coverage_and_wrong_current_sound_cannot_publish(self):

@@ -47,7 +47,7 @@ def descendants(item):
 
 def song(index=3,title='Coastline Drive',artist='Demo Artist'):
     rows=[dict(index=i,startSeconds=i*3,endSeconds=i*3+2,
-               original=f'Original lyric {i}',translation=f'第{i}句，沿着海岸向前开')
+               original=f'Original lyric {i}',translation=f'\u7b2c{i}\u53e5\uff0c\u6cbf\u7740\u6d77\u5cb8\u5411\u524d\u5f00')
           for i in range(max(0,index-1),min(40,index+2))] if index>=0 else []
     return dict(visible=True,audioId='game-song-01',title=title,artist=artist,currentIndex=index,cues=rows)
 
@@ -99,7 +99,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     check('English song titles use Medium and artists use Regular',
           title.family().startswith('Roboto Condensed') and artist.family().startswith('Roboto Condensed')
           and title.weight()==QFont.Medium and artist.weight()==QFont.Normal)
-    show('right',song(title='海岸公路',artist='示例歌手'),displayMode=1)
+    show('right',song(title='\u6d77\u5cb8\u516c\u8def',artist='\u793a\u4f8b\u6b4c\u624b'),displayMode=1)
     en, title, artist = (face(n) for n in ('currentVerticalLyric','songTitle','songArtist'))
     check('original-only English uses the same 25px Regular face',
           en.family().startswith('Roboto Condensed') and en.weight()==QFont.Normal and en.pixelSize()==25 and not en.italic())
@@ -109,7 +109,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     check('passive overlay does not take input',not overlay.isEnabled() and not overlay.hasActiveFocus())
     for position in ('right','left','top','bottom'):
         show(position,song())
-        check(position+' draws actual current lyrics',value(overlay,'hasLyrics') and value(overlay,'currentText')=='第3句，沿着海岸向前开')
+        check(position+' draws actual current lyrics',value(overlay,'hasLyrics') and value(overlay,'currentText')=='\u7b2c3\u53e5\uff0c\u6cbf\u7740\u6d77\u5cb8\u5411\u524d\u5f00')
         check(position+' metadata rule',value(overlay,'metadataVisible')==(position in ('right','left')))
         if position in ('right','left'):
             previous,following=(next(x for x in descendants(overlay) if x.objectName()==f'verticalLyric{i}') for i in (2,4))
@@ -135,9 +135,9 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
             check(f'{position} {w}x{h} keeps line count',value(item,'lineCount')==1)
             check(f'{position} {w}x{h} keeps the current lyric at regular weight',value(item,'font').weight()==QFont.Normal)
     window.resize(1920,1080)
-    wrap_song=song(title='沿着海岸线穿过夜色去看城市灯火')
+    wrap_song=song(title='\u6cbf\u7740\u6d77\u5cb8\u7ebf\u7a7f\u8fc7\u591c\u8272\u53bb\u770b\u57ce\u5e02\u706f\u706b')
     current_cue=wrap_song['cues'][1]
-    current_cue['translation']='沿着海岸线穿过夜色去看城市灯火'
+    current_cue['translation']='\u6cbf\u7740\u6d77\u5cb8\u7ebf\u7a7f\u8fc7\u591c\u8272\u53bb\u770b\u57ce\u5e02\u706f\u706b'
     current_cue['original']='We follow the coastline through the night to see the city lights.'
     for position in ('right','left'):
         show(position,wrap_song)
@@ -160,10 +160,10 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
         check(f'cue {index} cache remains bounded',value(model,'count')<=9)
         check(f'cue {index} selects current line',value(overlay,'currentCueIndex')==index)
     show('right',song(1));check('backward replay uses new window',value(overlay,'currentCueIndex')==1)
-    music_caption=dict(visible=True,source='music',original='Original lyric 3',translation='第3句，沿着海岸向前开',audioId='game-song-01')
+    music_caption=dict(visible=True,source='music',original='Original lyric 3',translation='\u7b2c3\u53e5\uff0c\u6cbf\u7740\u6d77\u5cb8\u5411\u524d\u5f00',audioId='game-song-01')
     show('right',song(),caption=dict(visible=True,channels=[music_caption]))
     check('music caption is not drawn twice',not value(radio,'captionVisible'))
-    npc=dict(visible=True,source='npc',original='NPC line',translation='路人的一句话。',audioId='npc-01')
+    npc=dict(visible=True,source='npc',original='NPC line',translation='\u8def\u4eba\u7684\u4e00\u53e5\u8bdd\u3002',audioId='npc-01')
     show('right',song(),caption=dict(visible=True,channels=[music_caption,npc]))
     check('side lyrics suppress NPC captions',not value(radio,'captionVisible') and value(overlay,'hasLyrics'))
     s=state('bottom',song(),caption=dict(visible=True,channels=[npc]));s['position']='belowOfficial';host.setProperty('hudState',s);settle()
@@ -171,7 +171,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     show('left',song(),rect=QRectF(160,90,1600,900))
     check('letterbox geometry uses the video content',QRectF(160,90,1600,900).contains(value(overlay,'lyricsBounds')))
     # Radio speech can be mixed with music. Only shared positions arbitrate.
-    speech=dict(visible=True,source='radio',original='The host speaks over this song.',translation='主持人正在这首歌上说话。',audioId='radio-host')
+    speech=dict(visible=True,source='radio',original='The host speaks over this song.',translation='\u4e3b\u6301\u4eba\u6b63\u5728\u8fd9\u9996\u6b4c\u4e0a\u8bf4\u8bdd\u3002',audioId='radio-host')
     for mode in (0,1,2):
         for caption_position in ('belowOfficial','top','aboveOfficial'):
             for lyric_position in ('right','left','top','bottom'):
@@ -179,7 +179,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
                      displayMode=mode,position=caption_position,layout=None)
                 conflict=(caption_position,lyric_position) in (('belowOfficial','bottom'),('top','top'))
                 label=f'mode {mode} radio {caption_position} lyrics {lyric_position}'
-                check(label+' preserves radio speech',value(radio,'captionVisible') and value(radio,'prefix')=='电台：')
+                check(label+' preserves radio speech',value(radio,'captionVisible') and value(radio,'prefix')=='\u7535\u53f0\uff1a')
                 check(label+' displays lyrics exactly when positions differ',overlay.isVisible()!=conflict)
                 check(label+' preserves the song while temporarily hidden',value(overlay,'hasTrack'))
                 # Let the current line advance behind the radio, then end speech.
@@ -210,7 +210,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     long_song=song()
     for cue in long_song['cues']:
         cue['original']='The coastline keeps calling through the city lights. '*6
-        cue['translation']='我们沿着海岸线一路向前开，城市的灯火仍在远处闪耀。'*6
+        cue['translation']='\u6211\u4eec\u6cbf\u7740\u6d77\u5cb8\u7ebf\u4e00\u8def\u5411\u524d\u5f00\uff0c\u57ce\u5e02\u7684\u706f\u706b\u4ecd\u5728\u8fdc\u5904\u95ea\u8000\u3002'*6
     def ink_band(row):
         inset=(row.height()-value(row,'textHeight'))/2
         return row.mapRectToScene(QRectF(0,inset-1,row.width(),value(row,'textHeight')+2))
@@ -223,10 +223,10 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
               and value(overlay,'lyricsBounds').adjusted(-.01,-.01,.01,.01).contains(ink_band(rows[1])))
     # This 24-character cue previously elided at the default size in 360 px.
     moderate=song()
-    moderate['cues'][1]['translation']='今晚沿着海岸公路一直开直到清晨我们再一起回到熟悉'
+    moderate['cues'][1]['translation']='\u4eca\u665a\u6cbf\u7740\u6d77\u5cb8\u516c\u8def\u4e00\u76f4\u5f00\u76f4\u5230\u6e05\u6668\u6211\u4eec\u518d\u4e00\u8d77\u56de\u5230\u719f\u6089'
     moderate['cues'][1]['original']='The sun will rise when the night is over'
     long_pair=song()
-    long_pair['cues'][1]['translation']='我们沿着没有路灯的海岸一路往前开经过最后一座桥等第一道晨光慢慢照亮海面再把车窗摇下来'
+    long_pair['cues'][1]['translation']='\u6211\u4eec\u6cbf\u7740\u6ca1\u6709\u8def\u706f\u7684\u6d77\u5cb8\u4e00\u8def\u5f80\u524d\u5f00\u7ecf\u8fc7\u6700\u540e\u4e00\u5ea7\u6865\u7b49\u7b2c\u4e00\u9053\u6668\u5149\u6162\u6162\u7167\u4eae\u6d77\u9762\u518d\u628a\u8f66\u7a97\u6447\u4e0b\u6765'
     long_pair['cues'][1]['original']='We drove along the unlit coast, passed the last bridge, and waited for the first light to reach the water before rolling down the windows.'
     long_neighbor=song()
     for language in ('translation','original'):

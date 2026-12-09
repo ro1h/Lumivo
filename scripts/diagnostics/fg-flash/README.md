@@ -11,7 +11,7 @@ CSV output. A black sample is evidence of black pixels, not proof of a bug.
 XeSS-internal generated frames and panel scanout are not measured.
 
 The exact tested build recipe, generated presenter and hashed input libraries
-are preserved in `E:/项目/Lumivo/reports/fg-source-flash-20261008` and the matching
+are preserved in `E:/Projects/Lumivo/reports/fg-source-flash-20261008` and the matching
 diagnostic ZIP. Base product commit: `71723e0249a17764696796fd204a6eb69d6da276`.
 Final GUI SHA256: `4c38d320585ff545dac231910fe7f64b71a2930af5e164f6c40fb32fce9804a1`.
 See `docs/FG_SOURCE_FLASH_REPORT_2026-10-08.md` for tests and limitations.

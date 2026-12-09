@@ -71,18 +71,8 @@ SignedUninstaller=yes
 SignedUninstallerDir={#OutputDir}
 #endif
 
-; Chinese translations are unofficial Inno Setup languages; include them when the
-; compiler has them, so the script builds with a stock Inno Setup too.
-#define HasZhCN FileExists(CompilerPath + "Languages\ChineseSimplified.isl")
-#define HasZhTW FileExists(CompilerPath + "Languages\ChineseTraditional.isl")
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
-#if HasZhCN
-Name: "zhcn"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
-#endif
-#if HasZhTW
-Name: "zhtw"; MessagesFile: "compiler:Languages\ChineseTraditional.isl"
-#endif
 Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -93,47 +83,11 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [CustomMessages]
 en.CloseLumivo=Close the Lumivo instance in this folder and try again.
-#if HasZhCN
-zhcn.CloseLumivo=请先退出此目录中的 Lumivo，再重试。
-#endif
 en.SeparateFolder=Select a folder without another Lumivo installation or portable copy.
-#if HasZhCN
-zhcn.SeparateFolder=请选择未安装 Lumivo 且没有便携版的目录。
-#endif
 en.AlreadyInstalled=This edition is already installed at %1. Use that location, or uninstall it before choosing another.
-#if HasZhCN
-zhcn.AlreadyInstalled=此版本已安装在 %1。请使用原目录，或卸载后再更换安装位置。
-#endif
 en.UnsafeFolder=Select a local folder without symbolic links or junctions in its path.
-#if HasZhCN
-zhcn.UnsafeFolder=请选择路径中没有符号链接或目录连接的本地文件夹。
-#endif
 en.VersionWriteFailed=Lumivo could not save the active version. Check that the installation folder is writable.
-#if HasZhCN
-zhcn.VersionWriteFailed=Lumivo 无法保存当前版本。请检查安装目录是否可写。
-#endif
 en.InstalledVersion=The active installation already has a newer version of Lumivo.
-#if HasZhCN
-zhcn.InstalledVersion=当前安装目录已使用更新版本的 Lumivo。
-#endif
-#if HasZhTW
-zhtw.CloseLumivo=請先結束此資料夾中的 Lumivo，再試一次。
-#endif
-#if HasZhTW
-zhtw.SeparateFolder=請選擇沒有 Lumivo 安裝或可攜版的資料夾。
-#endif
-#if HasZhTW
-zhtw.AlreadyInstalled=此版本已安裝在 %1。請使用原位置，或解除安裝後再選其他位置。
-#endif
-#if HasZhTW
-zhtw.UnsafeFolder=請選擇路徑中沒有符號連結或目錄接合點的本機資料夾。
-#endif
-#if HasZhTW
-zhtw.VersionWriteFailed=無法儲存目前的 Lumivo 版本。請確認安裝資料夾可寫入。
-#endif
-#if HasZhTW
-zhtw.InstalledVersion=目前安裝的 Lumivo 版本較新。
-#endif
 ja.CloseLumivo=このフォルダーの Lumivo を終了してから、もう一度お試しください。
 ja.SeparateFolder=別の Lumivo やポータブル版が入っていないフォルダーを選んでください。
 ja.AlreadyInstalled=このエディションは %1 にインストールされています。同じ場所を使うか、先にアンインストールしてください。
@@ -179,12 +133,6 @@ ru.InstalledVersion=Уже используется более новая вер
 
 [Messages]
 en.WelcomeLabel2=This will install Lumivo {#AppVersionLabel} for your Windows account.%n%nYou can choose an installation folder and whether to add a desktop shortcut.
-#if HasZhCN
-zhcn.WelcomeLabel2=此向导将为当前 Windows 用户安装 Lumivo {#AppVersion}。%n%n你可以选择安装位置，以及是否创建桌面快捷方式。
-#endif
-#if HasZhTW
-zhtw.WelcomeLabel2=此精靈將為目前的 Windows 使用者安裝 Lumivo {#AppVersion}。%n%n你可以選擇安裝位置，以及是否建立桌面捷徑。
-#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

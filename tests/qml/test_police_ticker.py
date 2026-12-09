@@ -71,17 +71,17 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
         return dict(type=kind, description=kind, colorKey=color, updatedAt=stamp)
 
     base = dict(visual=dict(state='lost', updatedAt=99), search=dict(state='active', updatedAt=99),
-                mobility=dict(mode='car', description='红色跑车', colorKey='red', updatedAt=90),
-                location=dict(place='繁缕街', source='officer', updatedAt=98),
-                threat=dict(label='确认持械',certainty='confirmed',updatedAt=98),
-                deployments=[dict(unit='空中单位',stage='on_scene',updatedAt=98),
-                             dict(unit='战术单位',stage='en_route',updatedAt=98)],
-                clothing=[dict(subjectId='suspect_a', parts=dict(headgear=part('棒球帽','black'),
-                    top=part('战术背心','blue'), bottom=part('长裤','black'))),
-                    dict(subjectId='suspect_b', parts=dict(top=part('夹克','red',85)))])
-    short = dict(visible=True, identity='short', speakerRole='officer', text='注意前方路口。', updatedAt=99)
+                mobility=dict(mode='car', description='\u7ea2\u8272\u8dd1\u8f66', colorKey='red', updatedAt=90),
+                location=dict(place='\u7e41\u7f15\u8857', source='officer', updatedAt=98),
+                threat=dict(label='\u786e\u8ba4\u6301\u68b0',certainty='confirmed',updatedAt=98),
+                deployments=[dict(unit='\u7a7a\u4e2d\u5355\u4f4d',stage='on_scene',updatedAt=98),
+                             dict(unit='\u6218\u672f\u5355\u4f4d',stage='en_route',updatedAt=98)],
+                clothing=[dict(subjectId='suspect_a', parts=dict(headgear=part('\u68d2\u7403\u5e3d','black'),
+                    top=part('\u6218\u672f\u80cc\u5fc3','blue'), bottom=part('\u957f\u88e4','black'))),
+                    dict(subjectId='suspect_b', parts=dict(top=part('\u5939\u514b','red',85)))])
+    short = dict(visible=True, identity='short', speakerRole='officer', text='\u6ce8\u610f\u524d\u65b9\u8def\u53e3\u3002', updatedAt=99)
     long = dict(visible=True, identity='long', speakerRole='dispatcher', updatedAt=99,
-                text='各单位请注意，嫌犯驾驶一辆红色跑车向高速公路方向逃离。保持警戒，注意沿途车辆；空中单位继续观察，地面单位前往附近路口协助搜索。')
+                text='\u5404\u5355\u4f4d\u8bf7\u6ce8\u610f\uff0c\u5acc\u72af\u9a7e\u9a76\u4e00\u8f86\u7ea2\u8272\u8dd1\u8f66\u5411\u9ad8\u901f\u516c\u8def\u65b9\u5411\u9003\u79bb\u3002\u4fdd\u6301\u8b66\u6212\uff0c\u6ce8\u610f\u6cbf\u9014\u8f66\u8f86\uff1b\u7a7a\u4e2d\u5355\u4f4d\u7ee7\u7eed\u89c2\u5bdf\uff0c\u5730\u9762\u5355\u4f4d\u524d\u5f80\u9644\u8fd1\u8def\u53e3\u534f\u52a9\u641c\u7d22\u3002')
     apply(base, short)
     short_card, short_caption, short_height = card.width(), plate().width(), card.height()
     check('short status uses content width below its 300px ceiling', 260 <= short_card < 300)
@@ -112,7 +112,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     ages = [x for x in descendants(hud) if x.isVisible() and x.objectName() in
             ('policeVisualAge','policeSearchAge','policeMobilityAge','policeLocationAge','policeAppearanceAge','policeClothingAge','policeDeploymentTime')]
     check('only visual headline retains a visible timer', [x.objectName() for x in ages] == ['policeVisualAge'])
-    check('headline timer tracks visual fact rather than newest unrelated report', val(ages[0], 'text') == '1秒前')
+    check('headline timer tracks visual fact rather than newest unrelated report', val(ages[0], 'text') == '1\u79d2\u524d')
     units = visible('policeDeploymentChip')
     labels = visible('policeDeploymentLabel')
     check('air and tactical units use equal widths on the same row',
@@ -139,7 +139,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     check('no clothing colour dots introduced', not visible('policeClothingColorDot'))
     descriptions = visible('policeClothingDescription')
     check('clothing preserves reported type order',
-          [val(x,'text') for x in descriptions] == ['棒球帽','战术背心','长裤','夹克'])
+          [val(x,'text') for x in descriptions] == ['\u68d2\u7403\u5e3d','\u6218\u672f\u80cc\u5fc3','\u957f\u88e4','\u5939\u514b'])
     check('every suspect heading and garment is horizontally centred',
           all(QQmlExpression(engine.rootContext(),x,'horizontalAlignment === Qt.AlignHCenter').evaluate()[0]
               for x in visible('policeAppearanceSubject')+descriptions))
@@ -147,7 +147,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     # slots; one, two and three garments use equally spaced cell centres.
     for count in (1,2,3):
         sparse = copy.deepcopy(base)
-        parts = [('headgear',part('棒球帽','black')),('top',part('夹克','red')),('bottom',part('长裤','black'))]
+        parts = [('headgear',part('\u68d2\u7403\u5e3d','black')),('top',part('\u5939\u514b','red')),('bottom',part('\u957f\u88e4','black'))]
         sparse['clothing'][1]['parts'] = dict(parts[:count])
         apply(sparse,short)
         b = visible('policeAppearanceRow')[1]
@@ -157,8 +157,8 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
         check(f'{count} reported garments have evenly spaced centred slots',
               len(centres) == count and all(abs(y-(i+.5)*area.height()/count) <= .5 for i,y in enumerate(centres)))
     overloaded = copy.deepcopy(base)
-    overloaded['clothing'].append(dict(subjectId='suspect_c',parts=dict(top=part('第三人上衣','white'))))
-    overloaded['clothing'][0]['parts']['fullBody'] = part('连体服','green')
+    overloaded['clothing'].append(dict(subjectId='suspect_c',parts=dict(top=part('\u7b2c\u4e09\u4eba\u4e0a\u8863','white'))))
+    overloaded['clothing'][0]['parts']['fullBody'] = part('\u8fde\u4f53\u670d','green')
     apply(overloaded,short)
     check('no third suspect can appear even with an over-capacity snapshot',
           len(visible('policeAppearanceRow')) == 2 and all(val(x,'subjectId') != 'suspect_c' for x in visible('policeAppearanceRow')))
@@ -172,8 +172,8 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     apply(dict(clothing=[overloaded['clothing'][2]]),short)
     check('an unsupported third-person-only snapshot does not create an empty status card',
           not visible('policeAppearanceRow') and not val(hud,'hasAnyStatus'))
-    anonymous = dict(appearance=dict(subjectId='unattributed', description='身高已通报', reportId='one-report', updatedAt=99),
-                     clothing=[dict(subjectId='unattributed', reportId='one-report', parts=dict(top=part('开衫','brown')))])
+    anonymous = dict(appearance=dict(subjectId='unattributed', description='\u8eab\u9ad8\u5df2\u901a\u62a5', reportId='one-report', updatedAt=99),
+                     clothing=[dict(subjectId='unattributed', reportId='one-report', parts=dict(top=part('\u5f00\u886b','brown')))])
     apply(anonymous, short)
     check('appearance and clothing in the same report share one generic person column',
           len(val(hud,'appearanceColumns')) == 1 and len(visible('policeAppearanceRow')) == 1)
@@ -183,18 +183,18 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     check('unbound reports keep distinct stable presentation keys',
           len(val(hud,'appearanceColumns')) == 2
           and len({p['columnKey'] for p in val(hud,'appearanceColumns')}) == 2)
-    named = dict(appearance=dict(subjectId='jason_duval', name='杰森·杜瓦尔',
+    named = dict(appearance=dict(subjectId='jason_duval', name='\u6770\u68ee·\u675c\u74e6\u5c14',
                                  identityConfirmed=True, updatedAt=99))
     apply(named, short)
     check('confirmed name alone opens the existing appearance section',
           val(hud,'hasAnyStatus') and len(visible('policeAppearanceRow')) == 1
-          and any(val(item,'text') == '杰森·杜瓦尔' for item in visible('policeAppearanceSubject')))
+          and any(val(item,'text') == '\u6770\u68ee·\u675c\u74e6\u5c14' for item in visible('policeAppearanceSubject')))
     check('normalized named identity uses the existing confirmation badge',
-          any(val(item,'text') == '身份已确认' for item in visible('policeIdentityLabel')))
-    apply(dict(appearances=[named['appearance'],dict(subjectId='lucia_caminos', name='露西娅·卡米诺斯',
+          any(val(item,'text') == '\u8eab\u4efd\u5df2\u786e\u8ba4' for item in visible('policeIdentityLabel')))
+    apply(dict(appearances=[named['appearance'],dict(subjectId='lucia_caminos', name='\u9732\u897f\u5a05·\u5361\u7c73\u8bfa\u65af',
                                                    identityConfirmed=True, updatedAt=99)]), short)
     check('two confirmed names keep two separate centered person columns',
-          {val(item,'text') for item in visible('policeAppearanceSubject')} == {'杰森·杜瓦尔','露西娅·卡米诺斯'}
+          {val(item,'text') for item in visible('policeAppearanceSubject')} == {'\u6770\u68ee·\u675c\u74e6\u5c14','\u9732\u897f\u5a05·\u5361\u7c73\u8bfa\u65af'}
           and len(val(hud,'appearanceColumns')) == 2)
     apply(dict(appearance=dict(named['appearance'], identityConfirmed=False)), short)
     check('an unconfirmed name alone does not imply identified appearance', not val(hud,'hasAnyStatus'))
@@ -220,7 +220,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     check('unrelated update does not brighten old location', abs(val(visible('policeLocationValue')[0],'color').redF()-old) < .001)
     check('unrelated update does not brighten old clothing', val(visible('policeClothingDescription')[-1],'color') == before)
     # Long text hits the ceiling; the whole source remains in the ticker.
-    long_place = '繁缕街上的鲍威尔建材仓库以北、沿滨海道路前往高速公路出口附近'
+    long_place = '\u7e41\u7f15\u8857\u4e0a\u7684\u9c8d\u5a01\u5c14\u5efa\u6750\u4ed3\u5e93\u4ee5\u5317\u3001\u6cbf\u6ee8\u6d77\u9053\u8def\u524d\u5f80\u9ad8\u901f\u516c\u8def\u51fa\u53e3\u9644\u8fd1'
     wide = copy.deepcopy(base)
     wide['location']['place'] = long_place
     apply(wide, long)
@@ -281,10 +281,10 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
             break
     check('panels shrink again after a long message', card.width() == short_card and plate().width() == short_caption)
     # Only unambiguous status-only repetitions can disappear; extra detail survives.
-    pure = dict(short, text='失去目视，继续搜索。', identity='pure')
+    pure = dict(short, text='\u5931\u53bb\u76ee\u89c6\uff0c\u7ee7\u7eed\u641c\u7d22\u3002', identity='pure')
     apply(base, pure)
     check('pure visual/search duplicate collapses into headline', val(hud,'captionRedundant') and not val(hud,'captionVisible'))
-    extra = dict(pure, text='失去目视，继续搜索。注意前方路口有来车。', identity='extra')
+    extra = dict(pure, text='\u5931\u53bb\u76ee\u89c6\uff0c\u7ee7\u7eed\u641c\u7d22\u3002\u6ce8\u610f\u524d\u65b9\u8def\u53e3\u6709\u6765\u8f66\u3002', identity='extra')
     apply(base, extra)
     check('tactical detail is never dropped by duplicate suppression', val(hud,'captionVisible'))
     regained = copy.deepcopy(base)
@@ -314,19 +314,19 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     win.setWidth(1920); win.setHeight(1080); QTest.qWait(30)
     hud.setProperty('videoRect',QRectF(0,0,1920,1080))
     more = copy.deepcopy(base)
-    more['deployments'].append(dict(unit='急救单位',stage='en_route',updatedAt=98))
+    more['deployments'].append(dict(unit='\u6025\u6551\u5355\u4f4d',stage='en_route',updatedAt=98))
     apply(more,short)
     check('a third support unit wraps and increases card height',
           len(visible('policeDeploymentChip')) == 3 and card.height() > short_height)
     apply(dict(visual=dict(state='regained',updatedAt=99)),short)
     check('removing optional intelligence shrinks both card dimensions',
           card.width() < short_card and card.height() < short_height)
-    apply(dict(threat=dict(label='可能持械',certainty='suspected',updatedAt=99)),short)
+    apply(dict(threat=dict(label='\u53ef\u80fd\u6301\u68b0',certainty='suspected',updatedAt=99)),short)
     check('armed-only information remains visible without inventing outfit rows',
           bool(visible('policeAppearanceHeading')) and bool(visible('policeThreatChip'))
           and not visible('policeAppearanceRow') and not visible('policeSupportSection'))
     # Each language remains unwrapped; bilingual puts smaller English below Chinese.
-    bilingual = dict(short,identity='two-language-rows',text='注意\n前方路口。',sourceText='Watch the junction.\nKeep clear of traffic.')
+    bilingual = dict(short,identity='two-language-rows',text='\u6ce8\u610f\n\u524d\u65b9\u8def\u53e3\u3002',sourceText='Watch the junction.\nKeep clear of traffic.')
     apply(base,bilingual)
     chinese_height = plate().height()
     hud.setProperty('showSourceText',True)
@@ -338,7 +338,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
           val(text_line,'lineCount') == val(source_line,'lineCount') == 1
           and plate().height() > chinese_height
           and ticker().y()+ticker().height() < source.y()
-          and val(ticker(),'text') == '注意 前方路口。'
+          and val(ticker(),'text') == '\u6ce8\u610f \u524d\u65b9\u8def\u53e3\u3002'
           and val(source,'text') == 'Watch the junction. Keep clear of traffic.')
     check('English is smaller than Chinese with matching centred text columns',
           val(source,'font').pixelSize() == 14 < val(ticker(),'font').pixelSize() == 16
@@ -375,28 +375,28 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
           val(ticker(),'offset') > before_zh and val(source,'offset') > before_en)
     hud.setProperty('reducedMotion',True)
     hud.setProperty('showSourceText',False)
-    apply(base,dict(short,identity='minimum-caption',text='收到。'))
+    apply(base,dict(short,identity='minimum-caption',text='\u6536\u5230\u3002'))
     check('very short radio stays at minimap width while the upper card is narrower',plate().width() == 300 and card.width() < plate().width())
     for source in ('cctv','witness'):
         report = dict(visual=dict(state='reported',source=source,updatedAt=99))
         apply(report,short)
         check(source+' indirect report uses the common received-report headline',
-              val(visible('policeVisualHeadline')[0],'text') == '接到报案'
+              val(visible('policeVisualHeadline')[0],'text') == '\u63a5\u5230\u62a5\u6848'
               and val(hud,'status')['visual']['source'] == source)
     apply(dict(wantedStyle=dict(state='reported',updatedAt=99)),short)
     check('wanted-only reported fallback uses the same received-report wording',
-          val(visible('policeVisualHeadline')[0],'text') == '接到报案')
+          val(visible('policeVisualHeadline')[0],'text') == '\u63a5\u5230\u62a5\u6848')
     groups = {
-        '空中单位在途': ('requested','ordered','authorized','dispatched','expected','en_route','arriving','deploying'),
-        '空中单位已到场': ('on_scene',),
-        '空中单位撤离中': ('withdrawing','returning'),
-        '空中单位已撤离': ('withdrawn',),
-        '空中单位不可用': ('unavailable','refueling'),
+        '\u7a7a\u4e2d\u5355\u4f4d\u5728\u9014': ('requested','ordered','authorized','dispatched','expected','en_route','arriving','deploying'),
+        '\u7a7a\u4e2d\u5355\u4f4d\u5df2\u5230\u573a': ('on_scene',),
+        '\u7a7a\u4e2d\u5355\u4f4d\u64a4\u79bb\u4e2d': ('withdrawing','returning'),
+        '\u7a7a\u4e2d\u5355\u4f4d\u5df2\u64a4\u79bb': ('withdrawn',),
+        '\u7a7a\u4e2d\u5355\u4f4d\u4e0d\u53ef\u7528': ('unavailable','refueling'),
     }
     for label, stages in groups.items():
         glyphs, tones = set(),set()
         for stage in stages:
-            raw = dict(unit='空中单位',stage=stage,label='旧的详细标签'+stage,updatedAt=98)
+            raw = dict(unit='\u7a7a\u4e2d\u5355\u4f4d',stage=stage,label='\u65e7\u7684\u8be6\u7ec6\u6807\u7b7e'+stage,updatedAt=98)
             apply(dict(deployments=[raw]),short)
             chip = visible('policeDeploymentChip')[0]
             glyph = next(x for x in descendants(chip) if val(x,'text') and x.objectName() != 'policeDeploymentLabel')
@@ -407,11 +407,11 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
                   and val(hud,'status')['deployments'][0] == raw)
             check(stage+' only confirms arrival for an explicit on-scene report',val(chip,'urgent') == (stage == 'on_scene'))
         check(label+' uses one shared glyph and emphasis',len(glyphs) == len(tones) == 1)
-    for stage,label in [('ordered','路障待部署'),('deploying','路障已设置'),('on_scene','路障已设置')]:
-        item = dict(unit='路障',stage=stage,label='匝道路障已设置' if stage=='on_scene' else '路障部署指令',updatedAt=98)
+    for stage,label in [('ordered','\u8def\u969c\u5f85\u90e8\u7f72'),('deploying','\u8def\u969c\u5df2\u8bbe\u7f6e'),('on_scene','\u8def\u969c\u5df2\u8bbe\u7f6e')]:
+        item = dict(unit='\u8def\u969c',stage=stage,label='\u531d\u9053\u8def\u969c\u5df2\u8bbe\u7f6e' if stage=='on_scene' else '\u8def\u969c\u90e8\u7f72\u6307\u4ee4',updatedAt=98)
         apply(dict(deployments=[item]),short)
         check(stage+' roadblock retains a clear deployment or set label',val(visible('policeDeploymentLabel')[0],'text') == label)
-    apply(dict(deployments=[dict(unit='空中单位',stage='reported',updatedAt=98)]),short)
+    apply(dict(deployments=[dict(unit='\u7a7a\u4e2d\u5355\u4f4d',stage='reported',updatedAt=98)]),short)
     check('unspecified support mention is subtitle-only',not visible('policeDeploymentChip') and val(hud,'supportNotice') is None)
     states = [('reported',True,'white'),('responding',False,'grey'),('pursuit',False,'white'),
               ('visual_lost',False,'white'),('heat_known',False,'red'),

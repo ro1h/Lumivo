@@ -13,29 +13,29 @@ ColumnLayout {
     VGroup {
         ProPresentationRows { }
         VRow {
-            label: qsTr("原画 / 增强对比")
-            hint: (lumivo.compareMode === 2 ? qsTr("在画面上按住左键拖动分割线：左边原画、右边增强。") : "") + (lumivo.compareMode !== 0 ? qsTr("对比时补帧暂停，关闭对比后恢复") : "")
+            label: qsTr("Original / enhanced comparison")
+            hint: (lumivo.compareMode === 2 ? qsTr("Hold the left button on the picture and drag the divider: original on the left, enhanced on the right.") : "") + (lumivo.compareMode !== 0 ? qsTr("Frame generation pauses while comparing and resumes when comparison is off") : "")
             VSeg {
                 objectName: "display-compare"
-                options: [{ id: "0", label: qsTr("关闭", "off") }, { id: "2", label: qsTr("分屏") }, { id: "1", label: qsTr("只看原画") }]
+                options: [{ id: "0", label: qsTr("Off", "off") }, { id: "2", label: qsTr("Split") }, { id: "1", label: qsTr("Original only") }]
                 current: String(lumivo.compareMode)
                 onPicked: id => lumivo.compareMode = Number(id)
             }
         }
         VRow {
-            label: qsTr("对照底图")
-            hint: qsTr("低延迟 NR 先行时，“增强前底图”是原图缩放，不是独立超分对照")
+            label: qsTr("Reference base")
+            hint: qsTr("With low-latency NR first, \"before enhancement\" is the original scaled up, not a separate super-resolution reference")
             visible: lumivo.compareMode !== 0
             VSeg {
                 objectName: "display-compare-base"
-                options: [{ id: "0", label: qsTr("输入原画") }, { id: "1", label: qsTr("增强前底图") }]
+                options: [{ id: "0", label: qsTr("Input original") }, { id: "1", label: qsTr("Before enhancement") }]
                 current: lumivo.compareBase ? "1" : "0"
                 onPicked: id => lumivo.compareBase = id === "1"
             }
         }
         VRow {
-            label: qsTr("按住 V 查看原画")
-            hint: qsTr("按键可在 设置 → 快捷键 里改")
+            label: qsTr("Hold V to see the original")
+            hint: qsTr("Keys can be changed under Settings → Shortcuts")
             VSwitch {
                 objectName: "display-hold-compare"
                 checked: lumivo.preferences.holdCompare !== false
@@ -43,19 +43,19 @@ ColumnLayout {
             }
         }
         VRow {
-            label: qsTr("画面比例")
-            hint: lumivo.aspectMode === 1 ? qsTr("原始 = 一个输出像素对一个屏幕像素") : lumivo.aspectMode === 2 ? qsTr("填满窗口，超出部分裁掉") : ""
+            label: qsTr("Aspect ratio")
+            hint: lumivo.aspectMode === 1 ? qsTr("Native = one output pixel per screen pixel") : lumivo.aspectMode === 2 ? qsTr("Fill the window and crop what overflows") : ""
             VSelect {
                 objectName: "display-aspect"
-                options: [{ id: "0", label: qsTr("适应") }, { id: "1", label: qsTr("原始像素") }, { id: "2", label: qsTr("填充裁切") }, { id: "3", label: qsTr("拉伸铺满") }, { id: "4", label: "16:9" }, { id: "5", label: "4:3" }, { id: "6", label: "21:9" }, { id: "7", label: qsTr("自适应超宽屏") }]
+                options: [{ id: "0", label: qsTr("Fit") }, { id: "1", label: qsTr("Native pixels") }, { id: "2", label: qsTr("Fill and crop") }, { id: "3", label: qsTr("Stretch to fill") }, { id: "4", label: "16:9" }, { id: "5", label: "4:3" }, { id: "6", label: "21:9" }, { id: "7", label: qsTr("Adaptive ultrawide") }]
                 value: options[lumivo.aspectMode]?.label ?? options[0].label
                 onPicked: id => lumivo.aspectMode = Number(id)
             }
         }
         VRow {
             visible: lumivo.aspectMode === 7
-            label: qsTr("中心保形")
-            hint: qsTr("窗口比片源宽时，让边缘承担更多横向拉伸。")
+            label: qsTr("Center shape preservation")
+            hint: qsTr("When the window is wider than the source, stretch the edges more than the center.")
             value: lumivo.adaptivePreservation + "%"
             VSlider {
                 objectName: "adaptive-preservation"
@@ -72,7 +72,7 @@ ColumnLayout {
         }
         VRow {
             visible: lumivo.aspectMode === 7
-            label: qsTr("超宽屏缩放")
+            label: qsTr("Ultrawide zoom")
             value: lumivo.adaptiveZoom + "%"
             VSlider {
                 objectName: "adaptive-zoom"
@@ -88,32 +88,32 @@ ColumnLayout {
             }
         }
         VRow {
-            label: qsTr("送显画面缩放")
-            hint: qsTr("默认高质量（Lanczos-2 AA 抗混叠），全屏与缩放画面更锐利；显卡吃紧时可切「省性能」使用双线性缩放")
+            label: qsTr("Display Output Scaling")
+            hint: qsTr("High Quality default (Lanczos-2 AA) keeps fullscreen and scaled video crisp; switch to 'Fast' (bilinear) if GPU headroom is tight")
             hintBelow: true
             VSeg {
                 objectName: "display-present-scaling"
-                options: [{ id: "high", label: qsTr("高质量（默认）") }, { id: "fast", label: qsTr("省性能") }]
+                options: [{ id: "high", label: qsTr("High Quality (Default)") }, { id: "fast", label: qsTr("Fast (Lower GPU)") }]
                 current: (lumivo.preferences.presentScaling || "high") === "fast" ? "fast" : "high"
                 onPicked: id => lumivo.setPreference("presentScaling", id)
             }
         }
         VRow {
-            label: qsTr("画面缩放与去黑边")
-            hint: qsTr("快速裁掉采集黑边或电影黑边，也可下方精细缩放与微调居中")
+            label: qsTr("Zoom & Black-Bar Crop")
+            hint: qsTr("Quickly crop capture overscan or cinema bars, or fine-tune zoom and pan below")
             hintBelow: true
             Flow {
                 Layout.fillWidth: true
                 spacing: 6
-                VButton { text: qsTr("重置"); ghost: true; onClicked: lumivo.applyQuickCropPreset("reset") }
-                VButton { text: qsTr("去 2% 边"); ghost: true; onClicked: lumivo.applyQuickCropPreset("overscan2") }
-                VButton { text: qsTr("去 5% 边"); ghost: true; onClicked: lumivo.applyQuickCropPreset("overscan5") }
-                VButton { text: qsTr("16:9 铺满"); ghost: true; onClicked: lumivo.applyQuickCropPreset("fill16x9") }
-                VButton { text: qsTr("21:9 铺满"); ghost: true; onClicked: lumivo.applyQuickCropPreset("fill21x9") }
+                VButton { text: qsTr("Reset"); ghost: true; onClicked: lumivo.applyQuickCropPreset("reset") }
+                VButton { text: qsTr("Crop 2%"); ghost: true; onClicked: lumivo.applyQuickCropPreset("overscan2") }
+                VButton { text: qsTr("Crop 5%"); ghost: true; onClicked: lumivo.applyQuickCropPreset("overscan5") }
+                VButton { text: qsTr("16:9 Fill"); ghost: true; onClicked: lumivo.applyQuickCropPreset("fill16x9") }
+                VButton { text: qsTr("21:9 Fill"); ghost: true; onClicked: lumivo.applyQuickCropPreset("fill21x9") }
             }
         }
         VRow {
-            label: qsTr("画面缩放倍率")
+            label: qsTr("Zoom Level")
             value: Math.round((lumivo.viewZoom || 1) * 100) + "%"
             VSlider {
                 objectName: "display-view-zoom"
@@ -128,7 +128,7 @@ ColumnLayout {
         }
         VRow {
             visible: Math.abs((lumivo.viewZoom || 1.0) - 1.0) > 0.005
-            label: qsTr("水平 / 垂直偏移")
+            label: qsTr("Horizontal / Vertical Pan")
             value: Math.round((lumivo.viewPanX ?? 0.5) * 100) + "% / " + Math.round((lumivo.viewPanY ?? 0.5) * 100) + "%"
             RowLayout {
                 spacing: 6
@@ -151,8 +151,8 @@ ColumnLayout {
             }
         }
         VRow {
-            label: qsTr("强制 SDR 预览")
-            hint: qsTr("HDR 片源也按 SDR 显示；与采集卡的“转为 SDR 显示”是同一设置")
+            label: qsTr("Force SDR preview")
+            hint: qsTr("HDR sources are shown as SDR too; the same setting as the capture card's \"Show as SDR\"")
             VSwitch {
                 objectName: "display-force-sdr"
                 checked: lumivo.captureForceSdr
@@ -160,31 +160,30 @@ ColumnLayout {
             }
         }
         VRow {
-            label: qsTr("HDR 输出格式")
-            hint: qsTr("HDR10（推荐，兼容全部补帧）；高精度浮点仅用于无补帧的精细调色，均需开启 Windows HDR")
-            VSeg { objectName: "display-hdr-output"; options: [{id:"0",label:"HDR10"},{id:"1",label:qsTr("高精度浮点")}]; current: String(lumivo.hdrOutputMode); onPicked: id => lumivo.hdrOutputMode = Number(id) }
+            label: qsTr("HDR output format")
+            hint: qsTr("HDR10 (recommended, works with all FG backends); High-precision float is for fine color grading without FG. Both require Windows HDR.")
+            VSeg { objectName: "display-hdr-output"; options: [{id:"0",label:"HDR10"},{id:"1",label:qsTr("High-Precision Float")}]; current: String(lumivo.hdrOutputMode); onPicked: id => lumivo.hdrOutputMode = Number(id) }
         }
         VRow {
-            label: qsTr("全屏自动开启系统 HDR")
-            hint: qsTr("全屏播放 HDR 片源（或开启 RTX Video HDR）时自动开启 Windows HDR，退出全屏后恢复")
+            label: qsTr("Auto-enable system HDR in fullscreen")
+            hint: qsTr("Automatically enables Windows HDR when playing HDR sources (or with RTX Video HDR on) in fullscreen, and restores it upon exiting fullscreen")
             VSwitch {
                 objectName: "display-auto-windows-hdr"
                 checked: lumivo.preferences.autoWindowsHdr === true
                 onToggled: checked => lumivo.setPreference("autoWindowsHdr", checked)
             }
         }
-        // HLG 自动识别（默认关闭）：issue #350。
         // HLG auto-detect (off by default, issue #350).
         VRow {
             objectName: "display-iptv-hlg"
-            label: qsTr("HLG 自动识别")
-            hint: qsTr("有些 IPTV 4K 频道是 HLG 却未在码流声明。「打开」按 HLG 处理 10 位以上的无声明流，SDR 片源会变暗，关掉即可；「扩展」再接受运营商转码的 8 位流（画面发白那种），暗部可能有色带。改后需重开片源。")
+            label: qsTr("HLG Auto-Detect")
+            hint: qsTr("Some 4K IPTV channels carry HLG without declaring it. \"On\" treats undeclared 10-bit+ streams as HLG (if an SDR source darkens, turn it off); \"Extended\" also accepts 8-bit carrier transcodes (the washed-out ones), though shadows may band slightly. Reopen the source after changing.")
             hintBelow: true
             VSeg {
                 objectName: "iptv-hlg-mode"
-                options: [{ id: "0", label: qsTr("关闭", "off") },
-                          { id: "1", label: qsTr("打开", "on") },
-                          { id: "2", label: qsTr("扩展") }]
+                options: [{ id: "0", label: qsTr("Off", "off") },
+                          { id: "1", label: qsTr("On", "on") },
+                          { id: "2", label: qsTr("Extended") }]
                 current: String(lumivo.iptvHlgMode)
                 onPicked: id => lumivo.iptvHlgMode = Number(id)
             }
@@ -193,19 +192,19 @@ ColumnLayout {
         VRow {
             objectName: "display-color-source"
             visible: lumivo.fileColorSource !== "unknown" && lumivo.fileColorSource !== ""
-            label: qsTr("当前颜色判定来源")
+            label: qsTr("Current color detection source")
             hint: {
                 var src = lumivo.fileColorSource
-                return src === "vui" ? qsTr("流内声明（VUI）––这是最可靠的依据，无需改动开关")
-                     : src === "iptv-hlg" ? qsTr("无声明，已按本页开关推断为 HLG")
-                     : src === "manual" ? qsTr("手动指定")
-                     : src === "sei" ? qsTr("SEI 声明")
-                     : qsTr("无声明，按默认推断为 SDR––如果是 IPTV 的 HLG 频道，请打开上面的开关")
+                return src === "vui" ? qsTr("Stream metadata (VUI), the most reliable source, no need to change the toggle")
+                     : src === "iptv-hlg" ? qsTr("Unflagged; inferred as HLG per the toggle on this page")
+                     : src === "manual" ? qsTr("Manual override")
+                     : src === "sei" ? qsTr("SEI Signaled")
+                     : qsTr("Unflagged; defaulted to SDR, if this is an IPTV HLG channel, turn on the switch above")
             }
             hintBelow: true
         }
 
-                // HDR 亮度曲线: a static curve. Unlike a plain exposure the
+                // HDR brightness curve: a static curve. Unlike a plain exposure the
                 // highlights are protected by construction.
                 VAccordion {
                     id: hdrCurveAccordion
@@ -213,12 +212,12 @@ ColumnLayout {
                     Layout.fillWidth: true
                     glyph: "sun"
                     hue: "#F5C84B"
-                    title: qsTr("HDR 亮度曲线")
-                    summary: lumivo.hdrCurve ? qsTr("已开启") : qsTr("已关闭")
+                    title: qsTr("HDR brightness curve")
+                    summary: lumivo.hdrCurve ? qsTr("On") : qsTr("Off")
                     on: lumivo.hdrCurve
                     onToggled: on => lumivo.hdrCurve = on
-                    // 曲线图（自定义）：由 C++ 用与着色器相同的公式采样，
-                    // 虚线是"不做任何处理"的参考线，橙线是当前曲线。
+                    // Curve graph (custom): sampled by C++ with the same formula as the shader;
+                    // the dashed line is the "no processing" reference, the orange line the current curve.
 
                         VAccordion {
                             id: hdrReadAccordion
@@ -229,48 +228,48 @@ ColumnLayout {
                             Layout.topMargin: 8
                             enabledSwitch: false
                             open: true
-                            title: qsTr("曲线图、读数与提示")
-                            summary: qsTr("2 项")
-                    // GPU 抽样统计：本卡可见且输出曲线生效时至多每秒 4 次。
+                            title: qsTr("Curve, readings and guidance")
+                            summary: qsTr("2 items")
+                    // GPU sampling stats: at most 4 times a second while this card is visible and the output curve is active.
                     VRow {
                         hintBelow: true
                         objectName: "list-hdrcurve-live"
-                        label: qsTr("画面抽样统计")
+                        label: qsTr("Image sample statistics")
                         hint: !lumivo.hdrCurveCoverage.valid
-                            ? qsTr("展开本卡片并播放 HDR 输出时测量，每秒最多 4 次")
+                            ? qsTr("Expand this card during HDR playback to sample, up to 4 times per second")
                             : lumivo.hdrPeakWarning.capNits === 0
-                                ? qsTr("曲线未设「峰值上限」，不会有像素被压平。滚降区 %1% · 暗部提升区 %2%")
+                                ? qsTr("No peak cap; no hard clipping. Highlight compression %1% · shadow lift %2%")
                                     .arg(Number(lumivo.hdrCurveCoverage.rollOff).toFixed(1))
                                     .arg(Number(lumivo.hdrCurveCoverage.lift).toFixed(1))
                             : lumivo.hdrCurveCoverage.aboveCeiling <= 0.0
-                                ? qsTr("上限 %1 nit 未被触及（滚降区 %2% · 暗部提升区 %3%）")
+                                ? qsTr("Cap %1 nit not reached (highlight compression %2% · shadow lift %3%)")
                                     .arg(lumivo.hdrPeakWarning.capNits)
                                     .arg(Number(lumivo.hdrCurveCoverage.rollOff).toFixed(1))
                                     .arg(Number(lumivo.hdrCurveCoverage.lift).toFixed(1))
-                            : qsTr("触及硬上限 %1% · 高光压缩区 %2% · 暗部提升区 %3%")
+                            : qsTr("At hard cap %1% · highlight compression %2% · shadow lift %3%")
                                 .arg(Number(lumivo.hdrCurveCoverage.aboveCeiling).toFixed(1))
                                 .arg(Number(lumivo.hdrCurveCoverage.rollOff).toFixed(1))
                                 .arg(Number(lumivo.hdrCurveCoverage.lift).toFixed(1))
                         value: !lumivo.hdrCurveCoverage.valid ? qsTr("–")
-                            : lumivo.hdrPeakWarning.capNits === 0 ? qsTr("未设上限")
-                            : lumivo.hdrCurveCoverage.aboveCeiling > 5 ? qsTr("偏高")
-                            : lumivo.hdrCurveCoverage.aboveCeiling > 0 ? qsTr("轻微") : qsTr("未触及")
+                            : lumivo.hdrPeakWarning.capNits === 0 ? qsTr("No cap")
+                            : lumivo.hdrCurveCoverage.aboveCeiling > 5 ? qsTr("High")
+                            : lumivo.hdrCurveCoverage.aboveCeiling > 0 ? qsTr("Slight") : qsTr("Not reached")
                     }
-                    // 高光预警（自定义）：片源峰值 vs 曲线生效后的硬上限。
+                    // Highlight warning (custom): source peak vs the hard ceiling after the curve.
                     VRow {
                         objectName: "list-hdrcurve-peakwarning"
-                        label: qsTr("高光预警")
-                        hint: !lumivo.hdrSourceInfo.valid ? qsTr("片源没有携带亮度信息")
-                            : !lumivo.hdrPeakWarning.valid ? qsTr("曲线未开启")
-                            : lumivo.hdrPeakWarning.capNits === 0 ? qsTr("曲线没有设硬上限，不会裁剪片源峰值")
-                            : qsTr("片源最亮 %1 nit，曲线硬上限 %2 nit：%3")
+                        label: qsTr("Highlight guidance")
+                        hint: !lumivo.hdrSourceInfo.valid ? qsTr("No luminance metadata in the source")
+                            : !lumivo.hdrPeakWarning.valid ? qsTr("Curve is off")
+                            : lumivo.hdrPeakWarning.capNits === 0 ? qsTr("No hard cap is set on the curve")
+                            : qsTr("Declared source peak %1 nit, curve cap %2 nit: %3")
                                 .arg(lumivo.hdrPeakWarning.sourcePeakNits)
                                 .arg(lumivo.hdrPeakWarning.capNits)
                                 .arg(lumivo.hdrPeakWarning.clipped
-                                     ? qsTr("超过上限的亮度需要压缩；是否触及硬上限以抽样读数为准")
-                                     : qsTr("上限覆盖片源标注峰值；处理后的画面以抽样读数为准"))
+                                     ? qsTr("Brightness beyond the cap needs compression; use the sample reading to check hard clipping")
+                                     : qsTr("The cap covers the declared source peak; check the sample reading for the processed image"))
                         value: !lumivo.hdrSourceInfo.valid || !lumivo.hdrPeakWarning.valid ? qsTr("–")
-                            : lumivo.hdrPeakWarning.clipped ? qsTr("会压缩") : qsTr("安全")
+                            : lumivo.hdrPeakWarning.clipped ? qsTr("Compression needed") : qsTr("Within range")
                     }
                     Canvas {
                         id: hdrCurveCanvas
@@ -293,12 +292,12 @@ ColumnLayout {
                                 var v = Math.max(n, minN) / minN;
                                 return Math.log(v) / Math.log(maxN / minN);
                             }
-                            // 参考线：未启用任何调整时曲线与它重合
+                            // Reference line: the curve coincides with it when no adjustment is on
                             ctx.strokeStyle = Theme.t3;
                             ctx.lineWidth = 1;
                             ctx.beginPath();
                             ctx.moveTo(0, h); ctx.lineTo(w, 0); ctx.stroke();
-                            // 当前曲线
+                            // Current curve
                             ctx.strokeStyle = g.enabled ? "#F5C84B" : Theme.t3;
                             ctx.lineWidth = 2;
                             ctx.beginPath();
@@ -310,11 +309,11 @@ ColumnLayout {
                             ctx.stroke();
                         }
                     }
-                    // 一键按片源选档（自定义）：用片源自带的峰值 / 平均亮度
-                    // 决定档位与强度，界面只解释理由，不做测量。
+                    // One-click step from the source (custom): the source's own peak / average brightness
+                    // decides step and strength; the interface only explains why and measures nothing.
                     Text {
                         Layout.fillWidth: true
-                        text: qsTr("曲线作用于 HDR10 或 scRGB 输出，也适用于 RTX Video HDR 转换后的画面。低亮度画面可能不会触及高光阈值。")
+                        text: qsTr("Applies to HDR10 or scRGB output, including RTX Video HDR conversion. Dim images may not reach the highlight thresholds.")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
                         font.family: Theme.fontUi; font.pixelSize: 11
@@ -328,40 +327,40 @@ ColumnLayout {
                         Layout.topMargin: 8
                         enabledSwitch: false
                         open: true
-                        title: qsTr("一键选档")
-                        summary: qsTr("4 项")
-                    // 选档方式（自定义）：整档预设 / 自由组合。两套写的是同一条曲线，
-                    // 所以切换只影响界面，不影响存档或画面。
+                        title: qsTr("Quick presets")
+                        summary: qsTr("4 items")
+                    // Step mode (custom): whole presets / free combination. Both write the same curve,
+                    // so switching affects only the interface, not the saved settings or the picture.
                     VRow {
                         hintBelow: true
-                        label: qsTr("按片源自动选档")
+                        label: qsTr("Select from source")
                         hint: {
                             if (!lumivo.hdrRecommendation.available)
                                 return lumivo.sourceIsSdr
-                                    ? qsTr("SDR 片源没有 HDR 亮度元数据；可手动选档，HDR 输出时生效。")
-                                    : qsTr("片源没有携带亮度信息（抓屏 / 串流），无法自动选档");
+                                    ? qsTr("SDR sources have no HDR luminance metadata. Choose a preset manually; it applies to HDR output.")
+                                    : qsTr("No luminance metadata (capture/stream); automatic selection is unavailable");
                             var r = lumivo.hdrRecommendation.reason;
-                            var why = r === "dark-content" ? qsTr("整片偏暗、只有少量亮点")
-                                : r === "bright-content" ? qsTr("高光又亮又多")
-                                : r === "narrow-range" ? qsTr("母版峰值偏低（老片 / 转制片）")
-                                : r === "beyond-display" ? qsTr("内容亮度远超显示设备能力")
-                                : r === "dark-and-bright" ? qsTr("整片偏暗，且超出显示设备能力")
-                                : qsTr("亮度分布均衡");
+                            var why = r === "dark-content" ? qsTr("Mostly dark with a few bright highlights")
+                                : r === "bright-content" ? qsTr("Many strong highlights")
+                                : r === "narrow-range" ? qsTr("Low mastering peak (older or converted title)")
+                                : r === "beyond-display" ? qsTr("Content brightness far exceeds the display capability")
+                                : r === "dark-and-bright" ? qsTr("Mostly dark with highlights beyond the display capability")
+                                : qsTr("Balanced brightness");
                             var axes = lumivo.hdrPresetMode === "axes";
                             var pick = axes
-                                ? (r === "dark-content" ? qsTr("内容：暗场多")
-                                    : r === "bright-content" ? qsTr("内容：高光强")
-                                    : r === "beyond-display" ? qsTr("内容：高光强")
-                                    : r === "dark-and-bright" ? qsTr("内容：两头极端")
-                                    : r === "narrow-range" ? qsTr("内容：老片平淡")
-                                    : qsTr("内容：标准"))
-                                : (r === "dark-content" ? qsTr("暗场提亮")
-                                    : r === "bright-content" ? qsTr("高光保护")
-                                    : r === "beyond-display" ? qsTr("高光保护")
-                                    : r === "dark-and-bright" ? qsTr("暗亮双修")
-                                    : r === "narrow-range" ? qsTr("强化冲击") : qsTr("标准"));
-                            return why + qsTr(" → 建议 ") + pick
-                                + qsTr("（片源最亮 %1 nit、最亮帧平均 %2 nit）")
+                                ? (r === "dark-content" ? qsTr("Content: mostly dark")
+                                    : r === "bright-content" ? qsTr("Content: strong highlights")
+                                    : r === "beyond-display" ? qsTr("Content: strong highlights")
+                                    : r === "dark-and-bright" ? qsTr("Content: dark and bright")
+                                    : r === "narrow-range" ? qsTr("Content: flat older transfer")
+                                    : qsTr("Content: standard"))
+                                : (r === "dark-content" ? qsTr("Lift dark scenes")
+                                    : r === "bright-content" ? qsTr("Highlight protection")
+                                    : r === "beyond-display" ? qsTr("Highlight protection")
+                                    : r === "dark-and-bright" ? qsTr("Shadows and highlights")
+                                    : r === "narrow-range" ? qsTr("Punch") : qsTr("Standard"));
+                            return why + qsTr(" → Suggested: ") + pick
+                                + qsTr("(Source peak %1 nit, maximum frame average %2 nit)")
                                     .arg(lumivo.hdrRecommendation.cllNits)
                                     .arg(lumivo.hdrRecommendation.fallNits);
                         }
@@ -369,7 +368,7 @@ ColumnLayout {
 
 
                             objectName: "list-hdrcurve-auto"
-                            text: qsTr("一键推荐")
+                            text: qsTr("Recommend")
                             ghost: true
                             enabled: lumivo.hdrRecommendation.available
                             onClicked: lumivo.applyRecommendedHdrTuning()
@@ -379,7 +378,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         visible: true
-                        text: qsTr("选档方式：两种选法写的是同一条曲线，切换只影响界面上怎么叫它")
+                        text: qsTr("Both selection modes edit the same curve; switching changes only how it is shown")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
                         font.family: Theme.fontUi; font.pixelSize: 11
@@ -391,7 +390,7 @@ ColumnLayout {
                         Layout.preferredHeight: implicitHeight
                         spacing: 6
                         Repeater {
-                            model: [{id:"legacy",label:qsTr("整档预设")}, {id:"axes",label:qsTr("自由组合")}]
+                            model: [{id:"legacy",label:qsTr("Full presets")}, {id:"axes",label:qsTr("Combine content and room")}]
                             delegate: VButton {
                                 required property var modelData
                                 text: modelData.label
@@ -409,19 +408,19 @@ ColumnLayout {
                         Layout.preferredHeight: implicitHeight
                         spacing: 6
                         Repeater {
-                            model: [{id:"standard",label:qsTr("标准")},
-                                    {id:"darkLift",label:qsTr("暗场提亮")},
-                                    {id:"highlightGuard",label:qsTr("高光保护")},
-                                    {id:"darkAndBright",label:qsTr("暗亮双修")},
-                                    {id:"brightRoom",label:qsTr("明亮环境")},
-                                    {id:"darkRoom",label:qsTr("暗室观影")},
-                                    {id:"punch",label:qsTr("强化冲击")}]
+                            model: [{id:"standard",label:qsTr("Standard")},
+                                    {id:"darkLift",label:qsTr("Lift dark scenes")},
+                                    {id:"highlightGuard",label:qsTr("Highlight protection")},
+                                    {id:"darkAndBright",label:qsTr("Shadows and highlights")},
+                                    {id:"brightRoom",label:qsTr("Bright room")},
+                                    {id:"darkRoom",label:qsTr("Dark room")},
+                                    {id:"punch",label:qsTr("Punch")}]
                             delegate: VButton {
                                 required property var modelData
                                 text: modelData.label
                                 ghost: true
-                                // 两套预设写的是同一条曲线，所以数值上可能同时匹配（「不补偿」时自由组合就等于整档预设）。
-                                // 只让当前模式那一行点亮，免得看起来像两个模式同时生效。
+                                // Both preset sets write the same curve, so both can match numerically (with no compensation the free combination equals a whole preset).
+                                // Light only the current mode's row so it does not look as if both modes are active.
                                 primary: lumivo.hdrAppliedFrom !== "axes" && lumivo.hdrTuningPreset === modelData.id
                                 onClicked: { lumivo.hdrPresetMode = "legacy"; lumivo.applyHdrTuningPreset(modelData.id) }
                             }
@@ -430,14 +429,14 @@ ColumnLayout {
                     Text {
                         visible: lumivo.hdrPresetMode === "legacy"
                         Layout.fillWidth: true
-                        text: lumivo.hdrTuningPreset === "darkLift" ? qsTr("提亮暗部与中间调，保留高光峰值。")
-                            : lumivo.hdrTuningPreset === "highlightGuard" ? qsTr("高光很亮的片子（雪景/爆炸/演唱会）：压住顶部，暗部不动。")
-                            : lumivo.hdrTuningPreset === "darkAndBright" ? qsTr("暗场很暗、亮场又很亮的片子：两头都照顾。")
-                            : lumivo.hdrTuningPreset === "brightRoom" ? qsTr("白天或亮环境看片：整体提亮一些。")
-                            : lumivo.hdrTuningPreset === "darkRoom" ? qsTr("夜里关灯看：柔和一点，同时保留暗部细节。")
-                            : lumivo.hdrTuningPreset === "punch" ? qsTr("画面偏灰、平淡的老片或转制片：提高对比观感。")
-                            : lumivo.hdrTuningPreset === "standard" ? qsTr("曲线保持原样，HDR10 元数据跟随片源。")
-                            : qsTr("自定义：已用下面的滑块微调过。")
+                        text: lumivo.hdrTuningPreset === "darkLift" ? qsTr("Lifts shadows and midtones while keeping the highlight peak.")
+                            : lumivo.hdrTuningPreset === "highlightGuard" ? qsTr("Films with very bright highlights (snow, explosions, concerts): rolls off the top end and leaves the shadows alone.")
+                            : lumivo.hdrTuningPreset === "darkAndBright" ? qsTr("For content with deep shadows and bright highlights.")
+                            : lumivo.hdrTuningPreset === "brightRoom" ? qsTr("Raises overall brightness for a bright viewing environment.")
+                            : lumivo.hdrTuningPreset === "darkRoom" ? qsTr("Softer viewing in a dark room while retaining shadow detail.")
+                            : lumivo.hdrTuningPreset === "punch" ? qsTr("Adds contrast to flat or faded transfers.")
+                            : lumivo.hdrTuningPreset === "standard" ? qsTr("Keeps the original curve and follows source HDR10 metadata.")
+                            : qsTr("Custom: adjusted with the sliders below.")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
                         font.family: Theme.fontUi; font.pixelSize: 11
@@ -445,7 +444,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         visible: lumivo.hdrPresetMode === "axes"
-                        text: qsTr("内容：这部片子属于哪一类")
+                        text: qsTr("Content: what kind of film is this?")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
                         font.family: Theme.fontUi; font.pixelSize: 11
@@ -457,13 +456,13 @@ ColumnLayout {
                         Layout.preferredHeight: implicitHeight
                         spacing: 6
                         Repeater {
-                            model: [{id:"standard",label:qsTr("标准")}, {id:"dark",label:qsTr("暗场多")}, {id:"highlight",label:qsTr("高光强")}, {id:"darkAndBright",label:qsTr("两头极端")}, {id:"punch",label:qsTr("老片平淡")}]
+                            model: [{id:"standard",label:qsTr("Standard")}, {id:"dark",label:qsTr("Mostly dark")}, {id:"highlight",label:qsTr("Strong highlights")}, {id:"darkAndBright",label:qsTr("Dark and bright")}, {id:"punch",label:qsTr("Flat older transfer")}]
                             delegate: VButton {
                                 required property var modelData
                                 text: modelData.label
                                 ghost: true
-                                // 只按曲线实际等于哪个组合点亮：当前是整档预设（或手动微调过）时不亮任何一项，
-    // 与整档预设显示"自定义"的行为一致。
+                                // Light only the combination the curve actually equals: with a whole preset (or manual tweaks) none is lit,
+    // matching how whole presets show "Custom".
     primary: lumivo.hdrAppliedFrom === "axes" && lumivo.hdrAxesMatch.content === modelData.id
                                 onClicked: { lumivo.hdrPresetMode = "axes"; lumivo.applyHdrAxesPreset(modelData.id, lumivo.hdrAxes.environment !== "" ? lumivo.hdrAxes.environment : "compensate"); }
                             }
@@ -472,7 +471,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         visible: lumivo.hdrPresetMode === "axes"
-                        text: qsTr("环境光补偿：屋里亮（开灯/白天）就补偿一点，屋里暗（关灯）就不补偿")
+                        text: qsTr("Ambient compensation: add some in a bright room; use none in a dark room")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
                         font.family: Theme.fontUi; font.pixelSize: 11
@@ -484,7 +483,7 @@ ColumnLayout {
                         Layout.preferredHeight: implicitHeight
                         spacing: 6
                         Repeater {
-                            model: [{id:"compensate",label:qsTr("提亮补偿")}, {id:"plain",label:qsTr("不补偿")}]
+                            model: [{id:"compensate",label:qsTr("Bright-room compensation")}, {id:"plain",label:qsTr("No compensation")}]
                             delegate: VButton {
                                 required property var modelData
                                 text: modelData.label
@@ -494,58 +493,58 @@ ColumnLayout {
                             }
                         }
                     }
-                    // 当前生效状态（自定义）：整档预设模式下说明当前是哪一档；手动微调过
-                    // （不匹配任何整档预设）时明确说"自定义"，免得看起来像没生效。
+                    // Active state (custom): in whole-preset mode, says which step is active; after manual tweaks
+                    // (matching no whole preset) it says "Custom" so it does not look inactive.
                     Text {
                         Layout.fillWidth: true
                         visible: lumivo.hdrPresetMode !== "axes"
                         objectName: "list-hdrcurve-active-preset"
                         text: lumivo.hdrTuningPreset !== "custom"
-                            ? qsTr("当前生效：整档预设「%1」").arg(
-                                lumivo.hdrTuningPreset === "darkLift" ? qsTr("暗场提亮")
-                                : lumivo.hdrTuningPreset === "highlightGuard" ? qsTr("高光保护")
-                                : lumivo.hdrTuningPreset === "darkAndBright" ? qsTr("暗亮双修")
-                                : lumivo.hdrTuningPreset === "brightRoom" ? qsTr("明亮环境")
-                                : lumivo.hdrTuningPreset === "darkRoom" ? qsTr("暗室观影")
-                                : lumivo.hdrTuningPreset === "punch" ? qsTr("强化冲击")
-                                : qsTr("标准"))
-                            : qsTr("当前生效：自定义微调（未匹配任何整档预设）")
+                            ? qsTr("Active preset: %1").arg(
+                                lumivo.hdrTuningPreset === "darkLift" ? qsTr("Lift dark scenes")
+                                : lumivo.hdrTuningPreset === "highlightGuard" ? qsTr("Highlight protection")
+                                : lumivo.hdrTuningPreset === "darkAndBright" ? qsTr("Shadows and highlights")
+                                : lumivo.hdrTuningPreset === "brightRoom" ? qsTr("Bright room")
+                                : lumivo.hdrTuningPreset === "darkRoom" ? qsTr("Dark room")
+                                : lumivo.hdrTuningPreset === "punch" ? qsTr("Punch")
+                                : qsTr("Standard"))
+                            : qsTr("Active: custom adjustments (no matching preset)")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
                         font.family: Theme.fontUi; font.pixelSize: 11
                     }
-                    // 当前组合（自定义）：自由组合模式下说清楚现在选的是哪两项 -- 手动微调
-                    // 过参数后没有匹配项，这一行仍然在，不会看起来像"没生效"。
+                    // Current combination (custom): in free-combination mode, names the two chosen items. After manual
+                    // tweaks nothing matches, but the row stays so it does not look "inactive".
                     Text {
                         Layout.fillWidth: true
                         visible: lumivo.hdrPresetMode === "axes"
-                        text: qsTr("当前组合：内容 %1 · 环境 %2").arg(
-                                lumivo.hdrAxes.content === "dark" ? qsTr("暗场多")
-                                : lumivo.hdrAxes.content === "highlight" ? qsTr("高光强")
-                                : lumivo.hdrAxes.content === "darkAndBright" ? qsTr("两头极端")
-                                : lumivo.hdrAxes.content === "punch" ? qsTr("老片平淡")
-                                : qsTr("标准")).arg(
-                                lumivo.hdrAxes.environment === "compensate" ? qsTr("提亮补偿")
-                                : qsTr("不补偿"))
+                        text: qsTr("Current combination: content %1 · environment %2").arg(
+                                lumivo.hdrAxes.content === "dark" ? qsTr("Mostly dark")
+                                : lumivo.hdrAxes.content === "highlight" ? qsTr("Strong highlights")
+                                : lumivo.hdrAxes.content === "darkAndBright" ? qsTr("Dark and bright")
+                                : lumivo.hdrAxes.content === "punch" ? qsTr("Flat older transfer")
+                                : qsTr("Standard")).arg(
+                                lumivo.hdrAxes.environment === "compensate" ? qsTr("Bright-room compensation")
+                                : qsTr("No compensation"))
                         wrapMode: Text.WordWrap
                         color: Theme.t3
                         font.family: Theme.fontUi; font.pixelSize: 11
                     }
-                    // 等价说明（自定义）：两套预设写的是同一条曲线，「不补偿」时两轴组合与
-                    // 整档预设数值完全相同，所以这里把等价关系直接说出来，省得看起来像两个模式
-                    // 同时生效。手动微调过的曲线不匹配任何整档预设，这句话自然消失。
+                    // Equivalence note (custom): both preset sets write the same curve; with no compensation the two-axis
+                    // combination equals a whole preset exactly, so the equivalence is stated here rather than looking as if
+                    // both modes were active. A manually tweaked curve matches no whole preset and the note disappears.
                     Text {
                         Layout.fillWidth: true
                         objectName: "list-hdrcurve-equivalent"
                         visible: lumivo.hdrPresetMode === "axes" && lumivo.hdrTuningPreset !== "custom"
-                        text: qsTr("这条曲线目前也等同于整档预设「%1」").arg(
-                            lumivo.hdrTuningPreset === "darkLift" ? qsTr("暗场提亮")
-                            : lumivo.hdrTuningPreset === "highlightGuard" ? qsTr("高光保护")
-                            : lumivo.hdrTuningPreset === "darkAndBright" ? qsTr("暗亮双修")
-                            : lumivo.hdrTuningPreset === "brightRoom" ? qsTr("明亮环境")
-                            : lumivo.hdrTuningPreset === "darkRoom" ? qsTr("暗室观影")
-                            : lumivo.hdrTuningPreset === "punch" ? qsTr("强化冲击")
-                            : qsTr("标准"))
+                        text: qsTr("This curve also matches the full preset %1").arg(
+                            lumivo.hdrTuningPreset === "darkLift" ? qsTr("Lift dark scenes")
+                            : lumivo.hdrTuningPreset === "highlightGuard" ? qsTr("Highlight protection")
+                            : lumivo.hdrTuningPreset === "darkAndBright" ? qsTr("Shadows and highlights")
+                            : lumivo.hdrTuningPreset === "brightRoom" ? qsTr("Bright room")
+                            : lumivo.hdrTuningPreset === "darkRoom" ? qsTr("Dark room")
+                            : lumivo.hdrTuningPreset === "punch" ? qsTr("Punch")
+                            : qsTr("Standard"))
                         wrapMode: Text.WordWrap
                         color: Theme.t3
                         font.family: Theme.fontUi; font.pixelSize: 11
@@ -559,12 +558,12 @@ ColumnLayout {
                                 Layout.topMargin: 8
                                 enabledSwitch: false
                                 open: true
-                                title: qsTr("基础设置")
-                                summary: qsTr("5 项")
+                                title: qsTr("Basic controls")
+                                summary: qsTr("5 items")
                     VRow {
                         hintBelow: true
-                        label: qsTr("总体强度")
-                        hint: qsTr("调整力度；0% 关闭曲线")
+                        label: qsTr("Overall strength")
+                        hint: qsTr("Adjustment amount; 0% disables the curve")
                         value: lumivo.hdrCurveStrength + "%"
                         VSlider {
                             objectName: "list-hdrcurve-strength"
@@ -577,13 +576,13 @@ ColumnLayout {
                         }
                     }
 
-                    // 人话滑杆（自定义）：技术参数翻译成三根好懂的滑杆，
-                    // 精确参数仍在下面的「高级」里。
+                    // Plain-language sliders (custom): technical parameters as three easy sliders,
+                    // with the exact parameters still under "Advanced" below.
                     VRow {
                         hintBelow: true
-                        label: qsTr("暗部提亮")
-                        hint: qsTr("拉亮暗部")
-                        // 档位只是快捷方式：同时给出真实参数，避免"碰一下跳值"的困惑。
+                        label: qsTr("Shadow brightness")
+                        hint: qsTr("Lift shadows")
+                        // Steps are only shortcuts: the real value is shown too, so a touch never seems to jump.
                         value: (Number(lumivo.hdrCurveParams.shadowLiftEv100 ?? 0) / 100).toFixed(2) + " EV"
                         VSlider {
                             objectName: "list-hdrcurve-dial-lift"
@@ -597,8 +596,8 @@ ColumnLayout {
                     }
                     VRow {
                         hintBelow: true
-                        label: qsTr("整体观感")
-                        hint: qsTr("整体亮暗")
+                        label: qsTr("Brightness balance")
+                        hint: qsTr("Overall brightness")
                         value: (lumivo.hdrCurveParams.midGrayNits ?? "–") + " nit"
                         VSlider {
                             objectName: "list-hdrcurve-dial-brightness"
@@ -612,9 +611,9 @@ ColumnLayout {
                     }
                     VRow {
                         hintBelow: true
-                        label: qsTr("高光保护")
-                        hint: qsTr("压住高光")
-                        value: [qsTr("关"),qsTr("弱"),qsTr("中"),qsTr("强")][Math.max(0,Math.min(3,lumivo.hdrDials.highlight))]
+                        label: qsTr("Highlight protection")
+                        hint: qsTr("Protect highlights")
+                        value: [qsTr("Off"),qsTr("Weak"),qsTr("Medium"),qsTr("Strong")][Math.max(0,Math.min(3,lumivo.hdrDials.highlight))]
                         VSlider {
                             objectName: "list-hdrcurve-dial-highlight"
                             implicitWidth: 120
@@ -627,10 +626,10 @@ ColumnLayout {
                     }
                     VRow {
                         hintBelow: true
-                        label: qsTr("显示峰值")
-                        hint: qsTr("我的屏能到多少 nit；0 = 自动")
+                        label: qsTr("Display peak")
+                        hint: qsTr("Display peak in nits; 0 = automatic")
                         value: lumivo.hdrDisplayPeakNits > 0
-                            ? (lumivo.hdrDisplayPeakNits + " nit") : qsTr("自动")
+                            ? (lumivo.hdrDisplayPeakNits + " nit") : qsTr("Auto")
                         VSlider {
                             objectName: "list-hdrcurve-displaypeak"
                             implicitWidth: 120
@@ -646,11 +645,11 @@ ColumnLayout {
                                 Text {
                                     Layout.fillWidth: true
                                     visible: lumivo.hdrDisplayInfo.valid
-                                    text: qsTr("系统报告：峰值 %1、全屏 %2、黑位 %3 nit")
+                                    text: qsTr("System report: peak %1, full frame %2, black %3 nit")
                                             .arg(lumivo.hdrDisplayInfo.peakNits)
                                             .arg(lumivo.hdrDisplayInfo.fullFrameNits)
                                             .arg(Number(lumivo.hdrDisplayInfo.minNits).toFixed(3))
-                                        + " · " + qsTr("系统数值不是实测；不符时可手动填写峰值")
+                                        + " · " + qsTr("System values are not measurements; enter a peak manually if needed")
                                     wrapMode: Text.WordWrap
                                     color: Theme.t3
                                     font.family: Theme.fontUi; font.pixelSize: 11
@@ -658,7 +657,7 @@ ColumnLayout {
                                 Text {
                                     Layout.fillWidth: true
                                     visible: lumivo.hdrDisplayInfo.valid && !lumivo.hdrDisplayInfo.plausible
-                                    text: qsTr("这个数值是显示器的上限声明，不是实测，因此曲线未按它缩放。")
+                                    text: qsTr("This figure is the display's ceiling declaration, not a measurement, so the curve is not scaled by it.")
                                     wrapMode: Text.WordWrap
                                     color: Theme.t3
                                     font.family: Theme.fontUi; font.pixelSize: 11
@@ -667,7 +666,7 @@ ColumnLayout {
 
                     // The two dials. Both scale the baseline the sliders below
                     // edit, which is why moving either of them keeps the preset
-                    // above selected instead of falling back to "自定义".
+                    // above selected instead of falling back to "Custom".
                     // Advanced technical parameters (custom): the exact values behind the three
                     // dials above. Collapsed by default so the panel stays readable.
                     // Advanced parameters (custom): the exact values behind the three dials above,
@@ -680,22 +679,22 @@ ColumnLayout {
                         Layout.topMargin: 8
                         enabledSwitch: false
                         open: false
-                        title: qsTr("高级设置：技术参数")
-                        summary: qsTr("6 项")
+                        title: qsTr("Advanced: precise parameters")
+                        summary: qsTr("6 items")
                         Text {
                             Layout.fillWidth: true
-                            text: qsTr("这里是「基础设置」里 暗部提亮、整体观感、高光保护 这三项的精确数值版（强度与显示峰值不在此列，它们本身就是直接调节）。")
+                            text: qsTr("Exact values for the three basic controls: shadows, brightness balance and highlight protection. Overall strength and display peak are already direct controls.")
                             wrapMode: Text.WordWrap
                             color: Theme.t3
                             font.family: Theme.fontUi; font.pixelSize: 11
                         }
                                                     Repeater {
-                                                        model: [{key:"shadowLiftEv100",label:qsTr("暗部抬升"),from:-200,to:200,def:0,hint:qsTr("单位 0.01 EV：正值提亮暗部，负值压暗")},
-                                                                {key:"shadowRangeNits",label:qsTr("抬升范围 (nit)"),from:1,to:100,def:10,hint:qsTr("只在这个亮度以下的暗部生效")},
-                                                                {key:"midGrayNits",label:qsTr("中灰 (nit)"),from:100,to:500,def:203,hint:qsTr("203 = 中性；调高整体变亮，峰值不变")},
-                                                                {key:"highlightStartNits",label:qsTr("高光起点 (nit)"),from:0,to:2000,def:0,hint:qsTr("0 = 不做高光滚降")},
-                                                                {key:"rollOffPercent",label:qsTr("滚降强度 (%)"),from:10,to:200,def:100,hint:qsTr("数值越大，高光过渡越平缓")},
-                                                                {key:"peakCapNits",label:qsTr("峰值上限 (nit)"),from:0,to:4000,def:0,hint:qsTr("0 = 不限制")}]
+                                                        model: [{key:"shadowLiftEv100",label:qsTr("Shadow lift"),from:-200,to:200,def:0,hint:qsTr("Units of 0.01 EV: positive lifts shadows, negative darkens them")},
+                                                                {key:"shadowRangeNits",label:qsTr("Lift range (nit)"),from:1,to:100,def:10,hint:qsTr("Only shadows below this level are lifted")},
+                                                                {key:"midGrayNits",label:qsTr("Mid-gray (nit)"),from:100,to:500,def:203,hint:qsTr("203 = neutral; higher brightens the picture with the peak unchanged")},
+                                                                {key:"highlightStartNits",label:qsTr("Highlight start (nit)"),from:0,to:2000,def:0,hint:qsTr("0 = no highlight roll-off")},
+                                                                {key:"rollOffPercent",label:qsTr("Roll-off strength (%)"),from:10,to:200,def:100,hint:qsTr("Higher values give a gentler highlight transition")},
+                                                                {key:"peakCapNits",label:qsTr("Peak cap (nit)"),from:0,to:4000,def:0,hint:qsTr("0 = no limit")}]
                                                         delegate: VRow {
                                                             hintBelow: true
                                                             required property var modelData
@@ -722,35 +721,35 @@ ColumnLayout {
                         Layout.topMargin: 8
                         enabledSwitch: false
                         open: false
-                        title: qsTr("记忆与自动化")
-                        summary: qsTr("4 项")
-                    // 记忆与自动化（自定义）
-                    // 每台显示设备一套配置（自定义）：按显示器身份记住曲线，
-                    // 换设备（投影仪 / 电视）时自动套用那台设备上的设置。
+                        title: qsTr("Memory and automation")
+                        summary: qsTr("4 items")
+                    // Memory and automation (custom)
+                    // One configuration per display (custom): the curve is remembered per display identity,
+                    // and switching devices (projector / TV) applies that device's settings automatically.
                     VRow {
                         hintBelow: true
-                        label: qsTr("按显示设备记忆")
+                        label: qsTr("Remember per display")
                         hint: lumivo.hdrDisplayProfileCount > 0
-                            ? qsTr("已记住 %1 台显示设备的曲线配置，切换显示器时自动套用")
+                            ? qsTr("Curves saved for %1 displays; restored when switching displays")
                                 .arg(lumivo.hdrDisplayProfileCount)
-                            : qsTr("改动曲线后会按当前显示器记住，换设备时自动套用")
-                        value: lumivo.hdrDisplayProfileCount > 0 ? qsTr("已启用") : qsTr("–")
+                            : qsTr("Curve edits are saved for this display and restored when you switch back")
+                        value: lumivo.hdrDisplayProfileCount > 0 ? qsTr("Enabled") : qsTr("–")
                         VButton {
                             objectName: "list-hdrcurve-forget"
-                            text: qsTr("清除记忆")
+                            text: qsTr("Clear memory")
                             ghost: true
                             enabled: lumivo.hdrDisplayProfileCount > 0
-                            onClicked: hdrForgetConfirm.ask(qsTr("清除 %1 台显示设备的曲线记忆？").arg(lumivo.hdrDisplayProfileCount),
-                                qsTr("记住的曲线配置会被删除，无法撤销。"), qsTr("清除"), () => lumivo.forgetHdrDisplayProfiles())
+                            onClicked: hdrForgetConfirm.ask(qsTr("Forget the curves of %1 displays?").arg(lumivo.hdrDisplayProfileCount),
+                                qsTr("The remembered curve settings are deleted. This cannot be undone."), qsTr("Clear"), () => lumivo.forgetHdrDisplayProfiles())
                         }
                     }
                     VRow {
                         hintBelow: true
-                        label: qsTr("记住每部影片")
+                        label: qsTr("Remember each film")
                         hint: lumivo.hdrTitleCount > 0
-                            ? qsTr("已记住 %1 部影片，下次播放自动套用").arg(lumivo.hdrTitleCount)
-                            : qsTr("改动曲线后按影片记住，下次自动套用")
-                        value: lumivo.hdrTitleMemory ? qsTr("已开启") : qsTr("已关闭")
+                            ? qsTr("Curves saved for %1 films; restored on next playback").arg(lumivo.hdrTitleCount)
+                            : qsTr("Curve edits are saved for the film and restored next time")
+                        value: lumivo.hdrTitleMemory ? qsTr("On") : qsTr("Off")
                         VSwitch {
                             objectName: "list-hdrcurve-titlememory"
                             checked: lumivo.hdrTitleMemory
@@ -759,9 +758,9 @@ ColumnLayout {
                     }
                     VRow {
                         hintBelow: true
-                        label: qsTr("开播自动选档")
-                        hint: qsTr("打开片子时按片源自动选一次；有影片记忆时以记忆为准")
-                        value: lumivo.hdrAutoRecommend ? qsTr("已开启") : qsTr("已关闭")
+                        label: qsTr("Auto-select on playback")
+                        hint: qsTr("Select once when a film opens; remembered film settings take priority")
+                        value: lumivo.hdrAutoRecommend ? qsTr("On") : qsTr("Off")
                         VSwitch {
                             objectName: "list-hdrcurve-autorecommend"
                             checked: lumivo.hdrAutoRecommend
@@ -770,15 +769,15 @@ ColumnLayout {
                     }
                     VRow {
                         hintBelow: true
-                        label: qsTr("清除影片记忆")
-                        hint: qsTr("只清影片记忆，不动显示设备记忆")
+                        label: qsTr("Clear film memory")
+                        hint: qsTr("Clear film memory; keep display memory")
                         VButton {
                             objectName: "list-hdrcurve-forget-titles"
-                            text: qsTr("清除")
+                            text: qsTr("Clear")
                             ghost: true
                             enabled: lumivo.hdrTitleCount > 0
-                            onClicked: hdrForgetConfirm.ask(qsTr("清除 %1 部影片的曲线记忆？").arg(lumivo.hdrTitleCount),
-                                qsTr("记住的曲线配置会被删除，无法撤销。"), qsTr("清除"), () => lumivo.forgetHdrTitles())
+                            onClicked: hdrForgetConfirm.ask(qsTr("Forget the curves of %1 titles?").arg(lumivo.hdrTitleCount),
+                                qsTr("The remembered curve settings are deleted. This cannot be undone."), qsTr("Clear"), () => lumivo.forgetHdrTitles())
                         }
                     }
                     // The hidden holder keeps the box out of this layout until it
@@ -795,7 +794,7 @@ ColumnLayout {
                     }
                 }
 
-                // 杜比视界：独立一张卡，不混进 HDR 曲线的基础设置里。
+                // Dolby Vision: its own card, kept out of the basic HDR curve settings.
                 VAccordion {
                     objectName: "list-hdr-dovi"
                     Layout.fillWidth: true
@@ -803,27 +802,27 @@ ColumnLayout {
                     glyph: "sun"
                     hue: "#A88BF0"
                     enabledSwitch: false
-                    title: qsTr("杜比视界 / HDR10+ 设置")
+                    title: qsTr("Dolby Vision / HDR10+ settings")
                     summary: {
                         const d = lumivo.hdrSourceInfo;
                         // The follow switch below serves HDR10+ as well, so a
                         // Dolby-only summary said "no Dolby Vision source" on a
                         // stream that does have dynamic metadata.
-                        if(d && d.hdr10Plus) return qsTr("HDR10+ 片源（逐帧跟随可用）");
-                        if(!d || !d.doviProfile) return qsTr("未检测到动态元数据片源");
-                        const kind = d.doviProfile === 5 ? qsTr("单层")
-                            : d.doviProfile === 7 ? qsTr("双层")
-                            : d.doviProfile === 8 ? qsTr("兼容层") : qsTr("其他");
+                        if(d && d.hdr10Plus) return qsTr("HDR10+ source (per-frame following available)");
+                        if(!d || !d.doviProfile) return qsTr("No source with dynamic metadata detected");
+                        const kind = d.doviProfile === 5 ? qsTr("Single layer")
+                            : d.doviProfile === 7 ? qsTr("Dual layer")
+                            : d.doviProfile === 8 ? qsTr("Compatible layer") : qsTr("Other");
                         const peak = d.doviMaxNits > 0
-                            ? qsTr(" · 最亮 %1 nit").arg(d.doviMaxNits) : "";
-                        return qsTr("Profile %1（%2）%3").arg(d.doviProfile).arg(kind).arg(peak);
+                            ? qsTr(" · peak %1 nit").arg(d.doviMaxNits) : "";
+                        return qsTr("Profile %1\uff08%2\uff09%3").arg(d.doviProfile).arg(kind).arg(peak); // full-width parentheses
                     }
                     VRow {
                         hintBelow: true
-                        label: qsTr("当前片源的推荐")
+                        label: qsTr("Recommendation for this source")
                         hint: {
                             if (!(lumivo.hdrSourceInfo && lumivo.hdrSourceInfo.doviProfile > 0))
-                                return qsTr("当前片源不是杜比视界，推荐请用上面「一键选档」里的按钮");
+                                return qsTr("this source is not Dolby Vision; use the recommendation button under the curve settings");
                             if (!lumivo.hdrRecommendation.available) {
                                 // Profile 5 keeps its brightness inside the RPU, so the
                                 // HDR10 static-metadata recommendation cannot run even
@@ -832,29 +831,29 @@ ColumnLayout {
                                 const prof = lumivo.hdrSourceInfo
                                     ? lumivo.hdrSourceInfo.doviProfile : 0;
                                 if (lumivo.sourceIsSdr)
-                                    return qsTr("SDR 片源没有 HDR 亮度元数据，可手动选档");
+                                    return qsTr("SDR sources carry no HDR brightness metadata; pick a preset manually");
                                 if (prof === 5)
-                                    return qsTr("Profile 5 的亮度信息在 RPU 里（不是 HDR10 元数据），推荐无法自动选档；下面的「跟随动态元数据」仍然可用");
-                                return qsTr("片源未携带亮度信息，无法自动选档");
+                                    return qsTr("Profile 5 brightness is in the RPU, not HDR10 metadata; automatic preset recommendations are unavailable. Dynamic metadata following below still works");
+                                return qsTr("no brightness metadata in this source; cannot pick automatically");
                             }
                             var r = lumivo.hdrRecommendation.reason;
-                            var why = r === "dark-content" ? qsTr("整片偏暗")
-                                : r === "bright-content" ? qsTr("高光又亮又多")
-                                : r === "narrow-range" ? qsTr("母版峰值偏低（老片）")
-                                : r === "beyond-display" ? qsTr("内容亮度超出屏幕能力")
-                                : r === "dark-and-bright" ? qsTr("偏暗且超出屏幕能力")
-                                : qsTr("亮度分布均衡");
-                            var pick = r === "dark-content" ? qsTr("暗场提亮")
-                                : r === "bright-content" ? qsTr("高光保护")
-                                : r === "beyond-display" ? qsTr("高光保护")
-                                : r === "dark-and-bright" ? qsTr("暗亮双修")
-                                : r === "narrow-range" ? qsTr("强化冲击") : qsTr("标准");
-                            return why + qsTr(" → 建议 ") + pick
-                                + qsTr("（片源最亮 %1 nit）").arg(lumivo.hdrRecommendation.cllNits);
+                            var why = r === "dark-content" ? qsTr("the film is mostly dark")
+                                : r === "bright-content" ? qsTr("Many strong highlights")
+                                : r === "narrow-range" ? qsTr("low mastering peak (older transfer)")
+                                : r === "beyond-display" ? qsTr("Source brightness exceeds display capability")
+                                : r === "dark-and-bright" ? qsTr("dim, and brighter than the screen can show")
+                                : qsTr("Balanced brightness");
+                            var pick = r === "dark-content" ? qsTr("Lift dark scenes")
+                                : r === "bright-content" ? qsTr("Highlight protection")
+                                : r === "beyond-display" ? qsTr("Highlight protection")
+                                : r === "dark-and-bright" ? qsTr("Shadows and highlights")
+                                : r === "narrow-range" ? qsTr("Punch") : qsTr("Standard");
+                            return why + qsTr(" → Suggested: ") + pick
+                                + qsTr("(source peak %1 nit)").arg(lumivo.hdrRecommendation.cllNits);
                         }
                         VButton {
                             objectName: "list-hdr-dovi-recommend"
-                            text: qsTr("应用推荐")
+                            text: qsTr("Apply recommendation")
                             ghost: true
                             enabled: lumivo.hdrRecommendation.available
                                 && lumivo.hdrSourceInfo
@@ -868,11 +867,11 @@ ColumnLayout {
                         // so with the curve off there is nothing for it to move.
                         enabled: lumivo.hdrCurve
                         opacity: enabled ? 1 : 0.5
-                        label: qsTr("跟随动态元数据")
+                        label: qsTr("Follow dynamic metadata")
                         hint: lumivo.hdrCurve
-                            ? qsTr("杜比视界（L1）和 HDR10+ 的逐场景元数据都走这里：只按每帧亮度压低高光，暗部和中间调保持你设定的样子")
-                            : qsTr("需要先打开上面的 HDR 曲线，否则没有可移动的滚降")
-                        value: lumivo.doviFollow ? qsTr("已开启") : qsTr("已关闭")
+                            ? qsTr("Dolby Vision L1 and HDR10+ scene metadata both use this path: highlights follow each frame's brightness; shadows and midtones retain your settings")
+                            : qsTr("Turn the HDR curve on first; without it there is no roll-off to move")
+                        value: lumivo.doviFollow ? qsTr("On") : qsTr("Off")
                         VSwitch {
                             objectName: "list-hdr-dovi-follow"
                             checked: lumivo.doviFollow
@@ -884,8 +883,8 @@ ColumnLayout {
                         visible: lumivo.doviFollow
                         enabled: lumivo.hdrCurve
                         opacity: enabled ? 1 : 0.5
-                        label: qsTr("参考平均亮度")
-                        hint: qsTr("勾选后，高光起点同时参考每帧的平均亮度：暗场多的片子压得更积极，亮场多的保留更多高光；取消则只看峰值")
+                        label: qsTr("Use average brightness")
+                        hint: qsTr("When on, the highlight start also considers each frame’s average brightness: dark films compress earlier, bright ones keep more highlights. Off uses the peak only.")
                         VSwitch {
                             objectName: "list-hdr-dovi-follow-average"
                             checked: lumivo.doviFollowAverage
@@ -895,19 +894,19 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         visible: lumivo.doviFollow && !lumivo.hdrCurve
-                        text: qsTr("曲线当前是关闭的，跟随暂时不会改变画面。")
+                        text: qsTr("The curve is off, so following does not change the picture yet.")
                         wrapMode: Text.WordWrap
                         color: Theme.t3
                         font.family: Theme.fontUi; font.pixelSize: 11
                     }
                     VRow {
                         hintBelow: true
-                        label: qsTr("合并增强层（实验性）")
-                        hint: qsTr("实验性：只对 Profile 7 双层片源生效，且多数帧因增强层解码失败会退回基础层；关闭则强制只用基础层（重新打开文件后应用）")
+                        label: qsTr("Merge enhancement layer (experimental)")
+                        hint: qsTr("Experimental: applies to Profile 7 dual-layer sources only, and most frames fall back to the base layer because the enhancement layer fails to decode. Turning it off forces base-layer-only playback (applies after reopening the file).")
                         value: {
                             const d = lumivo.hdrSourceInfo;
-                            if(!d || !d.doviEnhancement) return qsTr("无增强层");
-                            return lumivo.doviP7Compose ? qsTr("已开启") : qsTr("已关闭");
+                            if(!d || !d.doviEnhancement) return qsTr("No enhancement layer");
+                            return lumivo.doviP7Compose ? qsTr("On") : qsTr("Off");
                         }
                         VSwitch {
                             objectName: "list-hdr-dovi-p7"
@@ -919,11 +918,11 @@ ColumnLayout {
                 }
     VGroup {
         VRow {
-            label: qsTr("提交帧率")
-            value: lumivo.submitFpsKnown ? lumivo.submitFps.toFixed(2) : qsTr("未测量")
+            label: qsTr("Submit rate")
+            value: lumivo.submitFpsKnown ? lumivo.submitFps.toFixed(2) : qsTr("Not measured")
         }
         VRow {
-            label: qsTr("真实上屏帧率")
+            label: qsTr("True display rate")
             hint: lumivo.scanoutFpsHint
             value: lumivo.scanoutFpsKnown ? lumivo.scanoutFps.toFixed(2) : "–"
         }
@@ -934,20 +933,20 @@ ColumnLayout {
         }
         VRow {
             visible: lumivo.scanoutStatsActive
-            label: qsTr("上屏丢帧 / 重复")
+            label: qsTr("Scanout drops / repeats")
             value: lumivo.scanoutDrops >= 0 && lumivo.scanoutRepeats >= 0
-                ? qsTr("丢帧 %1 · 重复 %2").arg(Math.round(lumivo.scanoutDrops)).arg(Math.round(lumivo.scanoutRepeats))
-                : qsTr("未测量")
+                ? qsTr("Dropped %1 · Repeated %2").arg(Math.round(lumivo.scanoutDrops)).arg(Math.round(lumivo.scanoutRepeats))
+                : qsTr("Not measured")
         }
         VRow {
-            label: qsTr("晚点 P95")
+            label: qsTr("Late P95")
             // Both start at 0 with no flag of their own: without measured
             // submissions "0.00 ms" read as a perfect result.
-            value: lumivo.submitFpsKnown ? lumivo.lateP95Ms.toFixed(2) + " ms" : qsTr("未测量")
+            value: lumivo.submitFpsKnown ? lumivo.lateP95Ms.toFixed(2) + " ms" : qsTr("Not measured")
         }
         VRow {
-            label: qsTr("调度等待 P95")
-            value: lumivo.submitFpsKnown ? lumivo.scheduleP95Ms.toFixed(2) + " ms" : qsTr("未测量")
+            label: qsTr("Scheduling wait P95")
+            value: lumivo.submitFpsKnown ? lumivo.scheduleP95Ms.toFixed(2) + " ms" : qsTr("Not measured")
         }
     }
 }

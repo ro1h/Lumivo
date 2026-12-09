@@ -93,7 +93,7 @@ int main(int argc, char** argv) {
         check(waitFor([&] { return model.apps().size() == 3 && idle(model); }), "the app list is read after pairing");
         const QVariantList apps = model.apps();
         check(apps.value(0).toMap().value("name").toString() == "Desktop" && apps.value(0).toMap().value("hdr").toBool(), "first app is the Desktop with HDR");
-        check(apps.value(1).toMap().value("name").toString() == QString::fromUtf8("Tom & Jerry <Deluxe> 中"), "entities in names are decoded");
+        check(apps.value(1).toMap().value("name").toString() == QStringLiteral("Tom & Jerry <Deluxe> \u4e2d"), "entities in names are decoded");
         check(model.state().value("runningApp").toInt() == 7, "the host's running game is reported");
 
         // --- settings
@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
         // --- starting: another game runs on the host (id 7, not the app chosen)
         check(model.connectStream(881448767), "connectStream starts the job");
         check(waitFor([&] { return idle(model); }), "the launch check finishes");
-        check(!launched && statusOf(model).contains(QString::fromUtf8("另一个游戏")), "another running game blocks a new launch with an explanation");
+        check(!launched && statusOf(model).contains(QStringLiteral("running another game")), "another running game blocks a new launch with an explanation");
 
         // --- HDR with a codec that cannot carry it
         host.currentGame = 0;
@@ -171,7 +171,7 @@ int main(int argc, char** argv) {
         // --- "pair" on a host that still trusts us needs no PIN
         model.pair(hostId);
         check(waitFor([&] { return idle(model); }), "the pairing check finishes");
-        check(model.state().value("paired").toBool() && statusOf(model).contains(QString::fromUtf8("不需要重新配对")), "pairing again is skipped while the host still trusts us");
+        check(model.state().value("paired").toBool() && statusOf(model).contains(QStringLiteral("no need to pair again")), "pairing again is skipped while the host still trusts us");
 
         // --- a host that no longer knows us
         host.forgetPairing();

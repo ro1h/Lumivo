@@ -44,7 +44,7 @@ bool AudioPipeline::open(const std::wstring& path,const std::atomic<bool>* cance
     // surfaced as "bad allocation" when a DASH source re-opened its audio address.
     if(thread_.joinable())return false;
     damagedSkipCount_=0;readFailureRun_=0;
-    // 上一次播放的缓冲状态不能残留到这一次，否则新音轨一上来就被判成「要暂停」。
+    // Buffering state from the previous playback must not carry over, or the new track is judged "should pause" right away.
     // The previous playback's buffering state must not leak into this one, or the new
     // track starts out judged as "should pause".
     networkHoldExternal_=false;
@@ -56,8 +56,8 @@ bool AudioPipeline::open(const std::wstring& path,const std::atomic<bool>* cance
     WideCharToMultiByte(CP_UTF8,0,path.data(),static_cast<int>(path.size()),narrow.data(),length,nullptr,nullptr);
     fmt_=avformat_alloc_context();
     if(!fmt_)return false;
-    // 记下这是不是网络目标：B 站（DASH）的音轨是单独一条 CDN 请求，走这个重载，
-    // session_ 为空，容错判断要靠这个标志。
+    // Note whether this is a network target: Bilibili (DASH) audio tracks are a separate CDN request through this overload,
+    // session_ is null, so fault tolerance relies on this flag.
     // Remember whether this is a network target: a DASH source's audio is its own CDN
     // request opened here, with session_ null, so the tolerance check needs this flag.
     networkTarget_ = media::networkMediaInput(path);
@@ -111,7 +111,7 @@ bool AudioPipeline::open(std::shared_ptr<media::DemuxSession> session)
     if(!session||thread_.joinable())return false;
     session_=std::move(session);
     queueMode_=true;
-    // 共享会话模式：音频数据来自 DemuxSession，不走独立网络请求，清掉标志。
+    // Shared session mode: audio data comes from DemuxSession, not a separate network request, so clear the flag.
     // Shared-session mode: packets come from the DemuxSession, not a separate request.
     networkTarget_ = false;
     tracks_.clear();
@@ -265,9 +265,9 @@ int AudioPipeline::readPacket(AVPacket* packet)
         const int64_t startTicks = av_rescale_q(startTimeUs_, AVRational{1, 1000000}, streamTimeBase_);
         lastGoodReadMs_.store((packet->pts - startTicks)*av_q2d(streamTimeBase_)*1000.0);
     }
-    // 返回 av_read_frame 的原始结果，而不是把它压成 bool：调用方必须能区分「流真的
-    // 结束了」和「这一次没读到」。网络源的瞬时失败（超时、连接抖动）如果被当成 EOF，
-    // 音频线程就会认为整条音轨播完了 -- 表现是画面继续、声音永久消失。
+    // Return the raw av_read_frame result instead of squashing it to bool: callers must be able to tell "the stream really
+    // ended" from "this read failed". If a transient network failure (timeout, connection jitter) is treated as EOF,
+    // the audio thread thinks the whole track finished -- the picture continues and the sound is gone for good.
     // Return av_read_frame's own result instead of collapsing it to a bool: callers must
     // tell "the stream really ended" from "this read returned nothing". Treating a
     // transient network failure as EOF makes the audio thread believe the whole track is
@@ -293,13 +293,13 @@ void AudioPipeline::readerLoop()
             av_packet_unref(scratch);readerCv_.notify_all();continue;
         }
         if(read<0){
-            // 只有真正的结束才算 EOF；网络瞬时失败留到下一轮重试，否则一次抖动就会让
-            // 预读线程永久停摆。
+            // Only a real end counts as EOF; transient network failures are retried next round, otherwise one glitch would
+            // stop the read-ahead thread for good.
             // Only a real end counts as EOF; a transient network failure is retried on the
             // next round, otherwise one hiccup stops the read-ahead thread for good.
             if(read==AVERROR_EOF){
-                // 打印最后读到的位置：如果它远小于视频时长，说明音频流被提前截断
-                // （CDN 只给了前面一段），而不是真的播完了。
+                // Log the last position read: if it is far below the video duration, the audio stream was cut short
+                // (the CDN only served the first part) rather than really finishing.
                 // Log the last position reached: if it is far short of the video duration
                 // the audio stream was truncated early (the CDN served only part of it)
                 // rather than genuinely ending.
@@ -311,18 +311,18 @@ void AudioPipeline::readerLoop()
                 continue;
             }
             if(networkTarget_||session_){
-                // 卡在损坏数据上：av_read_frame 有时不推进文件位置，原地重试就永远
-                // 返回同一个 AVERROR_INVALIDDATA（实测连续 5800 次、29 秒没有声音）。
-                // 累计到阈值就请求解码线程往前跳 3 秒，越过这段。
+                // Stuck on damaged data: av_read_frame sometimes does not advance the file position, so retrying in place always
+                // returns the same AVERROR_INVALIDDATA (observed 5800 times in a row, 29 s without sound).
+                // At the threshold, ask the decode thread to jump 3 s ahead past this region.
                 // Stuck on damaged data: av_read_frame sometimes does not advance the
                 // file position, so retrying in place returns the same AVERROR_INVALIDDATA
                 // forever (measured: 5800 attempts, 29 s of silence). Past a threshold, ask
                 // the decode thread to jump 3 s ahead and skip the stretch.
-                // 这里**不再发起 seek**。曾经试过「跳过损坏段继续读」，但自动 seek 会
-                // 向服务器请求一个可能不存在的位置，网络超时要几十秒，而 seek 跑在读-ahead
-                // 线程上、十秒冻结上限管不到它 -- 现场 2026-10-25 因此把整个引擎卡死
-                // 28 秒（engine-hang），界面停止响应，连收藏夹都加载不出来。
-                // 现在读不过去就直接关闭这条音轨：视频静音继续播，绝不阻塞任何线程。
+                // This **no longer issues a seek**. "Skip the damaged region and keep reading" was tried, but an automatic seek
+                // requests a position from the server that may not exist, the network timeout takes tens of seconds, and the seek runs on the read-ahead
+                // thread where the ten-second freeze cap does not reach it -- in the field on 2026-10-25 this hung the whole engine
+                // for 28 s (engine-hang); the UI stopped responding and even favourites would not load.
+                // Now if we cannot read past it we just close this audio track: video keeps playing muted and no thread ever blocks.
                 // No seek here any more. Skipping the damaged stretch was tried, but an
                 // automatic seek asks the server for a position that may not exist, and the
                 // network timeout takes tens of seconds. The seek runs on the read-ahead
@@ -343,7 +343,7 @@ void AudioPipeline::readerLoop()
                     readRetryingSince_={};
                     continue;
                 }
-                // 限流：每 5ms 重试一次，全打出来就是每秒 200 条日志。
+                // Rate limit: retries happen every 5 ms, logging them all would be 200 lines per second.
                 // Throttled: this retries every 5 ms, so logging each attempt would be
                 // 200 lines a second.
                 if (++damagedAudioRuns_ <= 8 || damagedAudioRuns_ % 200 == 0)
@@ -627,9 +627,9 @@ void AudioPipeline::decodeBlock()
         if (received != AVERROR(EAGAIN)) {
             // A shared network session delivers packets from a link that loses data: one damaged
             // audio packet is skipped, not the end of the sound (local files stay strict).
-            // 单独打开的网络音轨（B 站 DASH）同样是会丢数据的链路，必须一并容错 --
-            // 之前只看 session_，于是 DASH 音频的一个坏包直接走到下面 decodedEof_=true，
-            // 声音永久消失，只有 seek 才能恢复。
+            // A separately opened network audio track (Bilibili DASH) is also a lossy link and needs the same fault tolerance --
+            // previously only session_ was checked, so one bad DASH audio packet went straight to decodedEof_=true below,
+            // and the sound was gone for good until a seek.
             // A separately opened network audio track (Bilibili DASH) is just as lossy and
             // has to be tolerated too - checking session_ alone sent one bad DASH packet
             // down to decodedEof_=true below, silencing playback until a seek.
@@ -666,10 +666,10 @@ void AudioPipeline::decodeBlock()
                         readRetrying_ = false;
                         continue;
                     }
-                    // 网络源的瞬时读失败（超时、连接抖动）不是「这条音轨播完了」。
-                    // 以前这里一律 demuxEof_ = true -- 后面必然 drain → decodedEof_，
-                    // 声音从此永久消失，只有 seek 能救回来。现在记一条日志、回泵端点，
-                    // 下一轮接着读。
+                    // A transient read failure on a network source (timeout, connection jitter) does not mean "this track finished".
+                    // This used to always set demuxEof_ = true -- which inevitably led to drain -> decodedEof_,
+                    // and the sound was gone for good until a seek. Now we log a line, go back to pumping the endpoint,
+                    // and read again next round.
                     // A transient read failure on a network source is not "this track is
                     // over". This used to set demuxEof_ unconditionally, which drains the
                     // decoder and sets decodedEof_ - the sound was gone until a seek. Now it
@@ -682,8 +682,8 @@ void AudioPipeline::decodeBlock()
                             readRetrying_ = true;
                         } else if (nowBurst - readRetryingSince_ >
                                    std::chrono::seconds(10)) {
-                            // 十秒还没读到：别再冻住画面了，网络可能真断了。音频继续
-                            // 重试，恢复后由落后校正追上。
+                            // Nothing read for ten seconds: stop freezing the picture, the network may really be down. Audio keeps
+                            // retrying and the lag correction catches up after recovery.
                             // Ten seconds without a packet: stop freezing the picture, the
                             // link may really be gone. The audio keeps retrying and the drift
                             // correction catches it up when it recovers.
@@ -702,7 +702,7 @@ void AudioPipeline::decodeBlock()
                 }
             }
             havePacket_ = true;
-            // 读到数据了：网络重试结束，引擎可以继续推进画面。
+            // Data arrived: the network retry is over and the engine can advance the picture again.
             // Packets are flowing again: the engine may resume the picture.
             readRetrying_ = false;
             readRetryingSince_ = {};
@@ -727,7 +727,7 @@ void AudioPipeline::decodeBlock()
         } else if (sent != AVERROR(EAGAIN)) {
             if ((session_ || networkTarget_) && sent == AVERROR_INVALIDDATA) {
                 // Damaged network data (a live source re-joined mid-frame, lost packets): skip this packet.
-                // 单独打开的网络音轨（B 站 DASH）也走这里：跳过坏包，不要结束整条音轨。
+                // Separately opened network audio tracks (Bilibili DASH) come through here too: skip the bad packet, do not end the whole track.
                 // A separately opened network track (Bilibili DASH) lands here too: skip the
                 // bad packet instead of ending the whole track.
                 noteDamagedAudio(sent);
@@ -1402,7 +1402,7 @@ void AudioPipeline::runOnAudioThread(AudioRenderer* renderer, bool ownEndpoint, 
     // device clock exactly like a pause, so picture and sound wait together.
     auto networkHold=[&]{
         if(session_)return session_->holding();
-        // 独立打开的音轨（B 站 DASH）看不到视频会话，只能由引擎推状态进来。
+        // A separately opened audio track (Bilibili DASH) cannot see the video session; only the engine can push the state in.
         // A separately opened track (Bilibili DASH) cannot see the video session, so the
         // engine has to push its phase in.
         return networkHoldExternal_.load();
@@ -1452,12 +1452,12 @@ void AudioPipeline::runOnAudioThread(AudioRenderer* renderer, bool ownEndpoint, 
             const auto tb=fmt_->streams[seekStream]->time_base;
             const int64_t tbTarget=av_rescale_q(int64_t(target*1000)+startTimeUs_,{1,1000000},tb);
             int result=av_seek_frame(fmt_,seekStream,tbTarget,AVSEEK_FLAG_BACKWARD);
-            // B 站这类 DASH 源的音轨是单独的 m4a，容器里没有视频流，而它的 duration
-            // 元数据只覆盖 sidx 声明的范围（实测标称十几秒，视频本体 97 秒）。往后拖时
-            // av_seek_frame 会拿这个错误时长判断越界，直接返回 AVERROR_EOF；上层每
-            // 500ms 重试一次，整段时间没有声音。
-            // 回退到 avformat_seek_file：它用调用方给的范围，不看文件标称时长，因此能
-            // 越过错误的元数据。只在原调用失败时尝试，正常路径行为不变。
+            // For DASH sources such as Bilibili the audio track is a separate m4a with no video stream, and its duration
+            // metadata only covers the range declared by sidx (observed: a nominal dozen seconds for a 97 s video). When seeking forward
+            // av_seek_frame uses that wrong duration for its bounds check and returns AVERROR_EOF; the caller
+            // retries every 500 ms and there is no sound the whole time.
+            // Fall back to avformat_seek_file: it uses the caller's range rather than the file's nominal duration, so it can
+            // get past the wrong metadata. Only tried when the original call fails; the normal path is unchanged.
             // A DASH source's audio is its own m4a with no video stream, and its duration
             // metadata only covers what the sidx declares (measured: a dozen seconds for a
             // 97 s video). Seeking forward then trips av_seek_frame's out-of-range check with
@@ -1552,10 +1552,10 @@ void AudioPipeline::runOnAudioThread(AudioRenderer* renderer, bool ownEndpoint, 
                 bufferedMs(), queuedMs, maxReadMs_.exchange(0), maxLoopMs, reader_.joinable()));
             maxLoopMs=0;
         }
-        // 落后校正：音频时钟比画面落后太多，就主动跳到画面位置重新对齐。
-        // 读包失败后恢复、端点长时间欠载之后，音频会停在原处而视频继续走；没有这一步
-        // 就会一直不同步下去（观感是「声音回来了但对不上口型」）。
-        // 阈值 kAudioResyncBehindMs，最多每秒校正一次，避免和目标来回抖。
+        // Lag correction: when the audio clock falls too far behind the picture, jump to the picture position to realign.
+        // After recovering from read failures or a long endpoint underrun, audio stays where it was while video moves on; without this step
+        // it stays out of sync ("the sound is back but the lips do not match").
+        // Threshold kAudioResyncBehindMs; correct at most once per second to avoid oscillating around the target.
         // Drift correction: when the audio clock has fallen well behind the picture, seek
         // to the picture and carry on aligned. After recovering from a failed read or a
         // long endpoint underrun the audio stalls while the video keeps going; without this
@@ -1577,7 +1577,7 @@ void AudioPipeline::runOnAudioThread(AudioRenderer* renderer, bool ownEndpoint, 
                 seekRequested_ = true;
             }
         }
-        // 预读线程请求跳过损坏区段：转成一次普通 seek，走同一条路径。
+        // The read-ahead thread asked to skip a damaged region: turn it into a normal seek on the same path.
         // The read-ahead thread asked to skip a damaged stretch: turn it into an ordinary
         // seek so it goes through the same path.
         {

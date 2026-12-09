@@ -39,7 +39,7 @@ struct DoviExpansionPlan {
     double sourcePeakNits = 0.0;
     double displayPeakNits = 0.0;
     bool active = false;
-    // Custom (完整 C): CB1's colour restraint, from the CM anchors. False for a
+    // Custom (full C): CB1's colour restraint, from the CM anchors. False for a
     // stream that carries L1 only, which leaves the expansion exactly as it was
     // before CM4 existed. `hue` is the 65-point circular table (k = 0..64 over
     // [-pi, pi]); `chroma`/`saturation` are the two global coefficients.
@@ -125,7 +125,7 @@ inline DoviExpansionPlan buildDoviExpansion(const DoviExpansionInput& in,
     // keeps a small cushion below it so the roll-off does not step.
     const double exponent = 2.0 + 2.0 * detail::smoothstepRange(0.04, 0.30, midtoneShare);
 
-    // Custom (完整 C): CB1's retention knots weight the shape, so the authored trim
+    // Custom (full C): CB1's retention knots weight the shape, so the authored trim
     // response survives instead of being flattened by a scene-only ramp. Without
     // usable anchors every knot is 1.0 and the shape is exactly what it was before.
     std::array<float, kDoviExtraEntries> retention{};
@@ -172,7 +172,7 @@ inline DoviExpansionPlan buildDoviExpansion(const DoviExpansionInput& in,
         active = active || value > 0.0;
     }
     plan.active = active;
-    // Custom (完整 C): colour restraint. The anchors are resolved against the
+    // Custom (full C): colour restraint. The anchors are resolved against the
     // display peak the expansion was sized for, exactly as CB1 resolves them
     // against the configured target.
     // CB1 rejects the whole frame when any anchor is unusable; keep the weaker rule
@@ -191,22 +191,22 @@ inline DoviExpansionPlan buildDoviExpansion(const DoviExpansionInput& in,
     return plan;
 }
 
-// CB1 R1.3.0（ALGORITHMS.md「Temporal state and output metadata」）的预算式：
+// CB1 R1.3.0 (ALGORITHMS.md 'Temporal state and output metadata') budget formula:
 //
 //   budget = 0.5*dt*max(abs(T-M), 0.12*(M-10))
 //
-// 抽成独立函数是为了能被单测**直接**钉住。之前它内联在 transitionDoviExpansion
-// 里，测试只能通过 clamp 后的表差间接观察--而 alpha = budget/change 在多数场景
-// 会被拉满到 1.0，两条公式给出同样的表，测了等于没测。
+// Pulled into its own function so unit tests can pin it **directly**. It used to be inlined in transitionDoviExpansion,
+// where tests could only observe it indirectly through the clamped table difference -- and alpha = budget/change
+// saturates at 1.0 in most scenes, so both formulas gave the same table and the test proved nothing.
 //
-// 两处细节：
-//   * (M-10) 而不是 M：扩展表定义在 (Y-10)/(M-10) 上，10 nit 以下不动作，
-//     所以这一项也要减 10。M 逼近 10 nit 时它趋近 0；旧写法 0.12*M 会在极暗
-//     场景留下一个非零下限，让变化预算偏大最多 12 倍。
-//   * abs(T-M)：在本扩展路径上不可达--buildDoviExpansion 的
-//     span = max(0, T-M) 在 M>T 时已是 0，plan.active 保持 false，
-//     transitionDoviExpansion 开头就返回。能走到这里的帧必然 T>=M。
-//     保留 abs 纯属防御：将来若放开 span 的约束，预算不会突然变成 0。
+// Two details:
+//   * (M-10) rather than M: the expansion table is defined on (Y-10)/(M-10) and does nothing below 10 nits,
+//     so this term also subtracts 10. As M approaches 10 nits it tends to 0; the old 0.12*M left a nonzero floor in very dark
+//     scenes, inflating the change budget by up to 12x.
+//   * abs(T-M): unreachable on this expansion path -- buildDoviExpansion's
+//     span = max(0, T-M) is already 0 when M>T, plan.active stays false,
+//     and transitionDoviExpansion returns at the top. Any frame reaching here must have T>=M.
+//     The abs is kept purely defensively: if span's constraint is ever relaxed, the budget will not suddenly become 0.
 inline double doviTransitionBudget(double dtSeconds, double sourcePeakNits, double displayPeakNits) {
     const double sourceNits = std::max(sourcePeakNits, 10.0);
     const double displayNits = std::max(displayPeakNits, 10.0);
@@ -230,7 +230,7 @@ inline void transitionDoviExpansion(DoviExpansionPlan& plan,
         maximum = std::max(maximum,
                            std::max(double(plan.extra[idx]), double(previous.extra[idx])));
     }
-    // Custom (完整 C): CB1 also charges the colour table's movement to the same
+    // Custom (full C): CB1 also charges the colour table's movement to the same
     // budget (change += .5*(|dcolor0|+|dcolor1|+sector)*maximum), otherwise a cut
     // could switch the hue layout at full speed while the lift was throttled.
     if (plan.colorValid) {
@@ -252,7 +252,7 @@ inline void transitionDoviExpansion(DoviExpansionPlan& plan,
         plan.extra[idx] = float(previous.extra[idx] +
                                 (plan.extra[idx] - previous.extra[idx]) * alpha);
     }
-    // Custom (完整 C): ease the colour table by the same alpha. When the previous
+    // Custom (full C): ease the colour table by the same alpha. When the previous
     // plan carried no table (the anchors just appeared) the reference is zero, not
     // the identity, so the restraint ramps in instead of switching on at full
     // strength for one frame.
@@ -346,7 +346,7 @@ inline void doviExpandRgb(const DoviExpansionPlan& plan, const double in[3], dou
     if (!(y > 10.0)) return;
     double extra = doviTableAt(plan, y);
     if (!(extra > 0.0)) return;
-    // Custom (完整 C): the colour gate applies before the soft knee, exactly where
+    // Custom (full C): the colour gate applies before the soft knee, exactly where
     // CB1 applies it.
     extra *= doviColorRestraint(plan, in);
     const double peak = std::max({in[0], in[1], in[2]});

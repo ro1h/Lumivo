@@ -1,8 +1,9 @@
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Build,
     [Parameter(Mandatory)][string]$Name,
-    [string]$Output='E:/项目/Lumivo/tests/beta-latency-ab-20260918',
+    [string]$Output="E:/$([char]0x9879)$([char]0x76EE)/Lumivo/tests/beta-latency-ab-20260918",
     [int]$Seconds=120,
     [switch]$LegacyPhase,
     [ValidateSet('dlss','xess')][string]$Backend='dlss',
@@ -12,7 +13,7 @@ param(
     [ValidateSet('4k30','1440p60')][string]$CaptureProfile='4k30',
     [ValidateSet('auto','minimum','driver')][string]$BufferMode='auto',
     [switch]$TraceFrames,
-    [string]$TempDirectory='E:/项目/Lumivo/tmp/beta-latency-ab-20260918'
+    [string]$TempDirectory="E:/$([char]0x9879)$([char]0x76EE)/Lumivo/tmp/beta-latency-ab-20260918"
 )
 $ErrorActionPreference='Stop'
 if($Seconds -lt 3 -or $Seconds -gt 120){throw 'Seconds must be 3..120'}

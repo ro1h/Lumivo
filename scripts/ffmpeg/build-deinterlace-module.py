@@ -3,7 +3,8 @@ import hashlib,json,os,subprocess,time,urllib.request,zipfile
 
 import argparse
 parser=argparse.ArgumentParser();parser.add_argument('--task',default='issues41-45-20261016');parser.add_argument('--compile-only',action='store_true');args=parser.parse_args()
-base=Path('E:/项目/Lumivo');task=args.task
+# The project folder name in this path is Chinese ("project"), written with escapes.
+base=Path('E:/\u9879\u76ee/Lumivo');task=args.task
 import re
 assert re.fullmatch(r'[a-z0-9][a-z0-9.-]{0,79}',task)
 root=Path(__file__).resolve().parents[2]

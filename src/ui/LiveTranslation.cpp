@@ -235,13 +235,13 @@ LiveTranslation::LiveTranslation(const QString& directory, QObject* parent)
     });
     connect(&reader_, &QProcess::readyReadStandardOutput, this, &LiveTranslation::readCaptions);
     connect(&reader_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
-        if (enabled_ && error == QProcess::FailedToStart) setStatus(tr("无法启动 Windows 字幕读取器"));
+        if (enabled_ && error == QProcess::FailedToStart) setStatus(tr("Could not start the Windows caption reader"));
     });
     connect(&reader_, &QProcess::finished, this, [this] {
         if (!enabled_ || !readerStarted_) return;
         resetCaption();
         captionsOpen_ = false;
-        setStatus(tr("字幕读取已停止，请重新启用"));
+        setStatus(tr("Caption reading stopped. Enable it again."));
     });
     connect(&server_, &QProcess::started, this, [this] {
         if (!enabled_ || provider_ != Local) { server_.kill(); return; }
@@ -249,13 +249,13 @@ LiveTranslation::LiveTranslation(const QString& directory, QObject* parent)
         if (!serverJob_) {
             serverFailed_ = true;
             server_.kill();
-            setStatus(tr("无法启动本地翻译进程"));
+            setStatus(tr("Could not start the local translator"));
         }
     });
     connect(&server_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (enabled_ && provider_ == Local && error == QProcess::FailedToStart) {
             serverFailed_ = true;
-            setStatus(tr("无法启动本地翻译进程"));
+            setStatus(tr("Could not start the local translator"));
         }
     });
     connect(&server_, &QProcess::finished, this, [this] {
@@ -269,7 +269,7 @@ LiveTranslation::LiveTranslation(const QString& directory, QObject* parent)
                 return;
             }
             serverFailed_ = true;
-            setStatus(tr("本地翻译进程已停止，请重新启用"));
+            setStatus(tr("Local translator stopped. Enable it again."));
         }
     });
     timer_.setInterval(100);
@@ -377,12 +377,12 @@ void LiveTranslation::configureAsr() {
 void LiveTranslation::setEnabled(bool value) {
     if (enabled_ == value) return;
     if (value && !sourceSupported()) {
-        setStatus(recognitionSource_ == ScreenText ? tr("画面文字识别需要 Windows 10 或更新版本")
-                                                   : tr("Windows 实时字幕需要 Windows 11 22H2 或更新版本"));
+        setStatus(recognitionSource_ == ScreenText ? tr("On-screen text recognition needs Windows 10 or later")
+                                                   : tr("Windows Live Captions requires Windows 11 22H2 or later"));
         return;
     }
     if (value && provider_ == OpenAi && (completionEndpoint(apiBase_).isEmpty() || apiModel_.isEmpty())) {
-        setStatus(tr("请填写 HTTPS 接口地址和模型名，本机服务可使用 HTTP"));
+        setStatus(tr("Enter an HTTPS API address and model name. Local services can use HTTP."));
         return;
     }
     enabled_ = value;
@@ -406,8 +406,8 @@ void LiveTranslation::setEnabled(bool value) {
     asr_.setEnabled(value && recognitionSource_ == LumivoAudio);
     if (value) {
         lastSummaryAt_ = clock_.elapsed();
-        status_ = recognitionSource_ == WindowsCaptions ? tr("请打开 Windows 实时字幕")
-            : recognitionSource_ == ScreenText ? tr("正在启动画面文字识别…") : QString{};
+        status_ = recognitionSource_ == WindowsCaptions ? tr("Open Windows Live Captions to continue")
+            : recognitionSource_ == ScreenText ? tr("Starting on-screen text recognition…") : QString{};
         timer_.start();
     } else {
         timer_.stop();
@@ -481,7 +481,7 @@ void LiveTranslation::acceptScreenText(const QString& text, bool ready, const QS
     if (ready != captionsOpen_) {
         captionsOpen_ = ready;
         if (!ready) resetCaption();
-        else if (!screenPresenter_.shown()) setStatus(tr("正在等待画面字幕…"));
+        else if (!screenPresenter_.shown()) setStatus(tr("Waiting for on-screen subtitles…"));
     }
     if (active_ && ready) acceptScreenLine(text.left(500));
 }
@@ -579,7 +579,7 @@ void LiveTranslation::setApiKey(const QString& value) {
 void LiveTranslation::openWindowsCaptions() {
     if (recognitionSource_ == WindowsCaptions && windowsCaptionsSupported() &&
         !QProcess::startDetached(windowsSystemExecutable(L"LiveCaptions.exe"), {}))
-        setStatus(tr("请按 Win + Ctrl + L 打开系统字幕"));
+        setStatus(tr("Press Win + Ctrl + L to open Live Captions"));
 }
 
 void LiveTranslation::downloadModel() {
@@ -615,7 +615,7 @@ void LiveTranslation::readCaptions() {
         if (ready != captionsOpen_) {
             captionsOpen_ = ready;
             if (!ready) resetCaption();
-            setStatus(ready ? tr("正在等待语音…") : tr("请打开 Windows 实时字幕"));
+            setStatus(ready ? tr("Waiting for speech…") : tr("Open Windows Live Captions to continue"));
         }
         acceptCaption(message.value(QStringLiteral("text")).toString());
     }
@@ -662,7 +662,7 @@ void LiveTranslation::acceptScreenLine(const QString& text) {
 void LiveTranslation::stepScreenPresenter() {
     using Act = CaptionPresenter<DisplayCaption>::Act;
     switch (screenPresenter_.tick(clock_.elapsed())) {
-    case Act::Show: setStatus(tr("实时翻译运行中")); emit captionChanged(); break;
+    case Act::Show: setStatus(tr("Live translation active")); emit captionChanged(); break;
     case Act::Hide: emit captionChanged(); break;
     case Act::None: break;
     }
@@ -821,7 +821,7 @@ void LiveTranslation::advanceSpeech(qint64 now) {
             if (qEnvironmentVariableIntValue("LUMIVO_TEST_LIVE_TEXT_LOG") == 1)
                 log::info("live-translate", std::format("test-id={} delayMs={} text={}", row.work.id, delayMs,
                     row.translated.toStdString()));
-            setStatus(tr("实时翻译运行中"));
+            setStatus(tr("Live translation active"));
         }
         speechShown_ = std::move(row);
         emit captionChanged();
@@ -855,7 +855,7 @@ void LiveTranslation::displayTranslation(const Work& work, QString translation) 
     if (first && displayDelays_.size() < 256) displayDelays_.push_back(delayMs);
     if (qEnvironmentVariableIntValue("LUMIVO_TEST_LIVE_TEXT_LOG") == 1)
         log::info("live-translate", std::format("test-id={} delayMs={} text={}", work.id, delayMs, row->translated.toStdString()));
-    setStatus(tr("实时翻译运行中"));
+    setStatus(tr("Live translation active"));
     emit captionChanged();
 }
 
@@ -923,17 +923,17 @@ void LiveTranslation::tick() {
     }
     if (!active_) {
         if (serverPort_) stopLocal();
-        setStatus(tr("播放或连接片源后开始翻译"));
+        setStatus(tr("Translation starts when a source plays"));
         return;
     }
     if (recognitionSource_ == WindowsCaptions) {
         if (!captionsOpen_) {
-            if (reader_.state() != QProcess::NotRunning) setStatus(tr("请打开 Windows 实时字幕"));
+            if (reader_.state() != QProcess::NotRunning) setStatus(tr("Open Windows Live Captions to continue"));
             return;
         }
         if (now - lastCaptionReadAt_ > 4000) {
             resetCaption();
-            setStatus(tr("正在等待 Windows 字幕响应…"));
+            setStatus(tr("Waiting for Windows Live Captions…"));
             return;
         }
     }
@@ -941,7 +941,7 @@ void LiveTranslation::tick() {
         if (!screenError_.isEmpty()) { setStatus(screenError_); return; }
         if (!captionsOpen_ || now - lastCaptionReadAt_ > 4000) {
             resetCaption();
-            setStatus(tr("正在启动画面文字识别…"));
+            setStatus(tr("Starting on-screen text recognition…"));
             return;
         }
         stepScreenPresenter();
@@ -954,7 +954,7 @@ void LiveTranslation::tick() {
     }
     if (provider_ == Local) {
         if (downloading()) return;
-        if (!modelInstalled()) { setStatus(tr("请先下载本地翻译模型")); return; }
+        if (!modelInstalled()) { setStatus(tr("Download the local translation model first")); return; }
         if (serverFailed_) return;
         if (recognitionSource_ == LumivoAudio && !asr_.installed()) return;
         if (!serverPort_ && server_.state() == QProcess::NotRunning) startLocal();
@@ -974,9 +974,9 @@ void LiveTranslation::tick() {
 
 void LiveTranslation::tickScreen(qint64 now) {
     if (screenCurrent_.isEmpty()) {
-        if (provider_ == Local && status_ == tr("正在加载本地翻译模型…") && serverPort_ &&
+        if (provider_ == Local && status_ == tr("Loading the local translation model…") && serverPort_ &&
             loopbackListenerIsOwned(serverPort_, DWORD(server_.processId())))
-            setStatus(tr("正在等待画面字幕…"));
+            setStatus(tr("Waiting for on-screen subtitles…"));
         return;
     }
     if (request_ || screenSequence_ == screenRequested_ || now < screenRetryAt_) return;
@@ -1001,19 +1001,19 @@ void LiveTranslation::serverNotListening(qint64 now) {
         return;
     }
     serverFailed_ = true;
-    setStatus(tr("本地翻译服务启动超时，请重新启用"));
+    setStatus(tr("Local translator timed out. Enable it again."));
 }
 
 void LiveTranslation::startLocal() {
     if (!assets_.verifyRuntime()) {
         serverFailed_ = true;
-        setStatus(tr("本地运行库校验失败，请重新下载"));
+        setStatus(tr("Local runtime failed verification. Download it again."));
         return;
     }
     QTcpServer endpoint;
     if (!endpoint.listen(QHostAddress::LocalHost)) {
         serverFailed_ = true;
-        setStatus(tr("无法启动本地翻译进程"));
+        setStatus(tr("Could not start the local translator"));
         return;
     }
     serverPort_ = endpoint.serverPort();
@@ -1029,7 +1029,7 @@ void LiveTranslation::startLocal() {
     server_.setProcessEnvironment(env);
     server_.setWorkingDirectory(assets_.runtimePath());
     serverStartedAt_ = clock_.elapsed();
-    setStatus(tr("正在加载本地翻译模型…"));
+    setStatus(tr("Loading the local translation model…"));
     server_.start(QDir(assets_.runtimePath()).filePath(QStringLiteral("llama-server.exe")),
         {QStringLiteral("--model"), assets_.modelPath(), QStringLiteral("--host"), QStringLiteral("127.0.0.1"),
          QStringLiteral("--port"), QString::number(serverPort_), QStringLiteral("--threads"), n,
@@ -1058,7 +1058,7 @@ void LiveTranslation::requestTranslation(Work work) {
             ++failures_;
             if (speech) skipSpeech(work, false);
             else ++skippedSentences_;
-            setStatus(tr("MyMemory 需要选择原文语言"));
+            setStatus(tr("Select a source language for MyMemory"));
             return;
         }
         url = QUrl(QStringLiteral("https://api.mymemory.translated.net/get"));
@@ -1124,7 +1124,7 @@ void LiveTranslation::receiveTranslation(QNetworkReply* reply, const Work& work)
             screenRequested_ = 0;
             screenRetryAt_ = now + 350;
         }
-        setStatus(tr("正在加载本地翻译模型…"));
+        setStatus(tr("Loading the local translation model…"));
         return;
     }
     const auto retryScreen = [&] {
@@ -1142,7 +1142,7 @@ void LiveTranslation::receiveTranslation(QNetworkReply* reply, const Work& work)
         retryScreen();
         log::warn("live-translate", std::format("request failed provider={} http={} network={}",
             provider_, code, int(reply->error())));
-        setStatus(code ? tr("翻译接口返回 HTTP %1").arg(code) : tr("翻译请求失败，请检查连接"));
+        setStatus(code ? tr("The translation API returned HTTP %1").arg(code) : tr("Translation request failed. Check the connection."));
         return;
     }
     const auto result = QJsonDocument::fromJson(reply->readAll()).object();
@@ -1173,7 +1173,7 @@ void LiveTranslation::receiveTranslation(QNetworkReply* reply, const Work& work)
         if (speech) skipSpeech(work, false);
         else ++skippedSentences_;
         retryScreen();
-        setStatus(tr("翻译服务未返回译文"));
+        setStatus(tr("The translation service returned no text"));
         return;
     }
     cache_.insert(work.cacheKey, new QString(translation));

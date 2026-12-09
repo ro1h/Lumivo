@@ -166,7 +166,7 @@ int main(int argc,char** argv){
         net.json(token("different-account-refresh"));net.json({{"user_id","42"}});
         psn.completeLogin(redirect(switchLogin));finish(psn);CloseHandle(locked);
         check(psn.accountId()=="//////////8="&&psn.signedIn(),"failed account switch retains old identity");
-        check(psn.status().contains(QString::fromUtf8("未切换账号")),"failed account switch explicit");
+        check(psn.status().contains(QStringLiteral("account was not switched")),"failed account switch explicit");
         ui::PsnService switchReload(directory,nullptr,&reloadNet);
         check(switchReload.accountId()==psn.accountId(),"memory and saved identity agree after failed switch");
         ui::PsnServiceTestAccess::expire(reloaded);
@@ -186,7 +186,7 @@ int main(int argc,char** argv){
         const auto beforeCancel=net.sent.size();auto canceledLogin=ui::PsnServiceTestAccess::login(psn);psn.cancel();psn.completeLogin(redirect(canceledLogin));
         check(net.sent.size()==beforeCancel,"canceled OAuth callback rejected");
         net.responses.push_back({QByteArray(256*1024+1,'x'),200,0});psn.refreshConsoles();finish(psn);
-        check(psn.status().contains(QString::fromUtf8("大小限制")),"oversized response bounded");
+        check(psn.status().contains(QStringLiteral("size limit")),"oversized response bounded");
         net.json({{"clients",QJsonArray{}}},302);psn.refreshConsoles();finish(psn);
         check(psn.status().contains("302"),"redirect rejected without follow");
         net.json({},401);psn.refreshConsoles();finish(psn);

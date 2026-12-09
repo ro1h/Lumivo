@@ -86,7 +86,7 @@
                     return
                 }
                 log("MLTEST_STREAM failed " + lumivo.statusText)
-                check(lumivo.statusText.indexOf("10061") >= 0 || lumivo.statusText.indexOf("连接") >= 0, "the failure is explained: " + lumivo.statusText)
+                check(lumivo.statusText.indexOf("10061") >= 0 || lumivo.statusText.indexOf("\u8fde\u63a5") >= 0 /* Chinese "connect" (escaped) */, "the failure is explained: " + lumivo.statusText)
                 shot("06-connect-failed")
                 next(7); return
             }

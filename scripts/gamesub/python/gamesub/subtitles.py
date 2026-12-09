@@ -14,7 +14,7 @@ def read(path,role='auto'):
         parts=((s.start.total_seconds(),s.end.total_seconds(),s.content,None) for s in srt.parse(text))
     elif p.suffix.lower()=='.vtt':
         parts=((secs(s.start),secs(s.end),s.text,s.voice) for s in webvtt.from_string(text))
-    else: raise ValueError('请选择 SRT、WebVTT 或 JSON')
+    else: raise ValueError('Choose SRT, WebVTT or JSON')
     # Untagged Latin-script cues normally carry original voices; callers can override.
     out=[]
     import re
@@ -34,10 +34,10 @@ def install(lib,id,path,role='auto'):
     rows=[]
     for x in read(path,role):
         a,b=float(x['start_time']),float(x['end_time'])
-        if not (math.isfinite(b) and 0<=a<b): raise ValueError(f'字幕时间无效：{a}–{b}')
-        if x.get('audio_id',id)!=id: raise ValueError('JSON 中的 audio_id 与目标不一致')
+        if not (math.isfinite(b) and 0<=a<b): raise ValueError(f'Invalid subtitle time: {a}-{b}')
+        if x.get('audio_id',id)!=id: raise ValueError('audio_id in the JSON does not match the target')
         rows.append((n,a,b,x.get('source_text',''),x['translated_text'],x.get('speaker')))
-    if not rows: raise ValueError('没有可导入的字幕')
+    if not rows: raise ValueError('No subtitles to import')
     with lib.db:
         lib.db.execute('DELETE FROM cue WHERE n=?',(n,))
         lib.db.executemany('INSERT INTO cue VALUES(?,?,?,?,?,?)',rows)

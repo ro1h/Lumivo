@@ -7,7 +7,8 @@ import sys
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Lumivo')
+# The project folder name in this path is Chinese ("project"), written with escapes.
+BASE = Path('E:/\u9879\u76ee/Lumivo')
 TASK = 'perf-nr-20261004'
 START = '8cdc612120cbf23ba116a33c3cb0a53e2043f718'
 BRANCH = 'codex/perf-nr-20261004'

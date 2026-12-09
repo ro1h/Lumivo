@@ -1,11 +1,11 @@
 ﻿# Tests the gate, not GPU performance. Preserve each run's fixtures and output.
-# UTF-8 BOM preserves the artifact-root literal in Windows PowerShell 5.1.
+# The artifact root is built from [char] codes so Windows PowerShell 5.1 reads it the same with or without a BOM.
 param([Parameter(Mandatory=$true)][string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 $out = [IO.Path]::GetFullPath($OutputDirectory)
-$artifactRoot = [IO.Path]::GetFullPath('E:/项目/Lumivo/')
+$artifactRoot = [IO.Path]::GetFullPath('E:/' + [char]0x9879 + [char]0x76EE + '/Lumivo/')
 if (-not $out.StartsWith($artifactRoot,[StringComparison]::OrdinalIgnoreCase)) {
-    throw 'OutputDirectory must be inside E:/项目/Lumivo/'
+    throw "OutputDirectory must be inside $artifactRoot"
 }
 if (Test-Path -LiteralPath $out) { throw 'OutputDirectory already exists; preserve previous evidence' }
 New-Item -ItemType Directory -Path $out | Out-Null

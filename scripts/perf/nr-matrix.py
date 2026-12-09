@@ -13,7 +13,8 @@ import time
 import psutil
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Lumivo')
+# The project folder name in this path is Chinese ("project"), written with escapes.
+BASE = Path('E:/\u9879\u76ee/Lumivo')
 TASK = 'perf-nr-20261004'
 PACKAGE = BASE / 'test-packages/playback-smoothness-20261004/Lumivo-2.0.3-smoothfix-NVIDIA-win64-portable'
 BUILD = BASE / 'build' / TASK

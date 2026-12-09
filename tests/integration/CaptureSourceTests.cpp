@@ -89,7 +89,7 @@ int wmain(int argc,wchar_t** argv){
         const CaptureDevice wasapiMic{L"Microphone (Game Capture 4K X)",
             L"{0.0.1.00000000}.{mic-wasapi}", false, true};
         const CaptureDevice uac{fourKx.name, L"{0.0.1.00000000}.{wasapi-4kx}", false, true};
-        const CaptureDevice uacZh{LR"(数字音频接口 (Elgato 4K X))", L"{0.0.1.00000000}.{wasapi-4kx-zh}", false, true};
+        const CaptureDevice uacZh{L"\u6570\u5b57\u97f3\u9891\u63a5\u53e3 (Elgato 4K X)", L"{0.0.1.00000000}.{wasapi-4kx-zh}", false, true};
         const CaptureDevice other{L"HDMI Capture", LR"(\\?\usb#other#input#{video})", true};
         const CaptureDevice otherWasapi{L"Digital Audio Interface (HDMI Capture)", L"{0.0.1.00000000}.{other-wasapi}", false, true};
         auto embedded = fourKx;
@@ -141,7 +141,7 @@ int wmain(int argc,wchar_t** argv){
         const CaptureDevice hwsVideo{L"UHD Video 1 (HWS Capture Card)",
             LR"(\\?\pci#ven_1f33&dev_9001&subsys_00081f33&rev_01#000000011f33900100#{65e8773d-8f56-11d0-a3b9-00a0c9223196}\hdvideo1)"};
         const std::vector<CaptureDevice> hwsAudios{
-            {L"麦克风 (Realtek High Definition Audio)", L"{0.0.1.00000000}.{11111111-1111-1111-1111-111111111111}", false, true},
+            {L"\u9ea6\u514b\u98ce (Realtek High Definition Audio)", L"{0.0.1.00000000}.{11111111-1111-1111-1111-111111111111}", false, true},
             {L"UHD Line In 1 (HWS Capture Card)", L"@device:cm:{33D9A762-90C8-11D0-BD43-00A0C911CE86}\\wave:{22222222-2222-2222-2222-222222222222}", false, false},
             {L"UHD Audio 2 (HWS Capture Card)", L"@device:cm:{33D9A762-90C8-11D0-BD43-00A0C911CE86}\\wave:{33333333-3333-3333-3333-333333333333}", false, false},
             {L"UHD Audio 1 (HWS Capture Card)", L"@device:cm:{33D9A762-90C8-11D0-BD43-00A0C911CE86}\\wave:{44444444-4444-4444-4444-444444444444}", false, false},
@@ -153,7 +153,7 @@ int wmain(int argc,wchar_t** argv){
         const CaptureDevice mcsVideo{L"MCS 4K-T900",
             LR"(\\?\usb#vid_048d&pid_900c&mi_00#9&51958b&0&0000#{65e8773d-8f56-11d0-a3b9-00a0c9223196}\global)"};
         const std::vector<CaptureDevice> mcsAudios{
-            {L"麦克风 (2- MCS 4K-T900 MIC)", L"{0.0.1.00000000}.{55555555-5555-5555-5555-555555555555}", false, true},
+            {L"\u9ea6\u514b\u98ce (2- MCS 4K-T900 MIC)", L"{0.0.1.00000000}.{55555555-5555-5555-5555-555555555555}", false, true},
             {L"LINE IN (MCS 4K-T900 LINE IN)", L"{0.0.1.00000000}.{66666666-6666-6666-6666-666666666666}", false, true},
             {L"HDMI (MCS 4K-T900)", L"{0.0.1.00000000}.{77777777-7777-7777-7777-777777777777}", false, true},
             {L"HDMI (MCS 4K-T900)", L"@device:cm:{33D9A762-90C8-11D0-BD43-00A0C911CE86}\\wave:{77777777-7777-7777-7777-777777777777}", false, false},

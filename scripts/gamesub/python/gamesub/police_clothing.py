@@ -7,7 +7,8 @@ PARTS = {'top': ('clothing top type',), 'bottom': ('clothing bottom type',),
 
 
 def bare(value):
-    return re.sub(r'^(?:an? |一[顶条个件套])', '', value.strip(), flags=re.I)
+    # Strip an English article or a Chinese measure word prefix (escaped).
+    return re.sub(r'^(?:an? |\u4e00[\u9876\u6761\u4e2a\u4ef6\u5957])', '', value.strip(), flags=re.I)
 
 
 def clothing_update(confirmed, rules, *, parameter_bases=('verified_original_grammar_expansion',)):

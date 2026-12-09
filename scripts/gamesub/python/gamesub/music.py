@@ -6,7 +6,8 @@ from dataclasses import replace
 from .tracker import Tracker
 
 
-_FINAL_PERIODS = re.compile(r'''[.。．]+(?=[\s.。．"'”’」』）)\]】》〉}»]*$)''')
+# Trailing ASCII, CJK and fullwidth full stops and closing brackets (CJK escaped).
+_FINAL_PERIODS = re.compile(r'''[.\u3002\uff0e]+(?=[\s.\u3002\uff0e"'”’\u300d\u300f\uff09)\]\u3011\u300b\u3009}»]*$)''')
 
 
 def lyric_text(value):

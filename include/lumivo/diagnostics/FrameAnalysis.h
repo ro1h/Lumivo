@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
-// Offline analysis of a 性能诊断 package (lumivo_frame_analyzer.exe). Standard
+// Offline analysis of a performance diagnostics package (lumivo_frame_analyzer.exe). Standard
 // C++ only, so the same code runs inside the shipped analyzer and in tests.
 #include <filesystem>
 #include <string>

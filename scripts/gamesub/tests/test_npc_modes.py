@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 import json
 from pathlib import Path
 import tempfile
@@ -27,8 +28,8 @@ class NpcModeTests(unittest.TestCase):
             lib, _ = fixture(Path(tmp))
             try:
                 t = np.arange(round(2.35*lib.cfg.rate))/lib.cfg.rate
-                for cls, amplitude, expected in [(PrecisionEngine,.2,'对！'), (CompletionEngine,.2,'对！'),
-                                                  (PrecisionEngine,.003,''), (CompletionEngine,.003,'对！')]:
+                for cls, amplitude, expected in [(PrecisionEngine,.2,'\u5bf9\uff01'), (CompletionEngine,.2,'\u5bf9\uff01'),
+                                                  (PrecisionEngine,.003,''), (CompletionEngine,.003,'\u5bf9\uff01')]:
                     pcm = (amplitude*np.sin(2*np.pi*440*t)).astype('float32')
                     d = Display()
                     engine = cls(lib, d)
@@ -55,7 +56,7 @@ class NpcModeTests(unittest.TestCase):
             stream._accept(worker.FrameType.CONFIG, 7, 0, json.dumps(settings).encode())
         with patch.object(worker, '_write') as output:
             config(npc_mode='completion', npc_mode_revision=1)
-            stream._caption(reason='update', translation='测试', valid_until_us=1000000)
+            stream._caption(reason='update', translation='\u6d4b\u8bd5', valid_until_us=1000000)
             self.assertEqual(output.call_args.kwargs['npc_mode'], 'completion')
             self.assertEqual(output.call_args.kwargs['npc_mode_revision'], 1)
             config(offset_ms=40)
@@ -78,10 +79,10 @@ class NpcModeTests(unittest.TestCase):
         stream = worker._Stream(Config())
         stream.epoch = 7
         with patch.object(worker, '_write') as output:
-            stream._caption(reason='update', translation='测试', valid_until_us=1000000)
+            stream._caption(reason='update', translation='\u6d4b\u8bd5', valid_until_us=1000000)
             for mode, rev in [('completion', 1), ('precision', 2)]:
                 stream._accept(worker.FrameType.CONFIG, 7, 0, json.dumps(dict(npc_mode=mode, npc_mode_revision=rev)).encode())
-            stream._caption(reason='update', translation='测试', valid_until_us=1000000)
+            stream._caption(reason='update', translation='\u6d4b\u8bd5', valid_until_us=1000000)
             self.assertEqual(output.call_count, 2)  # Same words must still echo the new policy.
             self.assertEqual(output.call_args.kwargs['npc_mode_revision'], 2)
             stream._accept(worker.FrameType.CONFIG, 7, 0, b'{"npc_mode":"completion","npc_mode_revision":1}')

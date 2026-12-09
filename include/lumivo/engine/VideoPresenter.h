@@ -150,10 +150,10 @@ public:
     // per-frame history reset, never a per-frame toggle.
     void setXessGenerationSuppressed(bool v){xessGenerationSuppressed_=v;}
     bool xessGenerationSuppressed() const {return xessGenerationSuppressed_;}
-    // Monitor refresh for the live output budget and 跟随显示器, from the shared
+    // Monitor refresh for the live output budget and follow display, from the shared
     // DisplayStateService. It is read again only on events: a new presentation
     // chain, the window moving to another monitor, a display change or
-    // 重新检测, and one VRR confirmation (vrrConfirmAt_); never on a timer.
+    // Re-detect, and one VRR confirmation (vrrConfirmAt_); never on a timer.
     // This accessor never waits on QueryDisplayConfig or NVIDIA's driver calls.
     double displayRefreshHz();
     // Variable refresh state of that monitor (NVIDIA only), read with it.

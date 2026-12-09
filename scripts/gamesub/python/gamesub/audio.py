@@ -15,20 +15,20 @@ def device_id(value):
         index = value.removeprefix('loopback:')
         if index.isascii() and index.isdecimal():
             return f'loopback:{int(index)}'
-        raise ValueError('扬声器回环设备应为 loopback:编号')
+        raise ValueError('Speaker loopback device must be loopback:N')
     try:
         return int(value)
     except (TypeError, ValueError):
-        raise ValueError('请选择录音设备编号或 loopback:编号') from None
+        raise ValueError('Choose a recording device number or loopback:N') from None
 
 
 def _loopback_driver():
     if sys.platform != 'win32':
-        raise RuntimeError('扬声器回环采集需要 Windows；其他平台请选择虚拟声卡的录音端点')
+        raise RuntimeError('Speaker loopback capture requires Windows; on other platforms choose a virtual sound card recording endpoint')
     try:
         import pyaudiowpatch
     except ImportError as exc:
-        raise RuntimeError('扬声器回环采集需要 PyAudioWPatch，请安装 requirements.txt 中的 Windows 依赖') from exc
+        raise RuntimeError('Speaker loopback capture requires PyAudioWPatch; install the Windows dependencies in requirements.txt') from exc
     return pyaudiowpatch
 
 
@@ -46,7 +46,8 @@ def devices():
             warnings.warn(str(exc), RuntimeWarning, stacklevel=2)
         else:
             with pa.PyAudio() as manager:
-                result.extend((f"loopback:{int(d['index'])}", d['name'], 'Windows WASAPI 回环',
+                # Host API label for loopback devices (escaped Chinese, kept as-is).
+                result.extend((f"loopback:{int(d['index'])}", d['name'], 'Windows WASAPI \u56de\u73af',
                                int(d['defaultSampleRate']), int(d['maxInputChannels']))
                               for d in manager.get_loopback_device_info_generator()
                               if d['maxInputChannels'] > 0)
@@ -68,7 +69,7 @@ class AudioInput:
                 self.manager = self.pa.PyAudio()
                 info = self.manager.get_device_info_by_index(int(self.device.split(':')[1]))
                 if not info.get('isLoopbackDevice') or info['maxInputChannels'] <= 0:
-                    raise ValueError('所选设备不是扬声器回环端点，请刷新设备列表后重新选择')
+                    raise ValueError('The selected device is not a speaker loopback endpoint; refresh the device list and choose again')
                 self.rate = int(info['defaultSampleRate'])
                 # Shared loopback must use the render endpoint's full mix layout.
                 self.channels = int(info['maxInputChannels'])
@@ -107,7 +108,7 @@ class AudioInput:
     @property
     def active(self):
         if self.error is not None:
-            raise RuntimeError(f'扬声器回环采集失败：{self.error}') from self.error
+            raise RuntimeError(f'Speaker loopback capture failed: {self.error}') from self.error
         return self.stream.is_active() if self.loopback else self.stream.active
 
     def __exit__(self, *args):

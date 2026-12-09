@@ -25,9 +25,9 @@ Item {
     readonly property string translation: caption ? String(caption.translation || "") : ""
     readonly property string primary: displayMode === 1 ? original : translation.trim() ? translation : original
     readonly property string secondary: displayMode === 2 && translation.trim() && original.trim() && original !== translation ? original : ""
-    readonly property string prefix: caption && caption.source === "radio" ? "电台："
-        : caption && caption.source === "podcast" ? "播客："
-        : caption && caption.source === "npc" ? "路人：" : ""
+    readonly property string prefix: caption && caption.source === "radio" ? "\u7535\u53f0\uff1a" // caption prefix "Radio:"
+        : caption && caption.source === "podcast" ? "\u64ad\u5ba2\uff1a" // caption prefix "Podcast:"
+        : caption && caption.source === "npc" ? "\u8def\u4eba\uff1a" : "" // caption prefix "Passer-by:"
     readonly property rect baseBand: {
         if (layoutData != null) return layoutData.captionRect || Qt.rect(0, 0, 0, 0)
         const r = videoRect, top = r.y + r.height * .08

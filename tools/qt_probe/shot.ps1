@@ -1,6 +1,7 @@
 ﻿# Screenshot the running QML app so the interface can be looked at, not assumed.
-param([string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
-      [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qml-shots',
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
+param([string]$App = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tests\ui-qml-migration-20260925\qml-app",
+      [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\qml-shots",
       [int]$WaitSeconds = 7)
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @"

@@ -19,7 +19,7 @@ to `prepare-slice-build.py`. This changes only `--disable-zlib` to
 pkg-config metadata. Preserve dav1d's `PKG_CONFIG_PATH` in the child process.
 The original MinGW pkg-config corrupts non-ASCII include paths on this machine;
 an explicitly supplied E-drive junction alias is preserved by the helper. All
-physical build/install/temp outputs remain under `E:/项目/Lumivo/`.
+physical build/install/temp outputs remain under `E:/Projects/Lumivo/`.
 Supply `--zlib-source` when packaging the corresponding source, and include
 `share/zlib` notices/provenance. The baseline vcpkg FFmpeg SPDX identifies the
 base port; the new `lumivo-local-build.json` identifies the actual rebuilt DLLs.

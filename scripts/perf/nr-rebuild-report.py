@@ -5,7 +5,8 @@ import json
 import statistics
 import sys
 
-BASE=Path('E:/项目/Lumivo/logs/perf-nr-20261004')
+# The project folder name in this path is Chinese ("project"), written with escapes.
+BASE=Path('E:/\u9879\u76ee/Lumivo/logs/perf-nr-20261004')
 labels=sys.argv[1:4]
 assert len(labels)==3 and all(x.replace('-','').isalnum() for x in labels)
 groups=('nr','sr','layers','sizes')

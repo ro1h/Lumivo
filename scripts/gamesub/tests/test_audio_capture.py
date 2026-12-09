@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Exercise speaker enumeration and the actual listener's capture boundary."""
 import sys
 from types import SimpleNamespace
@@ -37,7 +38,7 @@ class AudioCaptureTest(unittest.TestCase):
         with patch('gamesub.audio.sys.platform', 'win32'):
             self.assertEqual(devices(), [
                 (0, 'HDMI capture', 'Windows WASAPI', 48000, 2),
-                ('loopback:7', 'Virtual Speakers [Loopback]', 'Windows WASAPI 回环', 48000, 2),
+                ('loopback:7', 'Virtual Speakers [Loopback]', 'Windows WASAPI \u56de\u73af', 48000, 2),
             ])
         self.manager.terminate.assert_called_once()
 
@@ -102,7 +103,7 @@ class AudioCaptureTest(unittest.TestCase):
 
     def test_changed_device_index_cannot_open_a_microphone_as_loopback(self):
         self.endpoint['isLoopbackDevice'] = False
-        with patch('gamesub.audio.sys.platform', 'win32'), self.assertRaisesRegex(ValueError, '回环'):
+        with patch('gamesub.audio.sys.platform', 'win32'), self.assertRaisesRegex(ValueError, 'loopback'):
             with AudioInput('loopback:7'):
                 self.fail('not a loopback endpoint')
         self.manager.open.assert_not_called()

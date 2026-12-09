@@ -15,11 +15,11 @@ ColumnLayout {
         ? (input?.xboxKeyboardEnabled ?? input?.keyboardEnabled) === true
         : (input?.ps5KeyboardEnabled ?? input?.keyboardEnabled) === true
     readonly property var control: (xbox ? bridge?.xboxControl : captureOnly ? bridge?.ps5Control : bridge?.ps5) || ({})
-    readonly property string padName: control.pad || (control.controller ? qsTr("已检测到手柄") : "")
+    readonly property string padName: control.pad || (control.controller ? qsTr("Controller detected") : "")
     readonly property string padDetail: padName.length > 0 && !xbox
-        ? qsTr("%1 · %2").arg(padName).arg(control.gyro === true ? qsTr("有陀螺仪") : qsTr("无陀螺仪"))
+        ? qsTr("%1 · %2").arg(padName).arg(control.gyro === true ? qsTr("gyro") : qsTr("no gyro"))
         : padName
-    readonly property bool defaultProfile: !input?.profile || input.profile === "默认"
+    readonly property bool defaultProfile: !input?.profile || input.profile === "Default"
     property bool showDefaultHint: false
     property bool padMapOpen: false
     property int padMapSource: -1
@@ -43,21 +43,21 @@ ColumnLayout {
     }
     readonly property bool extraKeyIsTouchpad: padMap.length > 15 && padMap[15] === touchpadBit
     readonly property var padSources: [
-        xbox ? "A" : qsTr("下方键"), xbox ? "B" : qsTr("右方键"),
-        xbox ? "X" : qsTr("左方键"), xbox ? "Y" : qsTr("上方键"),
-        xbox ? "View" : qsTr("返回键"), xbox ? "Xbox" : qsTr("向导键"),
-        xbox ? "Menu" : qsTr("开始键"),
-        qsTr("左摇杆按下"), qsTr("右摇杆按下"),
-        xbox ? "LB" : qsTr("左肩键"), xbox ? "RB" : qsTr("右肩键"),
-        qsTr("十字键 上"), qsTr("十字键 下"), qsTr("十字键 左"), qsTr("十字键 右"),
-        qsTr("额外键"),
-        qsTr("右拨片 1"), qsTr("左拨片 1"), qsTr("右拨片 2"), qsTr("左拨片 2"),
-        qsTr("触摸板"),
-        qsTr("额外键 2"), qsTr("额外键 3"), qsTr("额外键 4"), qsTr("额外键 5"), qsTr("额外键 6")
+        xbox ? "A" : qsTr("Bottom button"), xbox ? "B" : qsTr("Right button"),
+        xbox ? "X" : qsTr("Left button"), xbox ? "Y" : qsTr("Top button"),
+        xbox ? "View" : qsTr("Back"), xbox ? "Xbox" : qsTr("Guide"),
+        xbox ? "Menu" : qsTr("Start"),
+        qsTr("Left stick click"), qsTr("Right stick click"),
+        xbox ? "LB" : qsTr("Left shoulder"), xbox ? "RB" : qsTr("Right shoulder"),
+        qsTr("D-pad up"), qsTr("D-pad down"), qsTr("D-pad left"), qsTr("D-pad right"),
+        qsTr("Extra button"),
+        qsTr("Right paddle 1"), qsTr("Left paddle 1"), qsTr("Right paddle 2"), qsTr("Left paddle 2"),
+        qsTr("Touchpad"),
+        qsTr("Extra button 2"), qsTr("Extra button 3"), qsTr("Extra button 4"), qsTr("Extra button 5"), qsTr("Extra button 6")
     ]
     readonly property var padTargetItems: {
         const names = padLabels.names
-        const items = [{bit: 0, label: qsTr("不转发")}]
+        const items = [{bit: 0, label: qsTr("Don't forward")}]
         for (let action = 0; action < 16; ++action)
             items.push({bit: 1 << action, label: names[action]})
         return items
@@ -66,14 +66,14 @@ ColumnLayout {
         const names = []
         for (let i = 0; i < padMap.length && i < padSources.length; ++i)
             if (padMap[i] === touchpadBit) names.push(padSources[i])
-        return qsTr("当前触摸板按键：%1").arg(names.length ? names.join("、") : qsTr("未映射"))
+        return qsTr("Touchpad buttons: %1").arg(names.length ? names.join("\u3001") : qsTr("Not mapped")) // ideographic comma separator
     }
     function assignPad(source, target) {
         if (bridge && bridge.setGamepadButton) bridge.setGamepadButton(source, target)
     }
     function padTargetLabel(bit) {
         const choice = padTargetItems.find(item => item.bit === bit)
-        return choice ? choice.label : qsTr("不转发")
+        return choice ? choice.label : qsTr("Don't forward")
     }
 
     spacing: 12
@@ -156,8 +156,8 @@ ColumnLayout {
     MethodCard {
         objectName: "controller-panel-method-physical"
         enabled: !!page.input
-        text: qsTr("实体手柄")
-        description: qsTr("直接使用这台电脑上的手柄，串流软件创建的虚拟手柄也可用。")
+        text: qsTr("Physical controller")
+        description: qsTr("Use a controller on this PC, including virtual controllers created by streaming apps.")
         iconName: "gamepad"
         chosen: !page.keyboard
         onClicked: page.pick(false)
@@ -166,8 +166,8 @@ ColumnLayout {
     MethodCard {
         objectName: "controller-panel-method-keyboard"
         enabled: !!page.input
-        text: qsTr("键盘鼠标")
-        description: qsTr("用键鼠模拟手柄，可改键位和瞄准手感。")
+        text: qsTr("Keyboard & mouse")
+        description: qsTr("Use a keyboard and mouse as a controller, with editable bindings and aim settings.")
         iconName: "sliders"
         chosen: page.keyboard
         onClicked: page.pick(true)
@@ -192,7 +192,7 @@ ColumnLayout {
             VIcon { name: "gamepad"; color: Theme.t2 }
             Text {
                 Layout.fillWidth: true
-                text: page.padDetail || qsTr("未检测到手柄")
+                text: page.padDetail || qsTr("No controller detected")
                 color: Theme.t1
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fsBody
@@ -229,7 +229,7 @@ ColumnLayout {
                 spacing: 8
                 Text {
                     Layout.fillWidth: true
-                    text: qsTr("陀螺仪瞄准（映射右摇杆）")
+                    text: qsTr("Gyro Aiming (Map to Right Stick)")
                     color: Theme.t1
                     font.family: Theme.fontUi
                     font.pixelSize: Theme.fsBody
@@ -237,13 +237,13 @@ ColumnLayout {
                 }
                 ControllerPanelButton {
                     objectName: "controller-panel-gyro-l2-cal"
-                    text: qsTr("L2 自动校准")
+                    text: qsTr("L2 Auto-Calibrate")
                     enabled: page.control.gyro === true
                     onClicked: page.bridge?.ps5L2AutoCalibrate?.()
                 }
                 ControllerPanelButton {
                     objectName: "controller-panel-gyro-cal"
-                    text: qsTr("静止校准")
+                    text: qsTr("Still Calibration")
                     enabled: page.control.gyro === true
                     onClicked: page.bridge?.ps5Calibrate?.()
                 }
@@ -263,20 +263,20 @@ ColumnLayout {
             }
 
             VRow {
-                label: qsTr("启用方式")
+                label: qsTr("Activation Mode")
                 VSelect {
                     id: gyroModeBox
                     objectName: "controller-panel-gyro-mode"
                     implicitWidth: 168
                     readonly property var modeOptions: [
-                        { id: "0", label: qsTr("关闭") },
-                        { id: "1", label: qsTr("仅按住 L2 瞄准") },
-                        { id: "3", label: qsTr("L2 瞄准或 R2 开火") }
+                        { id: "0", label: qsTr("Close") },
+                        { id: "1", label: qsTr("Hold L2 only") },
+                        { id: "3", label: qsTr("Hold L2 to aim or R2 to fire") }
                     ]
                     value: {
                         const m = String(gyroAimCard.mode)
                         const hit = modeOptions.find(o => o.id === m)
-                        return hit ? hit.label : qsTr("关闭")
+                        return hit ? hit.label : qsTr("Close")
                     }
                     options: modeOptions
                     onPicked: id => page.bridge?.ps5GyroAimSet?.("mode", Number(id))
@@ -285,7 +285,7 @@ ColumnLayout {
 
             VRow {
                 visible: gyroAimCard.activeMode
-                label: qsTr("横向灵敏度")
+                label: qsTr("Horizontal sensitivity")
                 RowLayout {
                     spacing: 8
                     VSlider {
@@ -310,7 +310,7 @@ ColumnLayout {
 
             VRow {
                 visible: gyroAimCard.activeMode
-                label: qsTr("纵向灵敏度")
+                label: qsTr("Vertical sensitivity")
                 RowLayout {
                     spacing: 8
                     VSlider {
@@ -334,7 +334,7 @@ ColumnLayout {
 
             VRow {
                 visible: gyroAimCard.activeMode
-                label: qsTr("游戏死区补偿")
+                label: qsTr("In-Game Deadzone Compensation")
                 RowLayout {
                     spacing: 8
                     VSlider {
@@ -358,7 +358,7 @@ ColumnLayout {
 
             VRow {
                 visible: gyroAimCard.activeMode
-                label: qsTr("响应曲线反演")
+                label: qsTr("Response Curve Inversion")
                 RowLayout {
                     spacing: 8
                     VSlider {
@@ -382,7 +382,7 @@ ColumnLayout {
 
             VRow {
                 visible: gyroAimCard.activeMode
-                label: qsTr("防手抖阈值")
+                label: qsTr("Anti-Jitter Threshold")
                 RowLayout {
                     spacing: 8
                     VSlider {
@@ -406,7 +406,7 @@ ColumnLayout {
 
             VRow {
                 visible: gyroAimCard.activeMode
-                label: qsTr("重力空间投影（Player Space）")
+                label: qsTr("Gravity Projection (Player Space)")
                 VSwitch {
                     checked: gyroAimCard.cfg.playerSpace !== false
                     onToggled: on => page.bridge?.ps5GyroAimSet?.("playerSpace", on)
@@ -415,7 +415,7 @@ ColumnLayout {
 
             VRow {
                 visible: gyroAimCard.activeMode
-                label: qsTr("反转垂直轴")
+                label: qsTr("Invert Y-axis")
                 VSwitch {
                     checked: gyroAimCard.cfg.invertY === true
                     onToggled: on => page.bridge?.ps5GyroAimSet?.("invertY", on)
@@ -428,7 +428,7 @@ ColumnLayout {
         Layout.fillWidth: true
         objectName: "controller-panel-default-binding-hint"
         visible: page.keyboard && page.showDefaultHint && page.defaultProfile
-        text: qsTr("已套用默认键位，可在「键位」里修改。")
+        text: qsTr("Default bindings are active. Edit them under Bindings.")
         color: Theme.t2
         font.family: Theme.fontUi
         font.pixelSize: Theme.fsSmall
@@ -443,7 +443,7 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: qsTr("档案")
+            text: qsTr("Profile")
             color: Theme.t1
             font.family: Theme.fontUi
             font.pixelSize: Theme.fsBody
@@ -456,7 +456,7 @@ ColumnLayout {
             implicitHeight: Theme.ctlHeight
             model: page.input?.profiles || []
             currentIndex: model.indexOf(page.input?.profile || "")
-            Accessible.name: qsTr("档案")
+            Accessible.name: qsTr("Profile")
             onActivated: page.input?.selectProfile(currentText)
             background: Rectangle {
                 radius: Theme.rCtl
@@ -467,7 +467,7 @@ ColumnLayout {
             contentItem: Text {
                 leftPadding: 10
                 rightPadding: Theme.ctlHeight
-                text: profiles.displayText === "默认" ? qsTr("默认") : profiles.displayText
+                text: profiles.displayText === "Default" ? qsTr("Default") : profiles.displayText
                 textFormat: Text.PlainText
                 color: Theme.t1
                 font.family: Theme.fontUi
@@ -501,7 +501,7 @@ ColumnLayout {
                 width: ListView.view ? ListView.view.width : profiles.width
                 highlighted: index === profiles.highlightedIndex
                 contentItem: Text {
-                    text: modelData === "默认" ? qsTr("默认") : modelData
+                    text: modelData === "Default" ? qsTr("Default") : modelData
                     textFormat: Text.PlainText
                     color: Theme.t1
                     font.family: Theme.fontUi
@@ -522,7 +522,7 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: qsTr("同时转发实体手柄")
+            text: qsTr("Also forward a controller")
             color: Theme.t1
             font.family: Theme.fontUi
             font.pixelSize: Theme.fsBody
@@ -536,7 +536,7 @@ ColumnLayout {
             border.width: activeFocus ? 1 : 0
             border.color: Theme.accent
             Accessible.role: Accessible.CheckBox
-            Accessible.name: qsTr("同时转发实体手柄")
+            Accessible.name: qsTr("Also forward a controller")
             Accessible.checked: checked
             onToggled: on => page.input?.setTuning("mixPhysical", on)
         }
@@ -550,7 +550,7 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: qsTr("自定义按键")
+            text: qsTr("Custom buttons")
             color: Theme.t1
             font.family: Theme.fontUi
             font.pixelSize: Theme.fsBody
@@ -559,7 +559,7 @@ ColumnLayout {
         }
         Text {
             Layout.fillWidth: true
-            text: qsTr("第三方手柄没有触摸板时，可以把额外键或拨片映射成触摸板按下。其它按键也能改。")
+            text: qsTr("A third-party controller with no touchpad can use its extra button or a paddle as the touchpad click. Other buttons can be changed too.")
             color: Theme.t2
             font.family: Theme.fontUi
             font.pixelSize: Theme.fsSmall
@@ -577,21 +577,21 @@ ColumnLayout {
         ControllerPanelButton {
             objectName: "controller-panel-touchpad-from-extra"
             Layout.fillWidth: true
-            text: page.extraKeyIsTouchpad ? qsTr("取消额外键的触摸板映射") : qsTr("把额外键映射为触摸板")
+            text: page.extraKeyIsTouchpad ? qsTr("Unmap the extra button from the touchpad") : qsTr("Map the extra button to the touchpad")
             onClicked: page.assignPad(15, page.extraKeyIsTouchpad ? 0 : page.touchpadBit)
         }
         ControllerPanelButton {
             objectName: "controller-panel-pad-map-reset"
             Layout.fillWidth: true
             ghost: true
-            text: qsTr("恢复默认按键")
+            text: qsTr("Restore default buttons")
             onClicked: page.bridge && page.bridge.resetGamepadButtonMap && page.bridge.resetGamepadButtonMap()
         }
         ControllerPanelButton {
             objectName: "controller-panel-pad-map-more"
             Layout.fillWidth: true
             ghost: true
-            text: page.padMapOpen ? qsTr("收起全部按键") : qsTr("自定义全部按键")
+            text: page.padMapOpen ? qsTr("Hide all buttons") : qsTr("Customize all buttons")
             onClicked: page.padMapOpen = !page.padMapOpen
         }
         ColumnLayout {

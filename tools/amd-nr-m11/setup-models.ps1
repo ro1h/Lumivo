@@ -77,7 +77,7 @@ function Warn([string]$msg) { Write-Host $msg -ForegroundColor Yellow }
 function Finish([int]$code) {
     if (-not $NoPause) {
         Write-Host ''
-        Read-Host '按 Enter 键关闭 / Press Enter to close' | Out-Null
+        Read-Host 'Press Enter to close' | Out-Null
     }
     exit $code
 }
@@ -88,7 +88,7 @@ function Fail([string]$msg) {
 
 function Read-ExpectedSha([string]$shaFile) {
     if (-not (Test-Path -LiteralPath $shaFile -PathType Leaf)) {
-        Fail "缺少校验文件: $shaFile"
+        Fail "Missing checksum file: $shaFile"
     }
     return ((Get-Content -LiteralPath $shaFile -Raw -Encoding UTF8).Trim() -split '\s+')[0].ToUpperInvariant()
 }
@@ -112,11 +112,11 @@ $OptDelta   = Join-Path $ToolsDir 'dlssnr-optimized.delta'
 
 foreach ($req in @($ExtractExe, $Int4Exe, $ExpDelta, $OptDelta)) {
     if (-not (Test-Path -LiteralPath $req -PathType Leaf)) {
-        Fail "工具文件不完整，请重新解压整合包 / Missing file: $req"
+        Fail "Tool files are incomplete; extract the bundle again. Missing file: $req"
     }
 }
 if (-not (Test-Path -LiteralPath $Int4Data -PathType Container)) {
-    Fail "缺少 int4-ultra 配置表目录 / Missing directory: $Int4Data"
+    Fail "Missing int4-ultra table directory: $Int4Data"
 }
 
 $OutSilver = Join-Path $OutDir 'CC_SILVER_AARDWOLD.bin'
@@ -139,8 +139,8 @@ foreach ($k in $ExpectedMap.Keys) {
     if (-not (Test-Sha $info.Path $info.Sha)) { $allReady = $false; break }
 }
 if ($allReady -and -not $Force -and -not $Dll) {
-    Ok '所有 5 个 DLSSNR-AMD 0.0.9m11 模型权重已存在且 SHA-256 校验全部通过！'
-    Say "模型目录 / Output directory: $OutDir"
+    Ok 'All 5 DLSSNR-AMD 0.0.9m11 model weights already exist and pass SHA-256 verification!'
+    Say "Output directory: $OutDir"
     foreach ($k in $ExpectedMap.Keys) {
         $p = $ExpectedMap[$k].Path
         $sz = (Get-Item -LiteralPath $p).Length
@@ -177,7 +177,7 @@ public static class LumivoNrXor {
 function Apply-NrWeightDelta([string]$basePackPath, [string]$deltaPath, [string]$outPackPath) {
     $pack = [System.IO.File]::ReadAllBytes($basePackPath)
     if ($pack.Length -lt 16 -or [System.Text.Encoding]::ASCII.GetString($pack, 0, 8) -ne 'NRMODEL1') {
-        throw "$basePackPath 不是有效的 NRMODEL1 模型包"
+        throw "$basePackPath is not a valid NRMODEL1 model pack"
     }
     $countPack = [BitConverter]::ToUInt32($pack, 8)
     $index = @{}
@@ -194,7 +194,7 @@ function Apply-NrWeightDelta([string]$basePackPath, [string]$deltaPath, [string]
 
     $d = [System.IO.File]::ReadAllBytes($deltaPath)
     if ($d.Length -lt 12 -or [System.Text.Encoding]::ASCII.GetString($d, 0, 8) -ne 'NRXDIFF1') {
-        throw "$deltaPath 不是有效的 NRXDIFF1 增量补丁"
+        throw "$deltaPath is not a valid NRXDIFF1 delta patch"
     }
     $count = [BitConverter]::ToUInt32($d, 8)
     $orig = $null
@@ -220,7 +220,7 @@ function Apply-NrWeightDelta([string]$basePackPath, [string]$deltaPath, [string]
             $slash = $name.IndexOf('/')
             $base = if ($slash -ge 0) { $name.Substring($slash + 1) } else { '' }
             if (-not $index.ContainsKey($base) -or [int]$index[$base][1] -ne $size) {
-                throw "${name}: 无法在基础模型中找到匹配的 $base ($size bytes)"
+                throw "${name}: cannot find a matching $base ($size bytes) in the base model"
             }
             $boff = [int]$index[$base][0]
             if ($script:UseNativeXor) {
@@ -232,7 +232,7 @@ function Apply-NrWeightDelta([string]$basePackPath, [string]$deltaPath, [string]
             $added.Add(@($name, $bytes))
         } else {
             if ([int]$index[$name][1] -ne $size) {
-                throw "${name}: 大小不匹配 (期望 $size bytes)"
+                throw "${name}: size mismatch (expected $size bytes)"
             }
             $off = [int]$index[$name][0]
             if ($script:UseNativeXor) {
@@ -244,7 +244,7 @@ function Apply-NrWeightDelta([string]$basePackPath, [string]$deltaPath, [string]
         $at += $size
     }
     if ($at -ne $d.Length) {
-        throw "${deltaPath}: 补丁尾部存在多余字节 ($($d.Length - $at))"
+        throw "${deltaPath}: extra bytes at the end of the patch ($($d.Length - $at))"
     }
 
     if ($added.Count -gt 0) {
@@ -333,28 +333,28 @@ if ($needExtract) {
         foreach ($c in $autoCands) {
             if (Test-Path -LiteralPath $c -PathType Leaf) {
                 $Dll = $c
-                Say "自动检测到本地 DLL: $Dll"
+                Say "Detected local DLL: $Dll"
                 break
             }
         }
     }
     if (-not $Dll) {
-        Say '本分享包未内置 NVIDIA 闭源模型权重，首次运行需要读取一次 NVIDIA 官方 nvngx_dlssnr.dll（建议 310.9.16 版本）'
-        Say '或官方 Lumivo 压缩包（仅离线提取权重数据，绝不运行该 DLL）。'
+        Say 'This bundle does not include NVIDIA proprietary model weights. The first run needs to read the official NVIDIA nvngx_dlssnr.dll once (version 310.9.16 recommended)'
+        Say 'or an official Lumivo archive (weight data is only extracted offline; the DLL is never run).'
         Say ''
         Add-Type -AssemblyName System.Windows.Forms
         $dlg = New-Object System.Windows.Forms.OpenFileDialog
-        $dlg.Title = '选择 nvngx_dlssnr.dll (310.9.16) 或包含它的官方 Lumivo/DLSS .zip 压缩包'
+        $dlg.Title = 'Select nvngx_dlssnr.dll (310.9.16) or an official Lumivo/DLSS .zip archive that contains it'
         $dlg.Filter = 'nvngx_dlssnr.dll or zip (*.dll;*.zip)|*.dll;*.zip'
         if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) {
-            Fail '未选择 nvngx_dlssnr.dll 或压缩包，已取消 / Cancelled.'
+            Fail 'No nvngx_dlssnr.dll or archive selected. Cancelled.'
         }
         $Dll = $dlg.FileName
     }
 
     $Dll = $Dll.Trim('"')
     if (-not (Test-Path -LiteralPath $Dll -PathType Leaf)) {
-        Fail "找不到指定文件 / File not found: $Dll"
+        Fail "File not found: $Dll"
     }
     $srcPath = (Resolve-Path -LiteralPath $Dll).Path
     $work = Join-Path ([System.IO.Path]::GetTempPath()) ('lumivo-m11-models-' + [guid]::NewGuid().ToString('N'))
@@ -363,7 +363,7 @@ if ($needExtract) {
     try {
         $extRes = $null
         if ([System.IO.Path]::GetExtension($srcPath) -ieq '.zip') {
-            Say "正在从压缩包中查找并提取 nvngx_dlssnr.dll: $srcPath"
+            Say "Looking for and extracting nvngx_dlssnr.dll from the archive: $srcPath"
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             $zip = [System.IO.Compression.ZipFile]::OpenRead($srcPath)
             try {
@@ -372,7 +372,7 @@ if ($needExtract) {
                     ([System.IO.Path]::GetFileName($_.FullName) -ieq 'nvngx_dlssnr.dll')
                 })
                 if ($entries.Count -eq 0) {
-                    Fail "压缩包内未找到 nvngx_dlssnr.dll: $srcPath"
+                    Fail "nvngx_dlssnr.dll not found in the archive: $srcPath"
                 }
                 $ranked = $entries | Sort-Object {
                     $fn = $_.FullName.Replace('\', '/').ToLowerInvariant()
@@ -393,7 +393,7 @@ if ($needExtract) {
                     } finally {
                         $inStream.Close()
                     }
-                    Say "尝试提取 ($idx/$($ranked.Count)): $($entry.FullName)"
+                    Say "Trying to extract ($idx/$($ranked.Count)): $($entry.FullName)"
                     $tryRes = Extract-FromDll $tmpDll (Join-Path $work "out_$idx")
                     Remove-Item -LiteralPath $tmpDll -Force -ErrorAction SilentlyContinue
                     if ($tryRes.SilverOk -and $tryRes.SmallOk) {
@@ -408,20 +408,20 @@ if ($needExtract) {
                 $zip.Dispose()
             }
         } else {
-            Say "正在从 DLL 提取基础模型权重: $srcPath"
+            Say "Extracting base model weights from the DLL: $srcPath"
             $extRes = Extract-FromDll $srcPath (Join-Path $work 'out')
         }
 
         if (-not $extRes -or -not $extRes.SilverOk) {
-            Fail '未能从所选 DLL 提取有效的 CC_SILVER_AARDWOLD.bin（请确认使用 NVIDIA 310.9.16 或 310.8.0 的 nvngx_dlssnr.dll）'
+            Fail 'Could not extract a valid CC_SILVER_AARDWOLD.bin from the selected DLL (use nvngx_dlssnr.dll from NVIDIA 310.9.16 or 310.8.0)'
         }
         Copy-Item -LiteralPath $extRes.Silver -Destination $OutSilver -Force
-        Ok "  [OK] CC_SILVER_AARDWOLD.bin 已生成并校验通过"
+        Ok "  [OK] CC_SILVER_AARDWOLD.bin generated and verified"
         if ($extRes.SmallOk) {
             Copy-Item -LiteralPath $extRes.Small -Destination $OutSmall -Force
-            Ok "  [OK] CC_SMALL_FP8.bin 已生成并校验通过"
+            Ok "  [OK] CC_SMALL_FP8.bin generated and verified"
         } else {
-            Warn '  [WARN] 当前 DLL 仅包含 310.8.0 (CC_SILVER_AARDWOLD)，未生成 CC_SMALL_FP8.bin（建议改用 310.9.16 版本 DLL）。'
+            Warn '  [WARN] This DLL only contains 310.8.0 (CC_SILVER_AARDWOLD); CC_SMALL_FP8.bin was not generated (use the 310.9.16 DLL instead).'
         }
     } finally {
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
@@ -430,45 +430,45 @@ if ($needExtract) {
 
 # Build CC_SMALL_FP8_EXPERIMENTAL.bin via XOR delta
 if ((Test-Sha $OutSmall $ShaSmall) -and ($Force -or -not (Test-Sha $OutExp $ShaExp))) {
-    Say '正在合成 CC_SMALL_FP8_EXPERIMENTAL.bin ...'
+    Say 'Building CC_SMALL_FP8_EXPERIMENTAL.bin ...'
     $tmpExp = "$OutExp.tmp"
     Apply-NrWeightDelta $OutSmall $ExpDelta $tmpExp
     if (-not (Test-Sha $tmpExp $ShaExp)) {
         Remove-Item -LiteralPath $tmpExp -Force -ErrorAction SilentlyContinue
-        Fail 'CC_SMALL_FP8_EXPERIMENTAL.bin 校验和 mismatch'
+        Fail 'CC_SMALL_FP8_EXPERIMENTAL.bin checksum mismatch'
     }
     Move-Item -LiteralPath $tmpExp -Destination $OutExp -Force
-    Ok '  [OK] CC_SMALL_FP8_EXPERIMENTAL.bin 校验通过'
+    Ok '  [OK] CC_SMALL_FP8_EXPERIMENTAL.bin verified'
 }
 
 # Build CC_SILVER_AARDWOLD_OPTIMIZED.bin via XOR delta
 if ((Test-Sha $OutSilver $ShaModel) -and ($Force -or -not (Test-Sha $OutOpt $ShaOpt))) {
-    Say '正在合成 CC_SILVER_AARDWOLD_OPTIMIZED.bin ...'
+    Say 'Building CC_SILVER_AARDWOLD_OPTIMIZED.bin ...'
     $tmpOpt = "$OutOpt.tmp"
     Apply-NrWeightDelta $OutSilver $OptDelta $tmpOpt
     if (-not (Test-Sha $tmpOpt $ShaOpt)) {
         Remove-Item -LiteralPath $tmpOpt -Force -ErrorAction SilentlyContinue
-        Fail 'CC_SILVER_AARDWOLD_OPTIMIZED.bin 校验和 mismatch'
+        Fail 'CC_SILVER_AARDWOLD_OPTIMIZED.bin checksum mismatch'
     }
     Move-Item -LiteralPath $tmpOpt -Destination $OutOpt -Force
-    Ok '  [OK] CC_SILVER_AARDWOLD_OPTIMIZED.bin 校验通过'
+    Ok '  [OK] CC_SILVER_AARDWOLD_OPTIMIZED.bin verified'
 }
 
 # Build CC_SILVER_AARDWOLD_OPTIMIZED_INT4.bin via dlssnr-int4-weights.exe
 if ((Test-Sha $OutOpt $ShaOpt) -and ($Force -or -not (Test-Sha $OutInt4 $ShaInt4))) {
-    Say '正在生成 INT4 分层权重包 CC_SILVER_AARDWOLD_OPTIMIZED_INT4.bin ...'
+    Say 'Generating the INT4 layered weight pack CC_SILVER_AARDWOLD_OPTIMIZED_INT4.bin ...'
     $tmpInt4 = "$OutInt4.tmp"
     & $Int4Exe $OutOpt $Int4Data $tmpInt4 | ForEach-Object { Say "  [int4] $_" }
     if ($LASTEXITCODE -ne 0 -or -not (Test-Sha $tmpInt4 $ShaInt4)) {
         Remove-Item -LiteralPath $tmpInt4 -Force -ErrorAction SilentlyContinue
-        Fail 'CC_SILVER_AARDWOLD_OPTIMIZED_INT4.bin 生成或校验失败'
+        Fail 'CC_SILVER_AARDWOLD_OPTIMIZED_INT4.bin generation or verification failed'
     }
     Move-Item -LiteralPath $tmpInt4 -Destination $OutInt4 -Force
-    Ok '  [OK] CC_SILVER_AARDWOLD_OPTIMIZED_INT4.bin 校验通过'
+    Ok '  [OK] CC_SILVER_AARDWOLD_OPTIMIZED_INT4.bin verified'
 }
 
 Say ''
-Say '=== DLSSNR-AMD 0.0.9m11 模型校验汇总 ==='
+Say '=== DLSSNR-AMD 0.0.9m11 model verification summary ==='
 $missingCount = 0
 foreach ($k in $ExpectedMap.Keys) {
     $info = $ExpectedMap[$k]
@@ -482,9 +482,9 @@ foreach ($k in $ExpectedMap.Keys) {
 }
 
 if ($missingCount -gt 0) {
-    Fail "有 $missingCount 个模型未完成生成或校验，请使用 NVIDIA 310.9.16 版本的 nvngx_dlssnr.dll 重试。"
+    Fail "$missingCount models were not generated or verified; retry with nvngx_dlssnr.dll from NVIDIA 310.9.16."
 }
 
 Ok ''
-Ok '全部 5 个模型权重准备完成，现在可以直接双击 Lumivo.exe 启动！'
+Ok 'All 5 model weights are ready; you can now start Lumivo.exe directly!'
 Finish 0

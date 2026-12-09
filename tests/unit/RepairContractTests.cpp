@@ -104,8 +104,8 @@ int main(){
             const double ratio=mode==4?16.0/9:mode==5?4.0/3:21.0/9;
             check(std::abs(size.first/size.second-ratio)<.00001,"forced display ratio shares preview transform");}
     }
-    check(std::wstring_view(engine::ngxFailureHint(0xFFFFFFFFBAD00002ull)).find(L"驱动")!=std::wstring_view::npos,"signed NGX PlatformError reports actual driver/platform failure");
-    check(std::wstring_view(engine::ngxFailureHint(0xBAD00001)).find(L"不支持")!=std::wstring_view::npos,"NGX FeatureNotSupported has a distinct visible reason");
+    check(std::wstring_view(engine::ngxFailureHint(0xFFFFFFFFBAD00002ull)).find(L"Platform or driver")!=std::wstring_view::npos,"signed NGX PlatformError reports actual driver/platform failure");
+    check(std::wstring_view(engine::ngxFailureHint(0xBAD00001)).find(L"does not support")!=std::wstring_view::npos,"NGX FeatureNotSupported has a distinct visible reason");
     for(bool lowQueue:{false,true})for(bool fullscreen:{false,true})for(auto sync:{engine::DisplaySync::Tearing,engine::DisplaySync::Vsync,engine::DisplaySync::Automatic}) {
         engine::PresentationSettings s;s.enabled=lowQueue;s.fullscreen=fullscreen;s.display=sync;
         check(engine::presentationVsync(s)==(sync==engine::DisplaySync::Vsync)&&engine::presentationTearing(s)==(sync==engine::DisplaySync::Tearing),"Automatic neither waits for VSync nor tears (Present(0,0) replaces unshown frames), independently of low queue/fullscreen; only explicit Vsync waits and only explicit Tearing tears");
@@ -190,7 +190,7 @@ int main(){
         check(!engine::disableFailedBackend(recovered,engine::FailedBackend::OpticalFlow),"repeated failure cannot create an unbounded recovery loop");
         source::DolbyVisionInfo dv;dv.present=dv.baseLayer=true;dv.profile=5;dv.compatibility=1;
         check(dv.route()==source::DolbyBaseLayer::Hdr10,"DV P5 base layer is pinned to the routed HDR10 container so the RPU conversion can run");
-        check(dv.description().find(L"还没有可用的 RPU 转换参数")!=std::wstring::npos,
+        check(dv.description().find(L"no usable RPU conversion parameters yet")!=std::wstring::npos,
               "DV P5 does not report an RPU conversion before its parameters are actually in effect");
         dv.profile5Converted=true;
         check(dv.description().find(L"IPT-PQ-C2")!=std::wstring::npos,
@@ -349,8 +349,8 @@ int main(){
                       "DV curve adapter converts PQ to nits with the ST 2084 curve");
             }
 
-            // Custom (P5): BL+EL 重建的参考实现，参数取自 Dolby FEL 测试片实测值
-            // （luma 逆映射恒等、coef_log2_denom=23、bit depth 10/10/12、NLQ LINEAR_DZ）。
+            // Custom (P5): reference BL+EL reconstruction; parameters measured from a Dolby FEL test clip
+            // (identity luma inverse mapping, coef_log2_denom=23, bit depth 10/10/12, NLQ LINEAR_DZ).
             {
                 AVDOVIRpuDataHeader header{};
                 header.coef_log2_denom = 23;
@@ -381,7 +381,7 @@ int main(){
                     mapping.nlq[c].linear_deadzone_threshold = 0;
                 }
 
-                // 1) 本样本的 luma 曲线必须映射成恒等（v = s << 6），否则整条重建偏。
+                // 1) This sample's luma curve must map to identity (v = s << 6), otherwise the whole reconstruction is off.
                 bool identity = true;
                 for (int s : {0, 100, 512, 1023}) {
                     const auto v = engine::doviInverseMap(mapping, header, 0, s, s, s);
@@ -389,7 +389,7 @@ int main(){
                 }
                 check(identity, "DV P7 inverse mapping is identity for the HDR10 base layer");
 
-                // 2) NLQ：零点是 offset，已知样本对得上手算值
+                // 2) NLQ: the zero point is the offset; known samples match hand-computed values
                 check(engine::doviNlq(mapping, 0, 10, 23, 512) == 0,
                       "DV P7 NLQ maps the offset to zero residual");
                 check(engine::doviNlq(mapping, 0, 10, 23, 514) == 24,
@@ -397,12 +397,12 @@ int main(){
                 check(engine::doviNlq(mapping, 0, 10, 23, 600) == 1400,
                       "DV P7 NLQ scales a +88 sample to +1400");
 
-                // 3) 重建：无残差时 h = (v + rounding) >> 4
+                // 3) Reconstruction: without residual, h = (v + rounding) >> 4
                 check(engine::doviComposeLumaSample(mapping, header, 512, 512) == 2048,
                       "DV P7 reconstruction passes the base layer through when EL is zero");
                 check(engine::doviComposeLumaSample(mapping, header, 512, 600) == 2136,
                       "DV P7 reconstruction adds the EL residual (2048 + 88)");
-                // 4) disable_residual_flag 时必须忽略 EL
+                // 4) EL must be ignored when disable_residual_flag is set
                 header.disable_residual_flag = 1;
                 check(engine::doviComposeLumaSample(mapping, header, 512, 600) == 2048,
                       "DV P7 reconstruction ignores EL when residual is disabled");
@@ -412,7 +412,7 @@ int main(){
 
         }
 
-            // Custom (P5): P7 参数打包（与着色器 dv0..dv2 的布局一一对应）
+            // Custom (P5): P7 parameter packing (matches the shader dv0..dv2 layout one to one)
             {
                 AVDOVIDataMapping mapping{};
                 AVDOVIRpuDataHeader header{};
@@ -911,25 +911,25 @@ int main(){
             "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
             "Style: Default,SimHei,64,&H0000FFFF,&H000000FF,&H00FF0000,&H80000000,1,0,0,0,100,100,0,0,1,3,1,8,40,40,60,1\n\n"
             "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
-            "Dialogue: 0,0:00:01.00,0:00:04.00,Default,,0,0,0,,{\\an2}第一行\\N第二行\n"
-            "Dialogue: 0,0:00:05.00,0:00:08.00,Default,,0,0,0,,{\\pos(960,200)}定位行\n";}
+            "Dialogue: 0,0:00:01.00,0:00:04.00,Default,,0,0,0,,{\\an2}\u7b2c\u4e00\u884c\\N\u7b2c\u4e8c\u884c\n"
+            "Dialogue: 0,0:00:05.00,0:00:08.00,Default,,0,0,0,,{\\pos(960,200)}\u5b9a\u4f4d\u884c\n";}
         const auto ass=engine::loadSubtitleFile(assPath);
         check(ass.usable()&&ass.cues.size()==2&&ass.styles.size()==2,"ASS loads cues and styles");
         check(ass.scriptWidth==1920&&ass.scriptHeight==1080,"ASS PlayRes is parsed for pos scaling");
         check(ass.styles[1].font==L"SimHei"&&ass.styles[1].bold&&ass.styles[1].alignment==8,"ASS style fields map onto the render style");
         check(ass.styles[1].primary==0xFF00FFFFu&&ass.styles[1].outline==0xFFFF0000u,"ASS BGR colours convert to ARGB with 00 = opaque");
-        check(ass.cues[0].text==L"第一行\n第二行"&&ass.cues[0].alignOverride==2,"override tags are stripped and N-breaks become line breaks");
+        check(ass.cues[0].text==L"\u7b2c\u4e00\u884c\n\u7b2c\u4e8c\u884c"&&ass.cues[0].alignOverride==2,"override tags are stripped and N-breaks become line breaks");
         check(ass.cues[1].posX==960&&ass.cues[1].posY==200,"pos survives for positioning");
-        check(engine::cuesAt(ass,2.0).size()==1&&engine::textAt(ass,2.0)==L"第一行\n第二行","indexed lookup returns the overlapping cue");
-        check(engine::textAt(ass,4.5).empty()&&engine::textAt(ass,6.0)==L"定位行","indexed lookup respects cue windows");
+        check(engine::cuesAt(ass,2.0).size()==1&&engine::textAt(ass,2.0)==L"\u7b2c\u4e00\u884c\n\u7b2c\u4e8c\u884c","indexed lookup returns the overlapping cue");
+        check(engine::textAt(ass,4.5).empty()&&engine::textAt(ass,6.0)==L"\u5b9a\u4f4d\u884c","indexed lookup respects cue windows");
         const auto srtPath=(folder/L"plain.srt").wstring();
-        {std::ofstream out(srtPath);out<<"1\n00:00:00,500 --> 00:00:02,000\n简单字幕\n\n2\n00:00:09,000 --> 00:00:10,000\n晚一点\n";}
+        {std::ofstream out(srtPath);out<<"1\n00:00:00,500 --> 00:00:02,000\n\u7b80\u5355\u5b57\u5e55\n\n2\n00:00:09,000 --> 00:00:10,000\n\u665a\u4e00\u70b9\n";}
         const auto plain=engine::loadSubtitleFile(srtPath);
-        check(plain.usable()&&plain.cues.size()==2&&engine::textAt(plain,1.0)==L"简单字幕"&&engine::textAt(plain,5.0).empty(),"SRT windows behave");
+        check(plain.usable()&&plain.cues.size()==2&&engine::textAt(plain,1.0)==L"\u7b80\u5355\u5b57\u5e55"&&engine::textAt(plain,5.0).empty(),"SRT windows behave");
         const auto vttPath=(folder/L"web.vtt").wstring();
-        {std::ofstream out(vttPath);out<<"WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nVTT 字幕\n";}
+        {std::ofstream out(vttPath);out<<"WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nVTT \u5b57\u5e55\n";}
         const auto vtt=engine::loadSubtitleFile(vttPath);
-        check(vtt.usable()&&vtt.cues.size()==1&&engine::textAt(vtt,2.0)==L"VTT 字幕","WebVTT windows behave");
+        check(vtt.usable()&&vtt.cues.size()==1&&engine::textAt(vtt,2.0)==L"VTT \u5b57\u5e55","WebVTT windows behave");
         check(engine::isTextSubtitleCodec(L"subrip")&&engine::isTextSubtitleCodec(L"ass")&&!engine::isTextSubtitleCodec(L"hdmv_pgs_subtitle"),"text and image subtitle codecs are distinguished");
         std::error_code cleanup;
         std::filesystem::remove_all(folder,cleanup);

@@ -8,7 +8,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-BASE = Path('E:/项目/Lumivo')
+BASE = Path('E:/\u9879\u76ee/Lumivo')
 TASK = 'claude-network-buffer-48-20261017'
 APP = BASE / 'tests' / TASK / 'app'
 MEDIA = BASE / 'tests' / TASK / 'media'

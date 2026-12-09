@@ -1,4 +1,4 @@
-    // ---- the 极简 pill's 载入 menu opens in the same place every time ----
+    // ---- the Minimal pill's Load menu opens in the same place every time ----
     function uitestFind(item, name) {
         if (!item) return null
         if (item.objectName === name) return item
@@ -31,7 +31,8 @@
             }
             if (read.indexOf(ticks) >= 0) {
                 const ov = fullBar.contentItem.Window.window.contentItem.parent
-                const ps = uitestText(ov, "PS5 串流"), xb = uitestText(ov, "Xbox 串流")
+                // Chinese "PS5 streaming" / "Xbox streaming" menu texts (escaped).
+                const ps = uitestText(ov, "PS5 \u4e32\u6d41"), xb = uitestText(ov, "Xbox \u4e32\u6d41")
                 const a = ps ? ps.mapToGlobal(0, 0) : null, c = xb ? xb.mapToGlobal(0, 0) : null
                 const s = (a ? Math.round(a.y) : "none") + "/" + (c ? Math.round(c.y) : "none")
                 spots.push(s)

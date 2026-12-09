@@ -8,7 +8,7 @@ the C++ side). `WebView2Host` loads it into an offscreen WebView2.
 ## Provenance
 
 - Upstream: https://github.com/Geocld/XStreaming-player (MIT, declared in
-  `package.json`; the upstream repo ships no LICENSE file — see
+  `package.json`; the upstream repo ships no LICENSE file; see
   `../../licenses/xbox/xstreaming-player-MIT.txt`).
 - Base commit: `8e178aef067ec31625311865e5ee51a6924823e2` ("Add trigger swap options").
 - Local patch (one commit): `e4c12bd27f73e99b08b7f54eeccd2c27c330bff9`
@@ -25,7 +25,7 @@ the C++ side). `WebView2Host` loads it into an offscreen WebView2.
    Attaching up front wires the transformer callback before the stream is
    activated.
 2. **Export via `worker.onmessage` (`self.postMessage`)**, not a transferred
-   `MessagePort` in the transform options — the port variant stalled the
+   `MessagePort` in the transform options: the port variant stalled the
    encoded readable on the real console stream; `self.postMessage` is the
    mechanism verified offline on WebView2 142.
 3. **Wait for ICE gathering to complete** before the xHome ICE exchange, and

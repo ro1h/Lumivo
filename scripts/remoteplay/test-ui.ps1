@@ -63,7 +63,8 @@ try {
   foreach($field in @(1,2,3,11)){[RpUi]::SetWindowText([RpUi]::GetDlgItem($panel,$field),'')|Out-Null}
   [RpUi]::PostMessage($panel,0x111,[IntPtr]6,[IntPtr]::Zero)|Out-Null
   Start-Sleep -Milliseconds 150
-  if(-not [RpUi]::Text([RpUi]::GetDlgItem($panel,13)).Contains('8 位配对码')){throw 'Pairing validation feedback missing'}
+  # Chinese UI texts matched in this script ("8-digit pairing code", "Fullscreen", "Exit fullscreen") are escaped.
+  if(-not [RpUi]::Text([RpUi]::GetDlgItem($panel,13)).Contains([regex]::Unescape('8 \u4f4d\u914d\u5bf9\u7801'))){throw 'Pairing validation feedback missing'}
   if($round -eq 0){
    $rect=New-Object RpUi+Rect;[RpUi]::GetWindowRect($panel,[ref]$rect)|Out-Null
    $bitmap=New-Object Drawing.Bitmap(($rect.right-$rect.left),($rect.bottom-$rect.top))
@@ -105,9 +106,9 @@ try {
   $bitmap.Save((Join-Path $OutputDirectory ($view+'.png')));$graphics.Dispose();$bitmap.Dispose()
  }
  for($cycle=0;$cycle -lt 20;$cycle++){
-  $fullscreen=[RpUi]::GetDlgCtrlID([RpUi]::Button($main,'全屏 F11'))
-  if($fullscreen -eq 0){$fullscreen=[RpUi]::GetDlgCtrlID([RpUi]::Button($main,'全屏'))}
-  if($fullscreen -eq 0){$fullscreen=[RpUi]::GetDlgCtrlID([RpUi]::Button($main,'退出全屏'))}
+  $fullscreen=[RpUi]::GetDlgCtrlID([RpUi]::Button($main,[regex]::Unescape('\u5168\u5c4f F11')))
+  if($fullscreen -eq 0){$fullscreen=[RpUi]::GetDlgCtrlID([RpUi]::Button($main,[regex]::Unescape('\u5168\u5c4f')))}
+  if($fullscreen -eq 0){$fullscreen=[RpUi]::GetDlgCtrlID([RpUi]::Button($main,[regex]::Unescape('\u9000\u51fa\u5168\u5c4f')))}
   if($fullscreen -eq 0){throw 'Fullscreen button not found'}
   [RpUi]::PostMessage($main,0x111,[IntPtr]$fullscreen,[IntPtr]::Zero)|Out-Null
   Start-Sleep -Milliseconds 50

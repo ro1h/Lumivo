@@ -9,6 +9,6 @@ VButton {
     enabled: lumivo.hasSource
     Accessible.role: Accessible.Button
     Accessible.name: tip
-    tip: qsTr("顺时针旋转 90°（已旋转 %1°）").arg(lumivo.previewRotation)
+    tip: qsTr("Rotate 90° clockwise (rotated %1°)").arg(lumivo.previewRotation)
     onClicked: lumivo.rotatePictureClockwise()
 }

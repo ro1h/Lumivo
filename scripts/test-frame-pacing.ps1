@@ -1,16 +1,17 @@
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
 [CmdletBinding()]
 param(
-    [string]$Build='E:/项目/Lumivo/build/frame-pacing-20260918',
-    [string]$Media='E:/项目/Lumivo/tests/1.4.2beta/visible-scene.mkv',
-    [string]$Output='E:/项目/Lumivo/tests/frame-pacing-20260918',
-    [string]$PresentMon='E:/项目/Lumivo/downloads/PresentMon-2.5.1-x64.exe',
+    [string]$Build="E:/$([char]0x9879)$([char]0x76EE)/Lumivo/build/frame-pacing-20260918",
+    [string]$Media="E:/$([char]0x9879)$([char]0x76EE)/Lumivo/tests/1.4.2beta/visible-scene.mkv",
+    [string]$Output="E:/$([char]0x9879)$([char]0x76EE)/Lumivo/tests/frame-pacing-20260918",
+    [string]$PresentMon="E:/$([char]0x9879)$([char]0x76EE)/Lumivo/downloads/PresentMon-2.5.1-x64.exe",
     [string]$Name='off', [int]$Mode=-1,[int]$Sync=0,[int]$Multiplier=1,[int]$Seconds=10,[string]$Scenario='normal',
     [switch]$CaptureDisplay
 )
 $ErrorActionPreference='Stop'
 $dir=Join-Path $Output $Name
 New-Item -ItemType Directory -Force $dir | Out-Null
-$env:TEMP='E:/项目/Lumivo/tmp/frame-pacing-20260918';$env:TMP=$env:TEMP
+$env:TEMP="E:/$([char]0x9879)$([char]0x76EE)/Lumivo/tmp/frame-pacing-20260918";$env:TMP=$env:TEMP
 $monitorArgs=@('--process_name','lumivo_presentation_pacing_tests.exe','--output_file',('"'+(Join-Path $dir 'presentmon.csv')+'"'),'--no_console_stats','--qpc_time','--timed',($Seconds+35),'--terminate_after_timed','--session_name',('LumivoPacing'+$PID))
 $monitor=$null
 if($CaptureDisplay){$monitor=Start-Process -FilePath $PresentMon -ArgumentList $monitorArgs -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $dir 'presentmon.stdout') -RedirectStandardError (Join-Path $dir 'presentmon.stderr')}

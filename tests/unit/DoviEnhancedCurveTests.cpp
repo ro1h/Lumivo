@@ -1,4 +1,4 @@
-// Unit tests for 完整 B: the CB1-derived per-scene highlight expansion.
+// Unit tests for full B: the CB1-derived per-scene highlight expansion.
 //
 // The module is header-only and header-tested on purpose - the GPU path in
 // shaders/PresentBlit.hlsl mirrors doviExpandRgb() line for line, so what is
@@ -218,19 +218,19 @@ int main() {
               "reset adopts the new table directly");
     }
 
-    // ---- 9b) 预算公式的两个细节（2026-11-30 回归防护）----
+    // ---- 9b) Two details of the budget formula (2026-11-30 regression guard) ----
     //
     // CB1 R1.3.0: budget = 0.5*dt*max(abs(T-M), 0.12*(M-10))
-    // 之前这里是 max(T-M, 0.12*M)。
+    // This used to be max(T-M, 0.12*M).
     //
-    // 关于 abs(T-M)：在**本扩展路径上它其实不可达**。buildDoviExpansion 里
+    // About abs(T-M): on **this expansion path it is actually unreachable**. In buildDoviExpansion
     //   span = max(0, ceil - base) = max(0, T - M)
-    // 于是 M > T 时 span == 0，plan.active 保持 false，transitionDoviExpansion
-    // 在开头就 return。也就是说能走到预算公式的帧必然满足 T >= M，此时
-    // abs(T-M) == T-M。所以 abs 是**防御性写法**（防止将来放开 span 的约束时
-    // 悄悄错），不是当前行为的一部分。下面钉住真正会变的那一条：0.12*(M-10)。
+    // so when M > T, span == 0, plan.active stays false, and transitionDoviExpansion
+    // returns at the start. Any frame that reaches the budget formula therefore has T >= M, where
+    // abs(T-M) == T-M. So abs is **defensive** (it guards against silent errors if the span constraint
+    // is relaxed later), not part of current behaviour. Below pins the term that really changes: 0.12*(M-10).
     {
-        // T > M（扩展唯一可能的区间）：abs 不影响结果，abs 只保证两条公式一致。
+        // T > M (the only range where expansion happens): abs does not change the result; it only keeps the two formulas consistent.
         const auto from = planFor(150.0, 40.0, 3900.0);   // M=150, T=3900
         const auto to = planFor(200.0, 50.0, 4000.0);
         check(to.active, "T>M: the expansion is active, so the budget is reachable");
@@ -243,11 +243,11 @@ int main() {
               "T>=M: abs(T-M) and (T-M) are identical, so abs() only guards the unreachable case");
     }
     {
-        // M 逼近 10 nit：0.12*(M-10) 趋于 0，旧式 0.12*M 会留下一个非零下限。
+        // M approaching 10 nit: 0.12*(M-10) tends to 0, while the old 0.12*M leaves a non-zero floor.
         //
-        // 这里直接测 doviTransitionBudget() 本身。之前想通过 transition 之后的
-        // 表差间接验证，抓不到--alpha = budget/change 在多数场景被拉满到 1.0，
-        // 新旧公式给出完全相同的表。所以预算式必须有自己的可观测出口。
+        // This tests doviTransitionBudget() itself. Verifying it indirectly through the table difference
+        // after the transition did not catch it -- alpha = budget/change saturates at 1.0 in most scenes,
+        // and the old and new formulas give identical tables. So the budget formula needs its own observable output.
         const double dt = 1.0 / 240.0;
         auto oldBudget = [dt](double M, double T) {
             const double m = std::max(M, 10.0);
@@ -255,7 +255,7 @@ int main() {
             return 0.5 * dt * std::max(t - m, 0.12 * m);
         };
 
-        // 规范式在中性/常规场景的具体数值。
+        // Concrete values of the specified formula in neutral / ordinary scenes.
         check(close(doviTransitionBudget(dt, 1000.0, 1000.0), 0.5 * dt * 0.12 * 990.0, 1e-12),
               "budget: T==M uses the 0.12*(M-10) floor");
         check(close(doviTransitionBudget(dt, 100.0, 1000.0), 0.5 * dt * 900.0, 1e-12),
@@ -263,10 +263,10 @@ int main() {
         check(close(doviTransitionBudget(dt, 4000.0, 1000.0), 0.5 * dt * 3000.0, 1e-12),
               "budget: M>T also uses the |T-M| distance (abs, not clamp at zero)");
 
-        // 暗场景：要让 0.12 项真正主导，必须 |T-M| < 0.12*(M-10) = 0.06。
-        //   M=10.5, T=10.52 -> |T-M|=0.02 < 0.06，于是 floor 生效：
-        //   规范 0.5*dt*0.06，旧式 0.5*dt*1.26（12.6 倍）
-        // 用 T=10.6 是抓不到的：|T-M|=0.1 会盖过 floor。
+        // Dark scene: for the 0.12 term to really dominate, |T-M| < 0.12*(M-10) = 0.06 is needed.
+        //   M=10.5, T=10.52 -> |T-M|=0.02 < 0.06, so the floor applies:
+        //   specified 0.5*dt*0.06, old 0.5*dt*1.26 (12.6 times)
+        // T=10.6 would not catch it: |T-M|=0.1 overrides the floor.
         const double specSmall = doviTransitionBudget(dt, 10.5, 10.52);
         const double oldSmall = oldBudget(10.5, 10.52);
         check(close(specSmall, 0.5 * dt * 0.06, 1e-12),
@@ -274,13 +274,13 @@ int main() {
         check(oldSmall > specSmall * 10.0,
               "budget: the old 0.12*M floor is >10x the spec floor on a dim source");
 
-        // 源峰值推到 10 以下时被夹到 10，预算不会变成 0 或负数。
+        // A source peak pushed below 10 is clamped to 10, so the budget never becomes 0 or negative.
         check(doviTransitionBudget(dt, 1.0, 1000.0) > 0.0,
               "budget: a sub-10-nit source still yields a positive budget");
         check(close(doviTransitionBudget(dt, 1.0, 1000.0), 0.5 * dt * 990.0, 1e-12),
               "budget: sub-10-nit source clamps to 10 nits");
 
-        // 再从表差验证一次：暗到能区分时，一帧不会越过预算。
+        // Verify once more through the table difference: dark enough to tell apart, one frame never exceeds the budget.
         const auto fromDim = planFor(10.5, 10.2, 1000.0);
         const auto toDim = planFor(10.8, 10.4, 900.0);
         DoviExpansionPlan easedDim = toDim;

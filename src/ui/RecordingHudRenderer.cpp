@@ -410,7 +410,7 @@ void RecordingHudRenderer::tick() {
         if (d.recordingMailbox) d.recordingMailbox->failed.store(true);
         if (!d.loadFailureReported) {
             d.loadFailureReported = true;
-            emit loadFailed(tr("游戏字幕 HUD 界面未能加载，已关闭游戏字幕。"));
+            emit loadFailed(tr("The GameSub HUD interface could not be loaded; GameSub has been turned off."));
         }
     };
 

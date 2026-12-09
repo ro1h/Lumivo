@@ -12,7 +12,8 @@ import pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parents[2]
 icons = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else
-                     "E:/项目/Lumivo/deps/claude-sponsor-20261019/simple-icons-16.34.0") / "icons"
+                     # The project folder name in this path is Chinese ("project"), written with escapes.
+                     "E:/\u9879\u76ee/Lumivo/deps/claude-sponsor-20261019/simple-icons-16.34.0") / "icons"
 out = root / "qml/Lumivo/sponsor"
 out.mkdir(parents=True, exist_ok=True)
 

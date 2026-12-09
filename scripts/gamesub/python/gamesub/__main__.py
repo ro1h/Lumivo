@@ -11,19 +11,19 @@ def main(argv=None):
     p.add_argument('--language',default='zh-Hans',choices=('zh-Hans','zh-Hant'))
     sub=p.add_subparsers(dest='cmd',required=True)
     sub.add_parser('devices'); sub.add_parser('list')
-    sub.add_parser('lumivo-worker', help='从 Lumivo 管道读取 PCM 并输出字幕状态')
-    listen=sub.add_parser('listen', help='从音频输入实时识别并显示字幕')
-    listen.add_argument('--device',type=device_id,required=True,help='devices 列出的录音编号或扬声器回环 ID（loopback:编号）')
-    replay=sub.add_parser('replay', help='按实时速度读取录音并显示字幕')
-    replay.add_argument('--file',required=True,help='包含游戏混音或测试信号的录音')
+    sub.add_parser('lumivo-worker', help='Read PCM from the Lumivo pipe and emit subtitle state')
+    listen=sub.add_parser('listen', help='Recognise audio input live and show subtitles')
+    listen.add_argument('--device',type=device_id,required=True,help='Recording device number from devices, or speaker loopback ID (loopback:N)')
+    replay=sub.add_parser('replay', help='Read a recording at real-time speed and show subtitles')
+    replay.add_argument('--file',required=True,help='Recording containing the game mix or a test signal')
     for cmd in (listen,replay):
-        cmd.add_argument('--offset-ms',type=int,default=0,help='字幕同步微调毫秒数，正值提前显示')
+        cmd.add_argument('--offset-ms',type=int,default=0,help='Subtitle sync offset in milliseconds; positive shows earlier')
         cmd.add_argument('--captions',choices=('bilingual','zh','source'),default='bilingual',
-                         help='双语（默认）、优先中文或仅原文；尚无译文时显示原文')
-        cmd.add_argument('--host',default='127.0.0.1',help='OBS 浏览器源监听地址')
-        cmd.add_argument('--port',type=int,default=8765,help='OBS 浏览器源端口；0 使用可用端口')
-        cmd.add_argument('--no-web',action='store_true',help='不启动本地浏览器源')
-        cmd.add_argument('--json',action='store_true',help='将状态和字幕按 NDJSON 输出到标准输出')
+                         help='Bilingual (default), prefer translation, or source only; shows the source while no translation exists')
+        cmd.add_argument('--host',default='127.0.0.1',help='OBS browser source listen address')
+        cmd.add_argument('--port',type=int,default=8765,help='OBS browser source port; 0 picks a free port')
+        cmd.add_argument('--no-web',action='store_true',help='Do not start the local browser source')
+        cmd.add_argument('--json',action='store_true',help='Write state and subtitles to stdout as NDJSON')
     s=sub.add_parser('add'); s.add_argument('file'); s.add_argument('--id',required=True); s.add_argument('--title')
     s=sub.add_parser('cues'); s.add_argument('id'); s.add_argument('file'); s.add_argument('--role',choices=('auto','source','translation'),default='auto')
     s=sub.add_parser('identify'); s.add_argument('file'); s.add_argument('--at',type=float,default=0); s.add_argument('--length',type=float)
@@ -37,7 +37,7 @@ def main(argv=None):
         p.error('--resources is currently supported by lumivo-worker')
     c=Config.load(a.config)
     if a.cmd in ('listen','replay'):
-        if not 0<=a.port<=65535: p.error('--port 应为 0–65535')
+        if not 0<=a.port<=65535: p.error('--port must be 0-65535')
         from .headless import run
         return run(a.db,c,device=getattr(a,'device',None),file=getattr(a,'file',None),
                    host=a.host,port=None if a.no_web else a.port,json_output=a.json,
@@ -58,7 +58,7 @@ def main(argv=None):
             elif a.cmd=='identify':
                 import soundfile as sf
                 with sf.SoundFile(a.file) as f:
-                    if not 0<=a.at<f.frames/f.samplerate or (a.length is not None and a.length<=0): raise ValueError('无效的查询区间')
+                    if not 0<=a.at<f.frames/f.samplerate or (a.length is not None and a.length<=0): raise ValueError('Invalid query range')
                     f.seek(round(f.samplerate*a.at))
                     y=f.read(round((a.length or c.window)*f.samplerate),dtype='float32',always_2d=True)
                     m=lib.match(mono(y,f.samplerate,c.rate),f.tell()/f.samplerate)

@@ -50,7 +50,7 @@ Window { width:1920; height:1080; visible:true; color:"#18202a"
     plates=hud.findChildren(QQuickItem,'policeCaptionPlate')
     fixture=json.loads((ROOT/'scripts/gamesub/tests/fixtures/police_relations_metadata.json').read_text(encoding='utf-8'))
     captions=[dict(visible=True,identity=str(i),speakerRole='dispatcher' if i==0 else 'officer',
-                  text='各单位继续跟进，注意前方车辆。'+str(i),sourceText='Continue following. '+str(i),showEnglish=True)
+                  text='\u5404\u5355\u4f4d\u7ee7\u7eed\u8ddf\u8fdb\uff0c\u6ce8\u610f\u524d\u65b9\u8f66\u8f86\u3002'+str(i),sourceText='Continue following. '+str(i),showEnglish=True)
               for i in range(3)]
     hud.setProperty('captions',captions)
     def render(status,now=100,wait=70):
@@ -77,13 +77,13 @@ Window { width:1920; height:1080; visible:true; color:"#18202a"
         hud.setProperty('position',corner)
         prefix=corner+': '
         state=PoliceState()
-        apply(state,effect('visual',{'state':'lost'}),effect('location',{'place':'旧街道','role':'last_seen'}),stamp=99)
+        apply(state,effect('visual',{'state':'lost'}),effect('location',{'place':'\u65e7\u8857\u9053','role':'last_seen'}),stamp=99)
         snap=apply(state,*project(fixture['audio_3116ed000_0bd38fe8'])['_ui_effects'])
         render(snap)
         check(prefix+'following a person recovers visual and the perimeter',
               value(hud,'visualState')=='regained' and value(hud,'wantedDisplayState')=='pursuit')
         check(prefix+'generic appearance occupies the original centered description',
-              '已知外貌' in texts('policeAppearanceDescription') and len(value(hud,'appearanceColumns'))==1)
+              '\u5df2\u77e5\u5916\u8c8c' in texts('policeAppearanceDescription') and len(value(hud,'appearanceColumns'))==1)
         check(prefix+'generic knowledge does not fabricate actual descriptions',
               not snap.get('appearance',{}).get('description'))
         check(prefix+'direct contact hides known-position history',value(hud,'locationObj') is None)
@@ -95,12 +95,12 @@ Window { width:1920; height:1080; visible:true; color:"#18202a"
         check(prefix+'knowledge-only status opens the detail card',value(hud,'hasAnyStatus'))
         render(dict(appearance=dict(subjectId='suspect_a',identityConfirmed=True,updatedAt=100)))
         check(prefix+'confirmed target without a name uses the existing identity badge',
-              '身份已确认' in texts('policeIdentityLabel') and '嫌犯 A' in texts('policeAppearanceSubject'))
-        render(dict(appearance=dict(subjectId='suspect_a',marking='染料包墨迹',updatedAt=100)))
+              '\u8eab\u4efd\u5df2\u786e\u8ba4' in texts('policeIdentityLabel') and '\u5acc\u72af A' in texts('policeAppearanceSubject'))
+        render(dict(appearance=dict(subjectId='suspect_a',marking='\u67d3\u6599\u5305\u58a8\u8ff9',updatedAt=100)))
         check(prefix+'marking-only facts have readable content',
-              any('染料包墨迹' in text for text in texts('policeAppearanceDescription')))
-        named=[dict(subjectId='lucia_caminos',name='露西娅',identityConfirmed=True,updatedAt=100),
-               dict(subjectId='jason_duval',name='杰森',identityConfirmed=True,updatedAt=100)]
+              any('\u67d3\u6599\u5305\u58a8\u8ff9' in text for text in texts('policeAppearanceDescription')))
+        named=[dict(subjectId='lucia_caminos',name='\u9732\u897f\u5a05',identityConfirmed=True,updatedAt=100),
+               dict(subjectId='jason_duval',name='\u6770\u68ee',identityConfirmed=True,updatedAt=100)]
         render(dict(appearances=named))
         check(prefix+'named columns keep stable positions despite report order',
               [p['subjectId'] for p in value(hud,'appearanceColumns')]==['jason_duval','lucia_caminos'])
@@ -110,26 +110,26 @@ Window { width:1920; height:1080; visible:true; color:"#18202a"
 
         # The same row falls back to a deployment point while visual is held.
         state=PoliceState()
-        snap=apply(state,effect('location',{'place':'警力路口','role':'unit_destination'}),
-                   effect('location',{'place':'目标街道','role':'observed'}),effect('visual',{'state':'visual'}))
+        snap=apply(state,effect('location',{'place':'\u8b66\u529b\u8def\u53e3','role':'unit_destination'}),
+                   effect('location',{'place':'\u76ee\u6807\u8857\u9053','role':'observed'}),effect('visual',{'state':'visual'}))
         render(snap)
         check(prefix+'a hidden known position does not hide a valid deployment point',
-              value(hud,'locationObj')['place']=='警力路口' and value(hud,'locationObj')['kind']=='deployment')
-        render(dict(displayLocation=dict(kind='known',place='历史位置',updatedAt=10),
-                    location=dict(place='历史位置',updatedAt=10),
-                    deploymentLocation=dict(kind='deployment',place='部署点',updatedAt=20)),40)
+              value(hud,'locationObj')['place']=='\u8b66\u529b\u8def\u53e3' and value(hud,'locationObj')['kind']=='deployment')
+        render(dict(displayLocation=dict(kind='known',place='\u5386\u53f2\u4f4d\u7f6e',updatedAt=10),
+                    location=dict(place='\u5386\u53f2\u4f4d\u7f6e',updatedAt=10),
+                    deploymentLocation=dict(kind='deployment',place='\u90e8\u7f72\u70b9',updatedAt=20)),40)
         check(prefix+'shared-row switching keeps the latest valid whole-card clock',value(hud,'hasAnyStatus'))
 
         item=apply(PoliceState(),*project(fixture['audio_3dd50000_1e76bc93'])['_ui_effects'])['deployments'][0]
         label=evaluate('stageLabel('+json.dumps(item,ensure_ascii=False)+')')
         glyph=evaluate('stageGlyph('+json.dumps(item['stage'])+','+json.dumps(item['unit'])+','+json.dumps(item['direction'])+')')
-        check(prefix+'return orders do not mean inbound support',label=='空中一号奉命返航' and glyph=='↶')
-        label=evaluate('stageLabel({unit:"警力",stage:"authorized",direction:"outbound",action:"stand_down"})')
-        check(prefix+'permission to disengage is a plan without claimed departure',label=='警力获准撤回')
+        check(prefix+'return orders do not mean inbound support',label=='\u7a7a\u4e2d\u4e00\u53f7\u5949\u547d\u8fd4\u822a' and glyph=='↶')
+        label=evaluate('stageLabel({unit:"\u8b66\u529b",stage:"authorized",direction:"outbound",action:"stand_down"})')
+        check(prefix+'permission to disengage is a plan without claimed departure',label=='\u8b66\u529b\u83b7\u51c6\u64a4\u56de')
 
-        state=PoliceState();snap=apply(state,effect('deployment',{'unit':'特警','stage':'on_scene'}),stamp=97)
+        state=PoliceState();snap=apply(state,effect('deployment',{'unit':'\u7279\u8b66','stage':'on_scene'}),stamp=97)
         render(snap)
-        snap=apply(state,effect('deployment',{'unit':'特警','stage':'requested','additional':True}))
+        snap=apply(state,effect('deployment',{'unit':'\u7279\u8b66','stage':'requested','additional':True}))
         render(snap)
         notice=value(hud,'supportNotice')
         check(prefix+'an additional request gets the existing temporary support notice',bool(notice and notice.get('noticeOnly')))

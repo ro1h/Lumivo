@@ -1,33 +1,33 @@
-# GameSub 2.2.2与2.2.3功能对齐
+# GameSub feature parity between 2.2.2 and 2.2.3
 
-更新：2026-12-05。本表描述两条维护分支的源码实现；不表示安装包已经重编译或用户机器已更新。
+Updated: 2026-12-05. This table describes the source implementation on the two maintenance branches; it does not mean the installers have been rebuilt or that users' machines have been updated.
 
-| 维护版本 | 分支 | 设置分组 |
+| Maintenance version | Branch | Settings group |
 | --- | --- | --- |
-| 2.2.2 | `codex/bundle-subtitles-222` | 设置 → 播放 |
-| 2.2.3 | `codex/lumivo-2.2.3-gamesub-r4` | 设置 → 字幕与翻译 |
+| 2.2.2 | `codex/bundle-subtitles-222` | Settings → Playback |
+| 2.2.3 | `codex/lumivo-2.2.3-gamesub-r4` | Settings → Subtitles & Translation |
 
-| 自有功能 | 两个版本共同实现 |
+| Own feature | Implemented in both versions |
 | --- | --- |
-| 电台与播客 | 离线指纹匹配、简繁字幕库、中文优先/原文/双语、字幕大小/位置/时差、主语言在上 |
-| 路人对白 | 低误报/标准补全、同场景短回应补全、可改键的Shift+F8、过期与旧修订拒收 |
-| 歌曲与歌词 | 独立歌词字号、上/下/左/右、当前句层级、完整邻句字形与有界行距、邻句柔化、侧栏歌名/歌手/四条音量动画、减少动画 |
-| 歌曲连续性 | 1.5秒起查及短窗口优先、受遮盖与短暂掉匹配时最多5秒保持时间轴、句间保留前句、两次确认切歌、静音/到期/RESET清空、歌词行末句号仅在显示层清理 |
-| 多来源共存 | 歌曲与播报各自推进；同位置播报临时遮挡歌词；电台/歌曲抑制路人，警频独立 |
-| 警频识别 | 三类警频资源、2.35秒查询/250ms步进、短录音重叠确认、750ms候选保持与新PCM验证、独立阅读期 |
-| 警方情报 | 车型与字色、最后位置、分部位双人衣着、独立时间、路障/支援短时状态、语义与事件metadata接口 |
-| 警频显示模式 | 简洁播报/详细信息、调度中心/警员/空中支援、分层快切、可见字形居中、有界自适应面板 |
-| 音频入口 | 播放器/采集音频、WASAPI扬声器回环、48kHz原始1–8声道及旧16kHz单声道协议、RESET/格式变更隔离 |
-| 资源与运行库 | 独立Python/UI代码包、六类资源示例、版本/修订校验及资源热重载、完整compact索引、嵌入Python旁的Opus DLL查找 |
-| 偏好与显示约束 | GameSub开关持久化、NPC模式、字幕与歌词分别设置、警频显示模式、视频等比缩放、原生字幕避让与鼠标穿透 |
+| Radio and podcasts | Offline fingerprint matching, Simplified/Traditional subtitle libraries, Chinese-first/original/bilingual, subtitle size/position/offset, primary language on top |
+| Pedestrian dialogue | Low-false-positive/standard completion, completion of short same-scene replies, rebindable Shift+F8, rejection of expired and old revisions |
+| Songs and lyrics | Separate lyric font size, top/bottom/left/right, current-line hierarchy, full neighbouring-line glyphs with bounded line spacing, neighbouring-line softening, sidebar song title/artist/four-bar volume animation, reduced motion |
+| Song continuity | Queries start at 1.5 seconds with short windows preferred, timeline held for up to 5 seconds when masked or briefly unmatched, previous line kept between lines, two confirmations before a song switch, cleared on silence/expiry/RESET, trailing full stops on lyric lines stripped in the display layer only |
+| Multi-source coexistence | Songs and announcements advance independently; an announcement at the same position temporarily covers lyrics; radio/songs suppress pedestrians, police radio is independent |
+| Police radio recognition | Three police radio resource types, 2.35-second queries/250ms steps, overlap confirmation for short recordings, 750ms candidate hold with new-PCM verification, separate reading period |
+| Police intelligence | Vehicle model and text colour, last position, per-body-part clothing for two people, separate time, short-lived roadblock/backup states, semantic and event metadata interface |
+| Police radio display modes | Compact announcements/detailed information, dispatch/officers/air support, layered quick switching, centring on visible glyphs, bounded adaptive panel |
+| Audio input | Player/capture audio, WASAPI speaker loopback, 48kHz raw 1–8 channels and the old 16kHz mono protocol, RESET/format-change isolation |
+| Resources and runtime | Separate Python/UI code packages, examples for six resource types, version/revision checks and resource hot reload, full compact index, Opus DLL lookup next to embedded Python |
+| Preferences and display constraints | Persisted GameSub toggle, NPC mode, separate subtitle and lyric settings, police radio display mode, aspect-preserving video scaling, native subtitle avoidance and mouse pass-through |
 
-共同的Python匹配/呈现模块、HUD组件与资源示例保持相同内容；宿主Main/Settings/Preferences仅接入对应字段，沿用各版本已有设置布局。2.2.2专属NVIDIA打包辅助脚本继续保留；2.2.3的AMD/NVIDIA VFG隔离、引擎更新与发行基础继续保留，不把引擎改造成另一版本。
+The shared Python matching/presentation modules, HUD components and resource examples have identical content; the host Main/Settings/Preferences only wire up the corresponding fields and keep each version's existing settings layout. The 2.2.2-only NVIDIA packaging helper scripts are kept; 2.2.3's AMD/NVIDIA VFG isolation, engine updates and release groundwork are kept, and the engine is not turned into the other version.
 
-资源示例包含radio、npc、music、police_dispatch、police_officers和police_radio_supplement；它只规定接口及部署路径，不替换用户已有resources.json、数据库或私有数据包。字幕/音频库仍按resource_id/audio_revision与代码版本配套。
+The resource examples cover radio, npc, music, police_dispatch, police_officers and police_radio_supplement; they only define the interface and deployment paths and do not replace a user's existing resources.json, databases or private data packs. Subtitle/audio libraries are still matched to the code version by resource_id/audio_revision.
 
-验证只覆盖本次有差异的歌曲连续性/显示层/索引及两个宿主设置绑定。现有音频入口和警频/NPC核心在同步前已相同，不重复整套硬件或声学测试。Windows偏好持久化、采集设备、D3D12和实际安装仍随未来两个版本的构建验收；本轮不编译、不安装、不发布二进制。
+Verification only covers what differed this time: song continuity, the display layer, the index, and the two host settings bindings. The existing audio input and the police radio/NPC core were already identical before syncing, so the full hardware and acoustic tests were not repeated. Windows preference persistence, capture devices, D3D12 and real installation remain part of the build acceptance for the two future versions; this round does not compile, install or publish binaries.
 
 
-## 本次源码同步验证
+## Source sync verification for this round
 
-共41个GameSub共用实现文件（Python模块、HUD组件、音频控制器、资源示例和运行库组装器）内容相同。2.2.2补齐后，歌曲连续性、歌词标点与完整索引17项通过，实际Qt歌词层级/动效117项通过；两个版本各自的实际设置行均通过简洁/详细显示切换。平铺与版本目录两种运行库布局验证了Numba/llvmlite、Python旁Opus和原始许可证位置，并确认拒绝覆盖已有GameSub目录。组装验证使用专用夹具文件，不执行Windows二进制，不替代Windows加载/硬件验收。
+All 41 shared GameSub implementation files (Python modules, HUD components, audio controller, resource examples and runtime assembler) have identical content. After filling the gaps in 2.2.2, 17 song continuity, lyric punctuation and full-index checks pass, and 117 real Qt lyric hierarchy/animation checks pass; the actual settings rows in each version both pass compact/detailed display switching. Both the flat and versioned-directory runtime layouts were verified for Numba/llvmlite, Opus next to Python and the original licence locations, and the assembler was confirmed to refuse to overwrite an existing GameSub directory. Assembly verification uses dedicated fixture files, does not run Windows binaries, and does not replace Windows loading/hardware acceptance.

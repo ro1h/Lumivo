@@ -89,7 +89,7 @@ private:
     // material (FEL_test_for_AVS) keeps the RPU there and ships no dovi_config, so
     // FFmpeg never exposes AV_FRAME_DATA_DOVI_METADATA for it.
     AVDOVIMetadata* elDoviMeta_ = nullptr;
-    // Custom (完整 C): CM v2.9 / v4.0 creative anchors. Kept beside the FFmpeg
+    // Custom (full C): CM v2.9 / v4.0 creative anchors. Kept beside the FFmpeg
     // metadata because libdovi is the only path that can see L8 at all -
     // FFmpeg's AVDOVIMetadata stops at L2.
     pipeline::DoviCm4Info elDoviCm4_{};
@@ -207,7 +207,7 @@ private:
     int64_t startTimeUs_ = 0;
     std::wstring path_;
     bool preferHardwareDecode_ = false;
-    bool requireHardwareDecode_ = false; // "强制硬解": never fall back to software
+    bool requireHardwareDecode_ = false; // "Force hardware decoding": never fall back to software
     const std::atomic<bool>* cancelled_ = nullptr;
 };
 

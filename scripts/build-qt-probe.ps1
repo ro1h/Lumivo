@@ -1,10 +1,11 @@
 ﻿# Wrapper for scripts/build-qt-probe.cmd: sets the non-ASCII paths (a .cmd is
 # parsed in the ANSI code page) and runs the build through cmd's redirection.
-param([string[]]$Targets = @(), [string]$Log = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qt-build.log',
-      [string]$Out = 'E:\项目\Lumivo\build\qt-probe-20260926')
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
+param([string[]]$Targets = @(), [string]$Log = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\qt-build.log",
+      [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\build\qt-probe-20260926")
 $env:LUMIVO_QT_OUT = $Out
-$env:LUMIVO_QT_TMP = 'E:\项目\Lumivo\tmp\ui-qml-migration-20260925'
-$env:LUMIVO_QT_DIR = 'E:\项目\Lumivo\deps\qt\6.8.3\msvc2022_64'
+$env:LUMIVO_QT_TMP = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tmp\ui-qml-migration-20260925"
+$env:LUMIVO_QT_DIR = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\deps\qt\6.8.3\msvc2022_64"
 $cmd = Join-Path $PSScriptRoot 'build-qt-probe.cmd'
 # CMake decodes cl /showIncludes in the console code page. Under 936 the include-probe
 # prefix comes back garbled and the Ninja generator silently stops writing

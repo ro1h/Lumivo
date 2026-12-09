@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """A pending police ID must be reverified on fresh PCM before confirmation."""
 from dataclasses import replace
 import sqlite3
@@ -26,7 +27,7 @@ class PolicePendingCandidateTest(unittest.TestCase):
         lib.tracks={1:('target','target',len(self.ref)/self.cfg.rate)};lib.by_id={'target':1}
         lib.db=sqlite3.connect(':memory:');lib.db.execute('create table tracks(n,info)')
         lib.db.execute('insert into tracks values(1,?)',('{"source_kind":"police"}',))
-        lib.cues=lambda aid:[(0.,len(self.ref)/self.cfg.rate,'Hello.','你好。','Officer')]
+        lib.cues=lambda aid:[(0.,len(self.ref)/self.cfg.rate,'Hello.','\u4f60\u597d\u3002','Officer')]
         self.display=Display()
 
     def tearDown(self):self.lib.db.close()

@@ -27,11 +27,11 @@ Display.Hud { id:hud; objectName:"hud"; width:1920; height:1080 }
     assert e.rootObjects(),warnings
     w=e.rootObjects()[0];h=w.findChild(QObject,'hud');police=w.findChild(QObject,'policeOverlay');card=w.findChild(QQuickItem,'policeStatusCard');surface=w.findChild(QQuickItem,'policeStatusPanel')
     state=dict(active=True,timeSeconds=100,reducedMotion=True,policeDisplayMode=1,policePosition='topLeft')
-    caption=dict(visible=True,source='police',speakerRole='dispatcher',translation='注意前方路口。',original='Watch the junction.',audioId='side-motion')
+    caption=dict(visible=True,source='police',speakerRole='dispatcher',translation='\u6ce8\u610f\u524d\u65b9\u8def\u53e3\u3002',original='Watch the junction.',audioId='side-motion')
     full=dict(visual=dict(state='regained',updatedAt=99),wantedStyle=dict(state='heat_known',updatedAt=99),
-              mobility=dict(mode='car',description='冒险家女妖',colorKey='red',updatedAt=99),
-              location=dict(place='繁缕街',updatedAt=99),clothing=[dict(subjectId='suspect_a',parts=dict(top=dict(type='夹克',description='夹克',colorKey='blue',updatedAt=99)))],
-              deployments=[dict(unit='空中单位',stage='on_scene',updatedAt=99)])
+              mobility=dict(mode='car',description='\u5192\u9669\u5bb6\u5973\u5996',colorKey='red',updatedAt=99),
+              location=dict(place='\u7e41\u7f15\u8857',updatedAt=99),clothing=[dict(subjectId='suspect_a',parts=dict(top=dict(type='\u5939\u514b',description='\u5939\u514b',colorKey='blue',updatedAt=99)))],
+              deployments=[dict(unit='\u7a7a\u4e2d\u5355\u4f4d',stage='on_scene',updatedAt=99)])
     def apply(**kw):state.update(kw);h.setProperty('hudState',copy.deepcopy(state))
     plate_item=next(x for x in children(police) if x.objectName()=='policeCaptionPlate')
     radio_surface=plate_item.findChild(QQuickItem,'policeCaptionSurface')
@@ -46,7 +46,7 @@ Display.Hud { id:hud; objectName:"hud"; width:1920; height:1080 }
     apply(policeStatus=None,caption=caption);QTest.qWait(80)
     apply(reducedMotion=False);QTest.qWait(20);apply(caption=None);QTest.qWait(60)
     check('last radio keeps the native host visible until its side exit finishes',val(h,'hasContent') and w.isVisible())
-    check('last radio retains its text during exit',val(plate(),'presented')['text']=='注意前方路口。')
+    check('last radio retains its text during exit',val(plate(),'presented')['text']=='\u6ce8\u610f\u524d\u65b9\u8def\u53e3\u3002')
     QTest.qWait(380);check('host is released after the last side exit',not val(h,'hasContent') and not w.isVisible())
     apply(policeStatus=full,caption=caption);QTest.qWait(80)
     for corner in ['topLeft','bottomRight']:
@@ -65,7 +65,7 @@ Display.Hud { id:hud; objectName:"hud"; width:1920; height:1080 }
             if i == 3:
                 width = card.width()
                 wide = copy.deepcopy(full)
-                wide['location']['place'] = '繁缕街上的鲍威尔建材仓库以北，沿滨海道路前往高速公路出口'
+                wide['location']['place'] = '\u7e41\u7f15\u8857\u4e0a\u7684\u9c8d\u5a01\u5c14\u5efa\u6750\u4ed3\u5e93\u4ee5\u5317\uff0c\u6cbf\u6ee8\u6d77\u9053\u8def\u524d\u5f80\u9ad8\u901f\u516c\u8def\u51fa\u53e3'
                 apply(policeStatus=wide)
                 check(corner+' preserves width continuity when new details arrive during anchored entry', card.width() == width)
                 apply(policeStatus=full)
@@ -117,7 +117,7 @@ Display.Hud { id:hud; objectName:"hud"; width:1920; height:1080 }
         check(corner+' reactivation returns to settled placement',abs(surface.width()-old_card.width())<.02)
         apply(policeStatus=None,caption=None);QTest.qWait(60);apply(reducedMotion=True);QTest.qWait(30)
         check(corner+' reduced motion immediately completes any ongoing exit',not val(h,'hasContent'))
-    long_caption=dict(caption,audioId='retained-scroll',translation='各单位请注意，嫌犯正驶向高速公路方向。空中单位继续观察，地面单位前往附近路口协助搜索。')
+    long_caption=dict(caption,audioId='retained-scroll',translation='\u5404\u5355\u4f4d\u8bf7\u6ce8\u610f\uff0c\u5acc\u72af\u6b63\u9a76\u5411\u9ad8\u901f\u516c\u8def\u65b9\u5411\u3002\u7a7a\u4e2d\u5355\u4f4d\u7ee7\u7eed\u89c2\u5bdf\uff0c\u5730\u9762\u5355\u4f4d\u524d\u5f80\u9644\u8fd1\u8def\u53e3\u534f\u52a9\u641c\u7d22\u3002')
     apply(reducedMotion=True,policeStatus=full,caption=long_caption,timeSeconds=100)
     QTest.qWait(40);apply(reducedMotion=False);QTest.qWait(1500)
     tick=next(x for x in children(plate()) if x.objectName()=='policeCaptionPrimaryTicker')
@@ -127,12 +127,12 @@ Display.Hud { id:hud; objectName:"hud"; width:1920; height:1080 }
     check('closing caption retains its last scroll position instead of jumping to the start',abs(val(tick,'offset')-offset)<.01)
     apply(reducedMotion=True);QTest.qWait(30)
     # A support-only card expires in time; its last display must survive its exit.
-    apply(policePosition='bottomRight',reducedMotion=True,policeStatus=dict(deployments=[dict(unit='空中单位',stage='en_route',updatedAt=80)]),caption=None,timeSeconds=99)
+    apply(policePosition='bottomRight',reducedMotion=True,policeStatus=dict(deployments=[dict(unit='\u7a7a\u4e2d\u5355\u4f4d',stage='en_route',updatedAt=80)]),caption=None,timeSeconds=99)
     QTest.qWait(50);apply(reducedMotion=False,timeSeconds=101);QTest.qWait(70)
     check('expired support retains the last visible card until exit completes',card.isVisible() and len(val(police,'deploymentItems'))==1 and val(h,'hasContent'))
     QTest.qWait(340);check('expired support releases its host afterwards',not val(h,'hasContent'))
     # Temporary alert can be the only content, and must retain its own text.
-    apply(reducedMotion=True,timeSeconds=100,policeStatus=dict(deployments=[dict(unit='路障',stage='deploying',updatedAt=100)]))
+    apply(reducedMotion=True,timeSeconds=100,policeStatus=dict(deployments=[dict(unit='\u8def\u969c',stage='deploying',updatedAt=100)]))
     QTest.qWait(40);apply(reducedMotion=False,policeStatus=None);QTest.qWait(70)
     alert=w.findChild(QQuickItem,'policeMajorEvent')
     check('expired alert retains the host during side exit',alert.isVisible() and val(h,'hasContent'))

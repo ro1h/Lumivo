@@ -1,10 +1,10 @@
-// 专业模式 · 列表视图, rebuilt from the design (pages-pro.js + pages.css .pro).
+// Pro mode · List view, rebuilt from the design (pages-pro.js + pages.css .pro).
 //
 // The design's grid: 1fr | 376px columns, rows auto | 1fr | auto, gap 10,
 // padding 14. The inspector spans rows 2-3 on the right; the three meters sit
 // under the video with room for the active rate-policy explanation.
 //
-// The chain order is fixed (SR → NR layers → protect → HDR → 补帧) and is NOT
+// The chain order is fixed (SR → NR layers → protect → HDR → frame generation) and is NOT
 // reorderable here: the user's reason was that dragging breaks the pipeline for
 // beginners. Node mode is where free arrangement lives, and it is a separate page
 // reached through the view toggle (which confirms first, per the design).
@@ -122,7 +122,7 @@ VPage {
         if (at < 0) at = rest.length
         return rest.slice(0, at).concat(chain.filter(n => n.type === "aa"), rest.slice(at))
     }
-    // 处理顺序 "点击定位": switch to the chip's tab, open its card and scroll
+    // Processing order "click to locate": switch to the chip's tab, open its card and scroll
     // the inspector so the card sits at the top.
     function locateNode(chip) {
         selectedEffect = chip.index
@@ -169,7 +169,7 @@ VPage {
     }
 
     // The NR layer card wraps the shared editor (NrLayerEditor.qml).
-    // 显示同步 and 输出上限 (1.4.4 PresentationSettings), shared by the list 补帧
+    // Display sync and Output cap (1.4.4 PresentationSettings), shared by the list frame generation
     // page and the node editor's output box (ProPage.PresentationRows).
     component PresentationRows: ProPresentationRows {}    // A performance orb: a ring filled to `fraction` (green under 70 %, amber
     // under 100 %, red above), the value in the middle, the label under it.
@@ -179,8 +179,8 @@ VPage {
     // against the source frame budget, GPU utilization, and whether the output
     // keeps up with its target rate.
     component PerfOrbs: ProPerfOrbs {}
-    // The status light: 1.4.4's 当前状态 (正常 / 补帧调度降档 / 输出未达标 /
-    // 输入帧率不足 …) as a glowing strip with the detail beside it.
+    // The status light: 1.4.4's Current status (Normal / Frame generation scheduling stepped down / Output below target /
+    // Input frame rate too low …) as a glowing strip with the detail beside it.
     component StatusLight: ProStatusLight {}
 
     component StatusSummary: ProStatusSummary {}
@@ -202,7 +202,7 @@ VPage {
         glyph: "wand"; hue: Theme.accent
         compactHeader: true
         popIn: layerNumber === root.popLayer
-        title: (layerData.residualStack ? qsTr("NR 残差层 ") : qsTr("NR 层 ")) + layerNumber
+        title: (layerData.residualStack ? qsTr("NR residual layer ") : qsTr("NR layer ")) + layerNumber
         // .lnum: the layer number where a stage card has its icon.
         headerLeadingActions: Rectangle {
             implicitWidth: 22; implicitHeight: 22; radius: 7
@@ -219,17 +219,17 @@ VPage {
             objectName: "nr-card-more-" + card.layerNumber
             icon: true; ghost: true; iconName: "dup"
             implicitWidth: 26; implicitHeight: 26
-            tip: qsTr("复制 · 恢复默认 · 删除")
+            tip: qsTr("Copy · reset · delete")
             onClicked: { nrLayerMenu.layer = card; nrLayerMenu.openAt(this, "down") }
         }
         readonly property var timing: lumivo.nodeTimings[String(layerData.id)] || ({})
         readonly property string timingText: timing.state === "measured" ? timing.ms.toFixed(2) + " ms"
-                                           : timing.state === "pending" ? (root.nrWarmingUp && layerData.runtime === 4 ? qsTr("准备中") : qsTr("等待样本"))
-                                           : timing.state === "failed" ? qsTr("启用失败") : ""
-        summary: (layerData.residualStack ? qsTr("叠加强度 ") + layerData.stackStrength.toFixed(2)
-                                        : nrEditor.sizeLabel + qsTr(" · 强度 ") + layerData.intensity.toFixed(2))
+                                           : timing.state === "pending" ? (root.nrWarmingUp && layerData.runtime === 4 ? qsTr("Preparing") : qsTr("Waiting for samples"))
+                                           : timing.state === "failed" ? qsTr("Failed to enable") : ""
+        summary: (layerData.residualStack ? qsTr("Stack strength ") + layerData.stackStrength.toFixed(2)
+                                        : nrEditor.sizeLabel + qsTr(" · strength ") + layerData.intensity.toFixed(2))
                  + (layerData.enabled && (!layerData.residualStack || layerData.stackHasBase)
-                    ? (timingText.length > 0 ? " · " + timingText : "") : qsTr(" · 已旁路"))
+                    ? (timingText.length > 0 ? " · " + timingText : "") : qsTr(" · bypassed"))
         on: layerData.enabled
         onToggled: on => enabledEdited(layerData.index, on)
         NrLayerEditor {
@@ -257,7 +257,7 @@ VPage {
         glyph: "heart"; hue: "#FF8FBF"
         compactHeader: true
         popIn: layerNumber === root.popBeauty
-        title: qsTr("美颜层 ") + layerNumber
+        title: qsTr("Beauty layer ") + layerNumber
         headerLeadingActions: Rectangle {
             implicitWidth: 22; implicitHeight: 22; radius: 7
             color: Qt.rgba(1, 143 / 255, 191 / 255, 0.16)
@@ -275,21 +275,21 @@ VPage {
                 objectName: "beauty-card-more-" + card.layerNumber
                 icon: true; ghost: true; iconName: "dup"
                 implicitWidth: 26; implicitHeight: 26
-                tip: qsTr("复制 · 移动 · 恢复默认 · 删除")
+                tip: qsTr("Copy · move · reset · delete")
                 onClicked: { beautyLayerMenu.layer = card; beautyLayerMenu.openAt(this, "down") }
             }
             VButton {
                 objectName: "beauty-card-delete-" + card.layerNumber
                 icon: true; ghost: true; iconName: "trash"
                 implicitWidth: 26; implicitHeight: 26
-                tip: qsTr("删除这一层")
+                tip: qsTr("Delete this layer")
                 onClicked: root.confirmRemoveLayer(card,
                                                    () => lumivo.removeEffect(card.layerData.index))
             }
         }
         readonly property var timing: lumivo.nodeTimings[String(layerData.index + 2)] || ({})
         readonly property string timingText: timing.state === "measured" ? timing.ms.toFixed(2) + " ms"
-                                           : timing.state === "pending" ? qsTr("等待样本") : ""
+                                           : timing.state === "pending" ? qsTr("Waiting for samples") : ""
         summary: layerData.summary + (layerData.enabled && timingText.length > 0 ? " · " + timingText : "")
         on: layerData.enabled
         onToggled: on => lumivo.setBeautyParameterAt(layerData.index, "enabled", on ? 1 : 0)
@@ -320,13 +320,13 @@ VPage {
         FontMetrics { id: actionMetrics; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody; font.weight: Font.Medium }
         readonly property real expandedActionsWidth:
             modeSwitch.implicitWidth
-            + (25 + 24 + actionMetrics.advanceWidth(qsTr("截图")))
+            + (25 + 24 + actionMetrics.advanceWidth(qsTr("Screenshot")))
             + (9 + 7 + 24 + actionMetrics.advanceWidth(recordLabel.text))
-            + (actionMetrics.advanceWidth(qsTr("虚拟摄像机")) + 6 + 34)
-            + (actionMetrics.advanceWidth(qsTr("即时回放")) + 6 + 34)
+            + (actionMetrics.advanceWidth(qsTr("Virtual camera")) + 6 + 34)
+            + (actionMetrics.advanceWidth(qsTr("Instant replay")) + 6 + 34)
             + (lumivo.replayEnabled ? (25 + 24 + actionMetrics.advanceWidth(replayBtn.text) + 8) : 0)
             + 32 + (root.controllerPanelAvailable ? 40 : 0) + 32
-            + (25 + 24 + actionMetrics.advanceWidth(qsTr("自动配置")))
+            + (25 + 24 + actionMetrics.advanceWidth(qsTr("Auto setup")))
             + (68 + Math.min(180, actionMetrics.advanceWidth(presetBtn.text)))
             + 8 * 8
         readonly property bool compactActions: width < 1080 || width - expandedActionsWidth < 400
@@ -362,7 +362,7 @@ VPage {
                 objectName: "pro-source-button"
                 iconName: lumivo.sourceKind === "ps5" ? "gamepad" : lumivo.sourceKind === "moonlight" ? "cast" : lumivo.sourceKind === "xbox" ? "gamepad" : lumivo.sourceKind === "screen" ? "monitor"
                         : lumivo.sourceKind === "image" ? "image" : lumivo.sourceKind === "file" ? "film" : "video"
-                text: lumivo.sourceTitle.length > 0 ? lumivo.sourceTitle : qsTr("片源")
+                text: lumivo.sourceTitle.length > 0 ? lumivo.sourceTitle : qsTr("Source")
                 tip: text
                 maxTextWidth: Math.max(sourceInfo.sourceFloor,
                     Math.min(260, sourceInfo.width - 68 - sourceInfo.reservedOtherFull))
@@ -374,7 +374,7 @@ VPage {
             VTag {
                 id: formatTag
                 objectName: "pro-format-tag"
-                text: lumivo.sourceFormatText.length > 0 ? lumivo.sourceFormatText : qsTr("未打开")
+                text: lumivo.sourceFormatText.length > 0 ? lumivo.sourceFormatText : qsTr("Not open")
                 visible: lumivo.openingSource !== true || lumivo.sourceFormatText.length > 0
                 elideText: true
                 Layout.fillWidth: true
@@ -398,7 +398,7 @@ VPage {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    text: lumivo.captureEnhancementLoading === true ? qsTr("正在准备增强") : qsTr("正在打开")
+                    text: lumivo.captureEnhancementLoading === true ? qsTr("Preparing enhancements") : qsTr("Opening")
                     color: Theme.t2
                     font.family: Theme.fontUi
                     font.pixelSize: 11
@@ -444,7 +444,7 @@ VPage {
                 objectName: "pro-output-summary"
                 visible: lumivo.outputSummary.length > 0
                     && sourceInfo.width >= sourceInfo.outputNeededWidth
-                text: qsTr("输出 ") + lumivo.outputSummary.replace("x", "×")
+                text: qsTr("Output ") + lumivo.outputSummary.replace("x", "×")
                 elideText: true
                 Layout.minimumWidth: 0
                 Layout.maximumWidth: implicitWidth
@@ -477,12 +477,12 @@ VPage {
             height: actionViewport.height
             spacing: 8
 
-            // View toggle. Choosing 节点 asks first, because switching rebuilds the
-            // whole processing chain (design note: 切换需要确认，会重建处理链).
+            // View toggle. Choosing Node asks first, because switching rebuilds the
+            // whole processing chain (design note: switching needs confirmation because it rebuilds the processing chain).
             VSeg {
                 id: modeSwitch
                 objectName: "pro-mode-switch"
-                options: [{ id: "list", label: qsTr("列表"), icon: "list" }, { id: "node", label: qsTr("节点"), icon: "nodes" }]
+                options: [{ id: "list", label: qsTr("List"), icon: "list" }, { id: "node", label: qsTr("Nodes"), icon: "nodes" }]
                 current: lumivo.nodeMode === 1 ? "node" : "list"
                 onPicked: id => {
                     const target = id === "node" ? 1 : 0
@@ -495,9 +495,9 @@ VPage {
                 id: screenshotButton
                 objectName: "pro-screenshot"
                 iconName: "camera"
-                text: head.compactActions ? "" : qsTr("截图")
+                text: head.compactActions ? "" : qsTr("Screenshot")
                 icon: head.compactActions
-                tip: qsTr("截图")
+                tip: qsTr("Screenshot")
                 Accessible.name: screenshotButton.tip
                 onClicked: lumivo.takeScreenshot()
             }
@@ -551,9 +551,9 @@ VPage {
                         width: head.compactActions ? Math.min(96, implicitWidth) : implicitWidth
                         elide: Text.ElideRight
                         anchors.verticalCenter: parent.verticalCenter
-                        text: recordControl.countdown > 0 ? qsTr("录制 %1 秒").arg(recordControl.countdown)
-                              : lumivo.recording ? qsTr("停止 %1").arg(recordControl.elapsed)
-                              : recordControl.saving ? qsTr("保存中…") : qsTr("录制")
+                        text: recordControl.countdown > 0 ? qsTr("Record in %1 s").arg(recordControl.countdown)
+                              : lumivo.recording ? qsTr("Stop %1").arg(recordControl.elapsed)
+                              : recordControl.saving ? qsTr("Saving…") : qsTr("Record")
                         color: Theme.t1
                         font.family: Theme.fontUi
                         font.pixelSize: Theme.fsBody
@@ -609,7 +609,7 @@ VPage {
                 VIcon { visible: head.compactActions; name: "video"; size: 14 }
                 Text {
                     visible: !head.compactActions
-                    text: qsTr("虚拟摄像机")
+                    text: qsTr("Virtual camera")
                     color: lumivo.virtualCameraEnabled ? Theme.accent : Theme.t2
                     font.family: Theme.fontUi
                     font.pixelSize: Theme.fsBody
@@ -621,7 +621,7 @@ VPage {
                 }
                 HoverHandler { id: cameraHover }
                 ToolTip.visible: head.compactActions && cameraHover.hovered
-                ToolTip.text: qsTr("虚拟摄像机")
+                ToolTip.text: qsTr("Virtual camera")
             }
             RowLayout {
                 objectName: "pro-replay-control"
@@ -630,7 +630,7 @@ VPage {
                 VIcon { visible: head.compactActions; name: "clock"; size: 14 }
                 Text {
                     visible: !head.compactActions
-                    text: qsTr("即时回放")
+                    text: qsTr("Instant replay")
                     color: Theme.t2
                     font.family: Theme.fontUi
                     font.pixelSize: Theme.fsBody
@@ -642,7 +642,7 @@ VPage {
                 }
                 HoverHandler { id: replayHover }
                 ToolTip.visible: head.compactActions && replayHover.hovered
-                ToolTip.text: qsTr("即时回放")
+                ToolTip.text: qsTr("Instant replay")
             }
             // Instant replay (#103): while the buffer is on, the time it holds;
             // a click saves it, as the replay shortcut does.
@@ -653,9 +653,9 @@ VPage {
                 readonly property var replay: lumivo.replayState || ({})
                 readonly property int held: Math.max(0, replay.seconds || 0)
                 iconName: "clock"
-                text: replay.saving ? qsTr("保存中…")
-                      : qsTr("回放 %1").arg(Math.floor(held / 60) + ":" + (held % 60 < 10 ? "0" : "") + held % 60)
-                tip: qsTr("保存最近的画面和声音（%1）").arg(lumivo.shortcuts.replay || qsTr("未设置快捷键"))
+                text: replay.saving ? qsTr("Saving…")
+                      : qsTr("Replay %1").arg(Math.floor(held / 60) + ":" + (held % 60 < 10 ? "0" : "") + held % 60)
+                tip: qsTr("Save the latest picture and sound (%1)").arg(lumivo.shortcuts.replay || qsTr("no shortcut set"))
                 maxTextWidth: head.compactActions ? 84 : 0
                 enabled: !replay.saving && held > 0
                 onClicked: lumivo.saveReplay("pro-button")
@@ -663,7 +663,7 @@ VPage {
             VButton {
                 objectName: "pro-record-settings"
                 icon: true; ghost: true; iconName: "settings"
-                tip: qsTr("录制、回放与虚拟摄像机设置")
+                tip: qsTr("Recording, Replay & Virtual Camera Settings")
                 onClicked: root.requestSettingsSection("record")
             }
             ControllerPanelButton {
@@ -672,28 +672,28 @@ VPage {
                 icon: true
                 iconName: "gamepad"
                 ghost: !root.controllerPanelOpen
-                tip: qsTr("手柄控制与键鼠映射（Ctrl+Alt+F1）")
+                tip: qsTr("Controller & Keyboard/Mouse Mapping (Ctrl+Alt+F1)")
                 onClicked: root.requestControllerPanel()
             }
             VButton {
                 objectName: "pro-guide"
                 icon: true; ghost: true; iconName: "info"
-                tip: qsTr("画质与采集速查指南")
+                tip: qsTr("Picture & Capture Quick Guide")
                 onClicked: root.requestGuide()
             }
             VButton {
                 objectName: "pro-autotune"
                 iconName: "sparkles"
-                text: head.compactActions ? "" : qsTr("自动配置")
+                text: head.compactActions ? "" : qsTr("Auto setup")
                 icon: head.compactActions
-                tip: qsTr("自动配置：实际跑几套补帧方案，按结果推荐")
+                tip: qsTr("Auto setup: runs a few frame-generation setups for real and recommends from the results")
                 onClicked: root.requestDialog("autotune")
             }
             VButton {
                 id: presetBtn
                 iconName: "layers"
                 trailingIcon: "down"
-                text: qsTr("预设：") + lumivo.currentPresetName
+                text: qsTr("Preset: ") + lumivo.currentPresetName
                 tip: text
                 maxTextWidth: head.compactActions ? 110 : 180
                 onClicked: presetMenu.openAt(this, "down")
@@ -772,7 +772,7 @@ VPage {
                     lumivo.commitProtectionDraw(start.x, start.y, p.x, p.y)
                 }
             }
-            // 分屏对比: drag the divider (the presenter draws it) across the picture.
+            // Split compare: drag the divider (the presenter draws it) across the picture.
             MouseArea {
                 objectName: "pro-compare-drag"
                 anchors.fill: parent
@@ -822,7 +822,7 @@ VPage {
                     implicitWidth: 22; implicitHeight: 28
                     VIcon { anchors.centerIn: parent; name: "skipback"; size: 13; color: prevHover.hovered ? Theme.t1 : Theme.t2 }
                     HoverHandler { id: prevHover; cursorShape: Qt.PointingHandCursor }
-                    ToolTip.visible: prevHover.hovered; ToolTip.text: qsTr("上一集"); ToolTip.delay: 350
+                    ToolTip.visible: prevHover.hovered; ToolTip.text: qsTr("Previous Episode"); ToolTip.delay: 350
                     TapHandler { onTapped: lumivo.playAdjacentTrack(-1) }
                 }
                 Item {
@@ -845,7 +845,7 @@ VPage {
                     implicitWidth: 22; implicitHeight: 28
                     VIcon { anchors.centerIn: parent; name: "skipfwd"; size: 13; color: nextHover.hovered ? Theme.t1 : Theme.t2 }
                     HoverHandler { id: nextHover; cursorShape: Qt.PointingHandCursor }
-                    ToolTip.visible: nextHover.hovered; ToolTip.text: qsTr("下一集"); ToolTip.delay: 350
+                    ToolTip.visible: nextHover.hovered; ToolTip.text: qsTr("Next Episode"); ToolTip.delay: 350
                     TapHandler { onTapped: lumivo.playAdjacentTrack(1) }
                 }
                 Text {
@@ -937,7 +937,7 @@ VPage {
                     objectName: "pro-return-live"
                     visible: lumivo.liveTimeshift.available
                     ghost: true
-                    text: qsTr("回到直播")
+                    text: qsTr("Go live")
                     onClicked: lumivo.returnToLive()
                 }
             }
@@ -954,10 +954,10 @@ VPage {
                     objectName: "pro-fg-tag"
                     visible: lumivo.hasSource
                     kind: lumivo.fgEnabled ? "acc" : ""
-                    text: lumivo.fgEnabled ? lumivo.fgMultiplier + "X" : qsTr("补帧关")
+                    text: lumivo.fgEnabled ? lumivo.fgMultiplier + "X" : qsTr("FG off")
                 }
                 // Subtitle and audio-track menus (field request 2026-10-01), the same menus as the
-                // 极简 pill's, beside the fullscreen button.
+                // Minimal pill's, beside the fullscreen button.
                 component BarButton: Item {
                     id: barBtn
                     property string glyph: ""
@@ -979,7 +979,7 @@ VPage {
                     id: proCcButton
                     objectName: "pro-subtitles"
                     glyph: "cc"
-                    tip: qsTr("字幕与实时翻译")
+                    tip: qsTr("Subtitles & Live Translation")
                     visible: lumivo.hasSource
                     onTapped: proCcMenu.openAt(proCcButton, "up")
                 }
@@ -996,7 +996,7 @@ VPage {
                     id: proPlaylistButton
                     objectName: "pro-playlist"
                     glyph: "list"
-                    tip: qsTr("播放列表")
+                    tip: qsTr("Playlist")
                     enabled: root.playlistActionEnabled
                     Accessible.role: Accessible.Button
                     Accessible.name: tip
@@ -1011,7 +1011,7 @@ VPage {
                     HoverHandler { id: fullHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: root.requestFullscreen() }
                     ToolTip.visible: fullHover.hovered
-                    ToolTip.text: qsTr("全屏（双击画面 / F11）· 全屏后按 %1 打开快速调节").arg("Home")
+                    ToolTip.text: qsTr("Fullscreen (double-click / F11) · Press %1 for quick adjustments").arg("Home")
                 }
             }
         }
@@ -1052,17 +1052,17 @@ VPage {
                 spacing: 6
                 RowLayout {
                     Layout.fillWidth: true
-                    VEyebrow { Layout.fillWidth: true; text: qsTr("信号") }
-                    // 刷新显示器状态: Windows HDR, refresh rate and variable refresh are
+                    VEyebrow { Layout.fillWidth: true; text: qsTr("Signal") }
+                    // Refresh display status: Windows HDR, refresh rate and variable refresh are
                     // read on events only (startup, a display or monitor change, the
-                    // 可变刷新 switch turned on); this asks the driver again.
+                    // Variable refresh switch turned on); this asks the driver again.
                     Item {
                         implicitWidth: 22; implicitHeight: 22
                         VButton {
                             objectName: "pro-display-refresh"
                             anchors.fill: parent
                             visible: !lumivo.displayChecking
-                            icon: true; ghost: true; iconName: "refresh"; tip: qsTr("刷新显示器状态")
+                            icon: true; ghost: true; iconName: "refresh"; tip: qsTr("Refresh display state")
                             onClicked: lumivo.recheckDisplay()
                         }
                         VSpinner { anchors.centerIn: parent; visible: lumivo.displayChecking }
@@ -1073,7 +1073,7 @@ VPage {
                     columns: 2
                     columnSpacing: 14
                     rowSpacing: 4
-                    Text { text: qsTr("输入"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Input"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     Text {
                         Layout.fillWidth: true
                         text: lumivo.sourceSummary.length > 0
@@ -1082,21 +1082,21 @@ VPage {
                         color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                     }
-                    Text { text: qsTr("输出"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Output"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     Text {
                         Layout.fillWidth: true
                         text: lumivo.outputSummary.length > 0 ? lumivo.outputSummary : "–"
                         color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                     }
-                    Text { text: qsTr("光流"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Optical flow"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     Text {
                         Layout.fillWidth: true
-                        text: lumivo.flowBackend.length > 0 ? lumivo.flowBackend : qsTr("未执行")
+                        text: lumivo.flowBackend.length > 0 ? lumivo.flowBackend : qsTr("Not run")
                         color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                     }
-                    Text { text: qsTr("色彩"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Color"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     Text {
                         Layout.fillWidth: true
                         text: lumivo.colorStatus.length > 0 ? lumivo.colorStatus : "–"
@@ -1105,15 +1105,15 @@ VPage {
                         elide: Text.ElideRight
                     }
                     // The shown monitor: the video's while playing, otherwise the window's.
-                    Text { text: qsTr("系统 HDR"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Windows HDR"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     Text {
                         objectName: "pro-display-hdr"
                         Layout.fillWidth: true
-                        text: lumivo.displayHdr > 0 ? qsTr("开") : lumivo.displayHdr === 0 ? qsTr("关") : qsTr("未知")
+                        text: lumivo.displayHdr > 0 ? qsTr("On") : lumivo.displayHdr === 0 ? qsTr("Off") : qsTr("Unknown")
                         color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                     }
-                    Text { text: qsTr("可变刷新"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { text: qsTr("Variable refresh"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     Text {
                         objectName: "pro-display-vrr"
                         Layout.fillWidth: true
@@ -1123,7 +1123,7 @@ VPage {
                         elide: Text.ElideRight
                     }
                     // Network / server playback (#48): buffer, download speed, reconnects.
-                    Text { visible: lumivo.networkActive; text: qsTr("网络"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                    Text { visible: lumivo.networkActive; text: qsTr("Network"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     Text {
                         objectName: "pro-network-summary"
                         visible: lumivo.networkActive
@@ -1164,10 +1164,10 @@ VPage {
                 spacing: 5
                 RowLayout {
                     Layout.fillWidth: true
-                    VEyebrow { text: qsTr("GPU 阶段耗时 · 最近一秒平均"); Layout.fillWidth: true }
+                    VEyebrow { text: qsTr("GPU stages · 1 s average"); Layout.fillWidth: true }
                     Text {
                         visible: !meter2.narrow
-                        text: qsTr("预算 ") + lumivo.stageBudgetMs.toFixed(1) + qsTr(" ms / 源帧")
+                        text: qsTr("Budget ") + lumivo.stageBudgetMs.toFixed(1) + qsTr(" ms / frame")
                         color: Theme.t3
                         font.family: Theme.fontMono
                         font.pixelSize: 11
@@ -1204,7 +1204,7 @@ VPage {
                     // The value column fits "000.0 ms" and the unmeasured word in the interface
                     // language (a fixed 48px let the English "Not measured" run out of the card).
                     FontMetrics { id: stageValueMetrics; font.family: Theme.fontMono; font.pixelSize: 11 }
-                    readonly property real stageValueWidth: Math.min(120, Math.ceil(Math.max(stageValueMetrics.advanceWidth("000.0 ms"), stageValueMetrics.advanceWidth(qsTr("未测量")))) + 2)
+                    readonly property real stageValueWidth: Math.min(120, Math.ceil(Math.max(stageValueMetrics.advanceWidth("000.0 ms"), stageValueMetrics.advanceWidth(qsTr("Not measured")))) + 2)
                     Layout.fillWidth: true
                     columns: meter2.width - 28 >= 2 * (stageLabelWidth + stageValueWidth + 16) + 16 ? 2 : 1
                     columnSpacing: 16
@@ -1264,14 +1264,14 @@ VPage {
                             Layout.preferredWidth: stageRow.parent ? stageRow.parent.stageValueWidth : 48
                             Layout.minimumWidth: Math.min(stageGrid.stageValueWidth, stageRow.width * 0.54)
                             elide: Text.ElideRight
-                            text: modelData.measured ? modelData.ms.toFixed(1) + " ms" : modelData.sdk ? qsTr("SDK 内部") : qsTr("未测量")
+                            text: modelData.measured ? modelData.ms.toFixed(1) + " ms" : modelData.sdk ? qsTr("Inside SDK") : qsTr("Not measured")
                             HoverHandler { id: stageValueHover }
                             ToolTip.visible: stageValueHover.hovered && (modelData.measured || modelData.sdk === true)
                             // Built only while hovered: modelData is a new map every snapshot.
                             ToolTip.text: !stageValueHover.hovered ? ""
                                 : modelData.sdk && !modelData.measured
-                                ? qsTr("XeSS 在 SDK 内部生成帧，Lumivo 无法单独计时这一步")
-                                : modelData.label + " · " + qsTr("平均 ") + modelData.ms.toFixed(2) + " ms · P95 " + (modelData.p95 || 0).toFixed(2) + qsTr(" ms（最近一秒）")
+                                ? qsTr("XeSS generates these frames inside its SDK, so Lumivo cannot time this step on its own")
+                                : modelData.label + " · " + qsTr("Average ") + modelData.ms.toFixed(2) + " ms · P95 " + (modelData.p95 || 0).toFixed(2) + qsTr(" ms (last second)")
                             color: modelData.measured ? Theme.t1 : Theme.t3
                             font.family: Theme.fontMono
                             font.pixelSize: 11
@@ -1309,7 +1309,7 @@ VPage {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                         spacing: 4
-                        VEyebrow { text: qsTr("帧率与节奏") }
+                        VEyebrow { text: qsTr("Frame rate and pacing") }
 
                         // Three compact columns: submit rate, true DXGI scanout rate, and
                         // true scanout 1% low (never mixed with submission intervals).
@@ -1324,7 +1324,7 @@ VPage {
                                     objectName: "fps-submit"
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
-                                    text: lumivo.submitFpsKnown ? lumivo.submitFps.toFixed(1) : qsTr("未测")
+                                    text: lumivo.submitFpsKnown ? lumivo.submitFps.toFixed(1) : qsTr("N/A")
                                     color: lumivo.submitFpsKnown ? Theme.t1 : Theme.t3
                                     font.family: Theme.fontMono
                                     font.pixelSize: 15
@@ -1360,7 +1360,7 @@ VPage {
                                 Text {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
-                                    text: qsTr("上屏")
+                                    text: qsTr("Display")
                                     color: Theme.t3
                                     font.family: Theme.fontUi
                                     font.pixelSize: 10
@@ -1434,14 +1434,14 @@ VPage {
                             columns: 2
                             columnSpacing: 14
                             rowSpacing: 3
-                            Text { text: qsTr("进程内待呈现"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                            Text { text: qsTr("Waiting to present in-process"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                             Text {
                                 Layout.fillWidth: true
-                                text: lumivo.queuedFramesKnown ? lumivo.queuedFrames.toFixed(0) + qsTr(" 帧") : qsTr("未测")
+                                text: lumivo.queuedFramesKnown ? lumivo.queuedFrames.toFixed(0) + qsTr(" frames") : qsTr("N/A")
                                 color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
                                 horizontalAlignment: Text.AlignRight
                             }
-                            Text { text: qsTr("跳过源帧"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                            Text { text: qsTr("Skipped source frames"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                             Text {
                                 Layout.fillWidth: true
                                 text: String(lumivo.skippedFrames)
@@ -1492,7 +1492,7 @@ VPage {
                     spacing: 0
                     Text {
                         objectName: "pro-compact-fps-submit"
-                        text: lumivo.submitFpsKnown ? lumivo.submitFps.toFixed(1) : qsTr("未测")
+                        text: lumivo.submitFpsKnown ? lumivo.submitFps.toFixed(1) : qsTr("N/A")
                         color: lumivo.submitFpsKnown ? Theme.t1 : Theme.t3
                         font.family: Theme.fontMono
                         font.pixelSize: 13
@@ -1520,7 +1520,7 @@ VPage {
                         font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
                     }
                     Text {
-                        text: qsTr("上屏")
+                        text: qsTr("Display")
                         color: Theme.t3
                         font.family: Theme.fontUi
                         font.pixelSize: 9
@@ -1588,7 +1588,7 @@ VPage {
                             objectName: "pro-compact-display-refresh"
                             anchors.fill: parent
                             visible: !lumivo.displayChecking
-                            icon: true; ghost: true; iconName: "refresh"; tip: qsTr("刷新显示器状态")
+                            icon: true; ghost: true; iconName: "refresh"; tip: qsTr("Refresh display state")
                             onClicked: lumivo.recheckDisplay()
                         }
                         VSpinner { anchors.centerIn: parent; visible: lumivo.displayChecking }
@@ -1652,9 +1652,9 @@ VPage {
         }
         ToolTip.visible: metersToggleHover.hovered
         ToolTip.delay: 300
-        ToolTip.text: root.metersCollapsed ? qsTr("展开监控面板") : qsTr("收起监控面板")
+        ToolTip.text: root.metersCollapsed ? qsTr("Expand telemetry panel") : qsTr("Collapse telemetry panel")
         Accessible.role: Accessible.Button
-        Accessible.name: root.metersCollapsed ? qsTr("展开监控面板") : qsTr("收起监控面板")
+        Accessible.name: root.metersCollapsed ? qsTr("Expand telemetry panel") : qsTr("Collapse telemetry panel")
         Accessible.onPressAction: lumivo.setPreference("proMetersCollapsed", !root.metersCollapsed)
     }
 
@@ -1712,7 +1712,7 @@ VPage {
             delay: 600
             x: -implicitWidth - 6
             y: inspectorSplit.mouseY + 16
-            text: qsTr("拖动调整参数面板宽度 · 双击还原")
+            text: qsTr("Drag to resize the settings panel · double-click to reset")
         }
     }
     Rectangle {
@@ -1755,11 +1755,11 @@ VPage {
                 spacing: 2
                 Repeater {
                     model: [
-                        { id: "quality", label: qsTr("画质") },
-                        { id: "fg", label: qsTr("补帧") },
-                        { id: "color", label: qsTr("色彩") },
-                        { id: "audio", label: qsTr("声音") },
-                        { id: "display", label: qsTr("显示") }
+                        { id: "quality", label: qsTr("Quality") },
+                        { id: "fg", label: qsTr("Frame Gen") },
+                        { id: "color", label: qsTr("Color") },
+                        { id: "audio", label: qsTr("Audio") },
+                        { id: "display", label: qsTr("Display") }
                     ]
                     // Underlined text tabs: the chosen tab gets a gradient bar under its label.
                     delegate: Rectangle {
@@ -1803,14 +1803,14 @@ VPage {
             }
 
             // .chainbar: the processing order, chips joined by arrows. Fixed order:
-            // 补帧 is always last and RTX Video HDR sits immediately before it.
+            // Frame generation is always last and RTX Video HDR sits immediately before it.
             Rectangle {
                 Layout.fillWidth: true
                 Layout.leftMargin: 10
                 Layout.rightMargin: 10
                 implicitHeight: chainCol.implicitHeight + 20
                 objectName: "pro-processing-order"
-                // The design draws the chain bar on the 画质 tab only.
+                // The design draws the chain bar on the Quality tab only.
                 // Leave the controls a usable scroll area in short windows.
                 visible: root.tab === "quality" && insp.height >= 240
                 radius: 12
@@ -1825,16 +1825,16 @@ VPage {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 6
-                        VEyebrow { text: qsTr("实时画质管线"); Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap }
+                        VEyebrow { text: qsTr("Live Pipeline"); Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap }
                         Text {
                             readonly property bool hasBudget: lumivo.chainTotalMsKnown === true && lumivo.stageBudgetMs > 0
                             readonly property real headroom: hasBudget ? (lumivo.stageBudgetMs - lumivo.chainTotalMs) : 0
                             visible: hasBudget
-                            text: headroom >= 0 ? qsTr("余量 %1 ms").arg(headroom.toFixed(1)) : qsTr("超预算 %1 ms").arg(Math.abs(headroom).toFixed(1))
+                            text: headroom >= 0 ? qsTr("%1 ms headroom").arg(headroom.toFixed(1)) : qsTr("Over budget +%1 ms").arg(Math.abs(headroom).toFixed(1))
                             color: headroom < 0 ? Theme.err : headroom < 2.0 ? Theme.warn : Theme.ok
                             font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.Medium
                         }
-                        Text { visible: !(lumivo.chainTotalMsKnown === true && lumivo.stageBudgetMs > 0); text: qsTr("点击定位"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11 }
+                        Text { visible: !(lumivo.chainTotalMsKnown === true && lumivo.stageBudgetMs > 0); text: qsTr("Click to locate"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11 }
                     }
                     Flow {
                         Layout.fillWidth: true
@@ -1850,7 +1850,7 @@ VPage {
                             Text {
                                 id: inChip
                                 anchors.centerIn: parent
-                                text: lumivo.sourceSummary && lumivo.sourceSummary.length > 0 ? lumivo.sourceSummary : qsTr("输入")
+                                text: lumivo.sourceSummary && lumivo.sourceSummary.length > 0 ? lumivo.sourceSummary : qsTr("Input")
                                 color: Theme.t3
                                 font.family: Theme.fontUi
                                 font.pixelSize: 11
@@ -1893,7 +1893,7 @@ VPage {
                         visible: (lumivo.flowBackend || "").length > 0
                         Text {
                             visible: (lumivo.flowBackend || "").length > 0
-                            text: qsTr("光流：") + (lumivo.flowBackend || "")
+                            text: qsTr("Flow: ") + (lumivo.flowBackend || "")
                             color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 11
                             Layout.fillWidth: true; elide: Text.ElideRight
                         }
@@ -1925,7 +1925,7 @@ VPage {
                     x: 10
                     spacing: 6
 
-                    // --- 画质 -------------------------------------------------
+                    // --- Quality -------------------------------------------------
                     ColumnLayout {
                         id: qualityCol
                         Layout.fillWidth: true
@@ -1940,8 +1940,8 @@ VPage {
                             Layout.fillWidth: true
                             glyph: "sparkles"
                             hue: "#62CDB7"
-                            title: qsTr("视频降噪")
-                            summary: lumivo.videoDenoiseEnabled ? qsTr("已开启") : qsTr("已关闭")
+                            title: qsTr("Video denoise")
+                            summary: lumivo.videoDenoiseEnabled ? qsTr("On") : qsTr("Off")
                             on: !!lumivo.videoDenoiseEnabled
                             onToggled: checked => lumivo.videoDenoiseEnabled = checked
 
@@ -1960,8 +1960,8 @@ VPage {
                             Layout.fillWidth: true
                             glyph: "type"
                             hue: "#7FD4FF"
-                            title: qsTr("抗锯齿")
-                            summary: lumivo.antiAliasEnabled ? lumivo.antiAliasParams.summary : qsTr("已关闭")
+                            title: qsTr("Anti-aliasing")
+                            summary: lumivo.antiAliasEnabled ? lumivo.antiAliasParams.summary : qsTr("Off")
                             on: lumivo.antiAliasEnabled
                             onToggled: on => lumivo.antiAliasEnabled = on
                             AntiAliasEditor {
@@ -1978,19 +1978,19 @@ VPage {
                             Layout.fillWidth: true
                             glyph: "sparkles"
                             hue: "#4F7BFF"
-                            title: qsTr("AI 超分辨率")
+                            title: qsTr("AI Super Resolution")
                             switchAvailable: Support.available(lumivo, "sr")
                             headerActions: VTag {
                                 visible: lumivo.running === true && lumivo.applying !== true && lumivo.srEnabled === true && lumivo.srActive === false
-                                text: lumivo.srUnscaled4kNotice === true ? qsTr("当前源已是 4K，未放大") : qsTr("直通未生效")
+                                text: lumivo.srUnscaled4kNotice === true ? qsTr("Source is already 4K, no upscaling applied") : qsTr("Bypassed (Inactive)")
                                 kind: "warn"
                             }
-                            summary: !switchAvailable ? Support.reason(lumivo, "sr") : (lumivo.srEnabled ? (lumivo.srBackendChoices?.find(o => o.id === lumivo.srAlgorithmOf(lumivo.videoSrQuality))?.label || qsTr("RTX 视频超分")) : qsTr("已关闭"))
+                            summary: !switchAvailable ? Support.reason(lumivo, "sr") : (lumivo.srEnabled ? (lumivo.srBackendChoices?.find(o => o.id === lumivo.srAlgorithmOf(lumivo.videoSrQuality))?.label || qsTr("RTX Video Super Resolution")) : qsTr("Off"))
                                      + " · " + lumivo.srTargetLabel
-                                     + (supersampleShown ? "→" + (lumivo.srOutput === 1 ? qsTr("片源尺寸") : ["", "", "2K", "4K", "5K", "6K", "7K"][lumivo.srOutput]) : "")
+                                     + (supersampleShown ? "→" + (lumivo.srOutput === 1 ? qsTr("Source size") : ["", "", "2K", "4K", "5K", "6K", "7K"][lumivo.srOutput]) : "")
                                      + (dualShown ? "→" + (lumivo.srPrescale >= 150 ? (lumivo.srPrescale - 100) + "%" : ["", "720p", "900p", "1080p", "1440p"][lumivo.srPrescale]) + "→" + ["", "2K", "4K", "8K", "5K", "6K", "7K"][lumivo.dualSrTargetIndex] : "")
                                      + (rtxVideoSr ? " · " + lumivo.srQualityLabel(lumivo.videoSrQuality, false) + (dualShown ? " / " + secondLabel : "")
-                                        : dualShown ? " · " + qsTr("第二次 %1").arg(secondLabel) : "")
+                                        : dualShown ? " · " + qsTr("second pass %1").arg(secondLabel) : "")
                             // Base target, then the supersample shrink (RTX Video SR), or the double SR
                             // reduction and second target while double SR is on (any algorithm), then the
                             // tier and the second algorithm. Each kept value is hidden while its mode is off.
@@ -1999,7 +1999,7 @@ VPage {
                             readonly property bool supersampleShown: !deblur && !lumivo.dualSrEnabled && lumivo.srOutput > 0 && rtxVideoSr
                             readonly property bool dualShown: !deblur && lumivo.dualSrEnabled && lumivo.srPrescale > 0
                                 && lumivo.srAlgorithmOf(lumivo.dualSrQuality) !== "rtx-db"
-                            // "高码率 超高" for an RTX family, the algorithm name for DLSS SR / FSR.
+                            // "High bitrate Ultra" for an RTX family, the algorithm name for DLSS SR / FSR.
                             readonly property string secondLabel: lumivo.srQualityLabel(lumivo.dualSrQuality, true)
                                 || lumivo.srBackendChoices?.find(o => o.id === lumivo.srAlgorithmOf(lumivo.dualSrQuality))?.label || ""
                             on: lumivo.srEnabled
@@ -2007,7 +2007,7 @@ VPage {
                             onToggled: on => lumivo.srEnabled = on
 
                             VRow {
-                                label: qsTr("超分算法")
+                                label: qsTr("Upscaling algorithm")
                                 VSelect {
                                     objectName: "list-sr-backend"
                                     implicitWidth: 210 // the RTX Video SR family names need more than the default 150
@@ -2018,8 +2018,8 @@ VPage {
                                 }
                             }
                             VRow {
-                                label: qsTr("DLSS 模型")
-                                hint: qsTr("K 保留原有模型；M、L 为 DLSS 4.5。L 针对较低输入分辨率，实际画质与耗时取决于片源。")
+                                label: qsTr("DLSS model")
+                                hint: qsTr("K retains the original model; M and L use DLSS 4.5. L targets lower input resolutions. Quality and processing time depend on the source.")
                                 // Also the model of a DLSS SR second pass under double SR.
                                 visible: lumivo.videoSrQuality === 0 || (srCard.dualShown && lumivo.dualSrQuality === 0)
                                 enabled: Support.available(lumivo, "sr0")
@@ -2045,17 +2045,17 @@ VPage {
                             hue: "#E58BD9"
                             title: "RTX Video HDR"
                             switchAvailable: Support.available(lumivo, "video-hdr")
-                            summary: !switchAvailable ? Support.reason(lumivo, "video-hdr") : lumivo.videoHdr ? (lumivo.videoHdrStatus.length > 0 ? lumivo.videoHdrStatus : qsTr("已开启")) : qsTr("已关闭")
+                            summary: !switchAvailable ? Support.reason(lumivo, "video-hdr") : lumivo.videoHdr ? (lumivo.videoHdrStatus.length > 0 ? lumivo.videoHdrStatus : qsTr("On")) : qsTr("Off")
                             on: lumivo.videoHdr
                             onToggled: on => lumivo.videoHdr = on
                             // RTX Video HDR is an SDR -> HDR stage: an HDR source
                             // keeps the native HDR path (and the HDR brightness
                             // management), so there is no "convert HDR sources" switch.
                             Repeater {
-                                model: [{key:"contrast",label:qsTr("对比度"),from:0,to:200,def:125},
-                                        {key:"saturation",label:qsTr("饱和度"),from:0,to:200,def:75},
-                                        {key:"middleGray",label:qsTr("中灰"),from:10,to:100,def:44},
-                                        {key:"peakNits",label:qsTr("峰值亮度 (nit)"),from:400,to:2000,def:1000}]
+                                model: [{key:"contrast",label:qsTr("Contrast"),from:0,to:200,def:125},
+                                        {key:"saturation",label:qsTr("Saturation"),from:0,to:200,def:75},
+                                        {key:"middleGray",label:qsTr("Mid gray"),from:10,to:100,def:44},
+                                        {key:"peakNits",label:qsTr("Peak brightness (nit)"),from:400,to:2000,def:1000}]
                                 delegate: VRow {
                                     required property var modelData
                                     enabled: Support.available(lumivo, "video-hdr")
@@ -2082,7 +2082,7 @@ VPage {
                         }
 
                         // .stage: one NR card, its layers inside (pages-pro.js nrStage):
-                        // "N 层依次处理 · 每层参数独立", a bar per layer lit when it
+                        // "N layers in sequence · each with its own parameters", a bar per layer lit when it
                         // runs, the add button at the bottom of the stage.
                         VAccordion {
                             id: nrStage
@@ -2090,8 +2090,8 @@ VPage {
                             Layout.fillWidth: true
                             glyph: "wand"
                             hue: Theme.accent
-                            title: qsTr("AI 画质增强（NR）")
-                            summary: lumivo.nrLayers.length > 0 ? lumivo.nrLayers.length + qsTr(" 层依次处理 · 每层参数独立") : qsTr("未添加 NR 层")
+                            title: qsTr("AI Picture Enhance (NR)")
+                            summary: lumivo.nrLayers.length > 0 ? lumivo.nrLayers.length + qsTr(" layers in sequence · each with its own settings") : qsTr("No NR layer added")
                             // Master switch (field request 2026-10-02): every layer off
                             // at once; on again brings back the layers that were on.
                             enabledSwitch: lumivo.nrLayers.length > 0
@@ -2104,10 +2104,10 @@ VPage {
                             headerActions: [
                                 VTag {
                                     visible: lumivo.running === true && lumivo.applying !== true && lumivo.nrAnyEnabled === true && lumivo.nrActive === false
-                                    text: qsTr("未生效")
+                                    text: qsTr("Inactive")
                                     kind: "warn"
                                 },
-                                VTag { text: qsTr("实验"); kind: "exp" },
+                                VTag { text: qsTr("Experimental"); kind: "exp" },
                                 Row {
                                     objectName: "list-nr-count"
                                     spacing: 3
@@ -2155,7 +2155,7 @@ VPage {
                                         VSpinner {}
                                         Text {
                                             Layout.fillWidth: true
-                                            text: qsTr("正在准备 AMD NR · 已等待 %1").arg(lumivo.formatTime(nrWarmup.seconds))
+                                            text: qsTr("Preparing AMD NR · waiting %1").arg(lumivo.formatTime(nrWarmup.seconds))
                                             color: Theme.t1
                                             font.family: Theme.fontUi
                                             font.pixelSize: Theme.fsSmall
@@ -2165,7 +2165,7 @@ VPage {
                                     }
                                     Text {
                                         Layout.fillWidth: true
-                                        text: qsTr("首次使用可能要为这张显卡编译 GPU 内核，需要几分钟；完成后自动应用，之后启动约 1 秒。期间显示未应用 NR 的画面。")
+                                        text: qsTr("The first start may compile the GPU kernels for this graphics card, which can take a few minutes. NR turns on by itself when it is done; later starts take about a second. Until then the picture is shown without NR.")
                                         color: Theme.t2
                                         font.family: Theme.fontUi
                                         font.pixelSize: Theme.fsSmall
@@ -2173,7 +2173,7 @@ VPage {
                                     }
                                     VButton {
                                         objectName: "list-nr-warmup-off"
-                                        text: qsTr("暂不使用 NR")
+                                        text: qsTr("Continue without NR")
                                         ghost: true
                                         onClicked: lumivo.setAllNrEnabled(false)
                                     }
@@ -2208,18 +2208,18 @@ VPage {
                             AddLayerButton {
                                 objectName: "list-nr-add"
                                 full: lumivo.nrLayers.length >= 4
-                                label: qsTr("+  添加 NR 层")
-                                note: full ? qsTr("（最多 4 层）") : qsTr("（加在 NR ") + lumivo.nrLayers.length + qsTr(" 之后 · 最多 4 层）")
+                                label: qsTr("+  Add NR layer")
+                                note: full ? qsTr(" (max 4 layers)") : qsTr(" (added after NR ") + lumivo.nrLayers.length + qsTr(" · max 4 layers)")
                                 onAdd: { root.markPop(lumivo.nrLayers.length + 1); root.selectedEffect = lumivo.addEffect("nr") }
                             }
                             AddLayerButton {
                                 objectName: "list-nr-stack-add"
                                 readonly property bool hasBase: lumivo.nrLayers.some(layer => layer.enabled && !layer.residualStack)
                                 full: lumivo.nrLayers.length >= 4 || !hasBase
-                                label: qsTr("+  添加 NR 残差层")
-                                note: lumivo.nrLayers.length >= 4 ? qsTr("（最多 4 层）")
-                                      : !hasBase ? "（" + qsTr("请先启用上方的原 NR 层") + "）"
-                                      : qsTr("（加在 NR ") + lumivo.nrLayers.length + qsTr(" 之后 · 最多 4 层）")
+                                label: qsTr("+  Add NR residual layer")
+                                note: lumivo.nrLayers.length >= 4 ? qsTr(" (max 4 layers)")
+                                      : !hasBase ? "\uff08" + qsTr("Enable the base NR layer above first") + "\uff09" // full-width parentheses
+                                      : qsTr(" (added after NR ") + lumivo.nrLayers.length + qsTr(" · max 4 layers)")
                                 onAdd: { root.markPop(lumivo.nrLayers.length + 1); root.selectedEffect = lumivo.addEffect("nr", true) }
                             }
 
@@ -2233,24 +2233,24 @@ VPage {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 4
                                 visible: lumivo.nodeMode === 0
-                                title: qsTr("输出稳定器 · 抗闪烁")
+                                title: qsTr("Output stabilizer · anti-flicker")
                                 glyph: "shield"; hue: Theme.accent
                                 summary: lumivo.nrHoldStrength > 0
-                                         ? qsTr("已开启 · 强度 ") + Math.round(lumivo.nrHoldStrength * 100) + "%"
-                                         : qsTr("默认关闭 · 只稳住没变化的画面，动的地方不拖影")
+                                         ? qsTr("On · strength ") + Math.round(lumivo.nrHoldStrength * 100) + "%"
+                                         : qsTr("Off by default · only steadies parts of the picture that do not change; moving parts do not smear")
                                 on: lumivo.nrHoldStrength > 0
                                 onToggled: on => lumivo.nrHoldStrength = on ? 0.8 : 0
                                 Text {
                                     Layout.fillWidth: true
-                                    text: qsTr("比较源画面与上一帧：没有明显变化的像素沿用上一帧输出，明显变化的位置直接用新结果。") +
-                                          qsTr("不重投影、不用光流，所以运动区域不会拖影。放在最后一层 NR 之后、超分与补帧之前。")
+                                    text: qsTr("Compares the source with the previous frame: pixels without a clear change reuse the previous output; clearly changed areas take the new result directly.") +
+                                          qsTr("No reprojection and no optical flow, so moving areas do not smear. Runs after the last NR layer, before super resolution and frame generation.")
                                     wrapMode: Text.WordWrap
                                     color: Theme.t3
                                     font.family: Theme.fontUi; font.pixelSize: 11
                                 }
                                 VRow {
-                                    label: qsTr("稳定强度")
-                                    hint: qsTr("越高越稳，过高会显得发闷")
+                                    label: qsTr("Stabilization strength")
+                                    hint: qsTr("Higher is steadier; too high looks dull")
                                     visible: lumivo.nrHoldStrength > 0
                                     value: Math.round(lumivo.nrHoldStrength * 100) + "%"
                                     VSlider {
@@ -2263,8 +2263,8 @@ VPage {
                                     }
                                 }
                                 VRow {
-                                    label: qsTr("变化容差")
-                                    hint: qsTr("越小越敏感，越大稳得越多")
+                                    label: qsTr("Change tolerance")
+                                    hint: qsTr("Smaller is more sensitive; larger holds more steady")
                                     visible: lumivo.nrHoldStrength > 0
                                     value: Number(lumivo.nrHoldTolerance).toFixed(3)
                                     VSlider {
@@ -2287,34 +2287,34 @@ VPage {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 4
                                 visible: lumivo.nodeMode === 0
-                                title: qsTr("AI 增强省性能模式（隔帧复用）")
+                                title: qsTr("AI Enhance Power-Saver (Frame Reuse)")
                                 glyph: "zap"; hue: Theme.accent
                                 summary: lumivo.nrReuseMode === 0
-                                         ? qsTr("默认关闭 · 画面变化小时借用上一帧结果，最高省 30–50% 耗时")
+                                         ? qsTr("Off by default · reuses the previous frame on calm scenes to save up to 30–50% GPU time")
                                          : lumivo.nrReuseStatus.length > 0 ? lumivo.nrReuseStatus
-                                         : lumivo.nrReuseMode === 1 ? qsTr("已开启 · 自动")
-                                         : qsTr("已开启 · 每 ") + lumivo.nrReuseMode + qsTr(" 帧复用 1 帧")
+                                         : lumivo.nrReuseMode === 1 ? qsTr("On · automatic")
+                                         : qsTr("On · 1 reused in every ") + lumivo.nrReuseMode + qsTr(" frames")
                                 on: lumivo.nrReuseMode !== 0
                                 onToggled: on => lumivo.nrReuseMode = on ? 1 : 0
                                 Text {
                                     Layout.fillWidth: true
-                                    text: qsTr("画面变化不大时借用上一帧 AI 增强结果并按运动对齐叠加，大幅降低显卡压力。60fps 以上或 4K 掉帧时推荐开启；高速甩镜头若觉有残影可关闭。导出和暂停单帧始终逐帧完整处理。")
+                                    text: qsTr("Reuses the previous frame's AI enhancement aligned by motion on calm scenes to cut GPU load. Great for 60+ fps or 4K drops; turn off if fast camera whips show trails. Exports and paused frames always run full per-frame inference.")
                                     wrapMode: Text.WordWrap
                                     color: Theme.t3
                                     font.family: Theme.fontUi; font.pixelSize: 11
                                 }
                                 VRow {
-                                    label: qsTr("复用方式")
-                                    hint: qsTr("自动：只在显卡跟不上时启用；手动：按固定比例省性能")
+                                    label: qsTr("Reuse mode")
+                                    hint: qsTr("Auto activates only when GPU falls behind; manual saves GPU at a fixed ratio")
                                     visible: lumivo.nrReuseMode !== 0
                                     VSelect {
                                         objectName: "list-nr-reuse-mode"
                                         implicitWidth: 210
                                         options: [
-                                            { id: "1", label: qsTr("自动（推荐）") },
-                                            { id: "2", label: qsTr("手动 1/2 · 每 2 帧复用 1 帧") },
-                                            { id: "3", label: qsTr("手动 1/3 · 每 3 帧复用 1 帧") },
-                                            { id: "4", label: qsTr("手动 1/4 · 每 4 帧复用 1 帧") }
+                                            { id: "1", label: qsTr("Auto (Recommended)") },
+                                            { id: "2", label: qsTr("Manual 1/2 · reuse 1 frame in 2") },
+                                            { id: "3", label: qsTr("Manual 1/3 · reuse 1 frame in 3") },
+                                            { id: "4", label: qsTr("Manual 1/4 · reuse 1 frame in 4") }
                                         ]
                                         value: (options.find(o => o.id === String(lumivo.nrReuseMode)) || options[0]).label
                                         onPicked: id => lumivo.nrReuseMode = Number(id)
@@ -2324,8 +2324,8 @@ VPage {
 
                             VRow {
                                 visible: lumivo.nodeMode === 0 && lumivo.opticalFlowChoice === 1
-                                label: qsTr("AMD 光流省性能档")
-                                hint: qsTr("纯开画质增强时可减半光流分辨率、明显降低 4K 掉帧（与补帧页同步）")
+                                label: qsTr("AMD Optical Flow Performance Mode")
+                                hint: qsTr("Halves optical-flow resolution to noticeably cut 4K frame drops when running NR (synced with FG page)")
                                 VSwitch {
                                     objectName: "list-nr-amd-half-shortcut"
                                     checked: lumivo.amdFlowHalf
@@ -2338,9 +2338,9 @@ VPage {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 4
                                 visible: lumivo.nodeMode===0
-                                title: qsTr("NR 全局保护区域")
+                                title: qsTr("NR global protected areas")
                                 glyph: "shield"; hue: Theme.accent
-                                summary: qsTr("区域内排除所有 NR 层")
+                                summary: qsTr("Exclude every NR layer inside the regions")
                                 on: lumivo.protectionEnabled
                                 onToggled: on=>lumivo.protectionEnabled=on
                                 MaskEditor { namePrefix: "list-protection" }
@@ -2356,17 +2356,17 @@ VPage {
                             Layout.fillWidth: true
                             glyph: "heart"
                             hue: "#FF8FBF"
-                            title: qsTr("美颜")
-                            summary: lumivo.beautyLayers.length === 0 ? qsTr("未添加美颜层 · 人脸原画保护与磨皮")
-                                     : !lumivo.beautyAnyEnabled ? qsTr("已关闭")
+                            title: qsTr("Beauty")
+                            summary: lumivo.beautyLayers.length === 0 ? qsTr("No beauty layer · original face restore and skin smoothing")
+                                     : !lumivo.beautyAnyEnabled ? qsTr("Off")
                                      : lumivo.beautyStatus.length > 0 ? lumivo.beautyStatus
-                                     : lumivo.beautyLayers.length + qsTr(" 层依次处理")
+                                     : lumivo.beautyLayers.length + qsTr(" layers in sequence")
                             enabledSwitch: lumivo.beautyLayers.length > 0
                             switchObjectName: "list-beauty-master"
                             on: lumivo.beautyAnyEnabled
                             bypassed: lumivo.beautyLayers.length > 0 && !lumivo.beautyAnyEnabled
                             onToggled: on => lumivo.setAllBeautyEnabled(on)
-                            headerActions: VTag { text: qsTr("实验"); kind: "exp" }
+                            headerActions: VTag { text: qsTr("Experimental"); kind: "exp" }
                             Repeater {
                                 model: lumivo.beautyLayers.length
                                 delegate: BeautyLayerCard {
@@ -2380,8 +2380,8 @@ VPage {
                             AddLayerButton {
                                 objectName: "list-beauty-add"
                                 full: lumivo.beautyLayers.length >= 6
-                                label: qsTr("+  添加美颜层")
-                                note: full ? qsTr("（最多 6 层）") : qsTr("（新层默认关闭 · 最多 6 层）")
+                                label: qsTr("+  Add beauty layer")
+                                note: full ? qsTr(" (max 6 layers)") : qsTr(" (new layers start off · max 6 layers)")
                                 onAdd: { root.markBeautyPop(lumivo.beautyLayers.length + 1); root.selectedEffect = lumivo.addEffect("beauty") }
                             }
                             // The detection every layer shares, drawn once for the group.
@@ -2412,9 +2412,9 @@ VPage {
                         }
                     }
 
-                    // --- 补帧 -------------------------------------------------
-                    // pages-pro.js fg tab: one 补帧 card with its switch ("始终在所有
-                    // 画质效果之后"), the optical-flow and presentation groups nested
+                    // --- Frame generation -------------------------------------------------
+                    // pages-pro.js fg tab: one frame generation card with its switch ("always after all
+                    // quality effects"), the optical-flow and presentation groups nested
                     // as sub-panels. Backend choices share the node editor's
                     // bridge contract; FSR 4 requests never silently become 3.1.
                     ColumnLayout {
@@ -2432,11 +2432,11 @@ VPage {
                             Layout.fillWidth: true
                             glyph: "layers"
                             hue: "#3DDC84"
-                            title: qsTr("AI 补帧")
+                            title: qsTr("AI Frame Generation")
                             summary: !switchAvailable ? Support.reason(lumivo, "frame-generation") :
-                                     qsTr("始终在所有画质效果之后") + (lumivo.fgEnabled
+                                     qsTr("Always after every picture effect") + (lumivo.fgEnabled
                                      ? " · " + lumivo.fgMultiplier + "X " + Support.fgBackendShortLabel(backendOption)
-                                     : qsTr(" · 已关闭"))
+                                     : qsTr(" · off"))
                             switchObjectName: "list-fg-enabled"
                             switchAvailable: lumivo.fgEnabled || Support.available(lumivo, "frame-generation")
                             headerActions: Row {
@@ -2448,7 +2448,7 @@ VPage {
                                 }
                                 VTag {
                                     visible: lumivo.running === true && lumivo.applying !== true && lumivo.fgEnabled === true && lumivo.fgActive === false
-                                    text: qsTr("未生效")
+                                    text: qsTr("Inactive")
                                     kind: "warn"
                                 }
                             }
@@ -2457,7 +2457,7 @@ VPage {
                             open: true
 
                             VRow {
-                                label: qsTr("补帧方式")
+                                label: qsTr("Frame generation method")
                                 hint: lumivo.fgProviderText
                                 VSelect {
                                     id: fgBackendSelect
@@ -2470,22 +2470,22 @@ VPage {
                             }
                             AnrDownloadRow {}
                             VRow {
-                                label: qsTr("补帧运动来源")
+                                label: qsTr("Frame generation motion source")
                                 visible: lumivo.fgBackendName !== "vfg"
-                                hint: lumivo.amdFlowObjectForcesMotion ? qsTr("AMD 前景稳流已选用光流") :
-                                    qsTr("XeSS 默认零运动；FSR 仍有自身的光流计算")
+                                hint: lumivo.amdFlowObjectForcesMotion ? qsTr("AMD foreground stabilization selects optical flow") :
+                                    qsTr("XeSS uses zero motion by default; FSR still computes its own optical flow")
                                 VSeg {
                                     objectName: "list-fg-motion"
                                     enabled: !lumivo.amdFlowObjectForcesMotion
-                                    options: [{id:"0",label:qsTr("零运动")},{id:"1",label:qsTr("光流")}]
+                                    options: [{id:"0",label:qsTr("Zero motion")},{id:"1",label:qsTr("Optical flow")}]
                                     current: String(lumivo.fgMotionSource)
                                     onPicked: id => lumivo.fgMotionSource = Number(id)
                                 }
                             }
                             VRow {
-                                label: qsTr("倍率")
-                                // 档位与作者原版一致（只有数字档）；自动选择由下方独立开关控制。
-                                hint: lumivo.fgDisplayHint.length > 0 ? lumivo.fgDisplayHint : lumivo.fgMaxMultiplier + qsTr("X 为上限")
+                                label: qsTr("Multiplier")
+                                // Steps match the author's original (numeric steps only); automatic selection is a separate switch below.
+                                hint: lumivo.fgDisplayHint.length > 0 ? lumivo.fgDisplayHint : lumivo.fgMaxMultiplier + qsTr("X is the cap")
                                 hintColor: lumivo.fgDisplayHint.length > 0 ? Theme.warn : Theme.t3
                                 VSeg {
                                     visible: lumivo.fgBackendName !== "vfg"
@@ -2502,17 +2502,17 @@ VPage {
                                 }
                             }
                             VRow {
-                                label: qsTr("性能优化版")
+                                label: qsTr("Performance Optimized")
                                 visible: lumivo.fgBackendName === "vfg"
                                 enabled: !lumivo.vfgPerfOptimizedLocked && lumivo.vfgPerfOptimizedAvailable
                                 opacity: enabled ? 1 : 0.72
                                 hint: lumivo.vfgPerfOptimizedLocked
-                                    ? qsTr("AMD 显卡固定使用性能优化版（DirectML + HLSL 缓存引擎），不支持关闭")
+                                    ? qsTr("AMD GPUs always use Performance Optimized mode (DirectML + HLSL cache engine) and cannot disable it")
                                     : !lumivo.vfgPerfOptimizedAvailable
-                                        ? qsTr("未检测到 DirectML / ONNX Runtime 运行组件，当前自动回退原版 CUDA VFG")
+                                        ? qsTr("DirectML / ONNX Runtime components not found; automatically falling back to original CUDA VFG")
                                         : lumivo.vfgPerfOptimized
-                                            ? qsTr("默认开启 · 高/中档使用 DirectML + HLSL 缓存引擎（3X 及以上大幅提速、免补丁调节光流分辨率）；关闭可回到原版 CUDA VFG")
-                                            : qsTr("已关闭 · 当前使用原版 NVIDIA CUDA VFG；开启后高/中档将改用 DirectML + HLSL 缓存引擎提速")
+                                            ? qsTr("On by default · High/Medium use the DirectML + HLSL cached engine (much faster at 3X+, native flow resolution scaling with zero binary patching); turn off to revert to original CUDA VFG")
+                                            : qsTr("Off · Currently using original NVIDIA CUDA VFG; enable to accelerate High/Medium with the DirectML + HLSL cached engine")
                                 VSwitch {
                                     objectName: "list-vfg-perf-optimized"
                                     checked: lumivo.vfgPerfOptimized
@@ -2521,7 +2521,7 @@ VPage {
                                 }
                             }
                             VRow {
-                                label: qsTr("DLSS 性能模式")
+                                label: qsTr("DLSS performance mode")
                                 visible: lumivo.fgBackendName === "dlss"
                                 enabled: lumivo.dlssgLiteAvailable
                                 opacity: enabled ? 1 : 0.5
@@ -2533,11 +2533,11 @@ VPage {
                                 }
                             }
                             VRow {
-                                label: qsTr("VFG 补帧画质")
+                                label: qsTr("VFG Quality")
                                 visible: lumivo.fgBackendName === "vfg"
                                 hint: lumivo.vfgPerfOptimizedLocked
-                                    ? qsTr("AMD 显卡当前支持 VFG 高档与中档（DirectML + HLSL 性能优化版）")
-                                    : qsTr("高：边缘最稳（30→60 推荐）· 混合：关键帧高画质、过渡帧省性能（3X/4X 推荐）· 中 / 低：显卡吃紧时用")
+                                    ? qsTr("AMD GPUs currently support VFG High and Medium tiers (DirectML + HLSL Perf Optimized)")
+                                    : qsTr("High: cleanest edges (best for 30→60) · Mixed: High keyframe + lighter bridge frames (best for 3X/4X) · Medium/Low: when GPU is tight")
                                 VSelect {
                                     objectName: "list-vfg-quality"
                                     options: lumivo.vfgQualityChoices
@@ -2571,7 +2571,7 @@ VPage {
                                         VIcon { name: "alert"; size: 13; color: Theme.warn }
                                         Text {
                                             Layout.fillWidth: true
-                                            text: qsTr("已记录 VFG 中档显存故障锁")
+                                            text: qsTr("VFG Medium VRAM fault lock recorded")
                                             color: Theme.warn
                                             font.family: Theme.fontUi
                                             font.pixelSize: Theme.fsBody
@@ -2580,7 +2580,7 @@ VPage {
                                         }
                                         VButton {
                                             objectName: "list-vfg-ada-clear-lock"
-                                            text: qsTr("清除锁低记录")
+                                            text: qsTr("Clear Low-Lock Record")
                                             ghost: true
                                             onClicked: if (lumivo.clearVfgAdaMediumLock) lumivo.clearVfgAdaMediumLock()
                                         }
@@ -2588,7 +2588,7 @@ VPage {
                                     Text {
                                         Layout.fillWidth: true
                                         wrapMode: Text.WordWrap
-                                        text: qsTr("此前检测到当前显卡和驱动运行 VFG 中档时触发 CUDA 显存访问错误，已自动避开中档（保留高档或改用低档）。更新驱动或重启显卡设备后可清除记录重试。")
+                                        text: qsTr("VFG Medium previously triggered a CUDA VRAM access error on this GPU and driver, so Medium is bypassed automatically (keeping High or switching to Low). Update the driver or restart the GPU device, then clear the record to retry.")
                                         color: Theme.t2
                                         font.family: Theme.fontUi
                                         font.pixelSize: Theme.fsSmall
@@ -2615,7 +2615,7 @@ VPage {
                                         spacing: 6
                                         VIcon { name: "info"; size: 13; color: Theme.warn }
                                         Text {
-                                            text: qsTr("RTX 40（Ada）VFG 中档兼容提示")
+                                            text: qsTr("RTX 40 (Ada) VFG Medium Compatibility Notice")
                                             color: Theme.warn
                                             font.family: Theme.fontUi
                                             font.pixelSize: Theme.fsBody
@@ -2625,7 +2625,7 @@ VPage {
                                     Text {
                                         Layout.fillWidth: true
                                         wrapMode: Text.WordWrap
-                                        text: qsTr("NVIDIA VFG SDK 1.3.0 的中档模型在部分 RTX 40 冷启动驱动状态下可能触发 CUDA 700 显存故障。建议优先选用「高」「高+低」或「低」档；若中档异常，可在设备管理器重启显卡设备或重启 Lumivo 后改用高/低档。")
+                                        text: qsTr("The Medium model in NVIDIA VFG SDK 1.3.0 may trigger a CUDA 700 VRAM fault on some RTX 40 cold-boot driver states. Prefer High, High+Low, or Low; if Medium fails, restart the display adapter in Device Manager or restart Lumivo and switch to High or Low.")
                                         color: Theme.t2
                                         font.family: Theme.fontUi
                                         font.pixelSize: Theme.fsSmall
@@ -2670,16 +2670,16 @@ VPage {
                                 }
                             }
                             VRow {
-                                label: qsTr("VFG 渲染分辨率")
+                                label: qsTr("VFG Render Resolution")
                                 visible: lumivo.fgBackendName === "vfg" && (lumivo.vfgQuality === 1 || lumivo.vfgQuality === 3 || lumivo.vfgQuality === 5)
-                                hint: qsTr("提高「中」档内部运动计算分辨率（默认 540p）：720p/864p 可显著消除树叶与文字模糊且低占用；1080p 适合慢镜头，极快镜头下可能缩小运动捕捉范围（支持 RTX 30 / 40 / 50 与 AMD 显卡）")
+                                hint: qsTr("Increase internal motion estimation resolution for Medium tier (default 540p): 720p/864p greatly reduces foliage and text blur with low overhead; 1080p suits slow motion but may narrow motion capture range on very fast pans (supports RTX 30 / 40 / 50 and AMD GPUs)")
                                 VSelect {
                                     objectName: "list-vfg-flow-resolution"
                                     options: [
-                                        {id:"540", label:qsTr("540p（默认）")},
-                                        {id:"720", label:qsTr("720p（高清节能）")},
-                                        {id:"864", label:qsTr("864p（推荐甜点）")},
-                                        {id:"1080", label:qsTr("1080p（极致清晰）")}
+                                        {id:"540", label:qsTr("540p (Default)")},
+                                        {id:"720", label:qsTr("720p (Balanced HD)")},
+                                        {id:"864", label:qsTr("864p (Recommended)")},
+                                        {id:"1080", label:qsTr("1080p (Ultra Sharp)")}
                                     ]
                                     value: {
                                         const cur = String(lumivo.vfgFlowResolution)
@@ -2690,24 +2690,24 @@ VPage {
                                 }
                             }
                             VRow {
-                                label: qsTr("VFG 渲染分辨率")
+                                label: qsTr("VFG Render Resolution")
                                 visible: lumivo.fgBackendName === "vfg" && lumivo.vfgQuality === 2
                                 readonly property bool nativeDmlScale: lumivo.vfgPerfOptimized && lumivo.vfgPerfOptimizedAvailable
                                 hint: nativeDmlScale
-                                    ? qsTr("调节「高」档内部光流短边（性能优化版原生支持，无需修改二进制）：540p 为原画质默认；480p/384p 可显著降低显卡负载")
-                                    : qsTr("实验选项：降低「高」档内部光流短边以节省显卡占用（默认 540p 原画质；如发现果冻或鬼影请切回 540p 默认）")
+                                    ? qsTr("Adjust High-tier internal optical-flow short edge (natively supported in Performance Optimized mode without binary patching): 540p is original quality; 480p/384p greatly reduces GPU load")
+                                    : qsTr("Experimental: lowers High tier internal optical-flow short edge to save GPU usage (default 540p native quality; switch back to 540p if you notice wobble or ghosting)")
                                 VSelect {
                                     objectName: "list-vfg-high-flow-resolution"
                                     options: parent.nativeDmlScale ? [
-                                        {id:"540", label:qsTr("540p（默认）")},
-                                        {id:"480", label:qsTr("480p（节能推荐）")},
-                                        {id:"448", label:qsTr("448p（省显卡）")},
-                                        {id:"416", label:qsTr("416p（轻载）")},
-                                        {id:"384", label:qsTr("384p（极速）")}
+                                        {id:"540", label:qsTr("540p (Default)")},
+                                        {id:"480", label:qsTr("480p (Balanced · Recommended)")},
+                                        {id:"448", label:qsTr("448p (GPU saver)")},
+                                        {id:"416", label:qsTr("416p (Light load)")},
+                                        {id:"384", label:qsTr("384p (Fastest)")}
                                     ] : [
-                                        {id:"540", label:qsTr("540p（默认）")},
-                                        {id:"480", label:qsTr("480p（节能 · 实验）")},
-                                        {id:"448", label:qsTr("448p（省显卡 · 实验）")}
+                                        {id:"540", label:qsTr("540p (Default)")},
+                                        {id:"480", label:qsTr("480p (Eco · Exp.)")},
+                                        {id:"448", label:qsTr("448p (GPU Saver · Exp.)")}
                                     ]
                                     value: {
                                         const cur = String(lumivo.vfgHighFlowResolution)
@@ -2720,8 +2720,8 @@ VPage {
                             VRow {
                                 objectName: "list-fg-smooth"
                                 visible: lumivo.fgEnabled && lumivo.fgBackendName === "vfg"
-                                label: qsTr("补帧丝滑")
-                                hint: qsTr("默认关闭。与「60→30（智能兼容）」去重绑定，开启后自动切换；仅采集卡 2X 补帧生效：游戏自身掉帧导致帧对拉长时临时补 3X 让画面均匀，代价是约增加 16.7 ms 延迟，拉长帧对会多生成一帧。")
+                                label: qsTr("Smooth Frame Generation")
+                                hint: qsTr("Off by default. Bound to \"60→30 (Smart compat)\" deduplication and switches automatically when enabled; only takes effect on capture card 2X frame generation: when game frame drops stretch a frame pair, temporarily interpolates at 3X for smoother pacing, at the cost of ~16.7 ms extra latency and one extra generated frame on stretched pairs.")
                                 VSwitch {
                                     objectName: "list-fg-smooth-switch"
                                     checked: lumivo.fgSmooth === true
@@ -2732,8 +2732,8 @@ VPage {
                                 visible: lumivo.fgEnabled
                                 enabled: lumivo.fgBackendName !== "xess"
                                 opacity: enabled ? 1 : 0.45
-                                label: qsTr("画面边缘修补")
-                                hint: qsTr("默认关闭 · 高速移动时修补画面四周刚进出画面的内容（重影、错位块），纯 VFG 下采用超轻边缘算法不占光流引擎。XeSS 补帧不支持。")
+                                label: qsTr("Screen-edge repair")
+                                hint: qsTr("Off by default · Repairs content entering or leaving screen edges during fast motion (ghosting, displaced blocks), using a lightweight direct-queue edge estimator on pure VFG without touching the optical-flow engine. Not supported with XeSS FG.")
                                 VSwitch {
                                     objectName: "list-fg-border-guard"
                                     checked: lumivo.edgeRepair
@@ -2746,22 +2746,22 @@ VPage {
                                 instantExpansion: root.onboardingActive
                                 Layout.fillWidth: true
                                 Layout.topMargin: 6
-                                label: qsTr("运动追踪（光流）与边缘保护")
+                                label: qsTr("Motion Tracking (Optical Flow) & Edge Guard")
                                 count: lumivo.opticalFlowChoice === 1 ? 7 : 4
                                 expanded: true
                                 VRow {
-                                    label: qsTr("光流算法")
-                                    hint: qsTr("补帧与画质增强共用 · 每帧只算一次")
+                                    label: qsTr("Optical flow algorithm")
+                                    hint: qsTr("Shared by FG and NR · computed once per frame")
                                     VSelect {
                                         objectName: "list-flow-choice"
                                         options: [Support.option(lumivo,"0","NVIDIA NVOF","flow0"),Support.option(lumivo,"1","AMD FidelityFX","flow1")]
-                                        value: options[lumivo.opticalFlowChoice]?.label ?? (lumivo.opticalFlowChoice === 2 ? qsTr("GPU DIS 已移除，请重选") : qsTr("未知配置"))
+                                        value: options[lumivo.opticalFlowChoice]?.label ?? (lumivo.opticalFlowChoice === 2 ? qsTr("GPU DIS has been removed; choose again") : qsTr("Unknown configuration"))
                                         onPicked: id => lumivo.setOpticalFlowChoice(Number(id))
                                     }
                                 }
                                 VRow {
-                                    label: qsTr("人物边缘防重影（边缘神盾）")
-                                    hint: qsTr("减少 DLSS / FSR / ANR 及光流模式 XeSS 补帧时的人物边缘撕裂与果冻感（VFG 无需开启）")
+                                    label: qsTr("Character Edge Anti-Ghost (Edge Shield)")
+                                    hint: qsTr("Reduces character-edge tearing and wobbling on DLSS / FSR / ANR and optical-flow XeSS FG (not needed for VFG)")
                                     VSwitch {
                                         objectName: "list-edge-aegis"
                                         checked: lumivo.edgeAegis
@@ -2769,8 +2769,8 @@ VPage {
                                     }
                                 }
                                 VRow {
-                                    label: qsTr("AMD 光流省性能档")
-                                    hint: qsTr("降低动态计算分辨率（约省 50% 光流耗时），4K 仅开画质增强或显卡吃紧时开可明显减掉帧")
+                                    label: qsTr("AMD Optical Flow Performance Mode")
+                                    hint: qsTr("Lowers motion estimation resolution (~50% faster optical flow), markedly cutting 4K frame drops with NR or tight GPU budgets")
                                     visible: lumivo.opticalFlowChoice === 1
                                     VSwitch {
                                         objectName: "list-amd-half"
@@ -2779,8 +2779,8 @@ VPage {
                                     }
                                 }
                                 VRow {
-                                    label: qsTr("建筑/周期纹理稳流")
-                                    hint: qsTr("多尺度金字塔仿射平面 + 48px 平滑滤波与 1/4 分辨率 XeSS 运动场，免着色器编译等待，推荐用于第三人称人物头肩与围栏/玻璃幕墙等重复纹理")
+                                    label: qsTr("Periodic Texture Flow Stabilization")
+                                    hint: qsTr("Multi-scale pyramid affine plane + 48px smoothing filter and 1/4-resolution XeSS motion field, with no shader compilation wait; recommended for third-person character head/shoulders and repeating textures like fences or glass facades")
                                     visible: lumivo.opticalFlowChoice === 1
                                     VSwitch {
                                         objectName: "list-amd-flow-pyramid"
@@ -2789,8 +2789,8 @@ VPage {
                                     }
                                 }
                                 VRow {
-                                    label: qsTr("AMD 前景稳流")
-                                    hint: qsTr("在平滑稳流基础上叠加前景轮廓分割与深度分离（object-8），进一步压低背景拖影；首次启用需编译前景着色器，编译期间自动以平滑稳流过渡")
+                                    label: qsTr("AMD foreground stabilization")
+                                    hint: qsTr("Builds on smooth flow stabilization with foreground contour segmentation and depth separation (object-8) to further reduce background ghosting; first-time use compiles the foreground shader and automatically falls back to smooth flow stabilization while compiling")
                                     visible: lumivo.opticalFlowChoice === 1
                                     VSwitch {
                                         objectName: "list-amd-flow-object"
@@ -2799,10 +2799,10 @@ VPage {
                                     }
                                 }
                                 VRow {
-                                    label: qsTr("运动估算质量")
+                                    label: qsTr("Motion estimation quality")
                                     VSeg {
                                         objectName: "list-flow-quality"
-                                        options: [{ id: "0", label: qsTr("性能") }, { id: "1", label: qsTr("平衡") }, { id: "2", label: qsTr("质量") }]
+                                        options: [{ id: "0", label: qsTr("Performance") }, { id: "1", label: qsTr("Balance") }, { id: "2", label: qsTr("Quality") }]
                                         current: String(lumivo.flowQuality)
                                         onPicked: id => lumivo.flowQuality = Number(id)
                                     }
@@ -2812,10 +2812,10 @@ VPage {
                             NvidiaLowLatencyEditor { namePrefix: "list" }
                             VRow {
                                 visible: !lumivo.nvidiaLowLatencyAvailable
-                                label: qsTr("低延迟队列")
+                                label: qsTr("Low-latency queue")
                                 // XeSS owns Present for its generated frames, so the
                                 // presenter turns the queue off (VideoPresenter.cpp).
-                                hint: lumivo.presentationOwned ? qsTr("XeSS 自行调度呈现，此项当前不生效，选择会保留") : qsTr("减少处理排队")
+                                hint: lumivo.presentationOwned ? qsTr("XeSS schedules presentation itself, so this has no effect for now; your choice is kept") : qsTr("Reduce processing queue depth")
                                 VSwitch {
                                     objectName: "list-low-queue"
                                     checked: lumivo.fgLowQueue
@@ -2832,7 +2832,7 @@ VPage {
                         }
                     }
 
-                    // --- 色彩 -------------------------------------------------
+                    // --- Colour -------------------------------------------------
                     // The same real-instance editor is used by the node inspector.
                     ColourPanel {
                         id: colourPanel
@@ -2841,14 +2841,14 @@ VPage {
                         api: lumivo
                     }
 
-                    // --- 声音 -------------------------------------------------
+                    // --- Sound -------------------------------------------------
                     ProAudioPanel {
                         id: audioCol
                         Layout.fillWidth: true
                         visible: root.tab === "audio"
                     }
 
-                    // --- 显示 -------------------------------------------------
+                    // --- Display -------------------------------------------------
                     ProDisplayPanel {
                         id: displayCol
                         Layout.fillWidth: true
@@ -2894,11 +2894,11 @@ VPage {
                     objectName: "pro-reset-current-page"
                     Layout.alignment: Qt.AlignTop
                     ghost: true
-                    text: qsTr("全部还原")
-                    tip: qsTr("还原画质、补帧与色彩设置")
-                    onClicked: destroyConfirm.ask(qsTr("还原全部画质设置？"),
-                        qsTr("将关闭并清除所有 NR 层、美颜层、超分、补帧、HDR、色彩、抗锯齿、遮罩与稳定设置，无法撤销。音频与显示设置不受影响。"),
-                        qsTr("全部还原"), () => lumivo.resetCurrentPage())
+                    text: qsTr("Reset all")
+                    tip: qsTr("Reset picture, frame generation and colour settings")
+                    onClicked: destroyConfirm.ask(qsTr("Reset all picture settings?"),
+                        qsTr("This turns off and clears every NR layer, beauty layer, super resolution, frame generation, HDR, colour, anti-aliasing, mask and stabiliser setting. It cannot be undone. Audio and display settings are not affected."),
+                        qsTr("Reset all"), () => lumivo.resetCurrentPage())
                 }
             }
         }
@@ -2961,7 +2961,7 @@ VPage {
                     iconName: "x"
                     implicitWidth: 26
                     implicitHeight: 26
-                    tip: qsTr("收起")
+                    tip: qsTr("Collapse")
                     onClicked: fgDowngradeCallout.dismissedLabel = fgDowngradeCallout.label
                 }
             }
@@ -2976,20 +2976,20 @@ VPage {
     }
     readonly property real testMenuScale: sourceMenu.motionScale
 
-    // The pill's 字幕 / 音轨 menus, for the video bar's buttons.
+    // The pill's Subtitles / Audio track menus, for the video bar's buttons.
     VMenu {
         id: proCcMenu
         objectName: "pro-subtitle-menu"
-        title: qsTr("字幕")
-        items: (lumivo.isCapture ? [] : [{ label: qsTr("关闭", "off"), checked: lumivo.subtitlePrimary < 0, track: -1 }]
+        title: qsTr("Subtitles")
+        items: (lumivo.isCapture ? [] : [{ label: qsTr("Off", "off"), checked: lumivo.subtitlePrimary < 0, track: -1 }]
             .concat(lumivo.subtitleTracks.map(t => ({ label: t.label, note: t.note, track: t.index,
                                                      disabled: !t.usable, checked: t.index === lumivo.subtitlePrimary })))
-            .concat([{ label: qsTr("加载外部字幕…"), icon: "import", act: "load" },
+            .concat([{ label: qsTr("Load external subtitles…"), icon: "import", act: "load" },
                      { sep: true }]))
-            .concat([{ label: qsTr("游戏字幕增强"), note: lumivo.gameSubStatus || lumivo.gameSubDatabaseName,
+            .concat([{ label: qsTr("Game Subtitle Enhancement"), note: lumivo.gameSubStatus || lumivo.gameSubDatabaseName,
                          checked: lumivo.gameSubEnabled, act: "gamesub" },
-                     { label: qsTr("字幕设置…"), note: qsTr("字体、字号、描边、位置、延时"), icon: "type", act: "dlg" },
-                     { label: qsTr("实时翻译设置…"), icon: "type", act: "translation" }])
+                     { label: qsTr("Subtitle settings…"), note: qsTr("Font, size, outline, position, delay"), icon: "type", act: "dlg" },
+                     { label: qsTr("Live translation settings…"), icon: "type", act: "translation" }])
         onPicked: (i, o) => {
             if (o.act === "load") lumivo.loadSubtitleDialog()
             else if (o.act === "gamesub") lumivo.gameSubEnabled = !lumivo.gameSubEnabled
@@ -3007,18 +3007,18 @@ VPage {
     // pages-pro.js data-srcbtn: the open source first (checked), then the ways in.
     VMenu {
         id: sourceMenu
-        title: qsTr("片源")
+        title: qsTr("Source")
         items: (lumivo.sourceName.length > 0
-                ? [{ label: (lumivo.isCapture ? qsTr("采集卡 · ") : "") + lumivo.sourceName, note: lumivo.sourceSummary,
+                ? [{ label: (lumivo.isCapture ? qsTr("Capture card · ") : "") + lumivo.sourceName, note: lumivo.sourceSummary,
                      checked: true, icon: "video", act: "" }] : [])
-            .concat([{ label: qsTr("打开文件…"), icon: "folder", act: "file" },
-                { label: qsTr("播放地址…"), icon: "cast", act: "network" },
-                     { label: qsTr("PS5 串流…"), icon: "gamepad", act: "ps5" },
-                     { label: qsTr("PC 串流…"), icon: "cast", act: "moonlight" },
-                     { label: qsTr("Xbox 串流…"), icon: "gamepad", act: "xbox" },
-                     { label: qsTr("屏幕捕获…"), icon: "monitor", act: "screen" },
+            .concat([{ label: qsTr("Open file…"), icon: "folder", act: "file" },
+                { label: qsTr("Open media URL…"), icon: "cast", act: "network" },
+                     { label: qsTr("PS5 streaming…"), icon: "gamepad", act: "ps5" },
+                     { label: qsTr("PC streaming…"), icon: "cast", act: "moonlight" },
+                     { label: qsTr("Xbox streaming…"), icon: "gamepad", act: "xbox" },
+                     { label: qsTr("Screen capture…"), icon: "monitor", act: "screen" },
                      { sep: true },
-                     { label: qsTr("采集卡设置…"), icon: "settings", act: "capture" }])
+                     { label: qsTr("Capture card settings…"), icon: "settings", act: "capture" }])
         onPicked: (i, o) => {
             if (o.act === "file") lumivo.openFileDialog()
             else if (o.act === "network") lumivo.openNetworkDialog()
@@ -3029,21 +3029,21 @@ VPage {
             else if (o.act === "capture") lumivo.openCaptureDialog()
         }
     }
-    // The design puts 另存为 / 管理 in the professional page's preset menu.
+    // The design puts Save as / Manage in the professional page's preset menu.
     // presets.js VY.presetMenu(app, anchor, 'list').
     VMenu {
         id: presetMenu
-        title: lumivo.nodeMode === 1 ? qsTr("节点预设") : qsTr("预设与场景方案")
+        title: lumivo.nodeMode === 1 ? qsTr("Node presets") : qsTr("Presets & Scenarios")
         readonly property var scenarios: lumivo.nodeMode === 0
-            ? (lumivo.scenarioPresets || []).map(s => ({ label: s.label, note: s.note, tag: qsTr("方案"), scenario: s.id }))
+            ? (lumivo.scenarioPresets || []).map(s => ({ label: s.label, note: s.note, tag: qsTr("Scenario"), scenario: s.id }))
             : []
-        items: (scenarios.length > 0 ? [{ head: qsTr("推荐场景方案（按显卡自动适配）") }].concat(scenarios).concat([{ head: qsTr("已保存与内置预设") }]) : [])
+        items: (scenarios.length > 0 ? [{ head: qsTr("Recommended Scenarios (Auto-Tuned for Your GPU)") }].concat(scenarios).concat([{ head: qsTr("Saved & Built-in Presets") }]) : [])
             .concat(lumivo.presets.filter(p => p.nodeMode === (lumivo.nodeMode === 1))
                 .map(p => ({ label: p.name, note: p.note, checked: p.name === lumivo.currentPresetName,
-                             tag: p.builtin ? qsTr("内置") : "", preset: p.index })))
+                             tag: p.builtin ? qsTr("Built-in") : "", preset: p.index })))
             .concat([{ sep: true },
-                     { label: qsTr("把当前设置另存为预设…"), icon: "plus", act: "save" },
-                     { label: qsTr("管理预设…"), note: qsTr("重命名 · 复制 · 删除"), icon: "settings", act: "manage" }])
+                     { label: qsTr("Save the current settings as a preset…"), icon: "plus", act: "save" },
+                     { label: qsTr("Manage presets…"), note: qsTr("Rename · copy · delete"), icon: "settings", act: "manage" }])
         onPicked: (i, o) => {
             if (o.act) root.requestDialog(o.act)
             else if (o.scenario) lumivo.applyScenarioPreset(o.scenario)
@@ -3051,16 +3051,16 @@ VPage {
         }
     }
 
-    // pages-pro.js layer "更多": copy as a new layer, back to defaults, remove.
+    // pages-pro.js layer "More": copy as a new layer, back to defaults, remove.
     VMenu {
         id: nrLayerMenu
         objectName: "nr-layer-menu"
         property Item layer: null
         title: layer ? layer.title : ""
         items: layer ? [
-            { label: qsTr("复制为新层"), icon: "dup", act: "dup", disabled: lumivo.nrLayers.length >= 4 },
-            { label: qsTr("恢复默认"), icon: "reset", act: "reset" },
-            { label: qsTr("删除这一层"), icon: "trash", act: "del", disabled: lumivo.nrLayers.length <= 1 || layer.layerData.stackRequired }
+            { label: qsTr("Copy as a new layer"), icon: "dup", act: "dup", disabled: lumivo.nrLayers.length >= 4 },
+            { label: qsTr("Reset to default"), icon: "reset", act: "reset" },
+            { label: qsTr("Delete this layer"), icon: "trash", act: "del", disabled: lumivo.nrLayers.length <= 1 || layer.layerData.stackRequired }
         ] : []
         onPicked: (i, o) => {
             const card = layer
@@ -3076,18 +3076,18 @@ VPage {
         }
     }
 
-    // A beauty layer's "更多": copy, move within the group, back to defaults, remove.
+    // A beauty layer's "More": copy, move within the group, back to defaults, remove.
     VMenu {
         id: beautyLayerMenu
         objectName: "beauty-layer-menu"
         property Item layer: null
-        title: layer ? qsTr("美颜层 ") + layer.layerNumber : ""
+        title: layer ? qsTr("Beauty layer ") + layer.layerNumber : ""
         items: layer ? [
-            { label: qsTr("复制为新层"), icon: "dup", act: "dup", disabled: lumivo.beautyLayers.length >= 6 },
-            { label: qsTr("上移"), icon: "left", act: "up", disabled: layer.layerNumber <= 1 },
-            { label: qsTr("下移"), icon: "right", act: "down", disabled: layer.layerNumber >= lumivo.beautyLayers.length },
-            { label: qsTr("恢复默认"), icon: "reset", act: "reset" },
-            { label: qsTr("删除这一层"), icon: "trash", act: "del" }
+            { label: qsTr("Copy as a new layer"), icon: "dup", act: "dup", disabled: lumivo.beautyLayers.length >= 6 },
+            { label: qsTr("Move up"), icon: "left", act: "up", disabled: layer.layerNumber <= 1 },
+            { label: qsTr("Move down"), icon: "right", act: "down", disabled: layer.layerNumber >= lumivo.beautyLayers.length },
+            { label: qsTr("Reset to default"), icon: "reset", act: "reset" },
+            { label: qsTr("Delete this layer"), icon: "trash", act: "del" }
         ] : []
         onPicked: (i, o) => {
             const card = layer
@@ -3171,7 +3171,7 @@ VPage {
         glyph: "trash"
     }
     function confirmRemoveLayer(card, action) {
-        destroyConfirm.askRemove(card.title, qsTr("这一层的全部参数会一起删除，无法撤销。"), action)
+        destroyConfirm.askRemove(card.title, qsTr("All of this layer's settings are deleted with it. This cannot be undone."), action)
     }
 
     VConfirm {
@@ -3180,8 +3180,8 @@ VPage {
         objectName: "node-switch-dialog"
         cardWidth: targetMode === 1 ? 560 : 480
         glyph: targetMode === 1 ? "nodes" : "list"
-        title: targetMode === 1 ? qsTr("切换到节点模式？") : qsTr("切换回列表模式？")
-        acceptText: targetMode === 1 ? qsTr("切换到节点模式") : qsTr("切换到列表模式")
+        title: targetMode === 1 ? qsTr("Switch to node mode?") : qsTr("Switch back to list mode?")
+        acceptText: targetMode === 1 ? qsTr("Switch to node mode") : qsTr("Switch to list mode")
         acceptIcon: targetMode === 1 ? "nodes" : "list"
         RowLayout {
             objectName: "node-switch-cards"
@@ -3190,28 +3190,28 @@ VPage {
             spacing: 8
             ModeCard {
                 glyph: "list"
-                heading: qsTr("列表模式")
-                detail: qsTr("固定顺序：超分 → NR → 保护 → HDR → 补帧")
-                tag: qsTr("当前 · 设置会原样保留")
+                heading: qsTr("List mode")
+                detail: qsTr("Fixed order: super resolution → NR → protection → HDR → frame generation")
+                tag: qsTr("Current · settings are kept as they are")
             }
             VIcon { name: "right"; color: Theme.t3 }
             ModeCard {
                 glyph: "nodes"
-                heading: qsTr("节点模式")
-                detail: qsTr("自由排列节点，按连线顺序运行")
-                tag: qsTr("首次进入为空白画布，之后保留上次的节点链")
+                heading: qsTr("Node mode")
+                detail: qsTr("Arrange nodes freely; they run in link order")
+                tag: qsTr("Starts as an empty canvas the first time; after that the last node chain is kept")
                 active: true
             }
         }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 6
-            Bullet { visible: switchDialog.targetMode === 1; text: qsTr("两种模式的设置、预设完全分开保存，切回列表时恢复列表原来的设置。") }
-            Bullet { visible: switchDialog.targetMode === 1; text: qsTr("切换会重建处理链，画面可能停顿几百毫秒。") }
-            Bullet { visible: switchDialog.targetMode === 1; text: qsTr("节点模式按连线顺序真实执行；离线导出仅支持列表模式。") }
-            Bullet { visible: switchDialog.targetMode === 0; text: qsTr("回到列表模式，恢复列表之前的设置和预设。") }
-            Bullet { visible: switchDialog.targetMode === 0; text: qsTr("节点链会保留，下次切回节点模式时继续使用。") }
-            Bullet { visible: switchDialog.targetMode === 0; text: qsTr("切换会重建处理链，画面可能停顿几百毫秒。") }
+            Bullet { visible: switchDialog.targetMode === 1; text: qsTr("The two modes keep their settings and presets completely separate; switching back to list restores the list's own settings.") }
+            Bullet { visible: switchDialog.targetMode === 1; text: qsTr("Switching rebuilds the processing chain; the picture may pause for a few hundred milliseconds.") }
+            Bullet { visible: switchDialog.targetMode === 1; text: qsTr("Node mode really runs in link order; offline export supports list mode only.") }
+            Bullet { visible: switchDialog.targetMode === 0; text: qsTr("Back to list mode, restoring the list's previous settings and presets.") }
+            Bullet { visible: switchDialog.targetMode === 0; text: qsTr("The node chain is kept and used again the next time you switch to node mode.") }
+            Bullet { visible: switchDialog.targetMode === 0; text: qsTr("Switching rebuilds the processing chain; the picture may pause for a few hundred milliseconds.") }
         }
         onAccepted: {
             lumivo.nodeMode = targetMode

@@ -1,10 +1,11 @@
 ﻿# Runs lumivo_qml_quick_tests (G1.6) with the Qt runtime on PATH for this process only.
-param([string]$Build = 'E:\项目\Lumivo\build\qt-probe-20260926',
-      [string]$Qt = 'E:\项目\Lumivo\deps\qt\6.8.3\msvc2022_64',
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
+param([string]$Build = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\build\qt-probe-20260926",
+      [string]$Qt = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\deps\qt\6.8.3\msvc2022_64",
       [string]$Out = '')
 $env:PATH = "$Qt\bin;$env:PATH"
 $env:QT_PLUGIN_PATH = "$Qt\plugins"
-$env:TEMP = 'E:\项目\Lumivo\tmp\ui-qml-migration-20260925'; $env:TMP = $env:TEMP
+$env:TEMP = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tmp\ui-qml-migration-20260925"; $env:TMP = $env:TEMP
 # QtTest's console output does not survive the pipe here; results go through -o.
 $res = Join-Path $env:TEMP 'quick-tests.txt'
 & (Join-Path $Build 'lumivo_qml_quick_tests.exe') -o "$res,txt" | Out-Null

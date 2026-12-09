@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Real DCT/candidate checks and independent latest-PCM scheduling."""
 from dataclasses import replace
 import sqlite3
@@ -53,7 +54,7 @@ def library(events=None):
     lib.db.execute('create table tracks(n,info)')
     lib.db.executemany('insert into tracks values(?,?)', [(1, '{"source_kind":"police"}'),
                                                         (2, '{"source_kind":"police"}')])
-    lib.cues = lambda aid: [(0., 4., 'Hello.', '你好。', 'Officer')]
+    lib.cues = lambda aid: [(0., 4., 'Hello.', '\u4f60\u597d\u3002', 'Officer')]
     lib.evidence = Mock(side_effect=AssertionError('priority verification entered full discovery'))
     owner = threading.get_ident()
     if events is not None:

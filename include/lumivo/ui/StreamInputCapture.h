@@ -210,7 +210,7 @@ private:
     int64_t aimStageAt_ = 0;
     QString aimStatus_;
     QJsonObject profiles_;
-    QString profile_=QStringLiteral("默认");
+    QString profile_=QStringLiteral("Default");
     double previewSpeed_=0;
     Route route_ = Route::None;
     Mapper mapper_;

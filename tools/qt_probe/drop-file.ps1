@@ -1,12 +1,13 @@
 ﻿# Drags a file onto the app with a real OLE drag (the path Explorer uses): a small
 # source form starts DoDragDrop while injected mouse moves carry it to the target
 # point in the app window and release. Window-relative target point.
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
 param(
-  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
+  [string]$App = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tests\ui-qml-migration-20260925\qml-app",
   [string]$Page = 'home',
   [Parameter(Mandatory)] [string]$File,
   [int]$X = 640, [int]$Y = 400,
-  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\drop',
+  [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\drop",
   [int]$WaitSeconds = 6, [int]$AfterMs = 3000,
   # Move the pointer a little after the release, as a hand would.
   [switch]$Wiggle,

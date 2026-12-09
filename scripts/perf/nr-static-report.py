@@ -4,7 +4,8 @@ import csv
 import json
 import statistics
 import sys
-base=Path('E:/项目/Lumivo/logs/perf-nr-20261004');label=sys.argv[1]
+# The project folder name in this path is Chinese ("project"), written with escapes.
+base=Path('E:/\u9879\u76ee/Lumivo/logs/perf-nr-20261004');label=sys.argv[1]
 runs=json.loads((base/(label+'-summary.json')).read_text(encoding='utf-8'))
 report={'label':label,'modes':{},'candidate':'Reuse first accepted complete output on exact identical inputs; no product change'}
 for mode in sorted(set(r['mode'] for r in runs)):

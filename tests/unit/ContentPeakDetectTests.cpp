@@ -1,9 +1,9 @@
-// 内容峰值检测的单测。
+// Unit tests for content peak detection.
 //
-// 这个模块是纯数值的（直方图 + 分位数 + IIR 平滑），所以判据全部手算，
-// 不看实现怎么写。参考基准是 libplacebo / mpv 的 hdr-compute-peak：
-//   peak_percentile   -- 取直方图哪个分位当峰值
-//   peak_smoothing_period -- 一阶 IIR 平滑周期（帧）
+// The module is purely numeric (histogram + percentile + IIR smoothing), so every criterion is computed
+// by hand, independent of the implementation. Reference: libplacebo / mpv hdr-compute-peak:
+//   peak_percentile   -- which histogram percentile is taken as the peak
+//   peak_smoothing_period -- first-order IIR smoothing period (frames)
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -30,10 +30,10 @@ void checkNear(double got, double want, double tol, const std::string& what) {
     ++failures;
 }
 
-// 造一帧：所有样本同一个亮度。
+// Build a frame: every sample at the same luminance.
 std::vector<double> flat(int n, double nits) { return std::vector<double>(size_t(n), nits); }
 
-// --- 1) 均匀帧取到的就是那个亮度 ---
+// --- 1) A uniform frame yields exactly that luminance ---
 void testFlatFrame() {
     using namespace lumivo::pipeline;
     ContentPeakDetector d;
@@ -41,18 +41,18 @@ void testFlatFrame() {
     const auto r = d.frame(samples.data(), int(samples.size()));
     check(r.valid, "flat frame: valid");
     check(r.samples == kPeakDetectSamples, "flat frame: every sample counted");
-    // PQ 直方图有 256 个桶，200 nit 落在其中一个桶里，量化误差就是桶宽。
+    // The PQ histogram has 256 bins; 200 nit lands in one of them, so the quantization error is the bin width.
     checkNear(r.framePeakNits, 200.0, 20.0, "flat 200-nit frame: peak is about 200 nit");
     check(d.seeded(), "flat frame: detector becomes seeded");
 }
 
-// --- 2) 分位点的作用：少数极亮样本不该主导峰值 ---
+// --- 2) The percentile: a few very bright samples must not dominate the peak ---
 void testPercentileIgnoresOutliers() {
     using namespace lumivo::pipeline;
-    // 99% 的样本在 100 nit，1% 在 4000 nit。
-    // percentile=100 时峰值被拉到 4000；percentile=99 时应该仍是 100 附近。
+    // 99% of the samples at 100 nit, 1% at 4000 nit.
+    // With percentile=100 the peak is pulled to 4000; with percentile=99 it should stay near 100.
     std::vector<double> samples(kPeakDetectSamples, 100.0);
-    const int outliers = std::max(1, kPeakDetectSamples / 100);   // 约 1%
+    const int outliers = std::max(1, kPeakDetectSamples / 100);   // about 1%
     for (int i = 0; i < outliers; ++i) samples[size_t(i)] = 4000.0;
 
     ContentPeakSettings p100;
@@ -72,14 +72,14 @@ void testPercentileIgnoresOutliers() {
           "lower percentile always yields a lower peak on the same frame");
 }
 
-// --- 3) 平滑：一次跳变不会立刻完全生效 ---
+// --- 3) Smoothing: a single jump does not take full effect at once ---
 void testSmoothing() {
     using namespace lumivo::pipeline;
     ContentPeakSettings s;
     s.percentile = 100.0;
     s.smoothingFrames = 20.0;
-    // 关掉场景切换的直通，才能观察到纯 IIR 行为。
-    // 关掉场景切换窗口（上下界都置 0），才能观察到纯 IIR 行为。
+    // Turn off the scene-change passthrough to observe pure IIR behaviour.
+    // Turn off the scene-change window (both bounds set to 0) to observe pure IIR behaviour.
     s.sceneThresholdLowPq = 0.0;
     s.sceneThresholdHighPq = 0.0;
     ContentPeakDetector d(s);
@@ -88,7 +88,7 @@ void testSmoothing() {
     auto r1 = d.frame(low.data(), int(low.size()));
     checkNear(r1.smoothedPeakNits, 100.0, 15.0, "smoothing: first frame seeds the state");
 
-    // 突然跳到 400 nit：第一帧之后应该只走 1/20。
+    // Sudden jump to 400 nit: after the first frame it should move only 1/20.
     auto high = flat(kPeakDetectSamples, 400.0);
     auto r2 = d.frame(high.data(), int(high.size()));
     const double expected = 100.0 + (400.0 - 100.0) / 20.0;   // 115
@@ -97,19 +97,19 @@ void testSmoothing() {
     check(r2.smoothedPeakNits < r2.framePeakNits,
           "smoothing: the smoothed value lags the measured frame peak");
 
-    // 连续喂 100 帧应该收敛到 400 附近。
+    // Feeding 100 frames in a row should converge near 400.
     for (int i = 0; i < 100; ++i) r2 = d.frame(high.data(), int(high.size()));
     checkNear(r2.smoothedPeakNits, 400.0, 40.0,
               "smoothing: a steady 400-nit scene converges to about 400 nit");
 }
 
-// --- 4) 场景切换直通（不做拖尾）---
+// --- 4) Scene-change passthrough (no trailing) ---
 void testSceneChange() {
     using namespace lumivo::pipeline;
     ContentPeakSettings s;
     s.percentile = 100.0;
     s.smoothingFrames = 20.0;
-    // 官方默认窗口 1%..3% PQ。100 -> 500 nit 的 PQ 差远大于 3%，应完全旁路。
+    // Official default window 1%..3% PQ. The PQ difference of 100 -> 500 nit is far above 3%, so it is fully bypassed.
     ContentPeakDetector d(s);
 
     auto low = flat(kPeakDetectSamples, 100.0);
@@ -121,15 +121,15 @@ void testSceneChange() {
               "scene change: a jump far beyond 3% PQ bypasses smoothing entirely");
 }
 
-// --- 4b) 场景窗口是渐变，不是硬阈值 ---
+// --- 4b) The scene window is a ramp, not a hard threshold ---
 //
-// libplacebo 明确说 "rather than a single hard cutoff ... we gradually disable it
-// over a small window"，因为硬阈值会在淡入淡出时产生不连续。这一条钉住"渐变"
-// 这个性质：PQ 差在 low 以下完全平滑、high 以上完全旁路、中间部分旁路。
+// libplacebo says explicitly "rather than a single hard cutoff ... we gradually disable it
+// over a small window", because a hard threshold is discontinuous during fades. This pins the "ramp"
+// property: a PQ difference below low is fully smoothed, above high fully bypassed, in between partly bypassed.
 void testSceneWindowIsGradual() {
     using namespace lumivo::pipeline;
-    // 三个探测点，PQ 差分别落在 1% 以下、窗口内部、3% 以上。
-    // 用 PQ 直接构造亮度，避免反算误差。
+    // Three probes, with PQ differences below 1%, inside the window, and above 3%.
+    // Luminance is built directly from PQ to avoid inverse-conversion error.
     const auto nitsAtPq = [](double pq) {
         constexpr double m1 = 0.1593017578125, m2 = 78.84375;
         constexpr double c1 = 0.8359375, c2 = 18.8515625, c3 = 18.6875;
@@ -146,21 +146,21 @@ void testSceneWindowIsGradual() {
         s.sceneThresholdLowPq = 0.01;
         s.sceneThresholdHighPq = 0.03;
         ContentPeakDetector d(s);
-        // 起点固定 PQ 0.60
+        // Start fixed at PQ 0.60
         auto a = flat(kPeakDetectSamples, nitsAtPq(0.60));
         d.frame(a.data(), int(a.size()));
-        // 目标：PQ 高出 deltaPq
+        // Target: deltaPq higher in PQ
         auto b = flat(kPeakDetectSamples, nitsAtPq(0.60 + deltaPq));
         return d.frame(b.data(), int(b.size()));
     };
 
-    // 判据用"旁路比例"而不是滞后绝对值：三次探测的跳变幅度本身不同，
-    // 绝对值不可比。ratio = 实际走完的比例 / 完全平滑时应走的比例：
-    //   ratio ≈ 1 -> 完全平滑未旁路
-    //   ratio > 1 -> 有旁路（走得更快）
-    // 直接比较"这一帧走完了多少比例"：以起点 0.60 PQ 对应亮度为基准。
+    // The criterion is the "bypass ratio", not the absolute lag: the three probes jump by different amounts,
+    // so absolute values are not comparable. ratio = fraction actually covered / fraction expected with full smoothing:
+    //   ratio ~ 1 -> fully smoothed, not bypassed
+    //   ratio > 1 -> bypassed (moves faster)
+    // Compare directly "what fraction this frame covered", relative to the luminance at the 0.60 PQ start.
     const auto ratioOf = [&](const ContentPeakResult& r) {
-        // 一帧纯 IIR 应走 1/20 = 0.05；实际走的比例除以 0.05 就是旁路程度。
+        // One frame of pure IIR should cover 1/20 = 0.05; the covered fraction divided by 0.05 is the degree of bypass.
         const double startNits = nitsAtPq(0.60);
         const double span = r.framePeakNits - startNits;
         if (std::abs(span) < 1e-9) return 1.0;
@@ -168,8 +168,8 @@ void testSceneWindowIsGradual() {
         return (moved / span) / 0.05;
     };
 
-    // 三次探测：窗口以下 (0.5% PQ)、窗口内 (2% PQ)、窗口以上 (5% PQ)。
-    // PQ 差用 nitsAtPq 直接构造成本帧亮度，避免反算误差。
+    // Three probes: below the window (0.5% PQ), inside it (2% PQ), above it (5% PQ).
+    // The PQ difference is turned into this frame's luminance with nitsAtPq directly, avoiding inverse-conversion error.
     const auto below = measure(0.005);
     const auto mid   = measure(0.020);
     const auto above = measure(0.050);
@@ -186,10 +186,10 @@ void testSceneWindowIsGradual() {
           "scene window: beyond the high threshold the filter is fully bypassed (ratio >> 1)");
 }
 
-// --- 4c) black_cutoff 的单位是 PQ，不是 nit ---
+// --- 4c) black_cutoff is in PQ, not nits ---
 void testBlackCutoffIsPq() {
     using namespace lumivo::pipeline;
-    // 1% PQ 的默认截断约等于 0.002 nit，所以 1 nit 的样本必须仍然计入。
+    // The default 1% PQ cutoff is about 0.002 nit, so a 1 nit sample must still count.
     ContentPeakSettings s;
     s.percentile = 100.0;
     s.smoothingFrames = 20.0;
@@ -203,14 +203,14 @@ void testBlackCutoffIsPq() {
     checkNear(r.framePeakNits, 1.0, 1.0,
               "black cutoff: a 1-nit scene reports about 1 nit");
 
-    // 明显低于 1% PQ 的样本要被排除。PQ 0.005 约 0.0005 nit。
+    // Samples clearly below 1% PQ are excluded. PQ 0.005 is about 0.0005 nit.
     ContentPeakDetector d2(s);
     auto veryDim = flat(kPeakDetectSamples, 0.0005);
     const auto r2 = d2.frame(veryDim.data(), int(veryDim.size()));
     check(r2.samples == 0, "black cutoff: samples below 1% PQ are excluded");
 }
 
-// --- 5) 黑场与黑边 ---
+// --- 5) Black frames and black bars ---
 void testBlackFrames() {
     using namespace lumivo::pipeline;
     ContentPeakDetector d;
@@ -219,7 +219,7 @@ void testBlackFrames() {
     check(r.valid, "black frame: reported as valid");
     check(r.samples == 0, "black frame: no sample survives the black cutoff");
     checkNear(r.framePeakNits, 0.0, 1e-9, "black frame: frame peak is zero");
-    // 关键：全黑不该把已建立的平滑状态拉下来，否则暗场会让曲线塌陷。
+    // Key point: an all-black frame must not pull down the established smoothing state, or dark scenes collapse the curve.
     auto mid = flat(kPeakDetectSamples, 200.0);
     d.frame(mid.data(), int(mid.size()));
     const double before = d.frame(mid.data(), int(mid.size())).smoothedPeakNits;
@@ -229,7 +229,7 @@ void testBlackFrames() {
               "black frame does not drag the smoothed peak down");
 }
 
-// --- 6) 复位 ---
+// --- 6) Reset ---
 void testReset() {
     using namespace lumivo::pipeline;
     ContentPeakDetector d;
@@ -244,7 +244,7 @@ void testReset() {
               "reset: the next frame seeds fresh instead of easing from the old value");
 }
 
-// --- 7) 输入防护 ---
+// --- 7) Input guards ---
 void testMalformed() {
     using namespace lumivo::pipeline;
     ContentPeakDetector d;
@@ -253,7 +253,7 @@ void testMalformed() {
     std::vector<double> zeros(100, 0.0);
     check(!d.frame(zeros.data(), 0).valid, "zero count: invalid");
 
-    // NaN / inf 样本必须被跳过，不能污染直方图。
+    // NaN / inf samples must be skipped and must not pollute the histogram.
     std::vector<double> mixed(kPeakDetectSamples, 200.0);
     mixed[0] = std::nan("");
     mixed[1] = std::numeric_limits<double>::infinity();
@@ -263,23 +263,23 @@ void testMalformed() {
     checkNear(r.framePeakNits, 200.0, 20.0, "NaN/inf samples: peak unaffected");
 }
 
-// --- 8) 真实形态：渐变 + 高光 ---
+// --- 8) Realistic shape: gradient + highlight ---
 void testRealisticFrame() {
     using namespace lumivo::pipeline;
-    // 模拟一个真实场景：大部分画面 20-120 nit，中间调 300，一小块高光 900。
+    // Simulate a real scene: most of the frame 20-120 nit, midtones 300, a small 900 nit highlight.
     std::vector<double> samples(kPeakDetectSamples);
     for (int i = 0; i < kPeakDetectSamples; ++i) {
         const double t = double(i) / double(kPeakDetectSamples - 1);
         samples[size_t(i)] = 20.0 + t * 100.0;          // 20..120
     }
-    // 中间调区域
+    // Midtone region
     for (int i = 1000; i < 1300; ++i) samples[size_t(i)] = 300.0;
-    // 高光块：35 个样本 = 2304 的 1.52%
+    // Highlight block: 35 samples = 1.52% of 2304
     for (int i = 2000; i < 2035; ++i) samples[size_t(i)] = 900.0;
 
-    // 先把分位定在能排除 1.52% 的位置：98.0% 意味着忽略最亮的 2%。
-    // 这组数字是算出来的，不是试出来的：
-    //   35 / 2304 = 1.52%，要排除它分位必须 <= 100 - 1.52 = 98.48%
+    // First put the percentile where it excludes the 1.52%: 98.0% means ignoring the brightest 2%.
+    // These numbers are computed, not found by trial:
+    //   35 / 2304 = 1.52%; to exclude it the percentile must be <= 100 - 1.52 = 98.48%
     ContentPeakSettings s;
     s.percentile = 98.0;
     s.smoothingFrames = 20.0;
@@ -293,7 +293,7 @@ void testRealisticFrame() {
     check(r.framePeakNits < 500.0,
           "realistic frame: a 1.52% specular patch is excluded at the 98th percentile");
 
-    // 同一个帧，分位提高到 99.5% 时高光就该主导峰值 -- 这正是分位参数的意义。
+    // Same frame: with the percentile raised to 99.5% the highlight should dominate the peak -- that is what the percentile is for.
     ContentPeakSettings high;
     high.percentile = 99.5;
     high.smoothingFrames = 20.0;

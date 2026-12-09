@@ -41,7 +41,7 @@ Display.Hud { objectName:"hud"; width:1920; height:1080 }
     police = window.findChild(QQuickItem, "policeOverlay")
     panel = window.findChild(QQuickItem, "policeStatusPanel")
     radio = dict(visible=True, source="mixed", channels=[dict(visible=True, source="police",
-        presentationId=str(i), audioId=str(i), speakerRole="officer", translation="收到，继续跟进。"+str(i))
+        presentationId=str(i), audioId=str(i), speakerRole="officer", translation="\u6536\u5230\uff0c\u7ee7\u7eed\u8ddf\u8fdb\u3002"+str(i))
         for i in range(3)])
 
     def check(name, condition):
@@ -53,9 +53,9 @@ Display.Hud { objectName:"hud"; width:1920; height:1080 }
     for corner in ("topLeft", "bottomRight"):
         prefix = corner+": "
         report = dict(visual=dict(state="lost", updatedAt=100),
-            mobility=dict(mode="car", model="警车", description="警车", updatedAt=80,
+            mobility=dict(mode="car", model="\u8b66\u8f66", description="\u8b66\u8f66", updatedAt=80,
                           modelUpdatedAt=100, colorKeyUpdatedAt=80),
-            clothing=[dict(subjectId="suspect_a", parts=dict(top=dict(description="夹克", updatedAt=95)))])
+            clothing=[dict(subjectId="suspect_a", parts=dict(top=dict(description="\u5939\u514b", updatedAt=95)))])
         state = dict(active=True, policeDisplayMode=1, policePosition=corner,
                      reducedMotion=False, caption=radio)
 
@@ -95,7 +95,7 @@ Display.Hud { objectName:"hud"; width:1920; height:1080 }
         report["clothing"][0]["parts"]["top"]["updatedAt"] = 200
         apply(200, wait=900)
         check(prefix+"clothing updates independently renew the entire card", panel.isVisible())
-        report["threat"] = dict(label="确认持械", updatedAt=240)
+        report["threat"] = dict(label="\u786e\u8ba4\u6301\u68b0", updatedAt=240)
         apply(230, wait=380, caption=None)
         check(prefix+"future-dated facts cannot extend the idle period", not val(police,"hasAnyStatus"))
         check(prefix+"last card exits fully before releasing its host", not val(host,"hasContent"))

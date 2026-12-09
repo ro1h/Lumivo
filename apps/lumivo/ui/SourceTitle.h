@@ -20,10 +20,10 @@ inline bool isRemotePlaySource(const std::wstring& source) {
 }
 
 inline std::wstring windowTitleForSource(const std::wstring& source) {
-    if (source.empty()) return L"Lumivo – 本地实验版";
-    if (isCaptureCardSource(source)) return L"Lumivo – 采集卡 · LIVE";
+    if (source.empty()) return L"Lumivo – \u672c\u5730\u5b9e\u9a8c\u7248"; // Chinese title "local experimental build" (value checked by UiContractTests)
+    if (isCaptureCardSource(source)) return L"Lumivo – \u91c7\u96c6\u5361 · LIVE"; // Chinese title "capture card · LIVE"
     if (isRemotePlaySource(source)) return L"Lumivo – PS5 Remote Play";
-    if (source.starts_with(L"screen:")) return L"Lumivo – 屏幕采集 · LIVE";
+    if (source.starts_with(L"screen:")) return L"Lumivo – \u5c4f\u5e55\u91c7\u96c6 · LIVE"; // Chinese title "screen capture · LIVE"
     return L"Lumivo – " + std::filesystem::path(source).filename().wstring();
 }
 

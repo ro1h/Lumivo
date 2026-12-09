@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Regressions for reviewed facts crossing police knowledge/action boundaries."""
 from copy import deepcopy
 import json
@@ -70,39 +71,39 @@ class RelationsTests(unittest.TestCase):
         self.assertFalse(any(p.get('description') or p.get('name') for p in people))
 
     def test_taking_fire_without_eyes_does_not_attach_unknown_shooter_to_target(self):
-        self.apply(effect('appearance',{'subjectId':'jason_duval','name':'杰森','identityConfirmed':True}),
+        self.apply(effect('appearance',{'subjectId':'jason_duval','name':'\u6770\u68ee','identityConfirmed':True}),
                    effect('visual',{'subjectId':'jason_duval','state':'visual'}))
         snap=self.actual('audio_6306f0000_02074f84')
         self.assertIn(snap['visual']['state'],('visual','regained'))
         self.assertNotIn('threat',snap)
 
     def test_named_people_participate_in_bound_object_protection(self):
-        self.apply(effect('appearance',{'subjectId':'jason_duval','description':'健壮'}),
-                   effect('mobility',{'subjectId':'jason_duval','mode':'car','model':'已知车'}))
+        self.apply(effect('appearance',{'subjectId':'jason_duval','description':'\u5065\u58ee'}),
+                   effect('mobility',{'subjectId':'jason_duval','mode':'car','model':'\u5df2\u77e5\u8f66'}))
         snap=self.apply(effect('mobility',{'subjectId':'unattributed','mode':'foot'},subject_scope='unassigned'))
-        self.assertEqual(snap['mobility']['model'],'已知车')
+        self.assertEqual(snap['mobility']['model'],'\u5df2\u77e5\u8f66')
 
     def test_historical_person_does_not_replace_current_person(self):
-        self.apply(effect('appearance',{'subjectId':'jason_duval','description':'健壮'}))
-        snap=self.apply(effect('appearance',{'subjectId':'jason_duval','description':'瘦弱'},time='historical'))
-        self.assertEqual(snap['appearances'][0]['description'],'健壮')
+        self.apply(effect('appearance',{'subjectId':'jason_duval','description':'\u5065\u58ee'}))
+        snap=self.apply(effect('appearance',{'subjectId':'jason_duval','description':'\u7626\u5f31'},time='historical'))
+        self.assertEqual(snap['appearances'][0]['description'],'\u5065\u58ee')
         self.assertEqual(snap['appearances'][0]['updatedAt'],1)
 
     def test_clear_appearance_clears_current_storage_and_derived_knowledge(self):
-        self.apply(effect('appearance',{'subjectId':'jason_duval','name':'杰森','identityConfirmed':True}))
+        self.apply(effect('appearance',{'subjectId':'jason_duval','name':'\u6770\u68ee','identityConfirmed':True}))
         snap=self.apply(effect('clear',{'scope':'appearance'},operation='clear'))
         self.assertFalse(snap.get('appearances'))
         self.assertFalse(snap.get('appearance'))
 
     def test_identity_and_markings_are_recognizable_without_a_description(self):
-        for person in ({'subjectId':'jason_duval','name':'杰森','identityConfirmed':True},
-                       {'subjectId':'suspect_a','marking':'染料包墨迹'}):
+        for person in ({'subjectId':'jason_duval','name':'\u6770\u68ee','identityConfirmed':True},
+                       {'subjectId':'suspect_a','marking':'\u67d3\u6599\u5305\u58a8\u8ff9'}):
             snap=self.apply(effect('appearance',person),effect('wantedPhase',{'state':'heat'}),state=PoliceState())
             self.assertEqual(snap['wantedStyle']['state'],'heat_known')
 
     def test_threats_do_not_cross_people_or_downgrade_confirmed_weapon(self):
-        self.apply(effect('threat',{'subjectId':'suspect_a','certainty':'confirmed','label':'确认持械'}))
-        snap=self.apply(effect('threat',{'subjectId':'suspect_b','certainty':'suspected','label':'可能持械'}))
+        self.apply(effect('threat',{'subjectId':'suspect_a','certainty':'confirmed','label':'\u786e\u8ba4\u6301\u68b0'}))
+        snap=self.apply(effect('threat',{'subjectId':'suspect_b','certainty':'suspected','label':'\u53ef\u80fd\u6301\u68b0'}))
         self.assertEqual(snap['threat']['subjectId'],'suspect_a')
         self.assertEqual(snap['threat']['certainty'],'confirmed')
 
@@ -115,8 +116,8 @@ class RelationsTests(unittest.TestCase):
             self.assertEqual(snap['displayLocation']['updatedAt'],1)
 
     def test_additional_support_keeps_units_already_on_scene(self):
-        self.apply(effect('deployment',{'unit':'特警','stage':'on_scene'}))
-        snap=self.apply(effect('deployment',{'unit':'特警','stage':'requested','additional':True},time='future'))
+        self.apply(effect('deployment',{'unit':'\u7279\u8b66','stage':'on_scene'}))
+        snap=self.apply(effect('deployment',{'unit':'\u7279\u8b66','stage':'requested','additional':True},time='future'))
         self.assertEqual(snap['deployments'][0]['stage'],'on_scene')
         self.assertTrue(snap.get('deploymentPlans'))
 
@@ -127,9 +128,9 @@ class RelationsTests(unittest.TestCase):
         self.assertEqual(item['direction'],'outbound')
 
     def test_old_vehicle_tracker_does_not_follow_a_new_vehicle(self):
-        self.apply(effect('mobility',{'mode':'car','model':'旧车'},operation='replace'),
+        self.apply(effect('mobility',{'mode':'car','model':'\u65e7\u8f66'},operation='replace'),
                    effect('tracker',{'state':'active','active':True,'trackedObject':'vehicle'}))
-        snap=self.apply(effect('mobility',{'mode':'car','model':'新车'},operation='replace'))
+        snap=self.apply(effect('mobility',{'mode':'car','model':'\u65b0\u8f66'},operation='replace'))
         self.assertFalse(snap.get('tracker',{}).get('active'))
         self.assertNotEqual(snap.get('tracker',{}).get('state'),'active')
 
@@ -143,21 +144,21 @@ class RelationsTests(unittest.TestCase):
 
     def test_vehicle_sight_does_not_imply_person_appearance(self):
         snap=self.apply(effect('visual',{'state':'visual','targetKind':'vehicle'}),
-                        effect('mobility',{'mode':'car','model':'车辆'}))
+                        effect('mobility',{'mode':'car','model':'\u8f66\u8f86'}))
         self.assertFalse(any(p.get('known') for p in snap.get('appearances',[])))
 
     def test_late_independent_fact_survives_and_newer_conflicting_fact_wins(self):
-        self.apply(effect('mobility',{'mode':'car','model':'新车'}),at=11,channel='central')
-        snap=self.apply(effect('appearance',{'subjectId':'suspect_a','description':'健壮'}),at=10,channel='officer')
-        self.assertEqual(snap['appearances'][0]['description'],'健壮')
+        self.apply(effect('mobility',{'mode':'car','model':'\u65b0\u8f66'}),at=11,channel='central')
+        snap=self.apply(effect('appearance',{'subjectId':'suspect_a','description':'\u5065\u58ee'}),at=10,channel='officer')
+        self.assertEqual(snap['appearances'][0]['description'],'\u5065\u58ee')
         self.assertEqual(snap['appearances'][0]['updatedAt'],10)
-        self.assertEqual(snap['mobility']['model'],'新车')
+        self.assertEqual(snap['mobility']['model'],'\u65b0\u8f66')
         snap=self.apply(effect('mobility',{'mode':'foot'}),at=9,channel='late')
-        self.assertEqual(snap['mobility']['model'],'新车')
+        self.assertEqual(snap['mobility']['model'],'\u65b0\u8f66')
 
     def test_late_report_cannot_resurrect_information_before_clear(self):
         self.apply(effect('clear',{'scope':'all'},operation='clear'),at=20)
-        snap=self.apply(effect('appearance',{'subjectId':'suspect_a','description':'旧描述'}),at=19,channel='late')
+        snap=self.apply(effect('appearance',{'subjectId':'suspect_a','description':'\u65e7\u63cf\u8ff0'}),at=19,channel='late')
         self.assertFalse(snap.get('appearances'))
 
     def test_repeat_report_keeps_fact_clock_and_history_is_bounded(self):
@@ -169,17 +170,17 @@ class RelationsTests(unittest.TestCase):
         self.assertLessEqual(len(self.state._history),128)
 
     def test_scoped_person_clear_preserves_the_other_person_and_anonymous_report(self):
-        self.apply(effect('appearance',{'subjectId':'jason_duval','description':'健壮'}),
-                   effect('appearance',{'subjectId':'lucia_caminos','description':'短发'}),
-                   effect('appearance',{'subjectId':'unattributed','description':'未知归属描述'}))
+        self.apply(effect('appearance',{'subjectId':'jason_duval','description':'\u5065\u58ee'}),
+                   effect('appearance',{'subjectId':'lucia_caminos','description':'\u77ed\u53d1'}),
+                   effect('appearance',{'subjectId':'unattributed','description':'\u672a\u77e5\u5f52\u5c5e\u63cf\u8ff0'}))
         snap=self.apply(effect('clear',{'scope':'appearance','subjectId':'jason_duval'},operation='clear'))
         self.assertEqual([p['subjectId'] for p in snap['appearances']],['lucia_caminos'])
-        self.assertEqual(snap['appearance']['description'],'未知归属描述')
+        self.assertEqual(snap['appearance']['description'],'\u672a\u77e5\u5f52\u5c5e\u63cf\u8ff0')
 
     def test_post_clear_historical_reminder_does_not_resurrect_retracted_identity(self):
-        self.apply(effect('appearance',{'subjectId':'jason_duval','description':'错误匹配'}))
+        self.apply(effect('appearance',{'subjectId':'jason_duval','description':'\u9519\u8bef\u5339\u914d'}))
         self.apply(effect('clear',{'scope':'appearance','subjectId':'jason_duval'},operation='clear'))
-        snap=self.apply(effect('appearance',{'subjectId':'jason_duval','description':'错误匹配'},time='historical'))
+        snap=self.apply(effect('appearance',{'subjectId':'jason_duval','description':'\u9519\u8bef\u5339\u914d'},time='historical'))
         self.assertFalse(snap.get('appearances'))
 
     def test_ambiguous_old_observer_is_not_proof_another_unit_still_sees_target(self):
@@ -196,10 +197,10 @@ class RelationsTests(unittest.TestCase):
         self.assertFalse(snap.get('appearance',{}).get('known'))
 
     def test_generic_knowledge_does_not_overwrite_actual_description_or_get_retimed(self):
-        self.apply(effect('appearance',{'subjectId':'suspect_a','description':'短发'}),
+        self.apply(effect('appearance',{'subjectId':'suspect_a','description':'\u77ed\u53d1'}),
                    effect('visual',{'subjectId':'suspect_a','state':'visual','targetKind':'person'}))
-        snap=self.apply(effect('deployment',{'unit':'特警','stage':'en_route'}))
-        self.assertEqual(snap['appearances'][0]['description'],'短发')
+        snap=self.apply(effect('deployment',{'unit':'\u7279\u8b66','stage':'en_route'}))
+        self.assertEqual(snap['appearances'][0]['description'],'\u77ed\u53d1')
         self.assertEqual(snap['appearances'][0]['updatedAt'],1)
         self.assertEqual(snap['appearances'][0]['knownUpdatedAt'],1)
 
@@ -228,8 +229,8 @@ class RelationsTests(unittest.TestCase):
         # concatenation nor the fact that both branches are complete is proof
         # which identity the shared recording confirms.
         doc['ui_annotation']['contextual_effects']=[
-            effect('appearance',{'subjectId':'jason_duval','name':'杰森','identityConfirmed':True}),
-            effect('appearance',{'subjectId':'lucia_caminos','name':'露西娅','identityConfirmed':True})]
+            effect('appearance',{'subjectId':'jason_duval','name':'\u6770\u68ee','identityConfirmed':True}),
+            effect('appearance',{'subjectId':'lucia_caminos','name':'\u9732\u897f\u5a05','identityConfirmed':True})]
         self.assertEqual(project(doc)['_ui_effects'],[])
         doc['confirmed']['native_rule_hashes']=['5da5d9ac']
         doc['confirmed']['events']=doc['confirmed']['events'][:1]
@@ -241,7 +242,7 @@ class RelationsTests(unittest.TestCase):
 
     def test_initial_global_clear_is_still_a_barrier_against_old_reminders(self):
         self.apply(effect('clear',{'scope':'all'},operation='clear'))
-        snap=self.apply(effect('appearance',{'subjectId':'suspect_a','description':'旧案描述'},time='historical'))
+        snap=self.apply(effect('appearance',{'subjectId':'suspect_a','description':'\u65e7\u6848\u63cf\u8ff0'},time='historical'))
         self.assertFalse(snap.get('appearances'))
 
     def test_permission_to_disengage_is_not_an_inbound_unit(self):

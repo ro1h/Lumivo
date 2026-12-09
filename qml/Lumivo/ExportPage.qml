@@ -17,10 +17,10 @@ VPage {
     property int dropIndex: -1
     property real dragY: 0
     function stateText(state, progress, inspecting) {
-        if (state === "ready") return inspecting ? qsTr("正在读取轨道…") : qsTr("待导出")
-        if (state === "queued") return qsTr("等待导出")
-        if (state === "running") return qsTr("导出中 ") + (progress * 100).toFixed(0) + "%"
-        return ({done: qsTr("已完成"), failed: qsTr("失败 · 点击重试"), cancelled: qsTr("已取消 · 可重新开始")})[state] || state
+        if (state === "ready") return inspecting ? qsTr("Reading tracks…") : qsTr("Waiting to export")
+        if (state === "queued") return qsTr("Waiting to export")
+        if (state === "running") return qsTr("Exporting ") + (progress * 100).toFixed(0) + "%"
+        return ({done: qsTr("Finished"), failed: qsTr("Failed · click to retry"), cancelled: qsTr("Cancelled · can start again")})[state] || state
     }
     function preview(id) {
         if (compact) compactTab = 1
@@ -94,13 +94,13 @@ VPage {
         id: head
         x: 12; y: 12 + root.topChromeInset; width: parent.width - 24; height: 32
         spacing: 12
-        VH2 { text: qsTr("导出") }
-        Text { visible: !root.compact; text: qsTr("先整理文件，再按顺序导出"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+        VH2 { text: qsTr("Export") }
+        Text { visible: !root.compact; text: qsTr("Arrange the files first, then export them in order"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
         Item { Layout.fillWidth: true }
         VSeg {
             objectName: "export-tabs"
             visible: root.compact
-            options: [{id: "0", label: qsTr("文件")}, {id: "1", label: qsTr("预览")}, {id: "2", label: qsTr("设置")}]
+            options: [{id: "0", label: qsTr("File")}, {id: "1", label: qsTr("Preview")}, {id: "2", label: qsTr("Settings")}]
             current: String(root.compactTab)
             onPicked: id => root.compactTab = Number(id)
         }
@@ -115,10 +115,10 @@ VPage {
         RowLayout {
             id: queueHead
             x: 10; y: 10; width: parent.width - 20; height: 30; spacing: 5
-            Text { text: qsTr("队列 ") + lumivo.exportQueueModel.count; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 12 }
+            Text { text: qsTr("Queue ") + lumivo.exportQueueModel.count; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 12 }
             Item { Layout.fillWidth: true }
-            VButton { objectName: "export-add-files"; text: qsTr("添加"); iconName: "plus"; onClicked: lumivo.addExportFilesDialog() }
-            VButton { objectName: "export-clear-queue"; ghost: true; text: lumivo.exportRunning ? qsTr("清空等待") : qsTr("清空"); onClicked: lumivo.exportQueueModel.clearWaiting() }
+            VButton { objectName: "export-add-files"; text: qsTr("Add"); iconName: "plus"; onClicked: lumivo.addExportFilesDialog() }
+            VButton { objectName: "export-clear-queue"; ghost: true; text: lumivo.exportRunning ? qsTr("Clear waiting") : qsTr("Clear"); onClicked: lumivo.exportQueueModel.clearWaiting() }
         }
         ListView {
             id: queueList
@@ -199,8 +199,8 @@ VPage {
                 width: Math.max(1, parent.width - 24)
                 visible: lumivo.exportQueueModel.count === 0
                 spacing: 8
-                Text { width: parent.width; text: root.compact ? qsTr("添加或拖入多个视频") : qsTr("添加或拖入多个视频\n添加后不会立即导出"); horizontalAlignment: Text.AlignHCenter; color: Theme.t3; wrapMode: Text.Wrap; font.family: Theme.fontUi; font.pixelSize: 12 }
-                VButton { anchors.horizontalCenter: parent.horizontalCenter; visible: lumivo.hasSource && !lumivo.isCapture && queueList.height > 80; text: qsTr("添加当前文件"); onClicked: lumivo.addCurrentExportFile() }
+                Text { width: parent.width; text: root.compact ? qsTr("Add or drop several videos") : qsTr("Add or drop several videos\nAdding does not start the export"); horizontalAlignment: Text.AlignHCenter; color: Theme.t3; wrapMode: Text.Wrap; font.family: Theme.fontUi; font.pixelSize: 12 }
+                VButton { anchors.horizontalCenter: parent.horizontalCenter; visible: lumivo.hasSource && !lumivo.isCapture && queueList.height > 80; text: qsTr("Add current file"); onClicked: lumivo.addCurrentExportFile() }
             }
         }
         Timer {
@@ -230,7 +230,7 @@ VPage {
             contentWidth: availableWidth
             clip: true
             // A ScrollView's own bar is placed by the style; a replacement must place
-            // itself, or it sits at the top-left corner under 输出设置 (2026-10-05).
+            // itself, or it sits at the top-left corner under Output settings (2026-10-05).
             ScrollBar.vertical: ExportScrollBar {
                 id: settingsBar
                 parent: settingsScroll
@@ -244,25 +244,25 @@ VPage {
                 // changes wrapped height and can toggle the bar in a polish loop.
                 width: Math.max(1, settingsScroll.availableWidth - settingsBar.width - 2)
                 spacing: 10
-                VH2 { text: qsTr("输出设置"); font.pixelSize: 14 }
-                VRow { label: qsTr("类型"); VSeg { options: [{id: "video", label: qsTr("视频")}, {id: "image", label: qsTr("图片")}]; current: root.exportKind; onPicked: id => root.exportKind = id } }
+                VH2 { text: qsTr("Output settings"); font.pixelSize: 14 }
+                VRow { label: qsTr("Type"); VSeg { options: [{id: "video", label: qsTr("Video")}, {id: "image", label: qsTr("Image")}]; current: root.exportKind; onPicked: id => root.exportKind = id } }
                 VGroup {
                     visible: root.exportKind === "video"
-                    VRow { label: qsTr("封装"); VSeg { objectName: "export-container"; options: [{id: "0", label: "MP4"}, {id: "1", label: "MKV"}]; current: String(lumivo.exportContainer); onPicked: id => lumivo.exportContainer = Number(id) } }
-                    VRow { label: qsTr("视频编码"); VSeg { options: [{id: "0", label: "H.264"}, {id: "1", label: "HEVC"}]; current: lumivo.exportHevc ? "1" : "0"; onPicked: id => lumivo.exportHevc = id === "1" } }
+                    VRow { label: qsTr("Container"); VSeg { objectName: "export-container"; options: [{id: "0", label: "MP4"}, {id: "1", label: "MKV"}]; current: String(lumivo.exportContainer); onPicked: id => lumivo.exportContainer = Number(id) } }
+                    VRow { label: qsTr("Video codec"); VSeg { options: [{id: "0", label: "H.264"}, {id: "1", label: "HEVC"}]; current: lumivo.exportHevc ? "1" : "0"; onPicked: id => lumivo.exportHevc = id === "1" } }
                     VRow {
-                        label: qsTr("分辨率")
+                        label: qsTr("Resolution")
                         Choice {
                             objectName: "export-resolution"
-                            options: [{id: "-1", label: qsTr("跟随增强预设")}, {id: "0", label: qsTr("源尺寸")}, {id: "1", label: "2K"}, {id: "2", label: "4K"}, {id: "4", label: "5K"}, {id: "5", label: "6K"}, {id: "6", label: "7K"}, {id: "3", label: "8K"}]
+                            options: [{id: "-1", label: qsTr("Follow the enhancement preset")}, {id: "0", label: qsTr("Source size")}, {id: "1", label: "2K"}, {id: "2", label: "4K"}, {id: "4", label: "5K"}, {id: "5", label: "6K"}, {id: "6", label: "7K"}, {id: "3", label: "8K"}]
                             selected: String(lumivo.exportSrTargetIndex)
                             onPicked: id => lumivo.exportSrTargetIndex = Number(id)
                         }
                     }
-                    VRow { label: qsTr("质量策略"); VSeg { options: [{id: "0", label: "CBR"}, {id: "1", label: "VBR"}, {id: "2", label: "CQ"}]; current: String(lumivo.exportRateControl); onPicked: id => lumivo.exportRateControl = Number(id) } }
+                    VRow { label: qsTr("Rate control"); VSeg { options: [{id: "0", label: "CBR"}, {id: "1", label: "VBR"}, {id: "2", label: "CQ"}]; current: String(lumivo.exportRateControl); onPicked: id => lumivo.exportRateControl = Number(id) } }
                     VRow {
                         visible: lumivo.exportRateControl !== 2
-                        label: qsTr("码率 Mbps")
+                        label: qsTr("Bitrate (Mbps)")
                         Basic.TextField {
                             id: bitrateEditor
                             objectName: "export-bitrate-field"
@@ -287,21 +287,21 @@ VPage {
                             }
                         }
                     }
-                    Note { text: lumivo.exportRateControl === 2 ? qsTr("CQ 使用恒定质量；文件大小随画面复杂度变化。") : qsTr("目标码率 1–300 Mbps；VBR 的实际平均码率随画面复杂度变化。") }
-                    VRow { label: qsTr("增强预设"); Choice { options: lumivo.presetChoices; selected: String((lumivo.presetChoices.find(o => o.label === lumivo.exportPresetName) || {id: "-1"}).id); onPicked: id => lumivo.selectExportPreset(Number(id)) } }
+                    Note { text: lumivo.exportRateControl === 2 ? qsTr("CQ keeps quality constant; file size follows how complex the picture is.") : qsTr("Target bitrate: 1–300 Mbps. Actual VBR average bitrate varies with scene complexity.") }
+                    VRow { label: qsTr("Enhancement preset"); Choice { options: lumivo.presetChoices; selected: String((lumivo.presetChoices.find(o => o.label === lumivo.exportPresetName) || {id: "-1"}).id); onPicked: id => lumivo.selectExportPreset(Number(id)) } }
                 }
                 VGroup {
                     visible: root.exportKind === "video"
-                    Note { text: lumivo.exportQueueModel.selectedId ? qsTr("所选文件的音轨与内嵌字幕") : qsTr("默认保留全部轨道；点击左侧文件可单独选择。") }
+                    Note { text: lumivo.exportQueueModel.selectedId ? qsTr("Audio tracks and embedded subtitles of the selected file") : qsTr("Keeps all tracks by default; click a file on the left to choose separately.") }
                     VRow {
-                        label: qsTr("音轨")
+                        label: qsTr("Audio tracks")
                         enabled: lumivo.exportSelectionEditable
-                        Choice { options: [{id: "1", label: qsTr("保留全部")}, {id: "2", label: qsTr("选择轨道")}, {id: "3", label: qsTr("不保留")}]; selected: String(lumivo.exportAudioPolicy); onPicked: id => lumivo.setExportTrackPolicy(true, Number(id)) }
+                        Choice { options: [{id: "1", label: qsTr("Keep all")}, {id: "2", label: qsTr("Choose tracks")}, {id: "3", label: qsTr("Don't keep")}]; selected: String(lumivo.exportAudioPolicy); onPicked: id => lumivo.setExportTrackPolicy(true, Number(id)) }
                     }
                     VRow {
-                        label: qsTr("内嵌字幕")
+                        label: qsTr("Embedded subtitles")
                         enabled: lumivo.exportSelectionEditable
-                        Choice { options: [{id: "1", label: qsTr("保留全部")}, {id: "2", label: qsTr("选择轨道")}, {id: "3", label: qsTr("不保留")}]; selected: String(lumivo.exportSubtitlePolicy); onPicked: id => lumivo.setExportTrackPolicy(false, Number(id)) }
+                        Choice { options: [{id: "1", label: qsTr("Keep all")}, {id: "2", label: qsTr("Choose tracks")}, {id: "3", label: qsTr("Don't keep")}]; selected: String(lumivo.exportSubtitlePolicy); onPicked: id => lumivo.setExportTrackPolicy(false, Number(id)) }
                     }
                     Repeater {
                         model: lumivo.exportTracks
@@ -328,20 +328,20 @@ VPage {
                             Note { text: modelData.action; color: modelData.compatible ? Theme.t3 : Theme.err }
                         }
                     }
-                    Note { text: qsTr("音轨直接复制，不改变声道数。MKV 可保留 ASS 样式和字体；“保留全部”时当前封装装不下的轨道会跳过并提示，手动选中的轨道装不下会报错。") }
+                    Note { text: qsTr("Audio tracks are copied as they are; the channel count does not change. MKV can keep ASS styling and fonts. With Keep all, tracks the current container cannot hold are skipped and reported; a track you chose by hand that cannot be held is an error.") }
                 }
                 VGroup {
                     visible: root.exportKind === "image"
-                    VButton { Layout.fillWidth: true; text: qsTr("导出当前画面"); enabled: lumivo.hasSource && !lumivo.imageBatchActive; onClicked: lumivo.saveFrameDialog() }
-                    VButton { Layout.fillWidth: true; text: qsTr("批量处理图片…"); enabled: !lumivo.imageBatchActive; onClicked: lumivo.exportImagesDialog() }
+                    VButton { Layout.fillWidth: true; text: qsTr("Export the current picture"); enabled: lumivo.hasSource && !lumivo.imageBatchActive; onClicked: lumivo.saveFrameDialog() }
+                    VButton { Layout.fillWidth: true; text: qsTr("Process images in a batch…"); enabled: !lumivo.imageBatchActive; onClicked: lumivo.exportImagesDialog() }
                     Note { text: lumivo.imageBatchStatus }
-                    VButton { visible: lumivo.imageBatchActive; text: qsTr("取消图片批次"); onClicked: lumivo.cancelImageBatch() }
+                    VButton { visible: lumivo.imageBatchActive; text: qsTr("Cancel image batch"); onClicked: lumivo.cancelImageBatch() }
                 }
-                Note { visible: root.exportKind === "video"; text: qsTr("点击开始时冻结本批设置。") + (lumivo.preferences.exportStopsPlayback !== false ? qsTr("开始导出时会关闭正在播放的内容，显卡全部留给导出。") : qsTr("导出期间可以继续预览其他文件，会和导出抢显卡。")) }
-                VRow { label: qsTr("导出时关闭正在播放的内容"); VSwitch { objectName: "export-stop-playback"; checked: lumivo.preferences.exportStopsPlayback !== false; onToggled: v => lumivo.setPreference("exportStopsPlayback", v) } }
-                VButton { objectName: "export-target"; Layout.fillWidth: true; iconName: "folder"; text: qsTr("选择保存目录…"); onClicked: lumivo.chooseExportPath() }
+                Note { visible: root.exportKind === "video"; text: qsTr("Clicking Start freezes this batch's settings. ") + (lumivo.preferences.exportStopsPlayback !== false ? qsTr("Starting an export closes what is playing so the whole GPU goes to the export.") : qsTr("Other files can still be previewed during export; they compete with it for the GPU.")) }
+                VRow { label: qsTr("Close what is playing when exporting"); VSwitch { objectName: "export-stop-playback"; checked: lumivo.preferences.exportStopsPlayback !== false; onToggled: v => lumivo.setPreference("exportStopsPlayback", v) } }
+                VButton { objectName: "export-target"; Layout.fillWidth: true; iconName: "folder"; text: qsTr("Choose a save folder…"); onClicked: lumivo.chooseExportPath() }
                 Note { text: lumivo.exportTarget; wrapMode: Text.WrapAnywhere }
-                VRow { label: qsTr("完成提示音"); VSwitch { objectName: "export-sound"; checked: lumivo.exportCompletionSound; onToggled: v => lumivo.exportCompletionSound = v } }
+                VRow { label: qsTr("Completion sound"); VSwitch { objectName: "export-sound"; checked: lumivo.exportCompletionSound; onToggled: v => lumivo.exportCompletionSound = v } }
             }
         }
     }
@@ -362,11 +362,11 @@ VPage {
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 Text { visible: root.compact; Layout.fillWidth: true; text: lumivo.exportStatus; color: Theme.t2; elide: Text.ElideRight; font.pixelSize: 11 }
-                VButton { objectName: "export-start"; Layout.fillWidth: !root.compact; primary: !lumivo.exportRunning; text: lumivo.exportRunning ? (lumivo.exportPaused ? qsTr("继续导出") : qsTr("暂停导出")) : qsTr("开始导出 ") + lumivo.exportReadyCount + qsTr(" 项"); enabled: root.exportKind === "video" && (lumivo.exportRunning || (lumivo.exportReadyCount > 0 && (lumivo.exportRateControl === 2 || bitrateEditor.acceptableInput))); onClicked: lumivo.exportRunning ? lumivo.pauseExport(!lumivo.exportPaused) : lumivo.startExport() }
-                VButton { objectName: "export-cancel"; visible: lumivo.exportRunning; text: qsTr("取消"); onClicked: lumivo.cancelExport() }
+                VButton { objectName: "export-start"; Layout.fillWidth: !root.compact; primary: !lumivo.exportRunning; text: lumivo.exportRunning ? (lumivo.exportPaused ? qsTr("Continue export") : qsTr("Pause export")) : qsTr("Start export ") + lumivo.exportReadyCount + qsTr(" items"); enabled: root.exportKind === "video" && (lumivo.exportRunning || (lumivo.exportReadyCount > 0 && (lumivo.exportRateControl === 2 || bitrateEditor.acceptableInput))); onClicked: lumivo.exportRunning ? lumivo.pauseExport(!lumivo.exportPaused) : lumivo.startExport() }
+                VButton { objectName: "export-cancel"; visible: lumivo.exportRunning; text: qsTr("Cancel"); onClicked: lumivo.cancelExport() }
             }
             // The one remaining-time readout (the old page had two); it holds still while paused.
-            Note { objectName: "export-eta"; visible: !root.compact; text: lumivo.exportRunning ? qsTr("已编码 ") + lumivo.exportEncoded + qsTr(" 帧") + (lumivo.exportPaused ? qsTr(" · 已暂停") : lumivo.exportEtaSeconds > 0 ? qsTr(" · 当前文件剩余约 ") + lumivo.formatTime(lumivo.exportEtaSeconds) : "") + qsTr(" · 等待 ") + lumivo.exportQueueCount + qsTr(" 项") : qsTr("取消后可重新开始；已完成文件会跳过。") }
+            Note { objectName: "export-eta"; visible: !root.compact; text: lumivo.exportRunning ? qsTr("Encoded ") + lumivo.exportEncoded + qsTr(" frames") + (lumivo.exportPaused ? qsTr(" · paused") : lumivo.exportEtaSeconds > 0 ? qsTr(" · current file, about ") + lumivo.formatTime(lumivo.exportEtaSeconds) : "") + qsTr(" · waiting ") + lumivo.exportQueueCount + qsTr(" items") : qsTr("After cancelling you can start again; finished files are skipped.") }
         }
     }
 
@@ -387,7 +387,7 @@ VPage {
             id: videoArea
             objectName: "videoArea"
             anchors.fill: parent
-            // 分屏对比 on the export preview: drag the divider across the picture.
+            // Split compare on the export preview: drag the divider across the picture.
             MouseArea {
                 objectName: "export-compare-drag"
                 anchors.fill: parent
@@ -414,7 +414,7 @@ VPage {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 visible: !lumivo.hasSource
-                text: lumivo.exportRunning ? qsTr("导出进行中，预览已关闭，显卡留给导出") + "\n" + qsTr("点左侧文件可重新预览（会和导出抢显卡）") : qsTr("点左侧文件预览")
+                text: lumivo.exportRunning ? qsTr("Exporting; preview closed so the GPU goes to the export") + "\n" + qsTr("Click a file on the left to preview it again (it competes with the export for the GPU)") : qsTr("Click a file on the left to preview")
                 color: Theme.t3
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fsH3
@@ -422,7 +422,7 @@ VPage {
             // .exp .compare .lb: which side is which. Each label is cut out of the
             // native video (videoCover) so it shows above the picture.
             Repeater {
-                model: lumivo.compareMode === 2 && lumivo.hasSource ? [{ t: qsTr("原画"), left: true }, { t: qsTr("增强后（预览）"), left: false }] : []
+                model: lumivo.compareMode === 2 && lumivo.hasSource ? [{ t: qsTr("Original"), left: true }, { t: qsTr("Enhanced (preview)"), left: false }] : []
                 delegate: Rectangle {
                     required property var modelData
                     objectName: "export-compare-label-" + (modelData.left ? "left" : "right")
@@ -450,7 +450,7 @@ VPage {
         color: Theme.card
         border.width: 1
         border.color: Theme.stroke
-        // 入点 / 出点 (user request 2026-09-29): play or scrub to a spot, then
+        // In point / Out point (user request 2026-09-29): play or scrub to a spot, then
         // mark it. One timeline shows the playhead, the kept range and both marks.
         readonly property bool editable: lumivo.hasSource && lumivo.exportSelectionEditable && lumivo.duration > 0
         readonly property real inAt: lumivo.exportTrimStart
@@ -579,17 +579,17 @@ VPage {
                     color: Theme.t2; font.family: Theme.fontMono; font.pixelSize: Theme.fsSmall
                 }
 
-                VButton { objectName: "export-mark-in"; text: qsTr("入点 I"); enabled: trimCard.editable; onClicked: trimCard.markIn() }
-                VButton { objectName: "export-mark-out"; text: qsTr("出点 O"); enabled: trimCard.editable; onClicked: trimCard.markOut() }
+                VButton { objectName: "export-mark-in"; text: qsTr("In I"); enabled: trimCard.editable; onClicked: trimCard.markIn() }
+                VButton { objectName: "export-mark-out"; text: qsTr("Out O"); enabled: trimCard.editable; onClicked: trimCard.markOut() }
                 VSeg {
                     objectName: "export-compare"
-                    options: [{ id: "0", label: qsTr("增强") }, { id: "2", label: qsTr("对比") }]
+                    options: [{ id: "0", label: qsTr("Enhanced") }, { id: "2", label: qsTr("Compare") }]
                     current: lumivo.compareMode === 2 ? "2" : "0"
                     onPicked: id => lumivo.compareMode = Number(id)
                 }
                 VButton {
                     objectName: "export-mark-clear"
-                    text: qsTr("清除"); ghost: true
+                    text: qsTr("Clear"); ghost: true
                     enabled: trimCard.editable && (lumivo.exportTrimStart > 0 || lumivo.exportTrimEnd > 0)
                     onClicked: { lumivo.exportTrimStart = 0; lumivo.exportTrimEnd = 0 }
                 }
@@ -598,7 +598,7 @@ VPage {
             Text {
                 Layout.fillWidth: true
                 visible: !root.compact
-                text: qsTr("导出 ") + lumivo.formatTime(trimCard.inAt) + " – " + lumivo.formatTime(trimCard.outAt)
+                text: qsTr("Export ") + lumivo.formatTime(trimCard.inAt) + " – " + lumivo.formatTime(trimCard.outAt)
                 color: Theme.t2; font.family: Theme.fontMono; font.pixelSize: 11
                 elide: Text.ElideRight
             }

@@ -151,7 +151,8 @@ class AssetReferences:
             bank = meta['voice_group'], meta['bank_offset_hex']
             if self.bank != bank:
                 self.entries = self.reader.streams(
-                    (self.root/'原始音频包'/bank[0]/(bank[1]+'.awc')).read_bytes())
+                    # Chinese asset folder name for the raw audio banks (escaped).
+                    (self.root/'\u539f\u59cb\u97f3\u9891\u5305'/bank[0]/(bank[1]+'.awc')).read_bytes())
                 self.bank = bank
             entry = self.entries[meta['stream_index']]
             x = preparation_mono(self.decoder.decode(entry), entry[2], self.rate)

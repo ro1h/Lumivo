@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 import tempfile
 from dataclasses import replace
 from pathlib import Path
@@ -27,7 +28,7 @@ class PrecisionPolicyTests(unittest.TestCase):
             lib,_=fixture(Path(directory))
             try:
                 pcm=voiced_pcm(lib)
-                for rival,expected in ((0,'第一段长话'),(15,'')):
+                for rival,expected in ((0,'\u7b2c\u4e00\u6bb5\u957f\u8bdd'),(15,'')):
                     display=Display();engine=ConversationEngine(lib,display)
                     candidate=replace(match('a1',101.3,1.3),runner_up=rival)
                     with patch.object(lib,'evidence',return_value=Evidence(discovery=candidate)),patch.object(engine.scoped,'support',return_value={'accepted':True,'strong':True}):
@@ -42,7 +43,7 @@ class PrecisionPolicyTests(unittest.TestCase):
                 d=Display();engine=ConversationEngine(lib,d);pcm=voiced_pcm(lib)
                 with patch.object(lib,'evidence',side_effect=lambda y,end,*a: Evidence(discovery=match('a1',end,end-100))),patch.object(engine.scoped,'support',return_value={'accepted':True,'strong':False}):
                     engine.step(pcm,101.3);self.assertEqual(d.snapshot(101.3)['translated_text'],'')
-                    engine.step(pcm,101.8);self.assertEqual(d.snapshot(101.8)['translated_text'],'第一段长话')
+                    engine.step(pcm,101.8);self.assertEqual(d.snapshot(101.8)['translated_text'],'\u7b2c\u4e00\u6bb5\u957f\u8bdd')
             finally:lib.close()
 
     def test_confirmed_natural_segment_survives_acoustic_expiry_until_its_end(self):
@@ -56,9 +57,9 @@ class PrecisionPolicyTests(unittest.TestCase):
                 channel.resource=SimpleNamespace(config=lib.cfg,id='npc',priority=20)
                 channel.published=d;channel.presentation=channel.presentation_token=None
                 shown=channel.caption(101.5,0.)
-                self.assertEqual(shown['translated_text'],'第一段长话')
+                self.assertEqual(shown['translated_text'],'\u7b2c\u4e00\u6bb5\u957f\u8bdd')
                 self.assertEqual(shown['valid_until_us'],102000000)
-                self.assertEqual(channel.caption(101.9,0.)['translated_text'],'第一段长话')
+                self.assertEqual(channel.caption(101.9,0.)['translated_text'],'\u7b2c\u4e00\u6bb5\u957f\u8bdd')
                 self.assertIsNone(channel.caption(102.,0.))
             finally:lib.close()
 
@@ -127,7 +128,7 @@ class PrecisionPolicyTests(unittest.TestCase):
                 engine.state.observe(match('a1',101.8,1.8))
                 with patch.object(lib,'evidence',return_value=Evidence()),patch.object(engine.scoped,'match',return_value=None):
                     engine.step(voiced_pcm(lib,-45.),102.4)
-                self.assertEqual(d.snapshot(102.4)['translated_text'],'对！')
+                self.assertEqual(d.snapshot(102.4)['translated_text'],'\u5bf9\uff01')
                 self.assertEqual(d.conversation['mode'],'predicted')
                 self.assertEqual(d.conversation['audibility']['threshold_db'],-48.)
                 self.assertEqual(engine.statistics['context_matches'],0)
@@ -179,7 +180,7 @@ class PrecisionPolicyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             lib,_=fixture(Path(directory))
             try:
-                with lib.db:lib.db.execute("UPDATE cue SET src='No.',zh='不。' WHERE n=?",(lib.by_id['b1other'],))
+                with lib.db:lib.db.execute("UPDATE cue SET src='No.',zh='\u4e0d\u3002' WHERE n=?",(lib.by_id['b1other'],))
                 d=Display();engine=ConversationEngine(lib,d)
                 engine.state.observe(match('a1',101.8,1.8))
                 with patch.object(lib,'evidence',return_value=Evidence()),patch.object(engine.scoped,'match',return_value=None):

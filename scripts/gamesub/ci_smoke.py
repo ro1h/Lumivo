@@ -35,8 +35,9 @@ def make_fixture(work, db, cfg):
     with closing(library.db), library.db:
         library.add(reference, AUDIO_ID, 'Generated CI signal')
         library.db.executemany("INSERT INTO cue VALUES(?,?,?,?,?,NULL)", [
-            (library.by_id[AUDIO_ID], 0, 6.4, 'Synthetic test caption.', '合成信号测试字幕。'),
-            (library.by_id[AUDIO_ID], 6.4, 12, 'Caption after the gap.', '音频恢复后的字幕。'),
+            # Chinese translation captions (escaped) for the synthetic fixture.
+            (library.by_id[AUDIO_ID], 0, 6.4, 'Synthetic test caption.', '\u5408\u6210\u4fe1\u53f7\u6d4b\u8bd5\u5b57\u5e55\u3002'),
+            (library.by_id[AUDIO_ID], 6.4, 12, 'Caption after the gap.', '\u97f3\u9891\u6062\u590d\u540e\u7684\u5b57\u5e55\u3002'),
         ])
     clip = samples[rate:8 * rate]
     # Render a cropped, quieter excerpt with background noise on a different

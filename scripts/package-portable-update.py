@@ -42,7 +42,7 @@ def check_vendor_vfg_paths(flavor, version, paths):
     dml_runtime = {name for name in names if name.startswith("runtime/vfg-dml/")}
     amd_manifest = "runtime/amd-vfg-runtime-manifest.json"
     if flavor == "NVIDIA":
-        # 2.2.4+ unifies VFG ("性能优化版" DirectML + HLSL) across NVIDIA and AMD;
+        # 2.2.4+ unifies VFG (the "performance optimised" DirectML + HLSL edition) across NVIDIA and AMD;
         # NVIDIA packages may include DirectML/ORT DLLs in runtime/vfg-dml/ or runtime/amd-vfg/.
         if ver < (2, 2, 4) and (amd_runtime or amd_manifest in names):
             raise ValueError("NVIDIA package contains AMD VFG runtime files")
@@ -141,10 +141,11 @@ def wrap(args):
                     or source.stat().st_size != row["size"] or digest(source) != row["sha256"].lower()):
                 raise ValueError(f"stage file does not match publisher audit: {name}")
             bundle.write(source, f"{version_path}/{name}")
+        # Bilingual START-HERE text: the Chinese half is written with escapes.
         bundle.writestr(f"{prefix}/START-HERE.txt",
-                        "运行 Lumivo.exe。2.1.9 用户先退出旧版，再按需复制旧目录中的\n"
-                        "runtime_local/user-data-2.0.0 与 runtime_local/luts 到新版根目录的 runtime_local。\n"
-                        "设置 → 关于 → 检查更新 → 立即更新。安装就绪后点立即重启。\n\n"
+                        "\u8fd0\u884c Lumivo.exe\u30022.1.9 \u7528\u6237\u5148\u9000\u51fa\u65e7\u7248\uff0c\u518d\u6309\u9700\u590d\u5236\u65e7\u76ee\u5f55\u4e2d\u7684\n"
+                        "runtime_local/user-data-2.0.0 \u4e0e runtime_local/luts \u5230\u65b0\u7248\u6839\u76ee\u5f55\u7684 runtime_local\u3002\n"
+                        "\u8bbe\u7f6e → \u5173\u4e8e → \u68c0\u67e5\u66f4\u65b0 → \u7acb\u5373\u66f4\u65b0\u3002\u5b89\u88c5\u5c31\u7eea\u540e\u70b9\u7acb\u5373\u91cd\u542f\u3002\n\n"
                         "Start Lumivo.exe. To migrate from 2.1.9, close it, then copy\n"
                         "runtime_local/user-data-2.0.0 and runtime_local/luts to this folder's runtime_local.\n"
                         "Settings → About → Check for updates → Update now. Click Restart now when ready.\n")

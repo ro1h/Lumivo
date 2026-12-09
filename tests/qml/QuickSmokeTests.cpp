@@ -202,7 +202,7 @@ QtObject {
     property int fsrSrSharpness: 0
     property int fsrSrVersion: 0
     property string fsrSrProviderText: ""
-    property var srBackendChoices: [{id:"rtx",label:"RTX VSR"},{id:"rtx-db",label:"1:1 AI 去模糊"},{id:"5",label:"FSR"}]
+    property var srBackendChoices: [{id:"rtx",label:"RTX VSR"},{id:"rtx-db",label:"1:1 AI Deblur"},{id:"5",label:"FSR"}]
     function srAlgorithmOf(q) {
         if (q >= 12 && q <= 15) return "rtx-db"
         if (q >= 1 && q <= 4) return "rtx"
@@ -213,7 +213,7 @@ QtObject {
         if (q >= 1 && q <= 4) return q - 1
         return 0
     }
-    function srTierChoices(q) { return [{id:"0",label:"低"},{id:"1",label:"中"},{id:"2",label:"高"},{id:"3",label:"超高"}] }
+    function srTierChoices(q) { return [{id:"0",label:"Low"},{id:"1",label:"Medium"},{id:"2",label:"High"},{id:"3",label:"Ultra"}] }
     function srQualityFor(alg, tier) {
         if (alg === "rtx-db") return 12 + tier
         if (alg === "rtx") return 1 + tier

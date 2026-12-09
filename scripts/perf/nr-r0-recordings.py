@@ -3,7 +3,8 @@ from pathlib import Path
 import datetime, hashlib, json, os, re, subprocess, sys
 from PIL import Image, ImageChops, ImageStat
 
-BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
+# The project folder name in this path is Chinese ("project"), written with escapes.
+BASE=Path('E:/\u9879\u76ee/Lumivo');TASK='perf-nr-20261004'
 label=sys.argv[1];assert label.replace('-','').isalnum()
 review_label=sys.argv[2] if len(sys.argv)>2 else 'v1';assert review_label.replace('-','').isalnum()
 root=BASE/'logs'/TASK/label

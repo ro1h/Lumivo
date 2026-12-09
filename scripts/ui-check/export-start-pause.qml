@@ -38,7 +38,8 @@
                 const later = lumivo.exportEtaSeconds
                 lumivo.logUi("uitest", "UITEST_NOTE paused 6s later eta=" + later.toFixed(1) + " paused=" + lumivo.exportPaused)
                 if (Math.abs(later - etaPaused) > 1.0) fail("eta moved while paused " + etaPaused.toFixed(1) + " -> " + later.toFixed(1))
-                if (eta().indexOf("已暂停") < 0) fail("paused text missing: " + eta())
+                // Chinese "paused" status text (escaped).
+                if (eta().indexOf("\u5df2\u6682\u505c") < 0) fail("paused text missing: " + eta())
                 lumivo.pauseExport(false)
             }
             if (ticks === 28) { lumivo.logUi("uitest", "UITEST_NOTE resumed eta=" + lumivo.exportEtaSeconds.toFixed(1) + " text=" + eta()); lumivo.cancelExport() }

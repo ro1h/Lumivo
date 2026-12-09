@@ -1,5 +1,5 @@
 
-    // ---- 输出稳定器 from the node page's output card (node mode) ----------------------------
+    // ---- Output stabiliser from the node page's output card (node mode) ----------------------------
     Timer { interval: 150; running: true; repeat: true; onTriggered: lumivo.logUi("uitest-tick", "") }
     Timer {
         interval: 2000; running: true; repeat: true

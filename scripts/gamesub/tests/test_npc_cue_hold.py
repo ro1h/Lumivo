@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """A confirmed NPC natural segment remains visible until its own cue end."""
 from dataclasses import replace
 from pathlib import Path
@@ -19,8 +20,8 @@ def display(mode='precision', admission='matched', position=1., stamp=101., toke
     d.source_kind = 'npc'
     d.title = 'NPC'
     d.duration = 4.
-    d.cues = [(0., 2., 'First sentence.', '第一句自然断句。', None),
-              (2., 4., 'Next sentence.', '第二句自然断句。', None)]
+    d.cues = [(0., 2., 'First sentence.', '\u7b2c\u4e00\u53e5\u81ea\u7136\u65ad\u53e5\u3002', None),
+              (2., 4., 'Next sentence.', '\u7b2c\u4e8c\u53e5\u81ea\u7136\u65ad\u53e5\u3002', None)]
     aid = 'npc-prediction:one' if admission == 'predicted' else 'npc-one'
     match = Match(aid, position, stamp, .9, 24, 0, 0.)
     d.line = Timeline('LOCKED', aid, position, stamp, stamp+.2, match)
@@ -61,7 +62,7 @@ class NpcCueHoldTests(unittest.TestCase):
 
     def test_first_publication_after_acoustic_expiry_still_shows_remaining_segment(self):
         ch = channel(display())
-        self.assertEqual(ch.caption(101.6, 0.)['translated_text'], '第一句自然断句。')
+        self.assertEqual(ch.caption(101.6, 0.)['translated_text'], '\u7b2c\u4e00\u53e5\u81ea\u7136\u65ad\u53e5\u3002')
         self.assertEqual(ch.npc_caption[1]['valid_until_us'], 102_000_000)
         # Presentation must not extend the recognizer's own evidence lifetime.
         self.assertEqual(ch.published.line.expires, 101.2)
@@ -94,7 +95,7 @@ class NpcCueHoldTests(unittest.TestCase):
                 first = ch.caption(101.1, 0.)
                 ch.published = display(mode, position=2.2, stamp=101.9, token=2)
                 following = ch.caption(101.95, 0.)
-                self.assertEqual(following['translated_text'], '第二句自然断句。')
+                self.assertEqual(following['translated_text'], '\u7b2c\u4e8c\u53e5\u81ea\u7136\u65ad\u53e5\u3002')
                 self.assertEqual(following['valid_until_us'], 103_700_000)
                 self.assertIsNone(ch.caption(103.7, 0.))
 
@@ -136,13 +137,13 @@ class NpcCueHoldTests(unittest.TestCase):
         with patch.object(worker, '_write') as output:
             stream.publish(engine, 101_100_000)
             first = output.call_args.kwargs
-            self.assertEqual(first['translation'], '第一句自然断句。')
+            self.assertEqual(first['translation'], '\u7b2c\u4e00\u53e5\u81ea\u7136\u65ad\u53e5\u3002')
             self.assertEqual(first['valid_until_us'], 102_000_000)
             self.assertEqual(first['channels'][0]['valid_until_us'], 102_000_000)
             ch.published = display(admission='searching', token=2)
             ch.published.line = Timeline('LOST')
             stream.publish(engine, 101_800_000)
-            self.assertEqual(output.call_args.kwargs['translation'], '第一句自然断句。')
+            self.assertEqual(output.call_args.kwargs['translation'], '\u7b2c\u4e00\u53e5\u81ea\u7136\u65ad\u53e5\u3002')
             stream.publish(engine, 102_000_000)
             self.assertEqual(output.call_args.kwargs['translation'], '')
 

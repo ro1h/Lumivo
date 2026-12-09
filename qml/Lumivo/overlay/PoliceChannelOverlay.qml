@@ -261,8 +261,8 @@ Item {
     readonly property real chipHeight: Math.ceil(metaMetrics.height) + 6
     readonly property real smallBadgeHeight: Math.ceil(smallMetaMetrics.height) + 4
     // Reserve the full seconds/minutes range before the first clock tick.
-    readonly property real ageColumnWidth: Math.ceil(ageMetrics.advanceWidth("999分钟前"))
-    readonly property real chipAgeColumnWidth: Math.ceil(Math.max(ageMetrics.advanceWidth("59秒前"), ageMetrics.advanceWidth("1分钟前")))
+    readonly property real ageColumnWidth: Math.ceil(ageMetrics.advanceWidth("999\u5206\u949f\u524d")) // width sample "999 minutes ago"
+    readonly property real chipAgeColumnWidth: Math.ceil(Math.max(ageMetrics.advanceWidth("59\u79d2\u524d"), ageMetrics.advanceWidth("1\u5206\u949f\u524d"))) // width samples "59 seconds ago", "1 minute ago"
     FontMetrics { id: metaMetrics; font.family: root.uiFont; font.pixelSize: root.pxMeta; font.weight: Font.Medium }
     FontMetrics { id: supportMetrics; font.family: root.uiFont; font.pixelSize: root.pxMeta; font.weight: Font.Medium }
     FontMetrics { id: smallMetaMetrics; font.family: root.uiFont; font.pixelSize: Math.max(11,root.pxMeta-1); font.weight: Font.Medium }
@@ -363,9 +363,9 @@ Item {
             values.push(factColumns+clothingMetrics.advanceWidth(locationObj.place))
         }
         if (appearanceColumns.length || threatObj) {
-            values.push(metaMetrics.advanceWidth("警方掌握的外观")+14+2*Math.max(18,
+            values.push(metaMetrics.advanceWidth("\u8b66\u65b9\u638c\u63e1\u7684\u5916\u89c2")+14+2*Math.max(18, // width sample "appearance known to police"
                 (threatObj ? metaMetrics.advanceWidth(threatObj.label)+12 : 0)
-                +(identityInAppearanceHeader ? smallMetaMetrics.advanceWidth("身份已确认")+17 : 0)))
+                +(identityInAppearanceHeader ? smallMetaMetrics.advanceWidth("\u8eab\u4efd\u5df2\u786e\u8ba4")+17 : 0))) // width sample "identity confirmed"
             if (appearanceColumns.length) {
                 const widths = appearanceColumns.map(person => Math.max(
                     metaMetrics.advanceWidth(appearanceSubjectLabel(person)),
@@ -789,7 +789,7 @@ Item {
         HudText {
             id: tickerText
             objectName: ticker.textObjectName
-            readonly property rect inkBounds: metrics.tightBoundingRect(ticker.singleLine || "国")
+            readonly property rect inkBounds: metrics.tightBoundingRect(ticker.singleLine || "\u56fd") // sample Han glyph for ink bounds
             x: ticker.overflow > 0 ? -ticker.offset : ticker.centerShortText ? Math.max(0,(ticker.width-width)/2) : 0
             y: (ticker.height-inkBounds.height)/2-baselineOffset-inkBounds.y
             text: ticker.motionAllowed
@@ -886,9 +886,9 @@ Item {
         const a = ageSec(updatedAt)
         if (a < 0) return ""
         const s = Math.floor(a)
-        if (s < 1) return "刚刚"
-        if (s >= 60) return Math.floor(s / 60) + "分钟前"
-        return s + "秒前"
+        if (s < 1) return "\u521a\u521a" // "just now"
+        if (s >= 60) return Math.floor(s / 60) + "\u5206\u949f\u524d" // "N minutes ago"
+        return s + "\u79d2\u524d" // "N seconds ago"
     }
 
     function ageInk(updatedAt) {
@@ -918,20 +918,20 @@ Item {
 
     function sourceLabel(src) {
         switch (src) {
-        case "officer": return "警员目视"
-        case "witness": return "目击来电"
-        case "cctv":    return "监控录像"
-        case "tracker": return "追踪器"
+        case "officer": return "\u8b66\u5458\u76ee\u89c6" // "officer sighting"
+        case "witness": return "\u76ee\u51fb\u6765\u7535" // "witness call"
+        case "cctv":    return "\u76d1\u63a7\u5f55\u50cf" // "CCTV footage"
+        case "tracker": return "\u8ffd\u8e2a\u5668" // "tracker"
         default:        return ""
         }
     }
 
     function sourceShortLabel(src) {
         switch (src) {
-        case "officer": return "警员"
-        case "witness": return "来电"
-        case "cctv":    return "监控"
-        case "tracker": return "追踪"
+        case "officer": return "\u8b66\u5458" // "officer"
+        case "witness": return "\u6765\u7535" // "call"
+        case "cctv":    return "\u76d1\u63a7" // "CCTV"
+        case "tracker": return "\u8ffd\u8e2a" // "tracking"
         default:        return ""
         }
     }
@@ -954,22 +954,22 @@ Item {
     readonly property string visualIconState: wantedHeat ? "reported" : visualState
     readonly property string visualStateLabel: {
         switch (visualState) {
-        case "visual": return "报告目视"
-        case "regained": return "恢复目视"
-        case "lost": return "失去目视"
-        case "reported": return "接到报案"
-        case "suspected": return "疑似发现"
+        case "visual": return "\u62a5\u544a\u76ee\u89c6" // "visual reported"
+        case "regained": return "\u6062\u590d\u76ee\u89c6" // "visual regained"
+        case "lost": return "\u5931\u53bb\u76ee\u89c6" // "visual lost"
+        case "reported": return "\u63a5\u5230\u62a5\u6848" // "report received"
+        case "suspected": return "\u7591\u4f3c\u53d1\u73b0" // "possible sighting"
         default: return visualObj && visualObj.detail ? String(visualObj.detail)
-                       : searchObj ? (isStandDown ? "各单位撤回" : "搜索通报") : ""
+                       : searchObj ? (isStandDown ? "\u5404\u5355\u4f4d\u64a4\u56de" : "\u641c\u7d22\u901a\u62a5") : "" // "all units stand down" / "search bulletin"
         }
     }
-    readonly property string visualHeadline: visualStale ? "末次：" + visualStateLabel : visualStateLabel
+    readonly property string visualHeadline: visualStale ? "\u672b\u6b21\uff1a" + visualStateLabel : visualStateLabel // "last:"
     readonly property string searchLabel: {
         if (!searchObj) return ""
         switch (searchObj.state) {
-        case "active": return "继续搜索"
-        case "ordered": return "已下达搜索指令"
-        case "standdown": return "已下达撤回指令"
+        case "active": return "\u7ee7\u7eed\u641c\u7d22" // "continue search"
+        case "ordered": return "\u5df2\u4e0b\u8fbe\u641c\u7d22\u6307\u4ee4" // "search ordered"
+        case "standdown": return "\u5df2\u4e0b\u8fbe\u64a4\u56de\u6307\u4ee4" // "stand-down ordered"
         default: return searchObj.label || ""
         }
     }
@@ -981,9 +981,9 @@ Item {
     readonly property real primaryStatusUpdatedAt: wantedStyleObj && (wantedHeat || !visualObj)
         ? wantedStyleObj.updatedAt : visualObj ? visualObj.updatedAt : -1
     readonly property string headerLabel: wantedHeat
-        ? (wantedDisplayState === "heat_known" ? "区域警戒 · 特征已知" : "区域警戒 · 特征未知")
+        ? (wantedDisplayState === "heat_known" ? "\u533a\u57df\u8b66\u6212 · \u7279\u5f81\u5df2\u77e5" : "\u533a\u57df\u8b66\u6212 · \u7279\u5f81\u672a\u77e5") // "area alert · description known" / "area alert · description unknown"
         : visualHeadline + (mergeSearch ? " · " + searchLabel : "") || (wantedStyleObj
-            ? wantedDisplayState === "reported" ? "接到报案" : wantedDisplayState === "inactive" ? "未激活" : "正在响应" : "")
+            ? wantedDisplayState === "reported" ? "\u63a5\u5230\u62a5\u6848" : wantedDisplayState === "inactive" ? "\u672a\u6fc0\u6d3b" : "\u6b63\u5728\u54cd\u5e94" : "") // "report received" / "inactive" / "responding"
 
     readonly property var trackerObj: displayedStatus && displayedStatus.tracker && displayedStatus.tracker.state
                                        ? reportedFact(displayedStatus.tracker) : null
@@ -992,9 +992,9 @@ Item {
     readonly property bool trackerMuted: trackerLost || trackerStale
     readonly property bool trackerHasNewLoc: trackerObj !== null && trackerObj.hasNewLocation === true
     readonly property string trackerLabel: trackerStale
-        ? (trackerLost ? "信号丢失（旧通报）" : trackerObj.state === "restored" ? "信号恢复（旧通报）" : "追踪信号（旧通报）")
+        ? (trackerLost ? "\u4fe1\u53f7\u4e22\u5931\uff08\u65e7\u901a\u62a5\uff09" : trackerObj.state === "restored" ? "\u4fe1\u53f7\u6062\u590d\uff08\u65e7\u901a\u62a5\uff09" : "\u8ffd\u8e2a\u4fe1\u53f7\uff08\u65e7\u901a\u62a5\uff09") // "signal lost / signal restored / tracker signal (old bulletin)"
         : trackerObj ? String(trackerObj.label ||
-        (trackerLost ? "追踪信号已丢失" : trackerObj.state === "restored" ? "追踪信号已恢复" : "追踪信号正常")) : ""
+        (trackerLost ? "\u8ffd\u8e2a\u4fe1\u53f7\u5df2\u4e22\u5931" : trackerObj.state === "restored" ? "\u8ffd\u8e2a\u4fe1\u53f7\u5df2\u6062\u590d" : "\u8ffd\u8e2a\u4fe1\u53f7\u6b63\u5e38")) : "" // "tracker signal lost / restored / normal"
     function locationForDisplay(value) {
         if (!value) return null
         const fact = value.displayLocation !== undefined ? value.displayLocation : value.location
@@ -1028,7 +1028,7 @@ Item {
                                         ? reportedFact(displayedStatus.mobility) : null
     function mobilityText(fact) {
         return fact ? String(fact.description || fact.model || fact.vehicleClass
-            || (fact.mode === "foot" ? "徒步" : "未知车辆")) : "未知车辆"
+            || (fact.mode === "foot" ? "\u5f92\u6b65" : "\u672a\u77e5\u8f66\u8f86")) : "\u672a\u77e5\u8f66\u8f86" // "on foot" / "unknown vehicle"
     }
     readonly property string mobilityLabel: mobilityText(mobilityObj)
     readonly property var appearanceItems: {
@@ -1043,7 +1043,7 @@ Item {
     // Kept for existing single-report callers; all rendering uses the list.
     readonly property var appearanceObj: appearanceItems.length > 0 ? appearanceItems[0] : null
     readonly property var clothingRows: {
-        const rows = [], labels = {top: "上装", bottom: "下装", fullBody: "全身", headgear: "头部"}
+        const rows = [], labels = {top: "\u4e0a\u88c5", bottom: "\u4e0b\u88c5", fullBody: "\u5168\u8eab", headgear: "\u5934\u90e8"} // top, bottom, full body, headgear
         for (const person of (displayedStatus && displayedStatus.clothing || [])) {
             const parts = person.parts || {}
             // A full outfit occupies the torso/legs region. A newer separate
@@ -1097,16 +1097,16 @@ Item {
     function appearanceSubjectLabel(item) {
         if (item.identityConfirmed === true && String(item.name || "").trim()) return String(item.name)
         switch (item.subjectId) {
-        case "suspect_a": return "嫌犯 A"
-        case "suspect_b": return "嫌犯 B"
-        case "suspect_single": return "嫌犯"
-        default: return "嫌疑人"
+        case "suspect_a": return "\u5acc\u72af A" // "suspect A"
+        case "suspect_b": return "\u5acc\u72af B" // "suspect B"
+        case "suspect_single": return "\u5acc\u72af" // "suspect"
+        default: return "\u5acc\u7591\u4eba" // "suspect" (unspecified)
         }
     }
     function appearanceText(item) {
         const parts = [String(item.description || ""),String(item.marking || "")]
             .filter((text,index,array) => text && array.indexOf(text) === index)
-        return parts.join(" · ") || (item.known === true ? "已知外貌" : "")
+        return parts.join(" · ") || (item.known === true ? "\u5df2\u77e5\u5916\u8c8c" : "") // "known appearance"
     }
     readonly property var threatObj: displayedStatus && displayedStatus.threat && displayedStatus.threat.label
                                       ? reportedFact(displayedStatus.threat) : null
@@ -1117,7 +1117,7 @@ Item {
         : ["destination", "departure_location", "passed", "incident"].indexOf(locationObj.role) >= 0 ? locationObj.role
         : locationObj.source === "tracker" ? "tracker"
         : locationObj.source === "cctv" ? "cctv" : isVisualLost ? "last" : "reported"
-    readonly property string locationLabel: locationObj && locationObj.kind === "deployment" ? "警力部署点" : "已知位置"
+    readonly property string locationLabel: locationObj && locationObj.kind === "deployment" ? "\u8b66\u529b\u90e8\u7f72\u70b9" : "\u5df2\u77e5\u4f4d\u7f6e" // "police deployment point" / "known location"
     readonly property bool locationIsLastSeen: locationKind === "last"
     readonly property bool freshSensorLocation: locationObj !== null && isFreshEnough(locationObj.updatedAt)
         && (locationKind === "tracker" || locationKind === "cctv")
@@ -1148,11 +1148,11 @@ Item {
     function supportPhase(stage, unit, direction) {
         if (direction === "outbound" && ["requested","ordered","authorized"].indexOf(stage)>=0)
             return "outbound_order"
-        if (unit === "路障" && (stage === "deploying" || stage === "on_scene")) return "on_scene"
+        if (unit === "\u8def\u969c" && (stage === "deploying" || stage === "on_scene")) return "on_scene" // unit "roadblock" (value from the gamesub metadata)
         switch (stage) {
         case "requested": case "ordered": case "authorized":
-        case "dispatched": case "expected": return unit === "路障" ? "pending" : "incoming"
-        case "deploying": return unit === "路障" ? "on_scene" : "incoming"
+        case "dispatched": case "expected": return unit === "\u8def\u969c" ? "pending" : "incoming" // unit "roadblock"
+        case "deploying": return unit === "\u8def\u969c" ? "on_scene" : "incoming" // unit "roadblock"
         case "en_route": case "arriving": return "incoming"
         case "withdrawing": case "returning": return "leaving"
         case "refueling": case "unavailable": return "unavailable"
@@ -1171,24 +1171,24 @@ Item {
         }
     }
     function stageLabel(item) {
-        const unit = item.unit || "支援"
+        const unit = item.unit || "\u652f\u63f4" // default unit "backup"
         const phase = supportPhase(item.stage,unit,item.direction)
         // Roadblocks are set rather than arriving as a responding unit.
-        if (unit === "路障") {
-            if (phase === "pending") return "路障待部署"
-            if (phase === "on_scene") return "路障已设置"
+        if (unit === "\u8def\u969c") { // unit "roadblock"
+            if (phase === "pending") return "\u8def\u969c\u5f85\u90e8\u7f72" // "roadblock pending"
+            if (phase === "on_scene") return "\u8def\u969c\u5df2\u8bbe\u7f6e" // "roadblock set"
         }
         switch (phase) {
         case "outbound_order": return unit
-            + (item.stage === "authorized" ? "获准" : item.stage === "requested" ? "申请" : "奉命")
-            + (item.action === "stand_down" ? "撤回" : "返航")
-        case "pending": return "等待" + unit
-        case "incoming": return unit + "在途"
-        case "on_scene": return unit + "已到场"
-        case "leaving": return unit + "撤离中"
-        case "withdrawn": return unit + "已撤离"
-        case "unavailable": return unit + "不可用"
-        case "deploying": return unit + "部署中"
+            + (item.stage === "authorized" ? "\u83b7\u51c6" : item.stage === "requested" ? "\u7533\u8bf7" : "\u5949\u547d") // "authorized" / "requested" / "ordered"
+            + (item.action === "stand_down" ? "\u64a4\u56de" : "\u8fd4\u822a") // "stand down" / "return to base"
+        case "pending": return "\u7b49\u5f85" + unit // "waiting for <unit>"
+        case "incoming": return unit + "\u5728\u9014" // "<unit> en route"
+        case "on_scene": return unit + "\u5df2\u5230\u573a" // "<unit> on scene"
+        case "leaving": return unit + "\u64a4\u79bb\u4e2d" // "<unit> leaving"
+        case "withdrawn": return unit + "\u5df2\u64a4\u79bb" // "<unit> withdrawn"
+        case "unavailable": return unit + "Unavailable"
+        case "deploying": return unit + "\u90e8\u7f72\u4e2d" // "<unit> deploying"
         case "reported": return ""
         default: return String(item.label || unit)
         }
@@ -1222,7 +1222,7 @@ Item {
     readonly property var deploymentItems: {
         const items = statusPresence.exiting ? retainedDeploymentItems
             : settledDeployments.filter(item => availableDeploymentItems.some(current => current.unit === item.unit))
-        const order = {"空中单位":0,"战术单位":1,"特警":1,"国安局":1,"路障":3}
+        const order = {"\u7a7a\u4e2d\u5355\u4f4d":0,"\u6218\u672f\u5355\u4f4d":1,"\u7279\u8b66":1,"\u56fd\u5b89\u5c40":1,"\u8def\u969c":3} // air unit, tactical unit, SWAT, NOOSE, roadblock
         return items.slice().sort((a,b) => (order[a.unit] ?? 2)-(order[b.unit] ?? 2))
     }
     function supportKey(item) { return item.unit + (item.noticeOnly ? ":plan" : "") }
@@ -1430,16 +1430,16 @@ Item {
     // Only complete, unambiguous visual-only messages may be collapsed into
     // the status headline. Tactical speech is always retained verbatim.
     function visualOnlyMessage(text) {
-        const key = String(text).toLowerCase().replace(/[\s，。！？、；：,.!?;:’']/g, "")
-        if (["失去目视","失去目视继续搜索","lostvisual","lostvisualcontinuingthesearch"].indexOf(key) >= 0) return "lost"
-        if (["报告目视","恢复目视","已恢复目视","visualconfirmed","visualregained"].indexOf(key) >= 0) return "visual"
+        const key = String(text).toLowerCase().replace(/[\s\uff0c\u3002\uff01\uff1f\u3001\uff1b\uff1a,.!?;:’']/g, "") // full-width Chinese punctuation stripped from the key
+        if (["\u5931\u53bb\u76ee\u89c6","\u5931\u53bb\u76ee\u89c6\u7ee7\u7eed\u641c\u7d22","lostvisual","lostvisualcontinuingthesearch"].indexOf(key) >= 0) return "lost" // "visual lost", "visual lost, continuing search"
+        if (["\u62a5\u544a\u76ee\u89c6","\u6062\u590d\u76ee\u89c6","\u5df2\u6062\u590d\u76ee\u89c6","visualconfirmed","visualregained"].indexOf(key) >= 0) return "visual" // "visual reported", "visual regained", "visual regained" (past tense)
         return ""
     }
     readonly property string captionVisualOnly: visualOnlyMessage(captionDisplayPlain)
     readonly property bool captionRedundant: hasAnyStatus && !captionProvisional && visualObj !== null
         && !visualStale && captionVisualOnly !== ""
         && (captionVisualOnly === "lost" ? visualState === "lost"
-            && (!/搜索|search/i.test(captionDisplayPlain) || mergeSearch) : isVisualConfirmed)
+            && (!/\u641c\u7d22|search/i.test(captionDisplayPlain) || mergeSearch) : isVisualConfirmed) // "search"
     readonly property bool captionSuperseded: hasAnyStatus && !captionProvisional && visualObj !== null
         && captionVisualOnly !== "" && timedCaptionAt >= 0
         && timedCaptionAt < Number(visualObj.updatedAt)
@@ -1455,8 +1455,8 @@ Item {
     }
     function captionRole(value) {
         const role = value ? String(value.speakerRole || "").trim().toLowerCase() : ""
-        if (["dispatcher","dispatch","central_dispatch","中央调度"].indexOf(role) >= 0) return "dispatcher"
-        if (["officer","警员"].indexOf(role) >= 0) return "officer"
+        if (["dispatcher","dispatch","central_dispatch","\u4e2d\u592e\u8c03\u5ea6"].indexOf(role) >= 0) return "dispatcher" // "central dispatch"
+        if (["officer","\u8b66\u5458"].indexOf(role) >= 0) return "officer" // "officer"
         return role === "air_dispatch" ? role : ""
     }
     function captionTime(value) {
@@ -1471,7 +1471,7 @@ Item {
         const plain = captionPlain(value), visual = visualOnlyMessage(plain)
         if (hasAnyStatus && value.provisional !== true && visualObj !== null && visual !== "") {
             if (!visualStale && (visual === "lost" ? visualState === "lost"
-                && (!/搜索|search/i.test(plain) || mergeSearch) : isVisualConfirmed)) return false
+                && (!/\u641c\u7d22|search/i.test(plain) || mergeSearch) : isVisualConfirmed)) return false // "search"
             const at = captionTime(value)
             if (at >= 0 && at < Number(visualObj.updatedAt)
                 && (visual === "lost" ? isVisualConfirmed : visualState === "lost")) return false
@@ -1487,8 +1487,8 @@ Item {
                                                   ? (captionStable + captionDraft) : captionFallback
     readonly property string captionSourceText: (caption && caption.sourceText) ? String(caption.sourceText) : ""
     readonly property string captionSpeakerRole: captionRole(caption)
-    readonly property string captionSpeakerLabel: captionSpeakerRole === "dispatcher" ? "调度中心"
-        : captionSpeakerRole === "officer" ? "警员" : captionSpeakerRole === "air_dispatch" ? "空中支援" : "警频"
+    readonly property string captionSpeakerLabel: captionSpeakerRole === "dispatcher" ? "\u8c03\u5ea6\u4e2d\u5fc3" // "dispatch centre"
+        : captionSpeakerRole === "officer" ? "\u8b66\u5458" : captionSpeakerRole === "air_dispatch" ? "\u7a7a\u4e2d\u652f\u63f4" : "\u8b66\u9891" // "officer" / "air support" / "police radio"
     readonly property bool captionShowEnglish: (showSourceText || caption && caption.showEnglish === true) && captionSourceText.length > 0
     readonly property string captionIdentity: caption ? String(caption.identity || "") + "|" + captionDisplayPlain : ""
 
@@ -1816,7 +1816,7 @@ Item {
                                     }
                                     HudText {
                                         Layout.fillWidth: true
-                                        text: root.mergeSearch ? "搜索通报" : root.searchLabel
+                                        text: root.mergeSearch ? "\u641c\u7d22\u901a\u62a5" : root.searchLabel // "search bulletin"
                                             horizontalAlignment: Text.AlignHCenter
                                         color: root.searchObj ? root.factValueInk(root.searchObj.updatedAt, false) : root.cInkSecondary
                                         font.pixelSize: root.pxMeta
@@ -1848,7 +1848,7 @@ Item {
 
                                 // --- ROW C: Last Confirmed Intel (Vehicle/Mode + Location/Source) ---
                                 // Each fact tracks & displays its OWN independent age.
-                                // All reported location roles share the "最后位置" title.
+                                // All reported location roles share the "last location" title.
                                 // and dims naturally by age so stale facts never look freshly updated.
                                 Column {
                                     id: factsCol
@@ -1879,7 +1879,7 @@ Item {
                                         HudText {
                                             objectName: "policeMobilityLabel"
                                             Layout.alignment: Qt.AlignVCenter
-                                            text: (mobilityBlock.presented && mobilityBlock.presented.mode === "foot") ? "移动" : "载具"
+                                            text: (mobilityBlock.presented && mobilityBlock.presented.mode === "foot") ? "Movement" : "\u8f7d\u5177" // "vehicle"
                                             horizontalAlignment: Text.AlignHCenter
                                             color: root.cInkMuted
                                             font.pixelSize: root.pxMeta
@@ -1933,7 +1933,7 @@ Item {
                                             text: root.mobilityText(mobilityBlock.presented)
                                             horizontalAlignment: Text.AlignHCenter
                                             Accessible.name: root.mobilityText(mobilityBlock.presented) + (mobilityBlock.presented && mobilityBlock.presented.colorLabel
-                                                ? "，" + mobilityBlock.presented.colorLabel : "")
+                                                ? "\uff0c" + mobilityBlock.presented.colorLabel : "") // full-width comma
                                             objectName: "policeMobilityValue"
                                             Layout.minimumWidth: 0
                                             Layout.alignment: Qt.AlignVCenter
@@ -1985,7 +1985,7 @@ Item {
                                         HudText {
                                             objectName: "policeLocationLabel"
                                             Layout.alignment: Qt.AlignVCenter
-                                            text: locationBlock.presented ? (locationBlock.presented.kind === "deployment" ? "警力部署点" : "已知位置") : ""
+                                            text: locationBlock.presented ? (locationBlock.presented.kind === "deployment" ? "\u8b66\u529b\u90e8\u7f72\u70b9" : "\u5df2\u77e5\u4f4d\u7f6e") : "" // "police deployment point" / "known location"
                                             horizontalAlignment: Text.AlignHCenter
                                             color: root.locationAccent
                                             font.pixelSize: root.pxMeta
@@ -2086,7 +2086,7 @@ Item {
                                             width: Math.max(0,parent.width-2*Math.max(18,appearanceBadges.width)-14)
                                             elide: Text.ElideRight
                                             objectName: "policeAppearanceHeading"
-                                            text: "警方掌握的外观"
+                                            text: "\u8b66\u65b9\u638c\u63e1\u7684\u5916\u89c2" // "appearance known to police"
                                             horizontalAlignment: Text.AlignHCenter
                                             color: root.cInkMuted
                                             font.pixelSize: root.pxMeta
@@ -2137,8 +2137,8 @@ Item {
                                                     id: identityText
                                                     objectName: "policeIdentityLabel"
                                                     anchors.centerIn: parent
-                                                    text: root.suspectsObj ? String(root.suspectsObj.label || "身份已确认")
-                                                        : "身份已确认"
+                                                    text: root.suspectsObj ? String(root.suspectsObj.label || "\u8eab\u4efd\u5df2\u786e\u8ba4") // "identity confirmed"
+                                                        : "\u8eab\u4efd\u5df2\u786e\u8ba4" // "identity confirmed"
                                                     color: root.cInkSecondary
                                                     font.pixelSize: Math.max(11, root.pxMeta - 1)
                                                 }
@@ -2317,9 +2317,9 @@ Item {
                                                 if (!root.suspectsObj) return ""
                                                 if (root.suspectsObj.label) return String(root.suspectsObj.label)
                                                 switch (root.suspectsObj.state) {
-                                                case "split":      return "⑂ 嫌犯分头行动"
-                                                case "multiple":   return "◈ 多名嫌犯"
-                                                case "identified": return "◈ 身份已确认"
+                                                case "split":      return "⑂ \u5acc\u72af\u5206\u5934\u884c\u52a8" // "suspects split up"
+                                                case "multiple":   return "◈ \u591a\u540d\u5acc\u72af" // "multiple suspects"
+                                                case "identified": return "◈ \u8eab\u4efd\u5df2\u786e\u8ba4" // "identity confirmed"
                                                 default:           return ""
                                                 }
                                             }
@@ -2574,7 +2574,7 @@ Item {
 
                             HudText {
                                 visible: true
-                                text: majorPresence.content && majorPresence.content.unit === "路障" ? "路障" : "支援"
+                                text: majorPresence.content && majorPresence.content.unit === "\u8def\u969c" ? "\u8def\u969c" : "\u652f\u63f4" // "roadblock" / "backup"
                                 color: majorEventCard.isCritical ? root.cInkSecondary : root.cInkSecondary
                                 font.pixelSize: Math.max(11, root.pxMeta - 1)
                             }
@@ -2747,7 +2747,7 @@ Item {
         property bool instantSize: true
         readonly property string badgeText: presented.label || ""
         readonly property int horizontalPadding: 12
-        readonly property real badgeReserve: Math.ceil(Math.max(speakerMetrics.advanceWidth("调度中心"),speakerMetrics.advanceWidth("空中支援")))+24
+        readonly property real badgeReserve: Math.ceil(Math.max(speakerMetrics.advanceWidth("\u8c03\u5ea6\u4e2d\u5fc3"),speakerMetrics.advanceWidth("\u7a7a\u4e2d\u652f\u63f4")))+24 // width samples "dispatch centre", "air support"
         readonly property color channelInk: presented.role === "dispatcher" ? "#E9E0C6"
             : presented.role === "officer" ? "#91B6DF" : presented.role === "air_dispatch" ? "#7FC7D0" : "#BEC4CA"
         FontMetrics { id: speakerMetrics; font.family: root.uiFont; font.pixelSize: Math.max(11,root.pxMeta-1); font.weight: Font.Medium }
@@ -2755,7 +2755,7 @@ Item {
 
         function snapshot() {
             const c = inputCaption || {}, text = root.captionPlain(c), role = root.captionRole(c)
-            const label = role === "dispatcher" ? "调度中心" : role === "officer" ? "警员" : role === "air_dispatch" ? "空中支援" : "警频"
+            const label = role === "dispatcher" ? "\u8c03\u5ea6\u4e2d\u5fc3" : role === "officer" ? "\u8b66\u5458" : role === "air_dispatch" ? "\u7a7a\u4e2d\u652f\u63f4" : "\u8b66\u9891" // "dispatch centre" / "officer" / "air support" / "police radio"
             const provisional = c.provisional === true
             let richHtml = root.escapeHtml(text)
             if (provisional) richHtml = c.stableText || c.provisionalText
@@ -3020,7 +3020,7 @@ Item {
                             HudText {
                                 id: captionBadgeLabel
                                 objectName: "policeCaptionBadgeLabel"
-                                readonly property rect inkBounds: speakerMetrics.tightBoundingRect(text.split("\n")[0] || "国")
+                                readonly property rect inkBounds: speakerMetrics.tightBoundingRect(text.split("\n")[0] || "\u56fd") // sample Han glyph for ink bounds
                                 readonly property real inkHeight: inkBounds.height + Math.max(0,lineCount-1)*lineHeight
                                 x: 16
                                 y: (parent.height-inkHeight)/2 - baselineOffset - inkBounds.y
@@ -3040,7 +3040,7 @@ Item {
                         anchors.top: channelBadge.bottom
                         anchors.topMargin: 2
                         anchors.horizontalCenter: channelBadge.horizontalCenter
-                        text: "暂定"
+                        text: "\u6682\u5b9a" // "provisional"
                         color: root.cInkMuted
                         font.pixelSize: 11
                     }

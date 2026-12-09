@@ -13,7 +13,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = Path('E:/项目/Lumivo')
+# The project folder name in this path is Chinese ("project"), written with escapes.
+BASE = Path('E:/\u9879\u76ee/Lumivo')
 spec = importlib.util.spec_from_file_location('qml_package', ROOT / 'scripts/package-qml-release.py')
 pkg = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pkg)

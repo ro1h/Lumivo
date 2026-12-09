@@ -31,8 +31,8 @@ class CatalogTranslator final : public QTranslator {
 public:
     QHash<QString, QString> exact;
     std::vector<Pattern> patterns;
-    // A disambiguation ("off" for 关闭 as a setting, against 关闭 = close a window)
-    // is its own entry: key = source U+0004 disambiguation; the plain source otherwise.
+    // A disambiguation (the same English word used in two senses) is its own
+    // entry: key = source U+0004 disambiguation; the plain source otherwise.
     QString translate(const char*, const char* source, const char* disambiguation, int) const override {
         if (!source) return {};
         const QString key = QString::fromUtf8(source);
@@ -48,15 +48,15 @@ public:
 
 std::mutex lock;                                  // text() runs on worker threads too
 std::unique_ptr<CatalogTranslator> active;
-QString currentCode = QStringLiteral("zh-CN");
+QString currentCode = QStringLiteral("en");
 QHash<QString, QString> cache;
 
-bool hasHan(const QString& s) {
-    for (const QChar c : s) if (c.unicode() >= 0x3400 && c.unicode() <= 0x9fff) return true;
+bool hasLetter(const QString& s) {
+    for (const QChar c : s) if (c.isLetter()) return true;
     return false;
 }
 
-// "主机搜索发生错误（{}），详情见日志" -> ^主机搜索发生错误（(.+?)），详情见日志$
+// "Host search failed ({}), see the log" -> ^Host search failed \((.+?)\), see the log$
 // std::format specs ({:.1f}, {:08X}) are slots too.
 QRegularExpression patternOf(const QString& source, int& slotCount) {
     static const QRegularExpression slot(QStringLiteral("\\{[^{}]*\\}"));
@@ -89,7 +89,7 @@ std::unique_ptr<CatalogTranslator> load(const QString& code) {
     auto t = std::make_unique<CatalogTranslator>();
     for (const auto value : doc.object().value(QStringLiteral("entries")).toArray()) {
         const auto e = value.toObject();
-        const QString source = e.value(QStringLiteral("zh")).toString();
+        const QString source = e.value(QStringLiteral("en")).toString();
         const QString translated = e.value(code).toString();
         if (source.isEmpty() || translated.isEmpty()) continue;
         const QString context = e.value(QStringLiteral("ctx")).toString();
@@ -97,7 +97,7 @@ std::unique_ptr<CatalogTranslator> load(const QString& code) {
         t->exact.insert(source, translated);
         const bool formatted = source.contains(QLatin1Char('{')) && source.contains(QLatin1Char('}'));
         // A message that ends in a colon is usually followed by a path or a reason.
-        const bool prefix = source.endsWith(QStringLiteral("：")) || source.endsWith(QStringLiteral(": "));
+        const bool prefix = source.endsWith(QStringLiteral(": "));
         if (formatted || prefix) {
             int slotCount = 0;
             const QString shape = prefix && !formatted ? source + QStringLiteral("{}") : source;
@@ -107,7 +107,7 @@ std::unique_ptr<CatalogTranslator> load(const QString& code) {
             if (slotCount > 0 && pieces.size() == slotCount + 1 && rx.isValid()) t->patterns.push_back({std::move(rx), std::move(pieces)});
         }
     }
-    // Longer patterns first: a short "…：{}" must not swallow a longer specific message.
+    // Longer patterns first: a short "…: {}" (fullwidth colon) must not swallow a longer specific message.
     std::stable_sort(t->patterns.begin(), t->patterns.end(), [](const Pattern& a, const Pattern& b) {
         return a.match.pattern().size() > b.match.pattern().size();
     });
@@ -123,8 +123,9 @@ QString translateWhole(const CatalogTranslator& t, const QString& s) {
         QString out = p.pieces.front();
         for (int i = 1; i < p.pieces.size(); ++i) {
             const QString filled = m.captured(i);
-            // A slot holding Chinese text of its own (a nested message) is translated too.
-            out += hasHan(filled) ? translateWhole(t, filled) : filled;
+            // A slot holding a message of its own (a nested message) is translated too.
+            const QString nested = hasLetter(filled) ? translateWhole(t, filled) : QString();
+            out += nested.isEmpty() ? filled : nested;
             out += p.pieces[i];
         }
         return out;
@@ -135,22 +136,22 @@ QString translateWhole(const CatalogTranslator& t, const QString& s) {
 QString translatePieces(const CatalogTranslator& t, const QString& s, int depth) {
     if (const QString whole = translateWhole(t, s); !whole.isEmpty()) return whole;
     if (depth > 2) return s;
-    // A technical tag after the words ("低延迟 [format 16]") stays as it is.
+    // A technical tag after the words ("Low latency [format 16]") stays as it is.
     static const QRegularExpression tagged(QStringLiteral("^(.*?)(\\s*\\[[^\\[\\]]*\\])$"));
-    if (const auto m = tagged.match(s); m.hasMatch() && hasHan(m.captured(1)))
+    if (const auto m = tagged.match(s); m.hasMatch() && hasLetter(m.captured(1)))
         return translatePieces(t, m.captured(1), depth + 1) + m.captured(2);
-    static const QString separators[] = {QStringLiteral("\n"), QStringLiteral("；"), QStringLiteral(" · ")};
+    static const QString separators[] = {QStringLiteral("\n"), QStringLiteral("\uFF1B"), QStringLiteral(" · ")};  // U+FF1B fullwidth semicolon (value unchanged)
     for (const auto& sep : separators) {
         if (!s.contains(sep)) continue;
         QStringList parts = s.split(sep);
         for (auto& part : parts) {
             const QString trimmed = part.trimmed();
-            if (!hasHan(trimmed)) continue;
+            if (!hasLetter(trimmed)) continue;
             const QString done = translatePieces(t, trimmed, depth + 1);
             part.replace(trimmed, done);
         }
         // Full-width separators read oddly between Latin sentences.
-        const QString glue = sep == QStringLiteral("；") && (currentCode != QStringLiteral("ja") && !currentCode.startsWith(QStringLiteral("zh"))) ? QStringLiteral("; ") : sep;
+        const QString glue = sep == QStringLiteral("\uFF1B") && currentCode != QStringLiteral("ja") ? QStringLiteral("; ") : sep;  // U+FF1B fullwidth semicolon (value unchanged)
         return parts.join(glue);
     }
     return s;
@@ -178,20 +179,10 @@ bool apply(const QString& code) {
     std::lock_guard guard(lock);
     if (active) { QCoreApplication::removeTranslator(active.get()); active.reset(); }
     cache.clear();
-    currentCode = QStringLiteral("zh-CN");
-    if (code == QStringLiteral("zh-CN")) { lumivo::log::info("i18n", "interface language zh-CN (source)"); return true; }
+    currentCode = QStringLiteral("en");
+    if (code == QStringLiteral("en")) { lumivo::log::info("i18n", "interface language en (source)"); return true; }
     active = load(code);
-    if (!active && code != QStringLiteral("en")) {
-        // A language whose table is missing still never shows the source text.
-        lumivo::log::warn("i18n", std::format("no table for {}; using en", code.toStdString()));
-        active = load(QStringLiteral("en"));
-        if (active) {
-            QCoreApplication::installTranslator(active.get());
-            currentCode = QStringLiteral("en");
-        }
-        return false;
-    }
-    if (!active) return false;
+    if (!active) return false;   // English (the source) stays
     QCoreApplication::installTranslator(active.get());
     currentCode = code;
     lumivo::log::info("i18n", std::format("interface language {}", code.toStdString()));
@@ -205,7 +196,7 @@ QString current() {
 
 QString text(const QString& source) {
     std::lock_guard guard(lock);
-    if (!active || source.isEmpty() || !hasHan(source)) return source;
+    if (!active || source.isEmpty() || !hasLetter(source)) return source;
     if (const auto it = cache.constFind(source); it != cache.constEnd()) return *it;
     const QString out = translatePieces(*active, source, 0);
     if (cache.size() > 4096) cache.clear();

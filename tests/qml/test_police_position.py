@@ -61,19 +61,19 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
 
     minimal = dict(visual=dict(state='regained', updatedAt=99))
     full = dict(minimal,
-                mobility=dict(mode='car', description='冒险家女妖', colorKey='red', updatedAt=98),
-                location=dict(place='繁缕街上的鲍威尔建材仓库以北，沿滨海道路前往高速公路出口', updatedAt=98),
-                threat=dict(label='确认持械', certainty='confirmed', updatedAt=98),
-                deployments=[dict(unit='空中单位', stage='on_scene', updatedAt=98),
-                             dict(unit='战术单位', stage='en_route', updatedAt=98)],
+                mobility=dict(mode='car', description='\u5192\u9669\u5bb6\u5973\u5996', colorKey='red', updatedAt=98),
+                location=dict(place='\u7e41\u7f15\u8857\u4e0a\u7684\u9c8d\u5a01\u5c14\u5efa\u6750\u4ed3\u5e93\u4ee5\u5317\uff0c\u6cbf\u6ee8\u6d77\u9053\u8def\u524d\u5f80\u9ad8\u901f\u516c\u8def\u51fa\u53e3', updatedAt=98),
+                threat=dict(label='\u786e\u8ba4\u6301\u68b0', certainty='confirmed', updatedAt=98),
+                deployments=[dict(unit='\u7a7a\u4e2d\u5355\u4f4d', stage='on_scene', updatedAt=98),
+                             dict(unit='\u6218\u672f\u5355\u4f4d', stage='en_route', updatedAt=98)],
                 clothing=[dict(subjectId='suspect_a', parts=dict(
-                    headgear=dict(type='棒球帽', description='棒球帽', colorKey='black', updatedAt=98),
-                    top=dict(type='战术背心', description='战术背心', colorKey='blue', updatedAt=98),
-                    bottom=dict(type='紧身裤', description='紧身裤', colorKey='black', updatedAt=98))),
-                    dict(subjectId='suspect_b', parts=dict(top=dict(type='夹克', description='夹克', colorKey='red', updatedAt=98)))])
+                    headgear=dict(type='\u68d2\u7403\u5e3d', description='\u68d2\u7403\u5e3d', colorKey='black', updatedAt=98),
+                    top=dict(type='\u6218\u672f\u80cc\u5fc3', description='\u6218\u672f\u80cc\u5fc3', colorKey='blue', updatedAt=98),
+                    bottom=dict(type='\u7d27\u8eab\u88e4', description='\u7d27\u8eab\u88e4', colorKey='black', updatedAt=98))),
+                    dict(subjectId='suspect_b', parts=dict(top=dict(type='\u5939\u514b', description='\u5939\u514b', colorKey='red', updatedAt=98)))])
     short = dict(visible=True, source='police', speakerRole='dispatcher',
-                 translation='各单位注意路口。', original='All units, watch the junction.', audioId='position-test')
-    long = dict(short, translation='各单位请注意，嫌犯驾驶一辆红色跑车向高速公路方向逃离。保持警戒，注意沿途车辆；空中单位继续观察，地面单位前往附近路口协助搜索。',
+                 translation='\u5404\u5355\u4f4d\u6ce8\u610f\u8def\u53e3\u3002', original='All units, watch the junction.', audioId='position-test')
+    long = dict(short, translation='\u5404\u5355\u4f4d\u8bf7\u6ce8\u610f\uff0c\u5acc\u72af\u9a7e\u9a76\u4e00\u8f86\u7ea2\u8272\u8dd1\u8f66\u5411\u9ad8\u901f\u516c\u8def\u65b9\u5411\u9003\u79bb\u3002\u4fdd\u6301\u8b66\u6212\uff0c\u6ce8\u610f\u6cbf\u9014\u8f66\u8f86\uff1b\u7a7a\u4e2d\u5355\u4f4d\u7ee7\u7eed\u89c2\u5bdf\uff0c\u5730\u9762\u5355\u4f4d\u524d\u5f80\u9644\u8fd1\u8def\u53e3\u534f\u52a9\u641c\u7d22\u3002',
                 original='All units, suspect driving a red sports car toward the highway. Air support, maintain observation. Ground units, assist with the search.', audioId='long-test')
     state = dict(active=True, reducedMotion=True, timeSeconds=100, policePosition='bottomRight',
                  policeDisplayMode=1, displayMode=2, policeStatus=full, caption=short)
@@ -110,7 +110,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     check('card contraction leaves the existing radio presentation intact',
           card.width() == 260 and plate().width() == 500 and bool(phase) and val(tick,'resetKey') == phase)
 
-    event_state = dict(full, deployments=full['deployments']+[dict(unit='路障',stage='deploying',updatedAt=100)])
+    event_state = dict(full, deployments=full['deployments']+[dict(unit='\u8def\u969c',stage='deploying',updatedAt=100)])
     apply(policeStatus=event_state)
     a,b,e = rect(card),rect(plate()),rect(event)
     check('temporary alert sits between radio and card without overlap',
@@ -178,7 +178,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     check('caption-only detailed mode still uses the bottom safe edge',
           not card.isVisible() and abs(rect(plate()).bottom()-948)<.02)
     # Top-center entertainment speech must not pull a right-corner police caption away.
-    entertainment=dict(visible=True, source='npc', original='Hello.', translation='你好。')
+    entertainment=dict(visible=True, source='npc', original='Hello.', translation='\u4f60\u597d\u3002')
     apply(policeStatus=full, caption=dict(visible=True,channels=[short,entertainment]), position='top')
     check('top-center subtitles retain the selected lower-right police stack',
           not val(police,'captionOutsideStack') and rect(plate()).bottom() < rect(card).top())

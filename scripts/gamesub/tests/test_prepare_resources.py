@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 from contextlib import closing
 import importlib.util
 import json
@@ -31,7 +32,7 @@ class PrepareResourcesTests(unittest.TestCase):
         def sql(name):
             with closing(sqlite3.connect(source/name)) as db, db:
                 db.execute('CREATE TABLE example(value TEXT)')
-                db.execute('INSERT INTO example VALUES (?)', ('游戏字幕',))
+                db.execute('INSERT INTO example VALUES (?)', ('\u6e38\u620f\u5b57\u5e55',))
             return name
 
         # Hash 1 exceeds the query cap; n=0 and n=3 have no postings.

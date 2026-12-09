@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 import json
 from contextlib import closing
 from pathlib import Path
@@ -38,7 +39,7 @@ def make_library(root, aid='clip'):
     wav=root/(aid+'.wav');sf.write(wav,y,11025,subtype='FLOAT')
     db=root/(aid+'.sqlite');lib=Library(db,cfg)
     lib.add(wav,aid)
-    with lib.db:lib.db.execute('INSERT INTO cue VALUES(?,?,?,?,?,?)',(lib.by_id[aid],0,5,'hello','你好',None))
+    with lib.db:lib.db.execute('INSERT INTO cue VALUES(?,?,?,?,?,?)',(lib.by_id[aid],0,5,'hello','\u4f60\u597d',None))
     lib.close();return db,y
 
 
@@ -53,8 +54,8 @@ class ResourceTests(unittest.TestCase):
             self.assertEqual(original.cues('clip'),separate.cues('clip'))
             original.close();separate.close()
             fingerprints=(root/'pack/fingerprints.sqlite').read_bytes()
-            with closing(sqlite3.connect(root/'pack/subtitles.zh-Hans.sqlite')) as s, s:s.execute("UPDATE subtitle_cue SET zh='更新后的字幕'")
-            separate=spec.open();self.assertEqual(separate.cues('clip')[0][3],'更新后的字幕');separate.close()
+            with closing(sqlite3.connect(root/'pack/subtitles.zh-Hans.sqlite')) as s, s:s.execute("UPDATE subtitle_cue SET zh='\u66f4\u65b0\u540e\u7684\u5b57\u5e55'")
+            separate=spec.open();self.assertEqual(separate.cues('clip')[0][3],'\u66f4\u65b0\u540e\u7684\u5b57\u5e55');separate.close()
             self.assertEqual(fingerprints,(root/'pack/fingerprints.sqlite').read_bytes())
             with closing(sqlite3.connect(root/'pack/subtitles.zh-Hans.sqlite')) as s, s:s.execute("UPDATE meta SET value='wrong' WHERE key='audio_revision'")
             with self.assertRaisesRegex(ValueError,'revision'):spec.open()
@@ -88,7 +89,7 @@ class ResourceTests(unittest.TestCase):
                     engine.submit(y[max(0,round((end-2.35)*11025)):round(end*11025)],11025,100+end)
                     eventually(lambda:all(ch.processed_windows>v for ch,v in zip(engine.channels,previous)))
                 snap=engine.snapshot(103.)
-                self.assertEqual(snap['translated_text'],'你好') # cross-pack duplicate suppression
+                self.assertEqual(snap['translated_text'],'\u4f60\u597d') # cross-pack duplicate suppression
                 self.assertEqual(len(snap['captions']),1)
                 self.assertEqual(engine.snapshot(110.)['captions'],[])
                 engine.reset();self.assertEqual(engine.snapshot(103.)['captions'],[])
@@ -145,12 +146,12 @@ class ResourceTests(unittest.TestCase):
                                    music=lambda now,offset:None,
                                    cv=threading.Condition(),published=SimpleNamespace(police_report=None),
                                    error='',processed_windows=1,replaced_windows=0)
-        engine.channels=[channel('npc',20,'audio_same','Yeah.','是的。'),
-                         channel('police_officers',30,'audio_same','Yeah!','对！'),
-                         channel('radio',10,'audio_other','Different source.','另一条音源。')]
+        engine.channels=[channel('npc',20,'audio_same','Yeah.','\u662f\u7684\u3002'),
+                         channel('police_officers',30,'audio_same','Yeah!','\u5bf9\uff01'),
+                         channel('radio',10,'audio_other','Different source.','\u53e6\u4e00\u6761\u97f3\u6e90\u3002')]
         result=engine.snapshot(100.)
         self.assertEqual([c['channel'] for c in result['captions']],['police_officers','radio'])
-        self.assertEqual(result['translated_text'],'对！\n另一条音源。')
+        self.assertEqual(result['translated_text'],'\u5bf9\uff01\n\u53e6\u4e00\u6761\u97f3\u6e90\u3002')
 
     def test_simultaneous_channels_have_separate_deadlines_and_failure_isolation(self):
         cfg=Config()
@@ -184,7 +185,7 @@ class ResourceTests(unittest.TestCase):
     def test_combined_protocol_expiry_and_channels(self):
         cfg=Config();stream=worker._Stream(cfg);stream.epoch=1
         captions=[dict(channel='npc',capture_timestamp=1.,valid_until_us=1500000)]
-        display=SimpleNamespace(snapshot=lambda now:dict(captions=captions,source_text='source',translated_text='中文',audio_id='npc:1',state='LOCKED',valid_until_us=1500000))
+        display=SimpleNamespace(snapshot=lambda now:dict(captions=captions,source_text='source',translated_text='\u4e2d\u6587',audio_id='npc:1',state='LOCKED',valid_until_us=1500000))
         with patch.object(worker,'_write') as output:
             stream.publish(display,1200000)
             self.assertEqual(output.call_args.kwargs['channels'],captions)

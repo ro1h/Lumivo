@@ -168,7 +168,8 @@ def common_effects(projections):
 def _clean(value, transform):
     value = str(value).strip()
     if transform in ("strip_article", "vehicle_name"):
-        value = re.sub(r"^(?:驾驶|在)?一[辆架艘台顶条个件套]", "", value).removesuffix("内")
+        # Strip the Chinese verb / measure word prefix and suffix (escaped) from a vehicle name.
+        value = re.sub(r"^(?:\u9a7e\u9a76|\u5728)?\u4e00[\u8f86\u67b6\u8258\u53f0\u9876\u6761\u4e2a\u4ef6\u5957]", "", value).removesuffix("\u5185")
         value = re.sub(r"^(?:(?:driving|riding|in|on) )?(?:an? )?", "", value, flags=re.I)
     elif transform == "color_key":
         value = re.sub(r"^an? ", "", value, flags=re.I).lower()
@@ -432,7 +433,8 @@ def _person_fact(state, target, values):
 
 def _observer(value):
     value = str(value or 'unknown')
-    return {'空中一号':'air_1', '空中二号':'air_2', '空中三号':'air_3'}.get(value, value)
+    # Chinese air unit call signs (escaped) mapped to stable keys.
+    return {'\u7a7a\u4e2d\u4e00\u53f7':'air_1', '\u7a7a\u4e2d\u4e8c\u53f7':'air_2', '\u7a7a\u4e2d\u4e09\u53f7':'air_3'}.get(value, value)
 
 
 def _contact(state, values, stamp, q, report):
@@ -828,11 +830,12 @@ def apply_reviewed_effects(state, effects, stamp, report):
                 existing = state.status.get("majorEvent", {})
                 if existing.get("kind") not in ("officer_down", "officer_injured", "officer_killed") or (
                         stamp - existing.get("updatedAt", -1) >= 6.5):
-                    prefix = "部分" if values.get("instanceScope") == "multiple_subset" else "单个"
-                    stages = {"unavailable":"不可用","on_scene":"已到场","withdrawing":"撤离中",
-                              "withdrawn":"已撤离","en_route":"在途","reported":"通报"}
+                    # Chinese deployment label parts (escaped): subset / single prefix and stage words.
+                    prefix = "\u90e8\u5206" if values.get("instanceScope") == "multiple_subset" else "\u5355\u4e2a"
+                    stages = {"unavailable":"\u4e0d\u53ef\u7528","on_scene":"\u5df2\u5230\u573a","withdrawing":"\u64a4\u79bb\u4e2d",
+                              "withdrawn":"\u5df2\u64a4\u79bb","en_route":"\u5728\u9014","reported":"\u901a\u62a5"}
                     state.status["majorEvent"] = dict(kind="unit_report", updatedAt=stamp,
-                        label=values.get("label") or prefix+str(values.get("unit", "单位"))+stages.get(values.get("stage"),"通报"),
+                        label=values.get("label") or prefix+str(values.get("unit", "\u5355\u4f4d"))+stages.get(values.get("stage"),"\u901a\u62a5"),
                         timeScope=time_scope,certainty=q.get('certainty','unknown'))
                 continue
             if values.get("stage") == "reported":
@@ -864,8 +867,9 @@ def apply_reviewed_effects(state, effects, stamp, report):
                 continue
             value = dict(values, updatedAt=stamp)
         elif target == "majorEvent":
-            if q.get("certainty") == "possible" and not str(values.get("label", "")).startswith(("疑似", "可能")):
-                values["label"] = "疑似"+str(values.get("label", "警情"))
+            # Chinese "suspected" / "possible" label prefixes (escaped).
+            if q.get("certainty") == "possible" and not str(values.get("label", "")).startswith(("\u7591\u4f3c", "\u53ef\u80fd")):
+                values["label"] = "\u7591\u4f3c"+str(values.get("label", "\u8b66\u60c5"))
             value = dict(values, updatedAt=stamp)
         elif target == "threat":
             certainty = 'suspected' if q.get('certainty') == 'possible' else values.get('certainty','suspected')

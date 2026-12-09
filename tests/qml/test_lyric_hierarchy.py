@@ -61,7 +61,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
             check(label + ' side neighbors can also show the secondary language',
                   [value(row, 'showOriginal') for row in rows] == [side and mode==2, mode==2, side and mode==2])
             check(label + ' follows the selected primary language', all(
-                value(row, 'primaryText') == (f'Original lyric {i}' if mode == 1 else f'第{i}句，沿着海岸向前开')
+                value(row, 'primaryText') == (f'Original lyric {i}' if mode == 1 else f'\u7b2c{i}\u53e5\uff0c\u6cbf\u7740\u6d77\u5cb8\u5411\u524d\u5f00')
                 for row, i in zip(rows, (2, 3, 4))))
             check(label + ' past is dimmer than future and current',
                   0 < rows[0].opacity() < rows[2].opacity() < rows[1].opacity() == 1)

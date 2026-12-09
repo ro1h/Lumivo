@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Fresh acoustic timing must supersede a held NPC caption's older clock."""
 import unittest
 
@@ -9,12 +10,12 @@ class NpcTimingTests(unittest.TestCase):
         for mode in ('precision', 'completion'):
             with self.subTest(mode=mode):
                 ch = channel(display(mode))
-                self.assertEqual(ch.caption(101.1, 0.)['translated_text'], '第一句自然断句。')
+                self.assertEqual(ch.caption(101.1, 0.)['translated_text'], '\u7b2c\u4e00\u53e5\u81ea\u7136\u65ad\u53e5\u3002')
                 # A new acoustic observation puts this same recording in its
                 # next phrase. Waiting for the old deadline shows a late line.
                 ch.published = display(mode, position=2.3, stamp=101.5)
                 actual = ch.caption(101.6, 0.)
-                self.assertEqual(actual['translated_text'], '第二句自然断句。')
+                self.assertEqual(actual['translated_text'], '\u7b2c\u4e8c\u53e5\u81ea\u7136\u65ad\u53e5\u3002')
                 self.assertEqual(actual['valid_until_us'], 103_200_000)
 
     def test_fresh_same_segment_corrects_early_or_late_deadline(self):

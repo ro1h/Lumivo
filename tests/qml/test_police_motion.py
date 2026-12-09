@@ -95,16 +95,16 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
 
     minimal = dict(visual=dict(state='regained', updatedAt=99))
     full = dict(minimal, visual=dict(state='lost',updatedAt=99),
-        mobility=dict(mode='car', description='冒险家女妖', colorKey='red', updatedAt=98),
-        location=dict(place='繁缕街上的鲍威尔建材', source='officer', updatedAt=98),
-        threat=dict(label='确认持械', certainty='confirmed', updatedAt=98),
-        clothing=[dict(subjectId='suspect_a', parts=dict(headgear=part('棒球帽'),top=part('战术背心','blue'),bottom=part('紧身裤'))),
-                  dict(subjectId='suspect_b', parts=dict(top=part('夹克','red')))],
-        deployments=[dict(unit='空中单位',stage='on_scene',updatedAt=98),dict(unit='战术单位',stage='en_route',updatedAt=98)])
+        mobility=dict(mode='car', description='\u5192\u9669\u5bb6\u5973\u5996', colorKey='red', updatedAt=98),
+        location=dict(place='\u7e41\u7f15\u8857\u4e0a\u7684\u9c8d\u5a01\u5c14\u5efa\u6750', source='officer', updatedAt=98),
+        threat=dict(label='\u786e\u8ba4\u6301\u68b0', certainty='confirmed', updatedAt=98),
+        clothing=[dict(subjectId='suspect_a', parts=dict(headgear=part('\u68d2\u7403\u5e3d'),top=part('\u6218\u672f\u80cc\u5fc3','blue'),bottom=part('\u7d27\u8eab\u88e4'))),
+                  dict(subjectId='suspect_b', parts=dict(top=part('\u5939\u514b','red')))],
+        deployments=[dict(unit='\u7a7a\u4e2d\u5355\u4f4d',stage='on_scene',updatedAt=98),dict(unit='\u6218\u672f\u5355\u4f4d',stage='en_route',updatedAt=98)])
     wide = copy.deepcopy(full)
-    wide['location']['place'] = '繁缕街上的鲍威尔建材仓库以北、沿滨海道路前往高速公路出口附近'
-    wide['deployments'].append(dict(unit='急救单位',stage='en_route',updatedAt=98))
-    caption = dict(visible=True,identity='motion-fixed',speakerRole='officer',text='注意前方路口。',updatedAt=99)
+    wide['location']['place'] = '\u7e41\u7f15\u8857\u4e0a\u7684\u9c8d\u5a01\u5c14\u5efa\u6750\u4ed3\u5e93\u4ee5\u5317\u3001\u6cbf\u6ee8\u6d77\u9053\u8def\u524d\u5f80\u9ad8\u901f\u516c\u8def\u51fa\u53e3\u9644\u8fd1'
+    wide['deployments'].append(dict(unit='\u6025\u6551\u5355\u4f4d',stage='en_route',updatedAt=98))
+    caption = dict(visible=True,identity='motion-fixed',speakerRole='officer',text='\u6ce8\u610f\u524d\u65b9\u8def\u53e3\u3002',updatedAt=99)
     hud.setProperty('currentTimeSec', 100.)
     hud.setProperty('caption', caption)
 
@@ -130,9 +130,9 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     check('shared frame clock stops after settling',not value(hud,'layoutAnimating'))
 
     # TC-02: A and A's top garment survive B's arrival/removal unchanged.
-    one = dict(minimal, clothing=[dict(subjectId='suspect_a',parts=dict(top=part('战术背心','blue'),bottom=part('紧身裤')))])
+    one = dict(minimal, clothing=[dict(subjectId='suspect_a',parts=dict(top=part('\u6218\u672f\u80cc\u5fc3','blue'),bottom=part('\u7d27\u8eab\u88e4')))])
     two = copy.deepcopy(one)
-    two['clothing'].append(dict(subjectId='suspect_b',parts=dict(headgear=part('棒球帽'),top=part('夹克','red'))))
+    two['clothing'].append(dict(subjectId='suspect_b',parts=dict(headgear=part('\u68d2\u7403\u5e3d'),top=part('\u5939\u514b','red'))))
     apply(one, True)
     a, top = person('suspect_a'), garment(person('suspect_a'), 'top')
     old_top_y = top.y()
@@ -164,26 +164,26 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
 
     # TC-03: deterministic terminal packing, no Flow during interpolation.
     apply(full, True)
-    air, tactical = unit('空中单位'),unit('战术单位')
+    air, tactical = unit('\u7a7a\u4e2d\u5355\u4f4d'),unit('\u6218\u672f\u5355\u4f4d')
     apply(wide)
     packing = sample('three_units_wide')
-    check('two units stay on the first row and a third wraps inside the minimap width',len(items('policeDeploymentChip')) == 3 and air.y() == tactical.y() and unit('急救单位').y() > air.y())
-    check('retained support delegates survive layout change',unit('空中单位') == air and unit('战术单位') == tactical)
+    check('two units stay on the first row and a third wraps inside the minimap width',len(items('policeDeploymentChip')) == 3 and air.y() == tactical.y() and unit('\u6025\u6551\u5355\u4f4d').y() > air.y())
+    check('retained support delegates survive layout change',unit('\u7a7a\u4e2d\u5355\u4f4d') == air and unit('\u6218\u672f\u5355\u4f4d') == tactical)
     check('arrival never scales text',all(u[-1] == 1 for x in packing for u in x['units']))
     narrow_three = copy.deepcopy(full)
     narrow_three['deployments'] = wide['deployments']
     apply(narrow_three)
     wrapping = sample('three_units_narrow')
-    third_y = [next(u[2] for u in x['units'] if u[0] == '急救单位') for x in wrapping]
+    third_y = [next(u[2] for u in x['units'] if u[0] == '\u6025\u6551\u5355\u4f4d') for x in wrapping]
     check('third unit keeps one stable wrapped slot during width changes',third_y[-1] > 0 and len(set(third_y)) == 1)
     x,y = tactical.x(),tactical.y()
     no_tactical = copy.deepcopy(narrow_three)
-    no_tactical['deployments'] = [d for d in narrow_three['deployments'] if d['unit'] != '战术单位']
+    no_tactical['deployments'] = [d for d in narrow_three['deployments'] if d['unit'] != '\u6218\u672f\u5355\u4f4d']
     apply(no_tactical)
     QTest.qWait(50)
     check('retiring support freezes its slot during fade',tactical.x() == x and tactical.y() == y and 0 < tactical.opacity() < 1)
     QTest.qWait(650)
-    check('retired support is removed after its fade',not any(value(x,'fact')['unit'] == '战术单位' for x in items('policeDeploymentChip')))
+    check('retired support is removed after its fade',not any(value(x,'fact')['unit'] == '\u6218\u672f\u5355\u4f4d' for x in items('policeDeploymentChip')))
 
     # TC-04/05: old targets are never queued; retarget preserves velocity.
     apply(minimal, True)
@@ -202,7 +202,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
 
     # TC-06: event insertion/expiry keeps caption position rigidly attached.
     apply(full,True)
-    event = dict(full,deployments=full['deployments']+[dict(unit='路障',stage='deploying',updatedAt=100)])
+    event = dict(full,deployments=full['deployments']+[dict(unit='\u8def\u969c',stage='deploying',updatedAt=100)])
     apply(event)
     event_in = sample('event_in')
     check('support notice height grows over multiple frames',len({x['caption_y'] for x in event_in}) > 5)

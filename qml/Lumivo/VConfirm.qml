@@ -1,5 +1,5 @@
 // A confirmation in the app's own dialog chrome (DialogHost's DLayer look):
-// scrim, #dialog card with radius 16, glyph + title, body, 取消 / 确定.
+// scrim, #dialog card with radius 16, glyph + title, body, Cancel / OK.
 // Replaces the platform Dialog whose white title bar and OK/Cancel buttons did
 // not belong to this design.
 import QtQuick
@@ -13,11 +13,11 @@ Item {
     property string title: ""
     property string text: ""
     property string glyph: "info"
-    property string acceptText: qsTr("确定")
+    property string acceptText: qsTr("OK")
     property bool acceptEnabled: true
-    property string rejectText: qsTr("取消")
+    property string rejectText: qsTr("Cancel")
     property bool shown: false
-    // Wider cards and custom content (the design's 列表 / 节点 comparison) go
+    // Wider cards and custom content (the design's List / Node comparison) go
     // between the text and the buttons.
     property int cardWidth: 440
     property string acceptIcon: ""
@@ -30,16 +30,16 @@ Item {
     function ask(titleText, bodyText, acceptLabel, action) {
         title = titleText
         text = bodyText || ""
-        acceptText = acceptLabel || qsTr("确定")
+        acceptText = acceptLabel || qsTr("OK")
         pendingAction = action || null
         open()
     }
     // The shared copy for deleting or resetting a layer or node (no undo).
     function askRemove(name, bodyText, action) {
-        ask(qsTr("删除%1？").arg(name), bodyText, qsTr("删除"), action)
+        ask(qsTr("Delete %1?").arg(name), bodyText, qsTr("Delete"), action)
     }
     function askReset(name, action) {
-        ask(qsTr("恢复%1的默认参数？").arg(name), qsTr("当前调整会被覆盖，无法撤销。"), qsTr("恢复默认"), action)
+        ask(qsTr("Restore the defaults of %1?").arg(name), qsTr("Your current adjustments will be replaced. This cannot be undone."), qsTr("Reset to default"), action)
     }
     function accept() {
         const action = pendingAction
@@ -73,7 +73,7 @@ Item {
 
     // Modal: while it is up no window shortcut (B, Ctrl+O, F11…) acts behind it.
     Keys.onShortcutOverride: event => event.accepted = box.shown
-    // Esc cancels; Tab moves between 取消 and the action, where Space/Enter press
+    // Esc cancels; Tab moves between Cancel and the action, where Space/Enter press
     // the focused button. The box itself takes focus first, so a stray Enter
     // does not confirm a delete, reset or restart.
     Keys.onPressed: event => {

@@ -189,8 +189,8 @@ float2 ReconstructChroma(uint2 pixel)
 //   dv4 = (elWidth, elHeight, 0, 0)
 //   dv6.w == 2 when live, 3 when the residual should be drawn instead.
 //
-// 双线性兜底：只用于不属于 Annex B 范围的几何（EL 既不是全尺寸也不是恰好一半）。
-// Annex B 的两条路径见下面的 UpsampleElLuma / UpsampleElChroma。
+// Bilinear fallback: only for geometry outside Annex B (EL neither full size nor exactly half).
+// The two Annex B paths are UpsampleElLuma / UpsampleElChroma below.
 float SampleElLumaBilinear(float2 pos, int2 elSize)
 {
     const float2 texel = pos - 0.5;
@@ -208,32 +208,32 @@ float SampleElLumaBilinear(float2 pos, int2 elSize)
     return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
 }
 
-// Annex B（ETSI GS CCM 001 V1.1.1，informative）的 EL 空间上采样。
+// EL spatial upsampling per Annex B (ETSI GS CCM 001 V1.1.1, informative).
 //
-// P7 的增强层通常是 BL 的一半：重建之前必须先放大到 BL 的栅格。规范只给了两条
-// 路径——栅格相同就直接引用原样本，倍率恰好为 2 就用下面的定点滤波器。其余几何
-// 不在 Annex B 的范围内，调用方退回原来的双线性。
+// A P7 enhancement layer is usually half the BL size: it must be scaled to the BL grid
+// before reconstruction. The spec gives two paths: same grid, use the samples as is;
+// exactly 2x, use the fixed-point filters below. Other geometry is outside Annex B and the caller falls back to bilinear.
 //
-// 顺序是先垂直后水平，每一步各自 Clip3(0, 0xFFFF, ...)，越界样本按像素复制。
-// 系数与 CPU 参考实现 include/lumivo/engine/DoviElUpsample.h 逐字对应，两边必须
-// 逐位移一致：水平 8 抽头和 4096（>>12）、亮度垂直 4 抽头和 128（>>7）、色度垂直
-// 2 抽头和 256（>>8）。水平滤波器 EL 三个分量共用同一条。
+// Vertical first, then horizontal, each step with its own Clip3(0, 0xFFFF, ...); out-of-range samples replicate the edge pixel.
+// The coefficients match the CPU reference include/lumivo/engine/DoviElUpsample.h exactly, and both sides must
+// agree shift for shift: horizontal 8 taps summing to 4096 (>>12), luma vertical 4 taps summing to 128 (>>7), chroma vertical
+// 2 taps summing to 256 (>>8). All three EL components share the horizontal filter.
 //
-// 不能把中间结果夹回 elBitDepth：负系数在锐利边缘必然过冲，那是重建需要的信号。
+// Do not clamp intermediates back to elBitDepth: negative taps overshoot at sharp edges, and reconstruction needs that signal.
 int ElTap(int v, int size)
 {
     return clamp(v, 0, size - 1);
 }
 
-// Clip3(0, 0xFFFF, acc >> shift)。负数右移是算术移位，Clip3 的下界会把它吃成 0，
-// 与 CPU 侧的按符号短路等价。
+// Clip3(0, 0xFFFF, acc >> shift). Right-shifting a negative value is arithmetic and the Clip3 floor turns it into 0,
+// equivalent to the sign short-circuit on the CPU side.
 uint ElClip16(int acc, int shift)
 {
     if (acc <= 0) return 0u;
     return uint(min(acc >> shift, 0xFFFF));
 }
 
-// B.3：EL 亮度垂直，4 抽头两相位。col 必须已在界内。
+// B.3: EL luma vertical, 4 taps, two phases. col must already be in range.
 uint ElLumaVertical(int col, int y2, int2 elSize)
 {
     const int n = y2 >> 1;
@@ -246,7 +246,7 @@ uint ElLumaVertical(int col, int y2, int2 elSize)
     return ElClip16(-9 * b + 111 * c + 29 * d - 3 * e + 64, 7);
 }
 
-// B.3：EL 色度垂直，2 抽头两相位。size 是色度平面的尺寸。
+// B.3: EL chroma vertical, 2 taps, two phases. size is the chroma plane size.
 uint2 ElChromaVertical(int col, int y2, int2 crSize)
 {
     const int n = y2 >> 1;
@@ -260,7 +260,7 @@ uint2 ElChromaVertical(int col, int y2, int2 crSize)
                  ElClip16(192 * int(b.y) + 64 * int(c.y) + 128, 8));
 }
 
-// B.2：8 抽头水平。偶数相位是纯复制，只有奇数相位走滤波。
+// B.2: 8-tap horizontal. Even phases are plain copies; only odd phases are filtered.
 uint ElHorizontalLuma(int x2, int y2, int2 elSize)
 {
     const int n = x2 >> 1;
@@ -293,7 +293,7 @@ uint2 ElHorizontalChroma(int x2, int y2, int2 crSize)
 
 // The layer is 4:2:0, so its chroma plane is half the extent per axis. `pos`
 // arrives in luma pixels; resample bilinearly like luma, then round.
-// 仅用于不属于 Annex B 范围的几何（兜底，与上采样前的行为一致）。
+// Only for geometry outside Annex B (fallback, same as the behaviour before upsampling).
 float2 SampleElChroma(float2 pos, int2 elSize)
 {
     const int2 crSize = int2((elSize + 1) / 2);
@@ -393,14 +393,14 @@ int SegmentOrder(int component, int segment)
     return int(elCurvePlane.Load(int3(component * 59 + segment * 7 + 6, 0, 0)).y + 0.5);
 }
 
-// Annex B 的两条路径 + 兜底。tid 是 BL 全分辨率坐标，elSize 是 EL 平面尺寸。
-//   ① elSize == 全分辨率：栅格相同，直接引用（规范允许的第一种情形）。
-//   ② 2*elSize == 全分辨率：倍率恰好为 2，走 Annex B 定点滤波。
-//   ③ 其余：不属于规范范围，退回双线性（保持旧行为，不丢帧）。
+// The two Annex B paths plus the fallback. tid is the BL full-resolution coordinate, elSize the EL plane size.
+//   (1) elSize == full resolution: same grid, use the samples directly (the first case the spec allows).
+//   (2) 2*elSize == full resolution: exactly 2x, Annex B fixed-point filtering.
+//   (3) Anything else: outside the spec, fall back to bilinear (old behaviour, no dropped frames).
 //
-// dv3.w != 0 时强制走双线性兜底，即使几何恰好符合 ②。这是 A/B 诊断用的：
-// 只有让两条路径都做重建、只换采样算法，比较出来的差值才只是上采样本身的差，
-// 而不是「重建 vs 不重建」的差。
+// dv3.w != 0 forces the bilinear fallback even when the geometry fits (2). This is for A/B diagnostics:
+// only when both paths reconstruct and just the sampler differs is the measured difference purely the upsampling,
+// rather than "reconstruction vs no reconstruction".
 int UpsampleElLuma(uint2 tid, int2 elSize)
 {
     const int2 full = int2(yuvDimensions.xy);
@@ -415,7 +415,7 @@ uint2 UpsampleElChroma(uint2 tid, int2 elSize)
 {
     const int2 crSize = int2((elSize + 1) / 2);
     const int2 fullCr = int2((yuvDimensions.xy + 1) / 2);
-    // tid 是 BL 的亮度坐标，色度平面按 4:2:0 折半，所有取址都要先降采样。
+    // tid is the BL luma coordinate; the chroma plane is halved for 4:2:0, so every address is downscaled first.
     const int2 ct = int2(tid) >> 1;
     const bool forceBilinear = abs(dv3.w) > 0.5;
     if (!forceBilinear && all(crSize == fullCr)) return elChromaPlane.Load(int3(ct, 0));
@@ -434,8 +434,8 @@ float3 ReconstructP7(float3 sig, uint2 tid, out int3 residualOut)
     const int outBitDepth = int(dv3.z + 0.5);
     const int coefLog2Denom = int(dv3.x + 0.5);
     const int2 elSize = int2(dv4.xy + 0.5);
-    // EL 上采样到 BL 栅格之后再重建（Annex B）。上采样前的双线性 + round 会在
-    // 半分辨率层上先丢一次精度，负系数的过冲也被抹平。
+    // Upsample the EL to the BL grid, then reconstruct (Annex B). The earlier bilinear + round lost precision
+    // on the half-resolution layer first and smoothed away the negative-tap overshoot.
     const uint2 elChroma = UpsampleElChroma(tid, elSize);
     const int3 e = int3(UpsampleElLuma(tid, elSize), int(elChroma.x), int(elChroma.y));
     const int3 residual = int3(P7Residual(e.x, dv0, elBitDepth, coefLog2Denom),

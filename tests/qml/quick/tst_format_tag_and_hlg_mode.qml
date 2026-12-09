@@ -66,7 +66,7 @@ Item {
         property string gpuMonitorName: ""
         property bool submitFpsKnown: false
         property double submitFps: 0
-        property string submitFpsLabel: "提交"
+        property string submitFpsLabel: "Submit"
         property bool scanoutFpsKnown: false
         property double scanoutFps: 0
         property string scanoutFpsHint: ""
@@ -183,7 +183,7 @@ Item {
                 label.font.family = fam
                 for (const sample of samples) {
                     tagRow.width = 500
-                    probeTag.text = "未打开"
+                    probeTag.text = "Not open"
                     tryCompare(probeTag, "width", probeTag.implicitWidth, 400)
                     probeTag.text = sample
                     tryCompare(probeTag, "width", probeTag.implicitWidth, 400)

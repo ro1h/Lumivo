@@ -3,7 +3,8 @@ from pathlib import Path
 import csv,importlib.util,json,os,shutil,subprocess,sys,time,math
 import numpy as np
 from PIL import Image,ImageDraw
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
+# The project folder name in this path is Chinese ("project"), written with escapes.
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/\u9879\u76ee/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py');matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3];matrix.assert_gpu_tests_idle()
 folder=BASE/'logs'/TASK/(label+'-summary');folder.mkdir(parents=True,exist_ok=False)
@@ -39,7 +40,8 @@ for group in ('none','2-native','2-mixed','3-native','3-mixed'):
   if group in frameGroups:assert frames==frameGroups[group],'Same configuration re-run differs'
   else:frameGroups[group]=frames
 quality=BASE/'tests'/TASK/(label+'-quality');quality.mkdir(parents=True,exist_ok=False)
-comparisons=[];html=['<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>4b逐层尺寸画面对照</title><style>body{background:#18191c;color:#eee;font-family:system-ui;margin:24px}.pair{display:flex;gap:12px}figure{margin:0;flex:1}img{width:100%}p{color:#bbc1ca}a{color:#9abaff}</style><h1>既有逐层尺寸 · 画面对照</h1><p>左：每层1080p；右：先降低前层，末层1080p。不同配置会改变画面。PSNR只描述差异，不能证明画质更好。所有图来自同一产品实际完整输出；未获用户画质确认。点击打开全尺寸PNG。</p>']
+# The HTML report labels are Chinese, written with escapes.
+comparisons=[];html=['<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>4b\u9010\u5c42\u5c3a\u5bf8\u753b\u9762\u5bf9\u7167</title><style>body{background:#18191c;color:#eee;font-family:system-ui;margin:24px}.pair{display:flex;gap:12px}figure{margin:0;flex:1}img{width:100%}p{color:#bbc1ca}a{color:#9abaff}</style><h1>\u65e2\u6709\u9010\u5c42\u5c3a\u5bf8 · \u753b\u9762\u5bf9\u7167</h1><p>\u5de6\uff1a\u6bcf\u5c421080p\uff1b\u53f3\uff1a\u5148\u964d\u4f4e\u524d\u5c42\uff0c\u672b\u5c421080p\u3002\u4e0d\u540c\u914d\u7f6e\u4f1a\u6539\u53d8\u753b\u9762\u3002PSNR\u53ea\u63cf\u8ff0\u5dee\u5f02\uff0c\u4e0d\u80fd\u8bc1\u660e\u753b\u8d28\u66f4\u597d\u3002\u6240\u6709\u56fe\u6765\u81ea\u540c\u4e00\u4ea7\u54c1\u5b9e\u9645\u5b8c\u6574\u8f93\u51fa\uff1b\u672a\u83b7\u7528\u6237\u753b\u8d28\u786e\u8ba4\u3002\u70b9\u51fb\u6253\u5f00\u5168\u5c3a\u5bf8PNG\u3002</p>']
 for count in (2,3):
  rows=[];sheet=Image.new('RGB',(960,4*292),(24,25,28));draw=ImageDraw.Draw(sheet)
  for index,frame in enumerate((0,1,19,20,21,39)):
@@ -48,9 +50,9 @@ for count in (2,3):
   diff=images[1]-images[0];assert np.count_nonzero(diff[:,:,3])==0
   mse=float(np.mean(diff[:,:,:3].astype(np.float64)**2));row={'frame':frame,'changedRgbPixelsPercent':float(np.any(diff[:,:,:3]!=0,axis=2).mean()*100),
         'maxRgb8':int(np.abs(diff[:,:,:3]).max()),'psnrRgb8Db':10*math.log10(255**2/mse) if mse else None,'alphaDifferentPixels':0}
-  psnrLabel=f'{row["psnrRgb8Db"]:.2f}dB' if mse else '完全一致'
-  rows.append(row);html.append(f'<h2>{count}层 · 输出帧{frame}</h2><p>变化像素 {row["changedRgbPixelsPercent"]:.2f}% · PSNR {psnrLabel} · 最大RGB8差 {row["maxRgb8"]}</p><div class="pair">')
-  for p,caption in zip(paths,('所有层1080p','前层降低，末层1080p')):html.append(f'<figure><figcaption>{caption}</figcaption><a href="{p.as_uri()}"><img src="{p.as_uri()}"></a></figure>')
+  psnrLabel=f'{row["psnrRgb8Db"]:.2f}dB' if mse else '\u5b8c\u5168\u4e00\u81f4'
+  rows.append(row);html.append(f'<h2>{count}\u5c42 · \u8f93\u51fa\u5e27{frame}</h2><p>\u53d8\u5316\u50cf\u7d20 {row["changedRgbPixelsPercent"]:.2f}% · PSNR {psnrLabel} · \u6700\u5927RGB8\u5dee {row["maxRgb8"]}</p><div class="pair">')
+  for p,caption in zip(paths,('\u6240\u6709\u5c421080p','\u524d\u5c42\u964d\u4f4e\uff0c\u672b\u5c421080p')):html.append(f'<figure><figcaption>{caption}</figcaption><a href="{p.as_uri()}"><img src="{p.as_uri()}"></a></figure>')
   html.append('</div>')
   if frame in (0,19,20,39):
    sheetIndex=(0,19,20,39).index(frame);draw.text((4,sheetIndex*292+4),f'{count} layers / frame {frame}: full 1080 | mixed',fill='white')

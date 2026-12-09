@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 from contextlib import closing
 import json
 from pathlib import Path
@@ -156,7 +157,7 @@ class WorkerProtocolTest(unittest.TestCase):
     def test_all_database_filenames_open_without_renaming_or_writing(self):
         import tempfile
         from gamesub.fingerprint import Library
-        with tempfile.TemporaryDirectory(prefix='gamesub-字幕-') as tmp:
+        with tempfile.TemporaryDirectory(prefix='gamesub-\u5b57\u5e55-') as tmp:
             for name in ('Radio_library_CHS.sqlite', 'Radio_library_CHT.sqlite', 'library.sqlite'):
                 with self.subTest(name=name):
                     db = Path(tmp) / name
@@ -194,7 +195,7 @@ class WorkerProtocolTest(unittest.TestCase):
                     raise AssertionError('test did not release a blocked match')
                 d = self.display
                 d.duration = 600
-                d.cues = [(0, 600, 'stale source', '失效译文', None)]
+                d.cues = [(0, 600, 'stale source', '\u5931\u6548\u8bd1\u6587', None)]
                 d.line = Timeline('LOCKED', 'old', 10, end, end+10,
                                   Match('old', 10, end, .9, 24, 0, 0))
 
@@ -270,14 +271,14 @@ class WorkerProtocolTest(unittest.TestCase):
         stream.epoch = 3
         display = worker.Display()
         display.duration = 120
-        display.cues = [(10, 10.2, 'Hello.', '你好。', 'Announcer')]
+        display.cues = [(10, 10.2, 'Hello.', '\u4f60\u597d\u3002', 'Announcer')]
         display.line = Timeline('LOCKED', 'radio', 10, 17, 17.5, Match('radio', 10, 17, .9, 24, 0, 0))
         with patch.object(worker, '_write') as emit:
             stream.publish(display, 17_100_000)
         self.assertEqual(emit.call_args.args, ('caption',))
         fields = emit.call_args.kwargs
         self.assertEqual((fields['source'], fields['translation'], fields['speaker']),
-                         ('Hello.', '你好。', 'Announcer'))
+                         ('Hello.', '\u4f60\u597d\u3002', 'Announcer'))
         self.assertEqual(fields['offset_ms'], 0)
         self.assertEqual((fields['playout_us'], fields['valid_until_us']), (17_000_000, 17_200_000))
 
@@ -314,7 +315,7 @@ class WorkerProtocolTest(unittest.TestCase):
         stream, display, tracker = worker._Stream(cfg, obs), worker.Display(), Tracker(cfg)
         stream.epoch = 3
         display.duration = 30
-        display.cues = [(9, 12.5, 'On the air.', '正在播出。', None),
+        display.cues = [(9, 12.5, 'On the air.', '\u6b63\u5728\u64ad\u51fa\u3002', None),
                         (12.5, 15, 'Unverified next cue', '', None)]
 
         def match(t, age=.1):
@@ -332,14 +333,14 @@ class WorkerProtocolTest(unittest.TestCase):
             display.line = tracker.update(match(3, age=.55), 3)
             publish(3)
             self.assertEqual(display.snapshot(3.3)['state'], 'LOST')
-            self.assertEqual(publish(3.3)['translation'], '正在播出。')
-            self.assertEqual(obs.snapshot()['translated_text'], '正在播出。')
+            self.assertEqual(publish(3.3)['translation'], '\u6b63\u5728\u64ad\u51fa\u3002')
+            self.assertEqual(obs.snapshot()['translated_text'], '\u6b63\u5728\u64ad\u51fa\u3002')
             display.line = tracker.update(match(3.5), 3.5)
             self.assertEqual(publish(3.5), first)  # The same cue never has to be shown again.
             display.line = tracker.update(Evidence(), 4.5)
             self.assertEqual(display.line.state, 'LOST')
-            self.assertEqual(publish(5.49)['translation'], '正在播出。')
-            self.assertEqual(obs.snapshot()['translated_text'], '正在播出。')
+            self.assertEqual(publish(5.49)['translation'], '\u6b63\u5728\u64ad\u51fa\u3002')
+            self.assertEqual(obs.snapshot()['translated_text'], '\u6b63\u5728\u64ad\u51fa\u3002')
             self.assertEqual(first['valid_until_us'], 5_500_000)
             self.assertEqual(publish(5.5)['source'], '')
             self.assertEqual(obs.snapshot()['source_text'], '')
@@ -411,7 +412,7 @@ class WorkerProtocolTest(unittest.TestCase):
             CREATE TABLE tracks(n INTEGER, info TEXT);
             CREATE TABLE cue(n INTEGER, a REAL, b REAL, src TEXT, zh TEXT, speaker TEXT);
             INSERT INTO tracks VALUES (1,'{"refs":[{"category":"talk"}]}'),(2,'{"categories":["podcast"]}');
-            INSERT INTO cue VALUES (1,9,11,'Current','现在播出',NULL),
+            INSERT INTO cue VALUES (1,9,11,'Current','\u73b0\u5728\u64ad\u51fa',NULL),
                 (2,20,20.8,'Obsolete by handoff','',NULL),(2,20.8,22,'Live podcast','',NULL);
         """)
 
@@ -517,7 +518,7 @@ class WorkerProtocolTest(unittest.TestCase):
             stream.publish(display, 17_150_000)
             self.assertEqual(emit.call_count, 3)
 
-    def police_display(self, text='嫌犯穿深灰色上衣，衣物有染料标记。', audio='police', stamp=17.):
+    def police_display(self, text='\u5acc\u72af\u7a7f\u6df1\u7070\u8272\u4e0a\u8863\uff0c\u8863\u7269\u6709\u67d3\u6599\u6807\u8bb0\u3002', audio='police', stamp=17.):
         display = worker.Display()
         display.duration = 120
         display.source_kind = 'police'
@@ -547,9 +548,9 @@ class WorkerProtocolTest(unittest.TestCase):
         with patch.object(worker, '_write') as emit:
             stream.publish(self.police_display(), 17_100_000)
             previous = emit.call_args.kwargs
-            stream.publish(self.police_display('空中单位已到场。', 'air', 17.15), 17_160_000)
+            stream.publish(self.police_display('\u7a7a\u4e2d\u5355\u4f4d\u5df2\u5230\u573a\u3002', 'air', 17.15), 17_160_000)
             current = emit.call_args.kwargs
-            self.assertEqual(current['translation'], '空中单位已到场。')
+            self.assertEqual(current['translation'], '\u7a7a\u4e2d\u5355\u4f4d\u5df2\u5230\u573a\u3002')
             self.assertNotEqual(current['presentation_id'], previous['presentation_id'])
             self.assertLess(17_160_000, previous['valid_until_us'])
 
@@ -569,8 +570,8 @@ class WorkerProtocolTest(unittest.TestCase):
         self.assertEqual(track_source_kind('{"categories":["police"]}'),'police')
         self.assertEqual(track_source_kind('{"source_kind":"police"}'),'police')
         self.assertEqual(track_source_kind('{"title":"police radio"}'),'')
-        self.assertEqual(worker._police_reading_us('', '短句'),4_000_000)
-        self.assertEqual(worker._police_reading_us('', '长'*1000),60_000_000)
+        self.assertEqual(worker._police_reading_us('', '\u77ed\u53e5'),4_000_000)
+        self.assertEqual(worker._police_reading_us('', '\u957f'*1000),60_000_000)
 
     def test_multi_channel_presenter_keeps_the_police_reading_deadline(self):
         from gamesub.multi import channel_presentation
@@ -589,7 +590,7 @@ class WorkerProtocolTest(unittest.TestCase):
         captions = [dict(channel='radio',capture_timestamp=17.,valid_until_us=20_000_000),
                     dict(channel='police',capture_timestamp=17.,valid_until_us=25_000_000,presentation_id='first')]
         display = SimpleNamespace(snapshot=lambda now:dict(captions=captions,source_text='same source',
-            translated_text='同一译文',audio_id='same recording',state='LOCKED',valid_until_us=20_000_000))
+            translated_text='\u540c\u4e00\u8bd1\u6587',audio_id='same recording',state='LOCKED',valid_until_us=20_000_000))
         with patch.object(worker, '_write') as emit:
             stream.publish(display,17_100_000)
             captions[1]=dict(captions[1],presentation_id='second',valid_until_us=26_000_000)

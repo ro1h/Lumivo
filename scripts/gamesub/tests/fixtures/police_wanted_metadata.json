@@ -14,13 +14,13 @@
           {
             "slot_name": "suspect",
             "value_en": "suspect",
-            "value_zh": "嫌犯",
+            "value_zh": "\u5acc\u72af",
             "value_basis": "verified_original_grammar_expansion"
           },
           {
             "slot_name": "in area",
             "value_en": "on Bobcat Key",
-            "value_zh": "在山猫礁岛",
+            "value_zh": "\u5728\u5c71\u732b\u7901\u5c9b",
             "value_basis": "verified_original_grammar_expansion"
           }
         ],
@@ -38,7 +38,7 @@
       },
       "semantic_annotation": {},
       "source_interpretation": {
-        "meaning_zh": "嫌犯仍未找到，各单位在山猫礁岛保持警戒。"
+        "meaning_zh": "\u5acc\u72af\u4ecd\u672a\u627e\u5230\uff0c\u5404\u5355\u4f4d\u5728\u5c71\u732b\u7901\u5c9b\u4fdd\u6301\u8b66\u6212\u3002"
       },
       "asset_id": "audio_100417000_07e20e72"
     },
@@ -56,13 +56,13 @@
           {
             "slot_name": "crime suspect",
             "value_en": "fugitive",
-            "value_zh": "逃犯",
+            "value_zh": "\u9003\u72af",
             "value_basis": "verified_original_grammar_expansion"
           },
           {
             "slot_name": "in area",
             "value_en": "in central Lummox County",
-            "value_zh": "在鲁莫科斯郡中部",
+            "value_zh": "\u5728\u9c81\u83ab\u79d1\u65af\u90e1\u4e2d\u90e8",
             "value_basis": "verified_original_grammar_expansion"
           }
         ],
@@ -87,7 +87,7 @@
       },
       "semantic_annotation": {},
       "source_interpretation": {
-        "meaning_zh": "在鲁莫科斯郡中部发现逃犯。"
+        "meaning_zh": "\u5728\u9c81\u83ab\u79d1\u65af\u90e1\u4e2d\u90e8\u53d1\u73b0\u9003\u72af\u3002"
       },
       "asset_id": "audio_100417000_000aa8c9"
     },
@@ -104,7 +104,7 @@
           {
             "slot_name": "suspect",
             "value_en": "suspect",
-            "value_zh": "嫌犯",
+            "value_zh": "\u5acc\u72af",
             "value_basis": "verified_original_grammar_expansion"
           }
         ],
@@ -126,7 +126,7 @@
       },
       "semantic_annotation": {},
       "source_interpretation": {
-        "meaning_zh": "我们这边暂无动静，嫌犯可能暂时藏了起来。"
+        "meaning_zh": "\u6211\u4eec\u8fd9\u8fb9\u6682\u65e0\u52a8\u9759\uff0c\u5acc\u72af\u53ef\u80fd\u6682\u65f6\u85cf\u4e86\u8d77\u6765\u3002"
       },
       "asset_id": "audio_1368a000_16b37916"
     },
@@ -154,7 +154,7 @@
       },
       "semantic_annotation": {},
       "source_interpretation": {
-        "meaning_zh": "所有出警单位撤回。"
+        "meaning_zh": "\u6240\u6709\u51fa\u8b66\u5355\u4f4d\u64a4\u56de\u3002"
       },
       "asset_id": "audio_1ce0f000_03634655"
     },
@@ -171,13 +171,13 @@
           {
             "slot_name": "a crime",
             "value_en": "a theft",
-            "value_zh": "盗窃案",
+            "value_zh": "\u76d7\u7a83\u6848",
             "value_basis": "verified_original_grammar_expansion"
           },
           {
             "slot_name": "specific building with address - enterable only",
             "value_en": "Milk King on Shore Dr",
-            "value_zh": "滨海车道上的奶大王",
+            "value_zh": "\u6ee8\u6d77\u8f66\u9053\u4e0a\u7684\u5976\u5927\u738b",
             "value_basis": "verified_original_grammar_expansion"
           }
         ],
@@ -195,7 +195,7 @@
       },
       "semantic_annotation": {},
       "source_interpretation": {
-        "meaning_zh": "接报滨海车道上的奶大王附近发生盗窃案。"
+        "meaning_zh": "\u63a5\u62a5\u6ee8\u6d77\u8f66\u9053\u4e0a\u7684\u5976\u5927\u738b\u9644\u8fd1\u53d1\u751f\u76d7\u7a83\u6848\u3002"
       },
       "asset_id": "audio_100417000_00316574"
     },
@@ -212,13 +212,13 @@
           {
             "slot_name": "automated alarm",
             "value_en": "a security system",
-            "value_zh": "安保系统",
+            "value_zh": "\u5b89\u4fdd\u7cfb\u7edf",
             "value_basis": "verified_original_grammar_expansion"
           },
           {
             "slot_name": "specific building with address - enterable only",
             "value_en": "C.H.O. Appliances on 35",
-            "value_zh": "35号路上的C.H.O电器",
+            "value_zh": "35\u53f7\u8def\u4e0a\u7684C.H.O\u7535\u5668",
             "value_basis": "verified_original_grammar_expansion"
           }
         ],
@@ -236,7 +236,7 @@
       },
       "semantic_annotation": {},
       "source_interpretation": {
-        "meaning_zh": "35号路上的C.H.O电器触发了安保系统。"
+        "meaning_zh": "35\u53f7\u8def\u4e0a\u7684C.H.O\u7535\u5668\u89e6\u53d1\u4e86\u5b89\u4fdd\u7cfb\u7edf\u3002"
       },
       "asset_id": "audio_100417000_03b75cc3"
     },
@@ -255,7 +255,7 @@
       "semantic_annotation": {
         "message_intent": "confirmation_report",
         "action_phase": "reported_confirmed",
-        "meaning_zh": "确认发现被通缉嫌疑人（原始变体：high）"
+        "meaning_zh": "\u786e\u8ba4\u53d1\u73b0\u88ab\u901a\u7f09\u5acc\u7591\u4eba\uff08\u539f\u59cb\u53d8\u4f53\uff1ahigh\uff09"
       },
       "source_interpretation": {},
       "asset_id": "audio_306966000_123f3214"
@@ -275,7 +275,7 @@
       "semantic_annotation": {
         "message_intent": "confirmation_report",
         "action_phase": "reported_confirmed",
-        "meaning_zh": "确认发现被通缉车辆"
+        "meaning_zh": "\u786e\u8ba4\u53d1\u73b0\u88ab\u901a\u7f09\u8f66\u8f86"
       },
       "source_interpretation": {},
       "asset_id": "audio_306966000_1aee692b"
@@ -295,7 +295,7 @@
       "semantic_annotation": {
         "message_intent": "cancel_or_correction",
         "action_phase": "cancellation_or_correction",
-        "meaning_zh": "撤回通缉嫌疑人相关确认"
+        "meaning_zh": "\u64a4\u56de\u901a\u7f09\u5acc\u7591\u4eba\u76f8\u5173\u786e\u8ba4"
       },
       "source_interpretation": {},
       "asset_id": "audio_306966000_166b0784"
@@ -315,7 +315,7 @@
       "semantic_annotation": {
         "message_intent": "radio_context",
         "action_phase": "not_independently_classified",
-        "meaning_zh": "汇报无法确认通缉嫌疑人身份（原始变体：high）"
+        "meaning_zh": "\u6c47\u62a5\u65e0\u6cd5\u786e\u8ba4\u901a\u7f09\u5acc\u7591\u4eba\u8eab\u4efd\uff08\u539f\u59cb\u53d8\u4f53\uff1ahigh\uff09"
       },
       "source_interpretation": {},
       "asset_id": "audio_35fbee000_083efd8c"

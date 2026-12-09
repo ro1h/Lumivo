@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """A mixed-audio coverage failure needs independent, current reference proof."""
 from dataclasses import replace
 from pathlib import Path
@@ -31,7 +32,7 @@ class MaskedStartupTests(unittest.TestCase):
                 patch.object(self.lib,'_verify_position',return_value=self.proof)as verify:
             self.assertTrue(self.engine.step_probe(self.y,self.end))
             self.assertEqual(self.engine.d.snapshot(self.end)['audio_id'],'a1')
-            self.assertEqual(self.engine.d.snapshot(self.end)['translated_text'],'第一段长话')
+            self.assertEqual(self.engine.d.snapshot(self.end)['translated_text'],'\u7b2c\u4e00\u6bb5\u957f\u8bdd')
             verify.assert_called_once()  # Promotion and final admission use the same PCM proof.
             self.assertEqual(self.engine.quality['coverage'],2/69)
             self.assertEqual(self.engine.quality['reference_verification']['hash_count'],23)
@@ -41,7 +42,7 @@ class MaskedStartupTests(unittest.TestCase):
                 patch.object(self.engine.scoped,'support',return_value=self.coverage),\
                 patch.object(self.lib,'_verify_position',return_value=self.proof)as verify:
             self.engine.step(self.y,self.end)
-            self.assertEqual(self.engine.d.snapshot(self.end)['translated_text'],'第一段长话')
+            self.assertEqual(self.engine.d.snapshot(self.end)['translated_text'],'\u7b2c\u4e00\u6bb5\u957f\u8bdd')
             verify.assert_called_once()
 
     def test_reference_failure_stale_sparse_and_wrong_position_still_reject(self):

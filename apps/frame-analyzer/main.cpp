@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// lumivo_frame_analyzer - offline analysis of Lumivo 性能诊断 packages.
+// lumivo_frame_analyzer - offline analysis of Lumivo performance diagnostics packages.
 //
 //   lumivo_frame_analyzer analyze <folder | trace.csv | lumivo-qml.log> [--out <dir>] [--quiet]
 //                                [--warmup <seconds>] [--target-fps <fps>]
-//   lumivo_frame_analyzer compare <A> <B> [--out <dir>]     (folders or Lumivo诊断_*.zip)
+//   lumivo_frame_analyzer compare <A> <B> [--out <dir>]     (folders or Lumivo diagnostics .zip packages)
 //
 // Reads only the files it is given and writes only into the output folder.
 // Nothing is sent anywhere.
@@ -158,7 +158,7 @@ int wmain(int argc, wchar_t** argv) {
         }
         if (command == L"compare" && positional.size() == 2) {
             const fs::path a = fs::absolute(positional[0]), b = fs::absolute(positional[1]);
-            if (out.empty()) out = a.parent_path() / L"Lumivo诊断对比";
+            if (out.empty()) out = a.parent_path() / L"Lumivo\u8bca\u65ad\u5bf9\u6bd4"; // default output folder name, "Lumivo diagnostics comparison"
             fs::create_directories(out);
             ExtractionDirectory scratchA, scratchB;
             const fs::path fa = packageFolder(a, scratchA, error);

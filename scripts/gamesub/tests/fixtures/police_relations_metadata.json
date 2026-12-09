@@ -12,19 +12,19 @@
         {
           "slot_name": "suspect is",
           "value_en": "suspect is",
-          "value_zh": "嫌犯",
+          "value_zh": "\u5acc\u72af",
           "value_basis": "verified_original_grammar_expansion"
         },
         {
           "slot_name": "a color",
           "value_en": "a red",
-          "value_zh": "红色",
+          "value_zh": "\u7ea2\u8272",
           "value_basis": "verified_original_grammar_expansion"
         },
         {
           "slot_name": "road vehicle class",
           "value_en": "classic sports car",
-          "value_zh": "经典跑车",
+          "value_zh": "\u7ecf\u5178\u8dd1\u8f66",
           "value_basis": "verified_original_grammar_expansion"
         }
       ],
@@ -42,7 +42,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "各单位留意，嫌犯现正驾驶红色经典跑车。"
+      "meaning_zh": "\u5404\u5355\u4f4d\u7559\u610f\uff0c\u5acc\u72af\u73b0\u6b63\u9a7e\u9a76\u7ea2\u8272\u7ecf\u5178\u8dd1\u8f66\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -78,7 +78,7 @@
           "target": "mobility",
           "operation": "set",
           "values": {
-            "vehicleClass": "经典跑车",
+            "vehicleClass": "\u7ecf\u5178\u8dd1\u8f66",
             "mode": "car",
             "vehicleClassKey": "classic sports car"
           },
@@ -109,7 +109,7 @@
         {
           "slot_name": "automobile class",
           "value_en": "sports car",
-          "value_zh": "跑车",
+          "value_zh": "\u8dd1\u8f66",
           "value_basis": "verified_original_grammar_expansion"
         }
       ],
@@ -127,7 +127,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "各单位注意，收到一辆疑似被盗跑车的定位信号，正在追踪其位置。请等待详细信息。"
+      "meaning_zh": "\u5404\u5355\u4f4d\u6ce8\u610f\uff0c\u6536\u5230\u4e00\u8f86\u7591\u4f3c\u88ab\u76d7\u8dd1\u8f66\u7684\u5b9a\u4f4d\u4fe1\u53f7\uff0c\u6b63\u5728\u8ffd\u8e2a\u5176\u4f4d\u7f6e\u3002\u8bf7\u7b49\u5f85\u8be6\u7ec6\u4fe1\u606f\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -163,7 +163,7 @@
             "active": true,
             "state": "active",
             "hasNewLocation": false,
-            "label": "收到追踪器通报"
+            "label": "\u6536\u5230\u8ffd\u8e2a\u5668\u901a\u62a5"
           },
           "qualifiers": {
             "time_scope": "current",
@@ -192,7 +192,7 @@
         {
           "slot_name": "hair color",
           "value_en": "brown",
-          "value_zh": "棕色",
+          "value_zh": "\u68d5\u8272",
           "value_basis": "verified_original_grammar_expansion"
         }
       ],
@@ -210,7 +210,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "嫌犯留棕色短发。"
+      "meaning_zh": "\u5acc\u72af\u7559\u68d5\u8272\u77ed\u53d1\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -233,7 +233,7 @@
           "operation": "set",
           "values": {
             "subjectId": "unattributed",
-            "description": "短发",
+            "description": "\u77ed\u53d1",
             "attribute": "hair"
           },
           "qualifiers": {
@@ -249,7 +249,7 @@
           "values": {
             "subjectId": "unattributed",
             "attribute": "hair_color",
-            "description": "棕色"
+            "description": "\u68d5\u8272"
           },
           "qualifiers": {
             "time_scope": "current",
@@ -289,7 +289,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "发现嫌犯身上沾满染料。"
+      "meaning_zh": "\u53d1\u73b0\u5acc\u72af\u8eab\u4e0a\u6cbe\u6ee1\u67d3\u6599\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -312,7 +312,7 @@
           "operation": "set",
           "values": {
             "subjectId": "unattributed",
-            "marking": "染料包墨迹"
+            "marking": "\u67d3\u6599\u5305\u58a8\u8ff9"
           },
           "qualifiers": {
             "time_scope": "current",
@@ -341,13 +341,13 @@
         {
           "slot_name": "suspect pronoun is",
           "value_en": "they're",
-          "value_zh": "他们",
+          "value_zh": "\u4ed6\u4eec",
           "value_basis": "verified_original_grammar_expansion"
         },
         {
           "slot_name": "a headgear",
           "value_en": "a baseball hat",
-          "value_zh": "一顶棒球帽",
+          "value_zh": "\u4e00\u9876\u68d2\u7403\u5e3d",
           "value_basis": "verified_original_grammar_expansion"
         }
       ],
@@ -365,7 +365,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "嫌犯外观更新，他们现在戴着一顶棒球帽。"
+      "meaning_zh": "\u5acc\u72af\u5916\u89c2\u66f4\u65b0\uff0c\u4ed6\u4eec\u73b0\u5728\u6234\u7740\u4e00\u9876\u68d2\u7403\u5e3d\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -390,9 +390,9 @@
             "subjectId": "unattributed",
             "parts": {
               "headgear": {
-                "type": "棒球帽",
+                "type": "\u68d2\u7403\u5e3d",
                 "typeKey": "baseball hat",
-                "description": "棒球帽",
+                "description": "\u68d2\u7403\u5e3d",
                 "replacement": true
               }
             }
@@ -424,7 +424,7 @@
         {
           "slot_name": "suspect pronoun is",
           "value_en": "they're",
-          "value_zh": "他们",
+          "value_zh": "\u4ed6\u4eec",
           "value_basis": "verified_original_grammar_expansion"
         }
       ],
@@ -442,7 +442,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "他们正在使用榴弹发射器，到场单位务必格外小心。"
+      "meaning_zh": "\u4ed6\u4eec\u6b63\u5728\u4f7f\u7528\u69b4\u5f39\u53d1\u5c04\u5668\uff0c\u5230\u573a\u5355\u4f4d\u52a1\u5fc5\u683c\u5916\u5c0f\u5fc3\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -465,7 +465,7 @@
           "operation": "set",
           "values": {
             "certainty": "confirmed",
-            "label": "重武装嫌犯"
+            "label": "\u91cd\u6b66\u88c5\u5acc\u72af"
           },
           "qualifiers": {
             "time_scope": "current",
@@ -494,7 +494,7 @@
         {
           "slot_name": "suspect has",
           "value_en": "suspect has",
-          "value_zh": "嫌犯",
+          "value_zh": "\u5acc\u72af",
           "value_basis": "verified_original_grammar_expansion"
         }
       ],
@@ -512,7 +512,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "嫌犯持有火箭推进榴弹发射器。"
+      "meaning_zh": "\u5acc\u72af\u6301\u6709\u706b\u7bad\u63a8\u8fdb\u69b4\u5f39\u53d1\u5c04\u5668\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -535,7 +535,7 @@
           "operation": "set",
           "values": {
             "certainty": "confirmed",
-            "label": "重武装嫌犯"
+            "label": "\u91cd\u6b66\u88c5\u5acc\u72af"
           },
           "qualifiers": {
             "time_scope": "current",
@@ -564,13 +564,13 @@
         {
           "slot_name": "in area",
           "value_en": "in Crosstown",
-          "value_zh": "在穿城区",
+          "value_zh": "\u5728\u7a7f\u57ce\u533a",
           "value_basis": "verified_original_grammar_expansion"
         },
         {
           "slot_name": "suspect",
           "value_en": "suspects",
-          "value_zh": "多名嫌犯",
+          "value_zh": "\u591a\u540d\u5acc\u72af",
           "value_basis": "verified_original_grammar_expansion"
         }
       ],
@@ -588,7 +588,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "失去目视。在穿城区的各单位，注意寻找多名嫌犯。"
+      "meaning_zh": "\u5931\u53bb\u76ee\u89c6\u3002\u5728\u7a7f\u57ce\u533a\u7684\u5404\u5355\u4f4d\uff0c\u6ce8\u610f\u5bfb\u627e\u591a\u540d\u5acc\u72af\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -655,7 +655,7 @@
     "semantic_annotation": {
       "message_intent": "radio_context",
       "action_phase": "not_independently_classified",
-      "meaning_zh": "玩家逃离相关汇报语境"
+      "meaning_zh": "\u73a9\u5bb6\u9003\u79bb\u76f8\u5173\u6c47\u62a5\u8bed\u5883"
     },
     "source_interpretation": {},
     "ui_annotation": {
@@ -734,7 +734,7 @@
       "retained_facts": [
         {
           "kind": "target_pursuit",
-          "description": "正在追赶目标并缩短距离",
+          "description": "\u6b63\u5728\u8ffd\u8d76\u76ee\u6807\u5e76\u7f29\u77ed\u8ddd\u79bb",
           "qualifiers": {
             "time_scope": "current",
             "certainty": "asserted",
@@ -789,7 +789,7 @@
           "operation": "set",
           "values": {
             "certainty": "confirmed",
-            "label": "武装嫌犯"
+            "label": "\u6b66\u88c5\u5acc\u72af"
           },
           "qualifiers": {
             "time_scope": "current",
@@ -839,7 +839,7 @@
     "semantic_annotation": {
       "message_intent": "radio_context",
       "action_phase": "not_independently_classified",
-      "meaning_zh": "汇报无法继续追逐通缉嫌疑人（原始变体：high）"
+      "meaning_zh": "\u6c47\u62a5\u65e0\u6cd5\u7ee7\u7eed\u8ffd\u9010\u901a\u7f09\u5acc\u7591\u4eba\uff08\u539f\u59cb\u53d8\u4f53\uff1ahigh\uff09"
     },
     "source_interpretation": {},
     "ui_annotation": {
@@ -873,7 +873,7 @@
           "target": "deployment",
           "operation": "set",
           "values": {
-            "unit": "警力",
+            "unit": "\u8b66\u529b",
             "stage": "unavailable"
           },
           "qualifiers": {
@@ -949,7 +949,7 @@
         {
           "slot_name": "air unit name",
           "value_en": "air one",
-          "value_zh": "空中一号",
+          "value_zh": "\u7a7a\u4e2d\u4e00\u53f7",
           "value_basis": "verified_original_grammar_expansion"
         }
       ],
@@ -967,7 +967,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "空中一号，10-19，返回基地。"
+      "meaning_zh": "\u7a7a\u4e2d\u4e00\u53f7\uff0c10-19\uff0c\u8fd4\u56de\u57fa\u5730\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -986,9 +986,9 @@
           "target": "deployment",
           "operation": "set",
           "values": {
-            "unit": "空中一号",
+            "unit": "\u7a7a\u4e2d\u4e00\u53f7",
             "stage": "ordered",
-            "label": "空中单位奉命返航",
+            "label": "\u7a7a\u4e2d\u5355\u4f4d\u5949\u547d\u8fd4\u822a",
             "instanceScope": "named_unit"
           },
           "qualifiers": {
@@ -1019,7 +1019,7 @@
         {
           "slot_name": "air unit name",
           "value_en": "air two",
-          "value_zh": "空中二号",
+          "value_zh": "\u7a7a\u4e2d\u4e8c\u53f7",
           "value_basis": "verified_original_grammar_expansion"
         }
       ],
@@ -1037,7 +1037,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "空中二号，撤回。"
+      "meaning_zh": "\u7a7a\u4e2d\u4e8c\u53f7\uff0c\u64a4\u56de\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -1056,9 +1056,9 @@
           "target": "deployment",
           "operation": "set",
           "values": {
-            "unit": "空中二号",
+            "unit": "\u7a7a\u4e2d\u4e8c\u53f7",
             "stage": "ordered",
-            "label": "空中单位奉命停止行动",
+            "label": "\u7a7a\u4e2d\u5355\u4f4d\u5949\u547d\u505c\u6b62\u884c\u52a8",
             "instanceScope": "named_unit"
           },
           "qualifiers": {
@@ -1107,7 +1107,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "2-9-1，可以脱离追捕。"
+      "meaning_zh": "2-9-1\uff0c\u53ef\u4ee5\u8131\u79bb\u8ffd\u6355\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -1142,7 +1142,7 @@
           "values": {
             "unit": "2-9-1",
             "stage": "authorized",
-            "label": "准许脱离追捕"
+            "label": "\u51c6\u8bb8\u8131\u79bb\u8ffd\u6355"
           },
           "qualifiers": {
             "time_scope": "future",
@@ -1171,7 +1171,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "在显化水库发现酒驾嫌犯。"
+      "meaning_zh": "\u5728\u663e\u5316\u6c34\u5e93\u53d1\u73b0\u9152\u9a7e\u5acc\u72af\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,
@@ -1220,7 +1220,7 @@
           "target": "location",
           "operation": "set",
           "values": {
-            "place": "在显化水库",
+            "place": "\u5728\u663e\u5316\u6c34\u5e93",
             "role": "reported",
             "source": "unknown",
             "placeKey": "manifest reservoir",
@@ -1263,7 +1263,7 @@
           "target": "location",
           "operation": "set",
           "values": {
-            "place": "在显化水库",
+            "place": "\u5728\u663e\u5316\u6c34\u5e93",
             "role": "reported",
             "source": "unknown",
             "placeKey": "manifest reservoir",
@@ -1296,7 +1296,7 @@
     },
     "semantic_annotation": {},
     "source_interpretation": {
-      "meaning_zh": "闭路电视在波南萨的餐厅处发现嫌犯，外观描述稍后通报。"
+      "meaning_zh": "\u95ed\u8def\u7535\u89c6\u5728\u6ce2\u5357\u8428\u7684\u9910\u5385\u5904\u53d1\u73b0\u5acc\u72af\uff0c\u5916\u89c2\u63cf\u8ff0\u7a0d\u540e\u901a\u62a5\u3002"
     },
     "ui_annotation": {
       "schema_version": 1,

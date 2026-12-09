@@ -28,7 +28,8 @@ if ([string]::IsNullOrWhiteSpace($TempDirectory)) {
 $outPath = [IO.Path]::GetFullPath($Out)
 foreach ($path in @($outPath, [IO.Path]::GetFullPath($TempDirectory))) {
   if (-not $path.StartsWith($artifactRoot, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "Unit output and TEMP must be under E:\项目\Lumivo: $path"
+    # The project folder name in these paths is Chinese ("project"), written as [char] codes.
+    throw "Unit output and TEMP must be under E:\$([char]0x9879)$([char]0x76EE)\Lumivo: $path"
   }
 }
 [IO.Directory]::CreateDirectory((Split-Path -Parent $outPath)) | Out-Null

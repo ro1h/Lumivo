@@ -607,14 +607,14 @@ Source: https://github.com/lucide-icons/lucide/tree/a537cb6eb323b885f4c60baf3cec
 
 `assets/icons/lucide/manifest.json` records the pinned revision and per-file SHA256. `scripts/generate-lucide-icons.py` converts the SVG geometry to GDI+ paths in `apps/lumivo/ui/LucideIcons.h`, using development-only fonttools 4.64.0. Lumivo requires no fonttools, network request, icon font or external icon runtime.
 
-The Qt/QML interface (2026-09-26) draws the Lucide geometry that the approved prototype carries in `prototypes/ui-redesign-2026-09-25/icons.js`. `tools/qt_probe/make-icons.py` converts those SVG elements to path data in `qml/Lumivo/IconData.js`, rendered by `qml/Lumivo/VIcon.qml`; the same Lucide ISC / Feather MIT notices in `assets/icons/lucide/LICENSE` apply. `back10`, `fwd10`, `playfill` and `pausefill` in that file are the prototype's own inline SVGs, not Lucide.
+The Qt/QML interface draws Lucide icon geometry stored as path data in `qml/Lumivo/IconData.js`, rendered by `qml/Lumivo/VIcon.qml`; the same Lucide ISC / Feather MIT notices in `assets/icons/lucide/LICENSE` apply. `back10`, `fwd10`, `playfill` and `pausefill` in that file are custom inline SVGs, not Lucide.
 
 The sponsor page (2026-10-19) adds Lucide `coffee` and `external-link` (as `external`) from lucide-static 1.51.0 to the same
 `icons.js`, under the same ISC notice.
 
 ## Simple Icons brand glyphs (sponsor page, 2026-10-19)
 
-设置 → 赞助作者 draws the TikTok (Douyin uses the same mark), X, GitHub, YouTube, Ko-fi, WeChat and Alipay
+Settings → Sponsor the author draws the TikTok (Douyin uses the same mark), X, GitHub, YouTube, Ko-fi, WeChat and Alipay
 glyphs from [Simple Icons](https://github.com/simple-icons/simple-icons) 16.34.0 (npm `simple-icons`, CC0-1.0).
 `tools/qt_probe/make-sponsor-icons.py` places the unmodified path data on coloured tiles in `qml/Lumivo/sponsor/*.svg`;
 the Ko-fi glyph is split into its subpaths to colour the cup the way Ko-fi's own button does. CC0 covers the
@@ -786,7 +786,7 @@ project's rule against driver-cache binaries. It ships only as a Release runtime
 asset (never in Git), listed in `release-runtime-manifest.json` by
 `scripts/package-portable.ps1` from 2.0.8.
 
-Lumivo's "DLSS 性能模式" switch adds this directory ahead of
+Lumivo's "DLSS Performance Mode" switch adds this directory ahead of
 `runtime/experimental` in the NGX feature path and creates DLSS-G with NVIDIA's
 create-time parameter `DLSSG.LiteCandidateBlendingEnabled = 1`. The switch is
 off by default, export keeps the standard model, and RTX 40/30 (whose
@@ -809,7 +809,7 @@ Ported pieces, with upstream file names:
   `cmp r32, 0x1b0` gates lowered to the architecture actually present),
   `SafeFindUniqueImmediate` / `PatchDlssgMinimumArchitecture` (the unique Ada
   immediate `0x190` inside `NVSDK_NGX_GetGPUArchitecture` and the three
-  `*_GetFeatureRequirements` exports), and `kNgxPatch` — the provider
+  `*_GetFeatureRequirements` exports), and `kNgxPatch` (the provider
   count/index validator branch (`84 d2 0f 84 03 01 00 00 be 05 00 00 00`) whose
   jz is removed, gate discovery by `PatchUniqueExecutablePattern`.
 - `midpoint_fix.cpp`: `PatchProvider`. With Blackwell kernels enabled it
@@ -923,7 +923,7 @@ uniquely, sit at an even address and branch to the audited `cmp r8d, 1` target
 before any write; all edits happen in the mapped image only (disk file is never
 touched, re-signed or renamed); read-back verification and full rollback when
 the session ends. The rollback path re-opens page protection before restoring
-bytes — negative testing during this port caught that the original Lumivo
+bytes: negative testing during this port caught that the original Lumivo
 rollback path wrote into read-only pages and would have crashed the process on
 a refused kernel fix. The upstream Streamline-side hardware flip-metering /
 pacing workaround and per-title `nvidia_mfg_policy` ceilings are **not
@@ -935,7 +935,7 @@ Evidence on this machine (RTX 5070, structure and patch mechanics only):
 delivery gate `logs/delivery/d0a266a1e549402ca26c2c8ec8d27022/result.json`.
 Ada behaviour still has to be verified on RTX 40 hardware.
 
-### dashdogy/RTX40MFG-Unlock v1.3.3 — RTX 30 (sm_86) Ampere path (2026-09-16)
+### dashdogy/RTX40MFG-Unlock v1.3.3: RTX 30 (sm_86) Ampere path (2026-09-16)
 
 Same upstream (MIT, commit `33b41835dc39c5d8ab1ef93efb2449be31139c09`),
 `source/native/ampere_gpu.cpp` (`FindUniqueSm89Ptx`, `BuildAmpereSm86Fatbin`),
@@ -970,7 +970,7 @@ preflight and actual NGX Evaluate. RTX3060 execution remains unverified;
 CUDA preflight on RTX5070 is not proof of target hardware support.
 
 Historical evidence for the superseded all-69 implementation (RTX5070 only):
-`lumivo_dlssg_ampere_probe` — scan (runs=8, 200 slots, 25+38+6 fatbins, 44 lea,
+`lumivo_dlssg_ampere_probe`: scan (runs=8, 200 slots, 25+38+6 fatbins, 44 lea,
 2 gates, temporal unique), apply (applied=1, preflight=69/69, readBack=1,
 restored=1), delivery gate
 `logs/delivery/548a606d92484286806f272d4744d2a7/result.json`.
@@ -1012,21 +1012,22 @@ Create/Evaluate preflight, with inherited mapping, process job, exact adapter
 selection and cancellation; it is not upstream wrapper code or a quality gate.
 
 
-## Media Foundation encoder（系统硬件编码路径，移植自 FFmpeg mfenc.c）
+## Media Foundation encoder (system hardware encoding path, ported from FFmpeg mfenc.c)
 
-Source: FFmpeg n9.0.1 `libavcodec/mfenc.c` 与 `libavcodec/mf_utils.c`
-（LGPL-2.1-or-later；本地源码 `C:\lumivo-deps\ffmpeg-ps5-slices-source`）。
-`src/sink/MfVideoEncoder.cpp` 移植了其中被证明可用的部分：`MFTEnumEx` 硬件枚举与激活、
-`MF_TRANSFORM_ASYNC_UNLOCK` 异步解锁、输入/输出媒体类型协商、`ICodecAPI`
-（码率/低延迟/GOP/B 帧/质量）设置、事件驱动的 `ProcessInput`/`ProcessOutput` 循环、
-`MFT_MESSAGE_COMMAND_DRAIN` 收尾，以及 `MF_MT_MPEG_SEQUENCE_HEADER`（SPS/PPS）
-作为封装 extradata。
+Source: FFmpeg n9.0.1 `libavcodec/mfenc.c` and `libavcodec/mf_utils.c`
+(LGPL-2.1-or-later; local source `C:\lumivo-deps\ffmpeg-ps5-slices-source`).
+`src/sink/MfVideoEncoder.cpp` ports the parts that proved usable: `MFTEnumEx` hardware enumeration and activation,
+`MF_TRANSFORM_ASYNC_UNLOCK` async unlock, input/output media type negotiation, `ICodecAPI`
+settings (bitrate/low latency/GOP/B-frames/quality), the event-driven `ProcessInput`/`ProcessOutput` loop,
+`MFT_MESSAGE_COMMAND_DRAIN` finalisation, and `MF_MT_MPEG_SEQUENCE_HEADER` (SPS/PPS)
+as container extradata.
 
-Lumivo 的差异（非上游代码）：输入不是 AVFrame，而是 Lumivo 自己 D3D12 图渲染出的 NV12
-经 readback 打包；枚举结果按当前显卡厂商优选并对每个候选做完整契约协商（一台机器上可能
-同时装着多家驱动的编码 MFT）；首个样本与 GOP 边界强制关键帧；码流直接交给 Lumivo 的
-MP4 封装路径。MFT 本身属于 Windows 与显卡驱动，不随包分发。FFmpeg 采用
-LGPL-2.1-or-later，与 Lumivo 的 GPLv3 兼容；上游作者归属见上。
+Lumivo's differences (not upstream code): the input is not an AVFrame but NV12 rendered by Lumivo's own D3D12 graph
+and packed via readback; enumeration results are ranked by the current GPU vendor, and every candidate goes through full
+contract negotiation (one machine may have encoder MFTs from several drivers installed at once); keyframes are forced on
+the first sample and at GOP boundaries; the bitstream goes straight to Lumivo's
+MP4 muxing path. The MFTs themselves belong to Windows and the GPU drivers and are not shipped in the package. FFmpeg is
+LGPL-2.1-or-later, which is compatible with Lumivo's GPLv3; upstream author attribution is given above.
 
 ## RTX Video HDR (local integration, 2026-09-18)
 
@@ -1065,7 +1066,7 @@ files, the QueryInterface IDs of NvAPI_DISP_GetDisplayIdByDisplayName,
 NvAPI_Disp_GetVRRInfo and NvAPI_DISP_GetMonitorCapabilities and renamed
 NV_GET_VRR_INFO_V1 and NV_MONITOR_CAPABILITIES_V1 (generic capability bits)
 layouts (checked against the commit above). It only reads the monitor's
-variable-refresh support and state, for diagnostics and to enable the 可变刷新
+variable-refresh support and state, for diagnostics and to enable the Variable Refresh
 switch; this monitor query never changes driver settings. Same loading rules and the same
 license as above.
 
@@ -1333,7 +1334,7 @@ The runtime uses the user's installed Desktop Video COM server; no driver DLL
 or SDK is bundled. `PackedCaptureToLinear.hlsl` implements the documented v210
 and R10l layouts using Lumivo's existing HDR color functions and GPU ingress.
 
-## HDR display controls — PR #44 (2026-10-16)
+## HDR display controls: PR #44 (2026-10-16)
 
 The five HDR control cards, composed content/ambient presets, plain-language
 dials, luminance graph, source metadata recommendations, and film/display
@@ -1353,11 +1354,11 @@ repairs persistence, failure reporting, translation and custom-preset states.
 The source contribution adds no SDK, model or runtime binary. Implementation
 and local validation details are in `docs/PR44_HDR_DISPLAY_REPORT_2026-10-16.md`.
 
-## User-provided fan contribution — subtitles / game passthrough (2026-10-16)
+## User-provided fan contribution: subtitles / game passthrough (2026-10-16)
 
 The user supplied `lumivo-2.0.8-local-changes.patch` (16,129 bytes, SHA256
 `f0c74f69c37c82f3efeb4e7d89d972352fad12258328dc01d0e09237e7612b1c`)
-and `Lumivo-2.0.8-源码改动说明.md` (SHA256
+and `Lumivo-2.0.8-source-change-notes.md` (file name translated from the Chinese original; SHA256
 `a06ee46d6df240b2380ee08283b23088577c0ac28f4d313e236c0166aca53c16`),
 based on Lumivo `33b22b9138a00ffc9a5e5077215d997ce328a2d1` (GPL-3.0).
 The supplied files contain no author name; none is invented here. Originals and

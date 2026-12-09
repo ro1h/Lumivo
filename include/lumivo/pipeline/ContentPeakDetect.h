@@ -1,35 +1,35 @@
 #pragma once
-// 内容峰值检测：从每一帧的亮度分布里估计"这个场景实际有多亮"。
+// Content peak detection: estimates how bright the scene actually is from each frame's luminance distribution.
 //
-// 为什么需要它
+// Why it is needed
 // -----------
-// "显示峰值"回答的是「这块屏能亮到多少」，用户设一次就定了。但内容本身可能
-// 远低于它：一个 100 nit 的暗场景，用 446 nit 的屏去 tone map，高光压缩永远
-// 不触发。libplacebo / mpv 因此把两者分开：
+// 'Display peak' answers 'how bright can this screen go', set once by the user. But the content itself may
+// sit far below it: tone mapping a 100 nit dark scene for a 446 nit screen never triggers
+// highlight compression. libplacebo / mpv therefore keep the two apart:
 //
-//   * 显示峰值   -- 用户/EDID 给的静态值（本项目的 displayPeakNits）
-//   * 内容峰值   -- 每帧测出来的动态值（本文件）
+//   * display peak -- static value from the user/EDID (displayPeakNits in this project)
+//   * content peak -- dynamic value measured per frame (this file)
 //
-// mpv 的对应选项是 hdr-compute-peak=yes，配套三个参数（libplacebo 的
-// peak_percentile / peak_smoothing_period / scene_threshold_*）：
+// mpv's matching option is hdr-compute-peak=yes, with three parameters (libplacebo's
+// peak_percentile / peak_smoothing_period / scene_threshold_*):
 //
-//   * peak_percentile（默认 100 = 最亮像素）
-//       取亮度直方图的多分位点。设成 100 时单个刺眼的孤立高光就会把整帧的
-//       峰值拉满；调低一点可以让那种亮点被忽略，动态范围更好用。
-//   * peak_smoothing_period（默认 20 帧）
-//       一阶 IIR 平滑系数，压掉逐帧抖动。不平滑的话画面会"呼吸"或闪烁。
+//   * peak_percentile (default 100 = brightest pixel)
+//       Takes a percentile of the luminance histogram. At 100 a single harsh isolated highlight maxes out
+//       the frame's peak; lowering it a little lets such spots be ignored and makes the dynamic range more useful.
+//   * peak_smoothing_period (default 20 frames)
+//       First-order IIR smoothing coefficient that suppresses frame-to-frame jitter. Without it the picture 'breathes' or flickers.
 //   * allow_delayed_peak
-//       允许当前帧沿用上一帧的结果（少算一次），本实现不做。
+//       Lets the current frame reuse the previous frame's result (one less computation); not done here.
 //
-// 本文件只做纯数值计算，不碰 GPU 也不碰播放器：调用方把一帧的亮度样本
-// （HdrCurveCoverage 探针采的 64x36 网格）喂进来，拿回平滑后的场景峰值。
+// This file only does pure numeric work, touching neither the GPU nor the player: the caller feeds in one frame's luminance samples
+// (the 64x36 grid sampled by the HdrCurveCoverage probe) and gets back the smoothed scene peak.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 
 namespace lumivo::pipeline {
 
-// 探针的采样网格：与 shaders/HdrCurveCoverage.hlsl 的 64x36 一致。
+// The probe's sampling grid: matches the 64x36 of shaders/HdrCurveCoverage.hlsl.
 inline constexpr int kPeakDetectColumns = 64;
 inline constexpr int kPeakDetectRows = 36;
 inline constexpr int kPeakDetectSamples = kPeakDetectColumns * kPeakDetectRows;
@@ -37,61 +37,61 @@ inline constexpr int kPeakDetectSamples = kPeakDetectColumns * kPeakDetectRows;
 inline constexpr int kPeakHistogramBins = 256;
 
 struct ContentPeakSettings {
-    // 取直方图的哪个分位当"场景峰值"。100 = 最亮样本。
+    // Which histogram percentile counts as the 'scene peak'. 100 = brightest sample.
     //
-    // 对齐对象是 libplacebo 的 peak_percentile（本项目的探针就是照它的
-    // peak_detect 做的）。官方两个预设：
+    // The reference is libplacebo's peak_percentile (this project's probe follows its
+    // peak_detect). The two official presets:
     //   default       100.0
-    //   high_quality   99.995   <- 官方称"very conservative"
+    //   high_quality   99.995   <- officially 'very conservative'
     //
-    // 但那个 99.995 是给 **整帧像素直方图** 用的（数百万像素，0.005% 仍是几百
-    // 个像素）。本项目的探针只采 64x36 = 2304 个样本，直接照抄没有意义：
+    // But that 99.995 is meant for a **full-frame pixel histogram** (millions of pixels, where 0.005% is still hundreds
+    // of pixels). This project's probe takes only 64x36 = 2304 samples, so copying it directly is meaningless:
     //
-    //   2304 * (1 - 0.99995) = 0.115 个样本  ->  排除 0 个，等同 100
+    //   2304 * (1 - 0.99995) = 0.115 samples  ->  excludes 0, same as 100
     //
-    // 所以按"等效排除量"折算：取**能真正排除最亮 1 个样本**的分位。边界是算出来的：
+    // So convert by equivalent exclusion: take the percentile that **really excludes the brightest sample**. The bounds are computed:
     //
-    //   排除 1 个 -> percentile <= 99.9566
-    //   排除 2 个 -> percentile <= 99.9132
-    //   排除 3 个 -> percentile <= 99.8698
+    //   exclude 1 -> percentile <= 99.9566
+    //   exclude 2 -> percentile <= 99.9132
+    //   exclude 3 -> percentile <= 99.8698
     //
-    // 定 99.95：比官方 default(100) 保守一档，又不像早先试过的 99.0 那样激进 --
-    // 官方对过低的取值有明确警告："Setting this too low will cause clipping of
-    // very bright details"。99.0 在 2304 样本下会砍掉 23 个（1%），那种幅度已经
-    // 不是"忽略孤立高光"，而是改变场景峰值的定义。
+    // Set to 99.95: one step more conservative than the official default (100), but not as aggressive as the 99.0 tried earlier --
+    // upstream explicitly warns about values that are too low: 'Setting this too low will cause clipping of
+    // very bright details'. 99.0 with 2304 samples cuts 23 of them (1%), which is no longer
+    // 'ignoring isolated highlights' but changing what the scene peak means.
     double percentile = 99.95;
-    // 平滑周期（帧）。1/cutoff，对齐 libplacebo peak_smoothing_period 默认 20.0。
+    // Smoothing period (frames). 1/cutoff, matching libplacebo's peak_smoothing_period default of 20.0.
     double smoothingFrames = 20.0;
-    // 黑位截断，单位 PQ（0..1），对齐 libplacebo black_cutoff 的默认 1% PQ。
-    // 注意官方单位是 **PQ 百分比**，不是 nit：PQ 0.01 相当于 0.002 nit。
-    // 早先这里写过 0.05 nit，量纲错了，而且比官方严格得多。
+    // Black cutoff in PQ (0..1), matching libplacebo's black_cutoff default of 1% PQ.
+    // Note the official unit is **PQ percent**, not nits: PQ 0.01 is about 0.002 nit.
+    // This used to say 0.05 nit, which had the wrong unit and was far stricter than upstream.
     double blackCutoffPq = 0.01;
-    // 场景切换的渐变窗口，单位 PQ，对齐 libplacebo 的
-    // scene_threshold_low / scene_threshold_high 默认 1.0 / 3.0（即 1% 和 3% PQ）。
+    // Scene change fade window in PQ, matching libplacebo's
+    // scene_threshold_low / scene_threshold_high defaults of 1.0 / 3.0 (that is 1% and 3% PQ).
     //
-    // 官方原文："rather than a single hard cutoff, which would lead to weird
-    // discontinuities on fades, we gradually disable it over a small window"。
-    // 早先这里用的是"差值超过 2 倍就硬跳变"，正是官方说会导致淡入淡出不连续的写法。
+    // Upstream says: 'rather than a single hard cutoff, which would lead to weird
+    // discontinuities on fades, we gradually disable it over a small window'.
+    // This used to hard-jump when the difference exceeded 2x, exactly the approach upstream says breaks fades.
     double sceneThresholdLowPq = 0.01;
     double sceneThresholdHighPq = 0.03;
 };
 
-// 一帧的检测结果。
+// Detection result for one frame.
 struct ContentPeakResult {
     bool valid = false;
-    // 本帧未平滑的峰值（nit）。
+    // Unsmoothed peak of this frame (nits).
     double framePeakNits = 0.0;
-    // 平滑后的峰值（nit），这是调用方该用的值。
+    // Smoothed peak (nits); this is the value callers should use.
     double smoothedPeakNits = 0.0;
-    // 统计到的有效样本数。
+    // Number of valid samples counted.
     int samples = 0;
 };
 
-// 把一帧的亮度样本按 PQ 归入直方图，再取指定分位。
+// Bins one frame's luminance samples into a PQ histogram, then takes the given percentile.
 //
-// 用 PQ 而非线性 nit 建直方图：人眼和 tone mapping 都是感知的，线性空间里
-// 少数极亮像素会占满整个范围的尾部，分位数就没意义了。PQ 空间里的分布更接近
-// "看上去的亮度"。
+// The histogram is built in PQ rather than linear nits: the eye and tone mapping are perceptual; in linear space
+// a few very bright pixels fill the whole tail of the range and percentiles become meaningless. The PQ distribution is closer to
+// apparent brightness.
 class ContentPeakDetector {
 public:
     explicit ContentPeakDetector(ContentPeakSettings settings = {})
@@ -101,11 +101,11 @@ public:
 
     void setSettings(const ContentPeakSettings& s) {
         settings_ = s;
-        // 参数变了，旧的平滑状态不再对应新的分位定义，重新开始。
+        // Parameters changed: the old smoothing state no longer matches the new percentile definition, so start over.
         seeded_ = false;
     }
 
-    // 重置（换片源、切 HDR 模式、seek 之后都要调，否则旧场景会污染新场景）。
+    // Reset (call after changing source, switching HDR mode, or seeking, or the old scene pollutes the new one).
     void reset() {
         seeded_ = false;
         smoothedNits_ = 0.0;
@@ -113,17 +113,17 @@ public:
 
     bool seeded() const { return seeded_; }
 
-    // 送入一帧的亮度样本（nit）。`count` 可以不等于 kPeakDetectSamples，
-    // 探针在某些几何下会跳过样本。返回本帧与平滑后的峰值。
+    // Feeds one frame's luminance samples (nits). `count` may differ from kPeakDetectSamples,
+    // since the probe skips samples in some geometries. Returns this frame's peak and the smoothed peak.
     ContentPeakResult frame(double* nits, int count) {
         ContentPeakResult out;
         if (nits == nullptr || count <= 0) return out;
 
-        // 1) 建 PQ 直方图。黑场以下的样本直接跳过：它们不携带高光信息，
-        //    而且黑边会让分位落在一个毫无意义的低值上。
+        // 1) Build the PQ histogram. Samples below black are skipped: they carry no highlight information,
+        //    and black bars would put the percentile at a meaningless low value.
         //
-        //    截断值用 PQ 而不是 nit（对齐 libplacebo 的 black_cutoff）。用 PQ 还能
-        //    省掉一次换算：样本本来就要转 PQ 才入桶。
+        //    The cutoff is in PQ rather than nits (matching libplacebo's black_cutoff). PQ also
+        //    saves a conversion: samples have to be converted to PQ to be binned anyway.
         int bins[kPeakHistogramBins]{};
         int total = 0;
         const double cutoffPq = std::max(0.0, settings_.blackCutoffPq);
@@ -139,14 +139,14 @@ public:
         }
         out.samples = total;
         if (total == 0) {
-            // 全黑帧：峰值就是黑场。不更新平滑值，避免暗场把曲线拉下去。
+            // All-black frame: the peak is black. The smoothed value is not updated, so dark scenes do not drag the curve down.
             out.valid = true;
             out.framePeakNits = 0.0;
             out.smoothedPeakNits = seeded_ ? smoothedNits_ : 0.0;
             return out;
         }
 
-        // 2) 找分位点。percentile=100 取最后一个非空桶。
+        // 2) Find the percentile. percentile=100 takes the last non-empty bin.
         const double want = std::clamp(settings_.percentile, 0.0, 100.0) / 100.0;
         const int target = std::max(1, int(std::ceil(want * double(total))));
         int seen = 0;
@@ -155,14 +155,14 @@ public:
             seen += bins[b];
             if (seen >= target) { chosen = b; break; }
         }
-        // 桶中心还原成 PQ，再转回 nit。
+        // Convert the bin centre back to PQ, then to nits.
         const double pq = double(chosen) / double(kPeakHistogramBins - 1);
         out.framePeakNits = pqToNitsInternal(pq);
         out.valid = true;
 
-        // 3) 一阶 IIR 平滑，并且在场景切换时**渐变地**旁路它。
+        // 3) First-order IIR smoothing, bypassed **gradually** on scene changes.
         //
-        // 对齐 libplacebo 的 scene_threshold_low / high（默认 1% / 3% PQ）：
+        // Matches libplacebo's scene_threshold_low / high (defaults 1% / 3% PQ):
         //
         //   "In order to avoid reacting sluggishly on scene changes as a result of
         //    the low-pass filter, we disable it when the difference between the
@@ -171,33 +171,33 @@ public:
         //    which would lead to weird discontinuities on fades, we gradually
         //    disable it over a small window of brightness ranges."
         //
-        // 早先这里用的是"新旧峰值比值超过 2 倍就硬跳变"。那正是官方说的
-        // hard cutoff：淡入淡出的过程中，一次越过阈值就会整帧突跳，看起来像闪一下。
-        // 现在改成：差值在 low 以下完全平滑、在 high 以上完全旁路、中间线性过渡。
+        // This used to hard-jump when the new/old peak ratio exceeded 2x. That is exactly the
+        // hard cutoff upstream describes: during a fade, crossing the threshold once jumps the whole frame, which looks like a flash.
+        // Now: fully smoothed below low, fully bypassed above high, linear in between.
         const double period = std::max(settings_.smoothingFrames, 1.0);
         if (!seeded_) {
             smoothedNits_ = out.framePeakNits;
             seeded_ = true;
         } else {
-            // 差值按 PQ 计算（亮度是感知量），用本帧与已平滑值之间 PQ 的距离。
+            // The difference is computed in PQ (brightness is perceptual), as the PQ distance between this frame and the smoothed value.
             const double deltaPq = std::abs(
                 nitsToPqInternal(out.framePeakNits) - nitsToPqInternal(smoothedNits_));
             const double low = std::max(0.0, settings_.sceneThresholdLowPq);
             const double high = std::max(low, settings_.sceneThresholdHighPq);
-            // bypass: 0 = 完全平滑, 1 = 完全旁路（直接跟上）。
+            // bypass: 0 = fully smoothed, 1 = fully bypassed (follow directly).
             double bypass = 0.0;
             if (high > 0.0) {
                 if (high > low)
                     bypass = std::clamp((deltaPq - low) / (high - low), 0.0, 1.0);
                 else if (deltaPq >= high)
-                    bypass = 1.0;   // 窗口宽度为 0：退化成硬阈值
+                    bypass = 1.0;   // window width is 0: degenerates to a hard threshold
             }
-            // low == high == 0 表示"关闭场景旁路"（libplacebo 的
-            // "Setting either one of these to 0.0 disables this logic"）。
-            // 早先漏了这个判断，0 会走进 `deltaPq >= 0` 恒真分支，导致每帧都全旁路、
-            // 平滑彻底失效 -- 这正是第一次编译后三个平滑断言失败的原因。
-            // 旁路时把等效周期压到 1 帧，让结果连续地从平滑过渡到直通，
-            // 而不是在某个阈值上突然切换。
+            // low == high == 0 means scene bypass is off (libplacebo's
+            // 'Setting either one of these to 0.0 disables this logic').
+            // This check used to be missing: 0 went into the always-true `deltaPq >= 0` branch, fully bypassing every frame
+            // and disabling smoothing entirely -- the reason three smoothing assertions failed after the first build.
+            // When bypassing, the effective period is pushed down to 1 frame, so the result moves continuously from smoothed to pass-through
+            // instead of switching abruptly at some threshold.
             const double effectivePeriod = period + (1.0 - period) * bypass;
             smoothedNits_ += (out.framePeakNits - smoothedNits_) / effectivePeriod;
         }
@@ -206,8 +206,8 @@ public:
     }
 
 private:
-    // ST 2084 换算。放在这里而不是 include PqTransfer.h，是为了让这个文件
-    // 只依赖标准库，单测不必牵进整个 pipeline 头。
+    // ST 2084 conversion. Kept here instead of including PqTransfer.h so this file
+    // depends only on the standard library, and unit tests need not pull in the whole pipeline headers.
     static double nitsToPqInternal(double nits) {
         if (!(nits > 0.0)) return 0.0;
         constexpr double m1 = 0.1593017578125, m2 = 78.84375;

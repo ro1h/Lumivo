@@ -98,7 +98,7 @@ class Library:
                 self.db.execute("INSERT OR IGNORE INTO meta VALUES('fingerprint',?)",(cfg.signature(),))
         if self.db.execute("SELECT value FROM meta WHERE key='fingerprint'").fetchone() != (cfg.signature(),):
             self.db.close()
-            raise ValueError('指纹参数与库不一致；请使用原配置或另建库')
+            raise ValueError('Fingerprint parameters do not match the library; use the original configuration or build a new library')
         self.an=Analyzer(cfg.density)
         self.an.target_sr=cfg.rate
         self.overlap_an=Analyzer(cfg.overlap_density) if cfg.overlap_density>cfg.density else None
@@ -179,10 +179,10 @@ class Library:
     def add(self,path,id,title=None,info=None):
         import soundfile as sf
 
-        if not id.strip(): raise ValueError('audio_id 不能为空')
+        if not id.strip(): raise ValueError('audio_id must not be empty')
         # Decode once during preparation. Bound STFT memory for long programs.
         with sf.SoundFile(path) as f, self.db:
-            if not f.frames: raise ValueError('空音频')
+            if not f.frames: raise ValueError('Empty audio')
             dur=f.frames/f.samplerate
             self.db.execute("""INSERT INTO tracks(id,title,duration,info) VALUES(?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET title=excluded.title,duration=excluded.duration,info=excluded.info""",

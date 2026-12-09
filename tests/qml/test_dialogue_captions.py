@@ -56,8 +56,8 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     settle()
     caption = window.findChild(QQuickItem, 'gameSubCaption')
     block = window.findChild(QQuickItem, 'gameSubTextBlock')
-    npc = dict(visible=True, source='npc', original='Hey, you left your bag over there.', translation='嘿，你的包落在那边了。')
-    radio = dict(visible=True, source='radio', original='Another warm night in Vice City.', translation='罪恶都市，又是一个温暖的夜晚。')
+    npc = dict(visible=True, source='npc', original='Hey, you left your bag over there.', translation='\u563f\uff0c\u4f60\u7684\u5305\u843d\u5728\u90a3\u8fb9\u4e86\u3002')
+    radio = dict(visible=True, source='radio', original='Another warm night in Vice City.', translation='\u7f6a\u6076\u90fd\u5e02\uff0c\u53c8\u662f\u4e00\u4e2a\u6e29\u6696\u7684\u591c\u665a\u3002')
 
     def check(name, ok):
         if not ok:
@@ -96,16 +96,16 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
         check('actual QA font resolves to Microsoft YaHei UI', QFontInfo(QFont(value(caption, 'uiFont'))).family() == 'Microsoft YaHei UI')
     for line in lines('gameSubPrimaryLine')+lines('gameSubOriginalLine'):
         check('caption keeps regular weight', value(line, 'font').weight() == QFont.Normal)
-    check('NPC uses pale yellow only for its source prefix', value(caption, 'prefix') == '路人：'
-          and value(lines('gameSubPrimaryLine')[0], 'text') == '<font color="#F7E6A5">路人：</font>'+npc['translation']
+    check('NPC uses pale yellow only for its source prefix', value(caption, 'prefix') == '\u8def\u4eba\uff1a'
+          and value(lines('gameSubPrimaryLine')[0], 'text') == '<font color="#F7E6A5">\u8def\u4eba\uff1a</font>'+npc['translation']
           and value(lines('gameSubPrimaryLine')[0], 'color').name() == '#fafafa')
     check('NPC bilingual pair is retained', value(caption, 'primary') == npc['translation']
           and value(caption, 'secondary') == npc['original'] and len(lines('gameSubOriginalLine')) == 1)
-    check('NPC never infers a speaker identity', '杰森' not in value(lines('gameSubPrimaryLine')[0], 'text'))
+    check('NPC never infers a speaker identity', '\u6770\u68ee' not in value(lines('gameSubPrimaryLine')[0], 'text'))
     check('NPC remains passive', not caption.isEnabled() and not caption.hasActiveFocus())
     shot('01_npc_bilingual.png')
     show([radio])
-    check('radio keeps its existing source label', value(caption, 'prefix') == '电台：')
+    check('radio keeps its existing source label', value(caption, 'prefix') == '\u7535\u53f0\uff1a')
     check('radio English appears below Chinese', lines('gameSubOriginalLine')[0].y() > lines('gameSubPrimaryLine')[0].y())
     shot('02_radio_bilingual.png')
     show([npc], mode=1)
@@ -115,22 +115,22 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     check('missing NPC translation falls back to actual source', value(caption, 'primary') == npc['original'])
     show([dict(npc, original='')], mode=1)
     check('original mode never invents missing source', not value(host, 'hasContent'))
-    show([dict(npc, translation='第一行\n第二行 <街角> & 店门')], mode=0)
+    show([dict(npc, translation='\u7b2c\u4e00\u884c\n\u7b2c\u4e8c\u884c <\u8857\u89d2> & \u5e97\u95e8')], mode=0)
     markup = value(lines('gameSubPrimaryLine')[0], 'text')
-    check('line breaks and literal markup stay safe', '<br/>' in markup and '&lt;街角&gt; &amp;' in markup)
+    check('line breaks and literal markup stay safe', '<br/>' in markup and '&lt;\u8857\u89d2&gt; &amp;' in markup)
     check('explicit NPC line break is rendered', value(lines('gameSubPrimaryLine')[0], 'lineCount') == 2)
     for channels in ([radio, npc], [npc, radio]):
         show(channels)
         check('radio suppresses NPC regardless of input order', value(caption, 'primary') == radio['translation']
-              and value(caption, 'prefix') == '电台：' and npc['translation'] not in value(caption, 'primary'))
+              and value(caption, 'prefix') == '\u7535\u53f0\uff1a' and npc['translation'] not in value(caption, 'primary'))
     shot('03_radio_priority.png')
     show([dict(radio, source='podcast'), npc])
-    check('podcast also suppresses NPC', value(caption, 'prefix') == '播客：' and value(caption, 'primary') == radio['translation'])
+    check('podcast also suppresses NPC', value(caption, 'prefix') == '\u64ad\u5ba2\uff1a' and value(caption, 'primary') == radio['translation'])
     shot('04_podcast_priority.png')
     show([dict(radio, visible=False), npc])
-    check('hidden radio does not suppress current NPC', value(caption, 'prefix') == '路人：')
+    check('hidden radio does not suppress current NPC', value(caption, 'prefix') == '\u8def\u4eba\uff1a')
     show([dict(radio, original='', translation=''), npc])
-    check('empty radio does not occupy the channel', value(caption, 'prefix') == '路人：')
+    check('empty radio does not occupy the channel', value(caption, 'prefix') == '\u8def\u4eba\uff1a')
     show([dict(radio, original=''), npc], mode=1)
     check('original mode never substitutes NPC for an active untranslated radio line', not value(host, 'hasContent'))
     show([npc])
@@ -143,9 +143,9 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
         check(f'{w} NPC dialogue stays below native band', value(caption, 'band').top() >= h*.872-.1)
     window.resize(1920, 1080)
     music = dict(visible=True, audioId='preview-song', title='Coastline Drive', artist='Demo Artist', currentIndex=1,
-        cues=[dict(index=0, original='The city lights are fading', translation='城市的灯火渐渐远去'),
-              dict(index=1, original='We keep driving by the ocean', translation='我们沿着海岸继续前行'),
-              dict(index=2, original='Until the morning comes', translation='直到晨光洒满天际')])
+        cues=[dict(index=0, original='The city lights are fading', translation='\u57ce\u5e02\u7684\u706f\u706b\u6e10\u6e10\u8fdc\u53bb'),
+              dict(index=1, original='We keep driving by the ocean', translation='\u6211\u4eec\u6cbf\u7740\u6d77\u5cb8\u7ee7\u7eed\u524d\u884c'),
+              dict(index=2, original='Until the morning comes', translation='\u76f4\u5230\u6668\u5149\u6d12\u6ee1\u5929\u9645')])
     for index in (1, -1):
         track = dict(music, currentIndex=index, cues=music['cues'] if index >= 0 else [])
         show([npc], music=track, musicPosition='right')
@@ -167,7 +167,7 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
         for channels in ([legacy_lyric, radio], [radio, legacy_lyric]):
             show(channels, musicPosition=side)
             check(side+' missing song snapshot keeps only the dialogue',
-                  value(caption, 'primary') == radio['translation'] and value(caption, 'prefix') == '电台：'
+                  value(caption, 'primary') == radio['translation'] and value(caption, 'prefix') == '\u7535\u53f0\uff1a'
                   and not value(lyrics, 'hasTrack'))
         show([legacy_lyric, radio], music=music, musicPosition=side)
         check(side+' lyrics and bottom dialogue are both visible in separate bands',
@@ -204,10 +204,10 @@ Window { width:1920; height:1080; visible:true; color:"transparent"
     for track in (dict(music, visible=False), dict(music, audioId='')):
         show([npc], music=track)
         check('inactive music does not occupy NPC channel', value(caption, 'captionVisible'))
-    police = dict(visible=True, source='police', original='Unit on scene.', translation='警员已到场。')
+    police = dict(visible=True, source='police', original='Unit on scene.', translation='\u8b66\u5458\u5df2\u5230\u573a\u3002')
     show([npc, police], timeSeconds=20)
     police_item = window.findChild(QObject, 'policeOverlay')
-    check('police is independent of radio priority', value(caption, 'prefix') == '路人：'
+    check('police is independent of radio priority', value(caption, 'prefix') == '\u8def\u4eba\uff1a'
           and value(police_item, 'captionVisible'))
     shot('06_npc_and_police.png')
     show([npc], rect=QRectF(160, 90, 1600, 900))

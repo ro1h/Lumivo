@@ -1,37 +1,37 @@
 #pragma once
-// Dolby Vision Profile 7 的 EL 空间上采样，按 ETSI GS CCM 001 V1.1.1 Annex B
-// （informative，EL and BL spatial resampling）实现。
+// Dolby Vision Profile 7 EL spatial upsampling, per ETSI GS CCM 001 V1.1.1 Annex B
+// (informative, EL and BL spatial resampling).
 //
-// P7 的增强层通常是半分辨率（EL 1920x1080 / BL 3840x2160），重建之前要先放大到
-// BL 的栅格。规范给了两条路径：栅格相同则直接引用原样本，倍率恰好为 2 则用
-// Annex B 的定点滤波器。两条都在这里实现；其余几何不属于 Annex B 的范围，由调用
-// 方决定怎么退化（GPU 版保留双线性兜底）。
+// The P7 enhancement layer is usually half resolution (EL 1920x1080 / BL 3840x2160) and must be scaled up to
+// the BL grid before reconstruction. The spec gives two paths: on the same grid reference the samples directly; at exactly 2x use
+// the Annex B fixed-point filters. Both are implemented here; other geometries are outside Annex B and the caller
+// decides how to degrade (the GPU version keeps a bilinear fallback).
 //
-// 顺序是**先垂直后水平**，每一步各自 Clip3(0, 0xFFFF, ...)，越界样本按像素复制。
-// 系数都是定点：BL 水平 8 抽头和 4096（>>12），EL 亮度垂直 4 抽头和 128（>>7），
-// EL 色度垂直 2 抽头和 256（>>8）。水平一律复用 BL 的 8 抽头，EL 三个分量同一条。
+// Order is **vertical first, then horizontal**, each step with its own Clip3(0, 0xFFFF, ...); out-of-range samples replicate the edge pixel.
+// Coefficients are fixed point: BL horizontal 8 taps summing to 4096 (>>12), EL luma vertical 4 taps summing to 128 (>>7),
+// EL chroma vertical 2 taps summing to 256 (>>8). Horizontal always reuses the BL 8 taps, the same for all three EL components.
 //
-// 纯整数、无状态、不依赖 FFmpeg--GPU 版照着搬这个东西，两边必须逐位移一致。
+// Pure integer, stateless, no FFmpeg dependency -- the GPU version is ported from this and both must match bit for bit.
 #include <cstdint>
 
 namespace lumivo::engine {
 
-// 越界样本按像素复制（Annex B 的边界规则）。
+// Out-of-range samples replicate the edge pixel (Annex B boundary rule).
 inline int doviAnnexBTap(int v, int size) {
     if (v < 0) return 0;
     if (v >= size) return size - 1;
     return v;
 }
 
-// Clip3(0, 0xFFFF, acc >> shift)。负数右移是实现定义行为，而 Clip3 的下界会把它
-// 吃成 0，所以先按符号短路，结果与定点定义完全一致。
+// Clip3(0, 0xFFFF, acc >> shift). Right-shifting a negative is implementation-defined, but Clip3's lower bound
+// turns it into 0 anyway, so short-circuit on sign first; the result matches the fixed-point definition exactly.
 inline uint16_t doviAnnexBShift(int64_t acc, int shift) {
     if (acc <= 0) return 0;
     const int64_t q = acc >> shift;
     return uint16_t(q > 0xFFFF ? 0xFFFF : q);
 }
 
-// B.3：EL 亮度垂直，4 抽头两相位。x 必须已在界内，y2 是输出行号。
+// B.3: EL luma vertical, 4 taps, two phases. x must already be in range, y2 is the output row.
 inline uint16_t doviElLumaVertical(const uint16_t* src, int w, int h, int x, int y2) {
     const int n = y2 >> 1;
     auto at = [&](int row) { return int64_t(src[int64_t(doviAnnexBTap(row, h)) * w + x]); };
@@ -41,7 +41,7 @@ inline uint16_t doviElLumaVertical(const uint16_t* src, int w, int h, int x, int
     return doviAnnexBShift(-9 * at(n - 1) + 111 * at(n) + 29 * at(n + 1) - 3 * at(n + 2) + 64, 7);
 }
 
-// B.3：EL 色度垂直，2 抽头两相位。w/h 是色度平面的尺寸。
+// B.3: EL chroma vertical, 2 taps, two phases. w/h are the chroma plane dimensions.
 inline uint16_t doviElChromaVertical(const uint16_t* src, int w, int h, int x, int y2) {
     const int n = y2 >> 1;
     auto at = [&](int row) { return int64_t(src[int64_t(doviAnnexBTap(row, h)) * w + x]); };
@@ -49,8 +49,8 @@ inline uint16_t doviElChromaVertical(const uint16_t* src, int w, int h, int x, i
     return doviAnnexBShift(192 * at(n) + 64 * at(n + 1) + 128, 8);
 }
 
-// B.2：8 抽头水平，作用在已经垂直放大好的样本上。偶数相位是纯复制。
-// colFn(列号) 负责取那一列垂直放大的结果；w 是水平方向的源宽度。
+// B.2: 8-tap horizontal, applied to samples already scaled vertically. Even phases are pure copies.
+// colFn(column) fetches that column's vertically scaled result; w is the horizontal source width.
 template <typename ColFn>
 inline uint16_t doviAnnexBHorizontal(ColFn colFn, int w, int x2) {
     const int n = x2 >> 1;
@@ -61,14 +61,14 @@ inline uint16_t doviAnnexBHorizontal(ColFn colFn, int w, int x2) {
                            12);
 }
 
-// 一次算一个 EL 亮度样本（垂直+水平，各步自带裁剪）。为了逐步对账，这里按规范
-// 顺序现算而不缓存中间行；批量路径在 GPU 侧，那边才需要两趟中间纹理。
+// Computes one EL luma sample (vertical + horizontal, each step with its own clipping). To reconcile step by step, this follows the spec
+// order and computes on the fly without caching intermediate rows; the batch path is on the GPU, which is where two intermediate textures are needed.
 inline uint16_t doviUpsampleElLuma(const uint16_t* src, int w, int h, int x2, int y2) {
     return doviAnnexBHorizontal(
         [&](int col) { return doviElLumaVertical(src, w, h, col, y2); }, w, x2);
 }
 
-// 一次算一个 EL 色度样本。w/h 是色度平面尺寸。
+// Computes one EL chroma sample. w/h are the chroma plane dimensions.
 inline uint16_t doviUpsampleElChroma(const uint16_t* src, int w, int h, int x2, int y2) {
     return doviAnnexBHorizontal(
         [&](int col) { return doviElChromaVertical(src, w, h, col, y2); }, w, x2);

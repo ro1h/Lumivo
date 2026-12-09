@@ -4,10 +4,11 @@
 # The page is chosen by clicking the dock button at a known offset, because the
 # app has no command-line page switch: adding one just for tests would be a
 # feature the product does not need.
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
 param(
-  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
+  [string]$App = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tests\ui-qml-migration-20260925\qml-app",
   [string]$Page = 'pro',
-  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qml-shots',
+  [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\qml-shots",
   [string]$Clip = '',
   [int]$WaitSeconds = 7
 )

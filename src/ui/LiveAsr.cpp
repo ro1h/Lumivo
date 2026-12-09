@@ -159,7 +159,7 @@ void LiveAsr::start() {
     inFlightBytes_ = 0;
     startedAt_ = clock_.elapsed();
     process_.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--asr-worker")});
-    setStatus(tr("正在加载本地语音识别模型…"));
+    setStatus(tr("Loading local speech recognition model…"));
 }
 
 void LiveAsr::stop() {
@@ -215,9 +215,9 @@ void LiveAsr::fail(const QString& reason) {
     failed_ = true;
     stop();
     if (reason.startsWith(QLatin1String("asset-verification")) || reason.startsWith(QLatin1String("runtime-verification")))
-        setStatus(tr("语音识别文件校验失败，请重新下载"));
+        setStatus(tr("Speech model verification failed. Download it again."));
     else
-        setStatus(tr("本地语音识别停止，请重新启用"));
+        setStatus(tr("Local speech recognition stopped. Enable it again."));
     emit audioDiscontinuity();
 }
 
@@ -229,7 +229,7 @@ void LiveAsr::tick() {
     if (process_.state() == QProcess::NotRunning) {
         if (now < nextAssetCheckAt_) return;
         nextAssetCheckAt_ = now + 500;
-        if (!installed()) { setStatus(tr("请先下载语音识别模型")); return; }
+        if (!installed()) { setStatus(tr("Download a speech recognition model first")); return; }
         // Warm the recognizer as soon as the user enables it. This can take
         // seconds on a cold disk. PCM is attached only once playback starts.
         start();
@@ -240,7 +240,7 @@ void LiveAsr::tick() {
         return;
     }
     if (!active_) {
-        if (sendStreamMarker()) setStatus(tr("播放或连接片源后开始翻译"));
+        if (sendStreamMarker()) setStatus(tr("Translation starts when a source plays"));
         return;
     }
     attachTap();
@@ -282,8 +282,8 @@ void LiveAsr::tick() {
             return;
         }
     }
-    setStatus(now - lastAudioAt_ > 2000 ? tr("当前片源没有可识别的 PCM 音频")
-                                       : tr("正在识别 Lumivo 音频…"));
+    setStatus(now - lastAudioAt_ > 2000 ? tr("No PCM audio available from this source")
+                                       : tr("Listening to Lumivo audio…"));
 }
 
 void LiveAsr::readOutput() {

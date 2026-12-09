@@ -1,5 +1,5 @@
 // G0.6: the Theme easing curves, read back from a real QML NumberAnimation, against the
-// design's CSS timing functions (prototypes/ui-redesign-2026-09-25/*.css, inside .vy):
+// reference CSS timing functions:
 //   --spring      linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 20.2%,
 //                        1.043 24%,1.035 28.4%,.998 38.5%,.99 44.1%,1.001 60.7%,1)
 //   --spring-soft linear(0,.02,.08 3.2%,.3 7.5%,.84 17%,1.01 25%,1.025 31%,1.004 45%,1)

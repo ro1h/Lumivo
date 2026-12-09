@@ -32,19 +32,21 @@ COLOR_DESCRIPTORS = {'branded', 'wrapped', 'multi-colored', 'brightly colored',
 def _vehicle_name(text):
     """Remove the grammar's article/measure word, retaining the actual name."""
     text = text.strip()
-    inside = text.startswith('在一')
-    text = re.sub(r'^(?:驾驶|在)?一[辆架艘台]', '', text)
+    # Chinese grammar prefixes and suffixes (escaped) around the vehicle name.
+    inside = text.startswith('\u5728\u4e00')
+    text = re.sub(r'^(?:\u9a7e\u9a76|\u5728)?\u4e00[\u8f86\u67b6\u8258\u53f0]', '', text)
     if inside:
-        text = text.removesuffix('内')
+        text = text.removesuffix('\u5185')
     return re.sub(r'^(?:(?:driving|in) )?(?:an? )?', '', text, flags=re.I)
 
 
+# Chinese labels in this module are escaped subtitle output data.
 def _mobility_description(fact):
     name = fact.get('model') or fact.get('vehicleClass') or {
-        'foot': '徒步', 'motorcycle': '摩托车', 'bicycle': '自行车',
-        'aircraft': '航空器', 'boat': '船只', 'parachute': '降落伞',
-        'swimming': '游泳', 'train': '列车', 'airborne': '空中移动',
-        'vehicle': '载具'}.get(fact.get('mode'), fact.get('movementDetail') or fact.get('description') or '未知车辆')
+        'foot': '\u5f92\u6b65', 'motorcycle': '\u6469\u6258\u8f66', 'bicycle': '\u81ea\u884c\u8f66',
+        'aircraft': '\u822a\u7a7a\u5668', 'boat': '\u8239\u53ea', 'parachute': '\u964d\u843d\u4f1e',
+        'swimming': '\u6e38\u6cf3', 'train': '\u5217\u8f66', 'airborne': '\u7a7a\u4e2d\u79fb\u52a8',
+        'vehicle': '\u8f7d\u5177'}.get(fact.get('mode'), fact.get('movementDetail') or fact.get('description') or '\u672a\u77e5\u8f66\u8f86')
     qualifiers = [fact.get('movementDetail', ''), fact.get('modifier', '')]
     if fact.get('colorKey') in COLOR_DESCRIPTORS:
         qualifiers.append(fact.get('colorLabel', ''))
@@ -56,7 +58,7 @@ def _mobility_description(fact):
 def _important_alert(report):
     """Short, explicit alerts; ordinary reports remain in the normal captions."""
     if 'dispatch: officer down' in report.get('rule_names', []):
-        return dict(kind='officer_down', label='警员倒地')
+        return dict(kind='officer_down', label='\u8b66\u5458\u5012\u5730')
     return None
 
 
@@ -232,20 +234,20 @@ def _project_rule(document):
                 result['location'] = dict(place='', direction=direction, source='officer', role='reported')
 
     if 'dispatch: lost tracker ping' in rules:
-        result['tracker'] = dict(active=False, state='lost', hasNewLocation=False, label='追踪器信号中断')
+        result['tracker'] = dict(active=False, state='lost', hasNewLocation=False, label='\u8ffd\u8e2a\u5668\u4fe1\u53f7\u4e2d\u65ad')
     elif any(r.startswith('dispatch: ping from') or r == 'dispatch: regained tracker ping' for r in rules):
-        result['tracker'] = dict(active=True, state='active', hasNewLocation=bool(place), label='收到追踪器通报')
+        result['tracker'] = dict(active=True, state='active', hasNewLocation=bool(place), label='\u6536\u5230\u8ffd\u8e2a\u5668\u901a\u62a5')
     if 'dispatch: suspect may be armed' in rules:
-        result['threat'] = dict(label='可能携带武器', certainty='suspected')
+        result['threat'] = dict(label='\u53ef\u80fd\u643a\u5e26\u6b66\u5668', certainty='suspected')
     elif any(r in ('dispatch: suspect confirmed armed', 'dispatch: suspect armed and dangerous',
                     'dispatch: suspects armed and dangerous', 'dispatch: suspect confirmed heavily armed') for r in rules):
-        result['threat'] = dict(label='重武装嫌犯' if 'dispatch: suspect confirmed heavily armed' in rules else '武装嫌犯', certainty='confirmed')
+        result['threat'] = dict(label='\u91cd\u6b66\u88c5\u5acc\u72af' if 'dispatch: suspect confirmed heavily armed' in rules else '\u6b66\u88c5\u5acc\u72af', certainty='confirmed')
     if 'dispatch: suspects have split up' in rules:
-        result['suspects'] = dict(state='split', label='多名嫌犯已分开')
-    known = {'dispatch: suspect known - jason duval': ('jason', '杰森·杜瓦尔'),
-             'dispatch: suspect known with priors - jason duval': ('jason', '杰森·杜瓦尔'),
-             'dispatch: suspect known - lucia caminos': ('lucia', '露西娅·卡米诺斯'),
-             'dispatch: suspect known with priors - lucia caminos': ('lucia', '露西娅·卡米诺斯')}
+        result['suspects'] = dict(state='split', label='\u591a\u540d\u5acc\u72af\u5df2\u5206\u5f00')
+    known = {'dispatch: suspect known - jason duval': ('jason', '\u6770\u68ee·\u675c\u74e6\u5c14'),
+             'dispatch: suspect known with priors - jason duval': ('jason', '\u6770\u68ee·\u675c\u74e6\u5c14'),
+             'dispatch: suspect known - lucia caminos': ('lucia', '\u9732\u897f\u5a05·\u5361\u7c73\u8bfa\u65af'),
+             'dispatch: suspect known with priors - lucia caminos': ('lucia', '\u9732\u897f\u5a05·\u5361\u7c73\u8bfa\u65af')}
     for rule in rules & known.keys():
         _, name = known[rule]
         result['suspects'] = dict(state='identified', label=name, identified=True)
@@ -531,8 +533,8 @@ class PoliceState:
         # possibility in its value without adding QML rows or new HUD states.
         def qualify(fact, field):
             text = fact.get(field)
-            if fact.get('certainty') == 'possible' and text and not str(text).startswith(('可能','疑似')):
-                fact[field] = '可能：'+str(text)
+            if fact.get('certainty') == 'possible' and text and not str(text).startswith(('\u53ef\u80fd','\u7591\u4f3c')):
+                fact[field] = '\u53ef\u80fd\uff1a'+str(text)
         qualify(result.get('mobility',{}),'description')
         qualify(result.get('location',{}),'place')
         qualify(result.get('displayLocation',{}),'place')

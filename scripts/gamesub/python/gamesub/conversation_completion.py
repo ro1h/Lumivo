@@ -366,7 +366,8 @@ class ConversationEngine:
                 aid = f'npc-prediction:{state.serial}:{representative}'
                 m = Match(aid, end-start, end, 0., 0, 0, 0.)
                 line = Timeline('LOCKED', aid, end-start, end, start+duration, m)
-                title = 'NPC闲聊'
+                # Chinese caption title for NPC chatter (escaped).
+                title = 'NPC\u95f2\u804a'
                 mode = 'predicted'
                 render = title, duration, cues
             else:

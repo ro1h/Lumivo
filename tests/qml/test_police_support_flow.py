@@ -77,13 +77,13 @@ Display.Hud { objectName:"hud"; anchors.fill:parent }
 
     radios = [dict(visible=True,source="police",channel="police_officers",presentationId="flow-"+str(i),
         audioId="flow-"+str(i),speakerRole="dispatcher" if i == 0 else "officer",
-        translation="地面单位前往路口支援。"+str(i),original="Ground units, proceed to the junction. "+str(i)) for i in range(3)]
+        translation="\u5730\u9762\u5355\u4f4d\u524d\u5f80\u8def\u53e3\u652f\u63f4\u3002"+str(i),original="Ground units, proceed to the junction. "+str(i)) for i in range(3)]
     caption = dict(visible=True,source="mixed",channels=radios)
     full = dict(visual=dict(state="lost",updatedAt=99),search=dict(state="active",updatedAt=99),
-        mobility=dict(mode="car",description="冒险家女妖",updatedAt=99),
-        displayLocation=dict(kind="known",place="海滩停车场",updatedAt=99),
-        threat=dict(label="确认持械",certainty="confirmed",updatedAt=99),
-        clothing=[dict(subjectId="unattributed",parts=dict(top=dict(type="夹克",description="夹克",updatedAt=99)))])
+        mobility=dict(mode="car",description="\u5192\u9669\u5bb6\u5973\u5996",updatedAt=99),
+        displayLocation=dict(kind="known",place="\u6d77\u6ee9\u505c\u8f66\u573a",updatedAt=99),
+        threat=dict(label="\u786e\u8ba4\u6301\u68b0",certainty="confirmed",updatedAt=99),
+        clothing=[dict(subjectId="unattributed",parts=dict(top=dict(type="\u5939\u514b",description="\u5939\u514b",updatedAt=99)))])
     for corner in ("topLeft", "bottomRight"):
         apply(None,policePosition=corner,caption=None,reducedMotion=True)
         apply(full)
@@ -94,23 +94,23 @@ Display.Hud { objectName:"hud"; anchors.fill:parent }
         mobility = win.findChild(QQuickItem,"policeMobilityValue")
         location = win.findChild(QQuickItem,"policeLocationValue")
         check(corner+" fact value columns share a center",abs(center(mobility).x()-center(location).x())<0.75)
-        check(corner+" unknown ownership writes no placeholder",all(val(x,"text") not in ("未归属","衣物归属不明")
+        check(corner+" unknown ownership writes no placeholder",all(val(x,"text") not in ("\u672a\u5f52\u5c5e","\u8863\u7269\u5f52\u5c5e\u4e0d\u660e")
             for x in win.findChildren(QQuickItem) if x.property("text") is not None and x.isVisible()))
         check(corner+" unknown ownership retains the generic suspect heading",any(x.objectName()=="policeAppearanceSubject"
-            and val(x,"text")=="嫌疑人" and x.isVisible() for x in items(hud)))
+            and val(x,"text")=="\u5acc\u7591\u4eba" and x.isVisible() for x in items(hud)))
         tracked = copy.deepcopy(full)
         tracked["visual"] = dict(state="visual",updatedAt=100)
         apply(tracked)
         check(corner+" direct sight animates known location away",val(hud,"locationObj") is None)
-        tracked["displayLocation"] = dict(kind="deployment",place="路口",updatedAt=100)
+        tracked["displayLocation"] = dict(kind="deployment",place="\u8def\u53e3",updatedAt=100)
         apply(tracked)
-        check(corner+" deployment point survives direct sight",val(hud,"locationLabel")=="警力部署点" and val(hud,"locationObj")["place"]=="路口")
+        check(corner+" deployment point survives direct sight",val(hud,"locationLabel")=="\u8b66\u529b\u90e8\u7f72\u70b9" and val(hud,"locationObj")["place"]=="\u8def\u53e3")
         apply(full)
-        check(corner+" lost sight restores known location",val(hud,"locationLabel")=="已知位置")
+        check(corner+" lost sight restores known location",val(hud,"locationLabel")=="\u5df2\u77e5\u4f4d\u7f6e")
         save(corner+"-alignment.png")
 
         apply(None,caption=None)
-        live = dict(visual=dict(state="lost",updatedAt=99),deployments=[dict(unit="空中单位",stage="requested",updatedAt=100)])
+        live = dict(visual=dict(state="lost",updatedAt=99),deployments=[dict(unit="\u7a7a\u4e2d\u5355\u4f4d",stage="requested",updatedAt=100)])
         apply(live,caption=caption,reducedMotion=False,wait=850)
         check(corner+" support uses separate notice before chip",val(hud,"supportNotice") is not None and not val(hud,"deploymentItems") and banner.isVisible())
         save(corner+"-notice.png")
@@ -124,7 +124,7 @@ Display.Hud { objectName:"hud"; anchors.fill:parent }
             transitioning = val(hud,"supportTransitionActive")
             if transitioning:
                 progress = val(hud,"supportTransitionProgress")
-                chip = next(x for x in items(hud) if x.objectName()=="policeDeploymentChip" and val(x,"modelData")["unit"]=="空中单位")
+                chip = next(x for x in items(hud) if x.objectName()=="policeDeploymentChip" and val(x,"modelData")["unit"]=="\u7a7a\u4e2d\u5355\u4f4d")
                 traces.append(dict(corner=corner,progress=progress,notice=val(notice_frame,"revealProgress"),chip=chip.opacity()))
                 check(corner+f" shared frame {i} synchronizes notice exit and chip entry",
                       abs(val(notice_frame,"revealProgress")-(1-progress))<0.001 and abs(chip.opacity()-progress)<0.001)
@@ -137,17 +137,17 @@ Display.Hud { objectName:"hud"; anchors.fill:parent }
             and corner_traces[0]["progress"]<corner_traces[-1]["progress"])
         save(corner+"-settled.png")
         # New, different units queue independently; 3 radios retain all slots.
-        live["deployments"] += [dict(unit="战术单位",stage="on_scene",updatedAt=100),dict(unit="路障",stage="deploying",updatedAt=100)]
+        live["deployments"] += [dict(unit="\u6218\u672f\u5355\u4f4d",stage="on_scene",updatedAt=100),dict(unit="\u8def\u969c",stage="deploying",updatedAt=100)]
         apply(live)
         check(corner+" simultaneous units queue instead of overwriting",val(hud,"supportNotice") is not None and len(val(hud,"supportQueue"))==1)
         QTest.qWait(5100)
         check(corner+" both queued notices reach the main card",len(val(hud,"deploymentItems"))==3 and val(hud,"supportNotice") is None)
         unit_chips = {val(x,"modelData")["unit"]:x for x in items(hud) if x.objectName()=="policeDeploymentChip"}
         check(corner+" air and tactical retain the first row with roadblock below",
-              abs(unit_chips["空中单位"].y()-unit_chips["战术单位"].y())<0.75
-              and unit_chips["路障"].y()>unit_chips["空中单位"].y())
-        check(corner+" tactical arrival and roadblock simplified labels",hud.stageLabel(dict(unit="战术单位",stage="on_scene"))=="战术单位已到场"
-            and hud.stageLabel(dict(unit="路障",stage="deploying"))=="路障已设置")
+              abs(unit_chips["\u7a7a\u4e2d\u5355\u4f4d"].y()-unit_chips["\u6218\u672f\u5355\u4f4d"].y())<0.75
+              and unit_chips["\u8def\u969c"].y()>unit_chips["\u7a7a\u4e2d\u5355\u4f4d"].y())
+        check(corner+" tactical arrival and roadblock simplified labels",hud.stageLabel(dict(unit="\u6218\u672f\u5355\u4f4d",stage="on_scene"))=="\u6218\u672f\u5355\u4f4d\u5df2\u5230\u573a"
+            and hud.stageLabel(dict(unit="\u8def\u969c",stage="deploying"))=="\u8def\u969c\u5df2\u8bbe\u7f6e")
         save(corner+"-three-radios.png")
         # Compact mode hides support, retaining all three independent radios.
         apply(live,policeDisplayMode=0,reducedMotion=True)

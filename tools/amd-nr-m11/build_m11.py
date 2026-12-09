@@ -60,7 +60,7 @@ def generate_vk_stubs(objs: list[Path], libs: list[str], log_fp) -> Path:
     for line in (r.stdout or "").splitlines():
         m = re.search(r"undefined symbol:\s*(\S+)", line)
         if not m:
-            m = re.search(r"(?:unresolved external symbol|无法解析的外部符号)\s+([^\s，,]+)", line)
+            m = re.search(r"(?:unresolved external symbol|\u65e0\u6cd5\u89e3\u6790\u7684\u5916\u90e8\u7b26\u53f7)\s+([^\s\uff0c,]+)", line)
         if m:
             undefs.add(m.group(1).strip().strip('"').strip("'"))
 

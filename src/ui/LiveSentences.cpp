@@ -15,10 +15,10 @@ constexpr qint64 stabilizationMs = 600;
 
 bool endMark(QStringView text, qsizetype offset) {
     const QChar ch = text[offset];
-    if (QStringView(u"?!…。？！\n").contains(ch)) return true;
+    if (QStringView(u"?!…\u3002\uFF1F\uFF01\n").contains(ch)) return true;  // U+3002 ideographic full stop, U+FF01 fullwidth !, U+FF1F fullwidth ? (value unchanged)
     if (ch != u'.') return false;
     const bool last = offset + 1 == text.size();
-    if (!last && !text[offset + 1].isSpace() && !QStringView(u"”’\"')」").contains(text[offset + 1]))
+    if (!last && !text[offset + 1].isSpace() && !QStringView(u"”’\"')\u300D").contains(text[offset + 1]))  // U+300D corner bracket (value unchanged)
         return false; // Decimal or an internal dot of an abbreviation.
     qsizetype word = offset;
     while (word > 0 && (text[word - 1].isLetter() || text[word - 1] == u'.')) --word;
@@ -45,7 +45,7 @@ bool endMark(QStringView text, qsizetype offset) {
     }
 
     auto following = text.sliced(offset + 1);
-    while (!following.isEmpty() && QStringView(u"”’\"')」").contains(following[0])) following = following.sliced(1);
+    while (!following.isEmpty() && QStringView(u"”’\"')\u300D").contains(following[0])) following = following.sliced(1);  // U+300D corner bracket (value unchanged)
     if (following.startsWith(u'\n')) return true;
     following = following.trimmed();
     if (following.isEmpty()) return true;
@@ -62,12 +62,12 @@ qsizetype splitAt(QStringView text, bool unstableEnd) {
     for (qsizetype i = 0; i < limit; ++i) {
         if (!endMark(text, i)) continue;
         qsizetype end = i + 1;
-        while (end < limit && QStringView(u".!?…。？！\"”’')」").contains(text[end])) ++end;
+        while (end < limit && QStringView(u".!?…\u3002\uFF1F\uFF01\"”’')\u300D").contains(text[end])) ++end;  // U+3002 ideographic full stop, U+300D corner bracket, U+FF01 fullwidth !, U+FF1F fullwidth ? (value unchanged)
         if (!unstableEnd || text.sliced(end).trimmed().size() >= 6) return end;
     }
     if (text.size() <= maxSentence) return 0;
     for (qsizetype i = limit; i > maxSentence / 2; --i) {
-        if (text[i - 1].isSpace() || QStringView(u",，、;；").contains(text[i - 1])) return i;
+        if (text[i - 1].isSpace() || QStringView(u",\uFF0C\u3001;\uFF1B").contains(text[i - 1])) return i;  // U+3001 ideographic comma, U+FF0C fullwidth comma, U+FF1B fullwidth semicolon (value unchanged)
     }
     return text[limit - 1].isHighSurrogate() ? limit - 1 : limit;
 }
@@ -102,7 +102,7 @@ std::vector<Word> words(QStringView text) {
 }
 
 qsizetype skipPunctuation(QStringView text, qsizetype from) {
-    while (from < text.size() && (text[from].isSpace() || QStringView(u"!?.,…。？！、，:;；”’）)]").contains(text[from])))
+    while (from < text.size() && (text[from].isSpace() || QStringView(u"!?.,…\u3002\uFF1F\uFF01\u3001\uFF0C:;\uFF1B”’\uFF09)]").contains(text[from])))  // U+3001 ideographic comma, U+3002 ideographic full stop, U+FF01 fullwidth !, U+FF09 fullwidth ), U+FF0C fullwidth comma, U+FF1B fullwidth semicolon, U+FF1F fullwidth ? (value unchanged)
         ++from;
     return from;
 }
@@ -145,7 +145,7 @@ qsizetype stableEnd(QStringView previous, QStringView next, qsizetype from) {
     for (qsizetype i = from; i < limit; ++i) {
         if (!endMark(next, i)) continue;
         qsizetype end = i + 1;
-        while (end < limit && QStringView(u".!?…。？！\"”’')」").contains(next[end])) ++end;
+        while (end < limit && QStringView(u".!?…\u3002\uFF1F\uFF01\"”’')\u300D").contains(next[end])) ++end;  // U+3002 ideographic full stop, U+300D corner bracket, U+FF01 fullwidth !, U+FF1F fullwidth ? (value unchanged)
         // The new pass must preserve the punctuation after hearing more
         // speech. A period guessed at the cropped audio edge can disappear.
         if (next.sliced(end).trimmed().size() >= 4) stable = end;

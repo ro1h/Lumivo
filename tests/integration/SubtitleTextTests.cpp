@@ -88,7 +88,7 @@ int wmain(int argc,wchar_t** argv){
         L"It is over, Sauron.", L"Ka-Zar, I warn you!",
         L"Your reign of terror over\nthe Savage Land ends now!",
         L"I am Zaladane,\nHigh Priestess of\nthe Sun God, Garokk.",
-        L"中文，第一行\nEnglish, second line\n第三行, 原样保留",
+        L"\u4e2d\u6587\uff0c\u7b2c\u4e00\u884c\nEnglish, second line\n\u7b2c\u4e09\u884c, \u539f\u6837\u4fdd\u7559",
         L"A, B, C, D, E, F, G, H, I, J, K.",
     };
     bool all=true;

@@ -29,10 +29,10 @@ Display.Hud { id:hud; objectName:"hud"; anchors.fill:parent }
     english={id(x):x.findChild(QQuickItem,'policeCaptionSourceTicker') for x in plates}
     state=dict(active=True,timeSeconds=100,reducedMotion=True,policeDisplayMode=1,displayMode=2,policePosition='topLeft')
     report=dict(visual=dict(state='regained',updatedAt=99),wantedStyle=dict(state='pursuit',updatedAt=99))
-    def cue(key,role='officer',text='注意前方车辆。',en='Watch the traffic.'):
+    def cue(key,role='officer',text='\u6ce8\u610f\u524d\u65b9\u8f66\u8f86\u3002',en='Watch the traffic.'):
         return dict(visible=True,source='police',channel='police_officers',presentationId=key,audioId=key,
                     speakerRole=role,translation=text,original=en)
-    one=cue('officer-one');two=cue('dispatcher-two','dispatcher','地面单位前往路口支援。','Ground units, proceed to the junction.')
+    one=cue('officer-one');two=cue('dispatcher-two','dispatcher','\u5730\u9762\u5355\u4f4d\u524d\u5f80\u8def\u53e3\u652f\u63f4\u3002','Ground units, proceed to the junction.')
     def apply(values=None,wait=65,**kw):
         state.update(kw)
         if values is not None:state['caption']=dict(visible=True,source='mixed',channels=copy.deepcopy(values)) if values else None
@@ -67,7 +67,7 @@ Display.Hud { id:hud; objectName:"hud"; anchors.fill:parent }
                     en.isVisible() and zh.y()+zh.height()<en.y() and val(en,'font').pixelSize()<val(zh,'font').pixelSize()
                     and val(zh.findChild(QObject,'policeCaptionPrimaryLine'),'lineCount')==1
                     and val(en.findChild(QObject,'policeCaptionSourceLine'),'lineCount')==1)
-            two_officer=cue('officer-two','officer','我正在后方跟进。','I am following behind.')
+            two_officer=cue('officer-two','officer','\u6211\u6b63\u5728\u540e\u65b9\u8ddf\u8fdb\u3002','I am following behind.')
             apply([one,two_officer])
             check(prefix+'two officers are never merged by their shared role or resource channel',len(live())==2 and all(val(x,'presented')['role']=='officer' for x in live()))
             apply([one,dict(two_officer,translation=one['translation'],original=one['original'])])
@@ -76,8 +76,8 @@ Display.Hud { id:hud; objectName:"hud"; anchors.fill:parent }
             check(prefix+'duplicate record from repeated delivery is shown once',len(live())==1)
     # Long lines use separate scroll clocks. Reordering or changing the other
     # utterance cannot rebuild a surviving delegate or restart its scroll.
-    long1=cue('long-one','officer','各单位请注意，嫌犯沿滨海道路向北行驶，附近车辆注意避让，继续保持观察。'*2,'All units, the suspect is heading north along the coast. Keep clear of traffic and maintain observation. '*2)
-    long2=cue('long-two','officer','收到，我在路口等候支援，请空中单位继续报告车辆方向。'*2,'Copy, waiting at the junction for support. Air unit, keep reporting the direction of travel. '*2)
+    long1=cue('long-one','officer','\u5404\u5355\u4f4d\u8bf7\u6ce8\u610f\uff0c\u5acc\u72af\u6cbf\u6ee8\u6d77\u9053\u8def\u5411\u5317\u884c\u9a76\uff0c\u9644\u8fd1\u8f66\u8f86\u6ce8\u610f\u907f\u8ba9\uff0c\u7ee7\u7eed\u4fdd\u6301\u89c2\u5bdf\u3002'*2,'All units, the suspect is heading north along the coast. Keep clear of traffic and maintain observation. '*2)
+    long2=cue('long-two','officer','\u6536\u5230\uff0c\u6211\u5728\u8def\u53e3\u7b49\u5019\u652f\u63f4\uff0c\u8bf7\u7a7a\u4e2d\u5355\u4f4d\u7ee7\u7eed\u62a5\u544a\u8f66\u8f86\u65b9\u5411\u3002'*2,'Copy, waiting at the junction for support. Air unit, keep reporting the direction of travel. '*2)
     for corner in ['topLeft','bottomRight']:
         apply([],policePosition=corner,policeDisplayMode=1,policeStatus=report,reducedMotion=True)
         apply([long1,long2]);apply(reducedMotion=False,wait=1800)
@@ -85,7 +85,7 @@ Display.Hud { id:hud; objectName:"hud"; anchors.fill:parent }
         check(corner+' both long captions scroll independently',old[0]>0 and old[1]>0 and p1.width()==p2.width()==500)
         apply([long2,long1],wait=160)
         check(corner+' reordered records preserve instances and both scroll positions',plate('long-one')==p1 and plate('long-two')==p2 and val(t1,'offset')>old[0] and val(t2,'offset')>old[1])
-        before=val(t2,'offset');apply([dict(long1,translation='请保持车距。'),long2],wait=260)
+        before=val(t2,'offset');apply([dict(long1,translation='\u8bf7\u4fdd\u6301\u8f66\u8ddd\u3002'),long2],wait=260)
         check(corner+' updating one message preserves the other ticker',plate('long-two')==p2 and val(t2,'offset')>before)
         apply([long2],wait=70)
         check(corner+' ending one caption preserves its words through exit',len(live())==1 and val(p1,'shown') and bool(val(p1,'presented')['text']))
@@ -98,11 +98,11 @@ Display.Hud { id:hud; objectName:"hud"; anchors.fill:parent }
         apply(wait=650)
         check(corner+' all content is released after the final exit',not val(h,'hasContent') and not shown())
     # Filtering and support holds apply to each input rather than just input 0.
-    apply([cue('duplicate-visual',text='恢复目视'),two],reducedMotion=True,policeStatus=report)
+    apply([cue('duplicate-visual',text='\u6062\u590d\u76ee\u89c6'),two],reducedMotion=True,policeStatus=report)
     check('only redundant visual caption is filtered; concurrent tactical speech remains',len(live())==1 and val(live()[0],'presented')['text']==two['translation'])
-    support=dict(deployments=[dict(unit='空中单位',stage='on_scene',assetId='dispatcher-two',updatedAt=99)])
+    support=dict(deployments=[dict(unit='\u7a7a\u4e2d\u5355\u4f4d',stage='on_scene',assetId='dispatcher-two',updatedAt=99)])
     apply([one,two],policeStatus=support,timeSeconds=118)
-    check('matching second caption extends its own support fact',val(police,'deploymentHoldUntil').get('空中单位:99',0)>=123)
+    check('matching second caption extends its own support fact',val(police,'deploymentHoldUntil').get('\u7a7a\u4e2d\u5355\u4f4d:99',0)>=123)
     third=cue('third','officer');fourth=cue('fourth','dispatcher')
     def order():
         return [json.loads(val(x,'presented')['identity'])[0] for x in sorted(live(),key=lambda x:rect(x).y())]
@@ -118,7 +118,7 @@ Display.Hud { id:hud; objectName:"hud"; anchors.fill:parent }
     apply(wait=420)
     check('newest ends above both survivors',order()==['fourth','third','dispatcher-two'])
     apply(reducedMotion=True)
-    apply([one,two,dict(visible=True,source='radio',translation='电台节目。',original='Radio programme.')],position='top',policePosition='topLeft')
+    apply([one,two,dict(visible=True,source='radio',translation='\u7535\u53f0\u8282\u76ee\u3002',original='Radio programme.')],position='top',policePosition='topLeft')
     check('top entertainment relocation retains both police captions',val(police,'captionOutsideStack') and len(live())==2)
     check('fallback stack stays entirely above native dialogue band',max(rect(x).bottom() for x in live())<=round(1080*.745)+.1)
     # Moving the same stack must not duplicate the two outgoing captions.

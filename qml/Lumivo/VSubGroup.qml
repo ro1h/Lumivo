@@ -2,8 +2,8 @@
 //
 // From pages.css .editor .sub: a slim rounded strip whose summary row shows the
 // group name, an item count on the right, and a chevron that flips when open.
-// The design uses one for each advanced group (模型参数 6 项, 增强变化量 5 项,
-// 实验 2 项).
+// The design uses one for each advanced group (Model parameters 6 items, Enhancement deltas 5 items,
+// Experimental 2 items).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -53,7 +53,7 @@ Rectangle {
                 }
                 Text {
                     visible: sub.count > 0
-                    text: sub.count + qsTr(" 项")
+                    text: sub.count + qsTr(" items")
                     color: Theme.t3
                     font.family: Theme.fontUi
                     font.pixelSize: 11
@@ -72,7 +72,7 @@ Rectangle {
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: sub.label
-            Accessible.description: sub.expanded ? qsTr("已展开") : qsTr("已收起")
+            Accessible.description: sub.expanded ? qsTr("Expanded") : qsTr("Collapsed")
             Accessible.onPressAction: header.toggle()
             Keys.onShortcutOverride: event => event.accepted = K.isActivateKey(event)
             Keys.onPressed: event => K.activate(event, () => header.toggle())

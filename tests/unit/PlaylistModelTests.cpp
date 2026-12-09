@@ -41,10 +41,10 @@ int main(int argc, char** argv) {
     const QString root = QString::fromLocal8Bit(argv[1]);
     if (!QDir::isAbsolutePath(root) || QFileInfo(root).exists()) { std::fprintf(stderr, "Use a fresh absolute fixture directory\n"); return 2; }
     QDir().mkpath(root);
-    const auto folder = root + "/影片 α";
+    const auto folder = root + "/\u5f71\u7247 α";
     const qint64 time = 1700000000000LL;
     for (int i = 320; i >= 1; --i) make(folder + QString("/movie%1.MKV").arg(i), i, time + i * 2000);
-    make(folder + "/子文件夹/中文片名.mp4", 900, time + 900000);
+    make(folder + "/\u5b50\u6587\u4ef6\u5939/\u4e2d\u6587\u7247\u540d.mp4", 900, time + 900000);
     make(folder + "/notes.txt", 12, time);
     const QString storage = root + "/playlist.json";
     QString playing, error;
@@ -70,9 +70,9 @@ int main(int argc, char** argv) {
     QPersistentModelIndex persistent(model.index(9));
     check(model.move(9, 0) && model.currentIndex() == 0 && persistent.row() == 0, "drag reorder preserves current and persistent index");
     model.sortBy(PlaylistModel::LargestFirst);
-    check(name(model, 0) == QString::fromUtf8("中文片名.mp4") && model.pathAt(persistent.row()) == chosen, "size sort preserves file identity");
+    check(name(model, 0) == QString::fromUtf8("\u4e2d\u6587\u7247\u540d.mp4") && model.pathAt(persistent.row()) == chosen, "size sort preserves file identity");
     model.sortBy(PlaylistModel::SmallestFirst); check(name(model, 0) == "movie1.MKV", "smallest first");
-    model.sortBy(PlaylistModel::NewestFirst); check(name(model, 0) == QString::fromUtf8("中文片名.mp4"), "newest first");
+    model.sortBy(PlaylistModel::NewestFirst); check(name(model, 0) == QString::fromUtf8("\u4e2d\u6587\u7247\u540d.mp4"), "newest first");
     model.sortBy(PlaylistModel::OldestFirst); check(name(model, 0) == "movie1.MKV", "oldest first");
     model.sortBy(PlaylistModel::NameDescending); check(name(model, model.count() - 1) == "movie1.MKV", "descending names");
     model.sortBy(PlaylistModel::NameAscending); check(name(model, 1) == "movie2.MKV", "ascending names");

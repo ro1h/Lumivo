@@ -32,15 +32,15 @@ def evaluate(lib, audio, truth, trace=None):
     bounds = []
     for i, r in enumerate(regions):
         if not (0 <= r['start'] < r['end'] and (not i or r['start'] >= regions[i-1]['end'])):
-            raise ValueError('标签应按时间排列且无重叠')
+            raise ValueError('Labels must be in time order without overlap')
         target = r['audio_id']
         if target and target not in lib.by_id:
-            raise ValueError(f'库内找不到 {target}')
+            raise ValueError(f'Not found in the library: {target}')
         if r.get('ambiguous') and target:
-            raise ValueError('无法区分的区间不应指定唯一资源')
+            raise ValueError('Indistinguishable ranges must not name a single resource')
         bounds.append(r['start'])
     if not bounds:
-        raise ValueError('缺少真值区间')
+        raise ValueError('Missing ground-truth ranges')
 
     def bucket():
         return dict(windows=0, positive=0, locked=0, correct=0, wrong=0, wrong_id=0, wrong_timeline=0,
@@ -59,7 +59,7 @@ def evaluate(lib, audio, truth, trace=None):
         rate = f.samplerate
         duration = f.frames/rate
         if regions[-1]['end'] > duration+.01:
-            raise ValueError('真值超过录音长度')
+            raise ValueError('Ground truth exceeds the recording length')
         for end, y in replay_windows(f, c, multichannel=True):
             m = None
             step_ms = None

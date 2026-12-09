@@ -199,7 +199,7 @@ add_executable(lumivo_private_frame_trace_tests tests/unit/PrivateFrameTraceTest
 target_compile_features(lumivo_private_frame_trace_tests PRIVATE cxx_std_20)
 target_link_libraries(lumivo_private_frame_trace_tests PRIVATE lumivo_base)
 
-# 性能诊断 analysis (docs/PERF_DIAGNOSTICS.md): standard C++ only, shipped as
+# Performance diagnostics analysis (docs/PERF_DIAGNOSTICS.md): standard C++ only, shipped as
 # lumivo_frame_analyzer.exe next to the player, which runs it as a child process.
 add_library(lumivo_frame_analysis STATIC
   src/diagnostics/FrameAnalysis.cpp
@@ -473,7 +473,7 @@ lumivo_add_compute_shader(lumivo_shader_yuv_to_rgb YuvToLinearRgb)
 lumivo_add_compute_shader_variant(lumivo_shader_p210_input YuvToLinearRgb P210ToLinearRgb LUMIVO_P210)
 lumivo_add_compute_shader(lumivo_shader_rgb_to_linear RgbToLinear)
 lumivo_add_compute_shader(lumivo_shader_color_grade ColorGradePass)
-# 纹理 / 清晰度 / 去朦胧: block statistics, blur, apply (ColorDetailPass).
+# Texture / clarity / dehaze: block statistics, blur, apply (ColorDetailPass).
 lumivo_add_compute_shader(lumivo_shader_color_detail_reduce ColorDetailReduce)
 lumivo_add_compute_shader(lumivo_shader_color_detail_blur ColorDetailBlur)
 lumivo_add_compute_shader(lumivo_shader_color_detail_apply ColorDetailApply)
@@ -552,7 +552,7 @@ lumivo_add_compute_shader(lumivo_shader_flow_subpixel FlowSubpixel)
 lumivo_add_compute_shader(lumivo_shader_nr_motion_median NrMotionMedian)
 # VfgShotChange: per-pair shot-change test for VFG (replaces the SDK's automatic one).
 lumivo_add_compute_shader(lumivo_shader_vfg_shot_change VfgShotChange)
-# VFG DirectML + HLSL backend ("性能优化版"; AMD 0x1002 & NVIDIA 0x10DE).
+# VFG DirectML + HLSL backend ("performance edition"; AMD 0x1002 & NVIDIA 0x10DE).
 lumivo_add_compute_shader(lumivo_shader_vfg_amd_preprocess VfgAmdPreprocess)
 lumivo_add_compute_shader(lumivo_shader_vfg_amd_window_cross_attn VfgAmdWindowCrossAttn)
 lumivo_add_compute_shader(lumivo_shader_vfg_amd_flow_mid_warp VfgAmdFlowMidWarp)
@@ -1575,7 +1575,7 @@ if(LUMIVO_BUILD_QML_UI AND Qt6_FOUND)
   if(LUMIVO_ENABLE_REMOTEPLAY)
     include(cmake/LumivoPsnService.cmake)
   endif()
-  # The 日落 palette's startup music (StartupMusic.h): Media Foundation's media engine.
+  # The Dusk palette's startup music (StartupMusic.h): Media Foundation's media engine.
   add_library(lumivo_startup_music STATIC src/ui/StartupMusic.cpp include/lumivo/ui/StartupMusic.h)
   set_target_properties(lumivo_startup_music PROPERTIES AUTOMOC ON)
   target_compile_features(lumivo_startup_music PUBLIC cxx_std_20)
@@ -1681,7 +1681,7 @@ if(LUMIVO_BUILD_QML_UI AND Qt6_FOUND)
     # Local NDJSON IPC server (QLocalServer) for CLI single-instance handoff and external control.
     src/ui/bridge/LocalIpcServer.cpp
     include/lumivo/ui/LocalIpcServer.h
-    # 性能诊断 (设置 → 关于): session, system snapshot and sampler.
+    # Performance diagnostics (Settings → About): session, system snapshot and sampler.
     src/ui/bridge/Diagnostics.cpp
     src/ui/PerfDiagnostics.cpp
     include/lumivo/ui/PerfDiagnostics.h
@@ -1876,14 +1876,14 @@ if(LUMIVO_BUILD_QML_UI AND Qt6_FOUND)
     add_dependencies(lumivo_qml_ui lumivo_libdovi_runtime)
   endif()
   # The QML copy is its own always-run step rather than a POST_BUILD of the link:
-  # its two long E:/项目 paths on the link statement pushed that command past
+  # its two long E:/<non-ASCII project folder> paths on the link statement pushed that command past
   # CMake's response-file threshold, and link.exe reads response files in the
   # ANSI code page (the UTF-8 Qt library paths then fail to open).
   add_custom_target(lumivo_qml_files ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/qml ${CMAKE_CURRENT_BINARY_DIR}/qml
     COMMENT "Copying QML")
   add_dependencies(lumivo_qml_ui lumivo_qml_files)
-  # Interface translations (设置 → 界面语言): one catalog, compiled in so a package
+  # Interface translations (Settings → Interface language): one catalog, compiled in so a package
   # cannot ship without it. scripts/i18n/ builds it from the source strings.
   qt_add_resources(lumivo_qml_ui "lumivo_i18n" PREFIX "/i18n" BASE "${CMAKE_CURRENT_SOURCE_DIR}/i18n" FILES i18n/catalog.json)
   set(LUMIVO_VB_CABLE_PACKAGE "" CACHE FILEPATH "Original VB-Audio Pack46 ZIP to include for optional offline installation")

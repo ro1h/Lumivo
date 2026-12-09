@@ -5,7 +5,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path('E:/项目/Lumivo')
+# The project folder name in this path is Chinese ("project"), written with escapes.
+BASE = Path('E:/\u9879\u76ee/Lumivo')
 variant = sys.argv[1]
 settings = sys.argv[2:] or ['S1', 'S2-720', 'S3', 'S4', 'S5-existing']
 logs = BASE / 'logs/perf-nr-20261004'

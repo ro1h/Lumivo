@@ -1,14 +1,15 @@
 ﻿# Runs lumivo_chain_hash_probe for every case and compares with a stored baseline.
 #   -Record : write the result as the new baseline (S0.3 only)
 #   default : compare against the baseline and report every mismatching case
-param([string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\app',
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
+param([string]$App = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tests\ui-qml-migration-20260925\app",
       [string]$Clip = 'C:\Users\123\Desktop\Lumivo DLSS Video Player\loop\local\fixed_clips\test_av_1080p.mp4',
-      [string]$Baseline = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\hash-baseline.json',
-      [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\hash',
+      [string]$Baseline = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tests\ui-qml-migration-20260925\hash-baseline.json",
+      [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\hash",
       [int]$Frames = 24,
       [string[]]$Cases = @('passthrough','nr','nr-style2','nr-residual','nr-protect','nr-temporal','dlss-sr','vsr','sr-nr','nr-sr','vsr-nr','color','color-nr','nr2','nr3','nr2-temporal','nr4'),
       [switch]$Record)
-$env:TEMP = 'E:\项目\Lumivo\tmp\ui-qml-migration-20260925'; $env:TMP = $env:TEMP
+$env:TEMP = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tmp\ui-qml-migration-20260925"; $env:TMP = $env:TEMP
 New-Item -ItemType Directory -Force $Out | Out-Null
 $probe = Join-Path $App 'lumivo_chain_hash_probe.exe'
 $result = [ordered]@{}

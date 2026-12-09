@@ -85,7 +85,7 @@ def prepare(runtime, libs, *, compact=False, db_cache=None):
 
 def copy_runtime(source, dest):
     if sha256_file(source) != PYTHON_SHA256:
-        raise ValueError(f'CPython 3.12.10 x64 嵌入包 SHA256 不匹配：{source}')
+        raise ValueError(f'CPython 3.12.10 x64 embeddable package SHA256 mismatch: {source}')
     with zipfile.ZipFile(source) as archive:
         archive.extractall(dest)
     (dest / 'python312._pth').write_text('python312.zip\n.\n../libs\n../app\nimport site\n', encoding='ascii')
@@ -99,7 +99,7 @@ def copy_libs(source, dest, *, compact=False):
     required = selected - {'licensing', 'srt_tools'}
     missing = sorted(name for name in required if not (source / name).exists())
     if missing:
-        raise ValueError(f'缺少 Windows 库：{", ".join(missing)}。先用 --prepare 安装。')
+        raise ValueError(f'Missing Windows libraries: {", ".join(missing)}. Install them first with --prepare.')
     dest.mkdir()
     for name in sorted(selected):
         path = source / name
@@ -119,9 +119,9 @@ def copy_databases(db_cache, dest):
     for archive_name, member, target_name, _, expected in GTAVI_DBS:
         archive_path = db_cache / archive_name
         if not archive_path.is_file():
-            raise ValueError(f'缺少字幕数据库压缩包：{archive_path}。先用 --prepare --include-gtavi-db 下载。')
+            raise ValueError(f'Missing subtitle database archive: {archive_path}. Download it first with --prepare --include-gtavi-db.')
         if sha256_file(archive_path) != expected:
-            raise ValueError(f'字幕数据库 SHA256 不匹配：{archive_path}')
+            raise ValueError(f'Subtitle database SHA256 mismatch: {archive_path}')
         with zipfile.ZipFile(archive_path) as archive:
             with archive.open(member) as src, (dest / target_name).open('wb') as dst:
                 shutil.copyfileobj(src, dst, length=1024 * 1024)

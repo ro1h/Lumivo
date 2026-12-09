@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Native radio metadata -> wanted phase -> matching HUD outline state."""
 from copy import deepcopy
 import json
@@ -57,23 +58,23 @@ class WantedMetadataTests(unittest.TestCase):
         state = PoliceState()
         self.assertEqual(self.apply(state, project(RECORDS[HEAT]))['wantedStyle']['state'], 'heat_unknown')
         self.assertEqual(self.apply(state, dict(clothing=dict(subjectId='suspect_a',parts=dict(
-            top=dict(description='蓝色上衣',type='上衣',colorKey='blue')))),101)['wantedStyle']['state'], 'heat_known')
+            top=dict(description='\u84dd\u8272\u4e0a\u8863',type='\u4e0a\u8863',colorKey='blue')))),101)['wantedStyle']['state'], 'heat_known')
         self.assertEqual(self.apply(state, project(RECORDS[PURSUIT]),102)['wantedStyle']['state'], 'pursuit')
         self.assertEqual(self.apply(state, project(RECORDS[QUIET_HEAT]),103)['wantedStyle']['state'], 'heat_known')
 
     def test_confirmed_traits_do_not_expire_into_unknown_by_silence(self):
         state = PoliceState()
         self.apply(state, dict(clothing=dict(subjectId='suspect_a',parts=dict(
-            top=dict(description='蓝色上衣',type='上衣',colorKey='blue')))))
+            top=dict(description='\u84dd\u8272\u4e0a\u8863',type='\u4e0a\u8863',colorKey='blue')))))
         snapshot = self.apply(state, project(RECORDS[HEAT]),101)
         style = deepcopy(snapshot['wantedStyle'])
-        self.apply(state,dict(threat=dict(label='确认持械',certainty='confirmed')),1000)
+        self.apply(state,dict(threat=dict(label='\u786e\u8ba4\u6301\u68b0',certainty='confirmed')),1000)
         self.assertEqual(state.snapshot()['wantedStyle'],style)
 
     def test_arms_officer_down_and_arriving_support_cannot_create_red_phase(self):
-        for delta in [dict(threat=dict(label='确认持械',certainty='confirmed')),
-                      dict(majorEvent=dict(kind='officer_down',label='警员倒地')),
-                      dict(deployment=dict(unit='空中单位',stage='on_scene'))]:
+        for delta in [dict(threat=dict(label='\u786e\u8ba4\u6301\u68b0',certainty='confirmed')),
+                      dict(majorEvent=dict(kind='officer_down',label='\u8b66\u5458\u5012\u5730')),
+                      dict(deployment=dict(unit='\u7a7a\u4e2d\u5355\u4f4d',stage='on_scene'))]:
             state = PoliceState()
             snapshot = self.apply(state,delta)
             self.assertNotIn('wantedStyle',snapshot)
@@ -91,7 +92,7 @@ class WantedMetadataTests(unittest.TestCase):
 
     def test_plain_foot_movement_is_not_an_identifying_feature(self):
         state = PoliceState()
-        self.apply(state,dict(mobility=dict(mode='foot',description='徒步')))
+        self.apply(state,dict(mobility=dict(mode='foot',description='\u5f92\u6b65')))
         self.assertEqual(self.apply(state,project(RECORDS[HEAT]),101)['wantedStyle']['state'],'heat_unknown')
 
 

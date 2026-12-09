@@ -131,14 +131,14 @@ Item {
         function onUpdateOffered() {
             if (host.dialog !== "" || host.onboardingActive || sharedConfirm.shown)
                 return
-            gameSubUpdateConfirm.ask(qsTr("本地化增强插件有更新"),
-                qsTr("下载后将在下次打开 Lumivo 时生效。播放器和字幕数据库保持不变。"),
-                qsTr("下载更新"), () => lumivo.gameSubUpdates.download())
+            gameSubUpdateConfirm.ask(qsTr("Localization Enhancement Plugin update available"),
+                qsTr("Applies the next time you open Lumivo after downloading. The player and subtitle databases remain unchanged."),
+                qsTr("Download update"), () => lumivo.gameSubUpdates.download())
         }
     }
     VConfirm {
         id: gameSubUpdateConfirm
-        rejectText: qsTr("稍后")
+        rejectText: qsTr("Later")
     }
 
     Loader {
@@ -205,7 +205,7 @@ Item {
         }
     }
 
-    // --- 屏幕捕获 ---------------------------------------------------------
+    // --- Screen capture ---------------------------------------------------------
     Loader {
         active: host.dialog === "screen"
         sourceComponent: DialogLayer {
@@ -213,18 +213,18 @@ Item {
             dialogHost: host
             objectName: "screen-capture-notice"
             key: "screen"
-            title: qsTr("屏幕捕获说明")
+            title: qsTr("About screen capture")
             glyph: "monitor"
             dialogWidth: 560
             minimumBodyWidth: 0
             actions: [
-                { label: qsTr("继续普通采集") },
-                { label: qsTr("打开 Magpie"), primary: true }
+                { label: qsTr("Continue to capture") },
+                { label: qsTr("Open Magpie"), primary: true }
             ]
             onActionTriggered: label => {
-                if (label === qsTr("打开 Magpie"))
+                if (label === qsTr("Open Magpie"))
                     Qt.openUrlExternally("https://github.com/SAOG0721/Magpie")
-                else if (label === qsTr("继续普通采集"))
+                else if (label === qsTr("Continue to capture"))
                     host.open("screen-viewing")
             }
 
@@ -233,9 +233,9 @@ Item {
                 spacing: 12
                 Repeater {
                     model: [
-                        qsTr("Lumivo 目前由我一人开发和维护，我没有精力继续跟进 PC 游戏捕获和兼容性。"),
-                        qsTr("玩 PC 游戏，我强烈推荐上游的 Magpie。它有更多缩放器和画面效果，也更侧重 PC 捕获性能。尤其推荐给玩带反作弊的网游、老游戏或使用模拟器的用户。"),
-                        qsTr("Lumivo 的屏幕捕获已移除鼠标穿透，仅保留用于观看视频的窗口和显示器采集。")
+                        qsTr("I develop and maintain Lumivo on my own. I cannot keep up with PC game capture and compatibility."),
+                        qsTr("For PC games, I highly recommend the upstream Magpie project. It offers more scaling filters and effects and focuses on PC capture performance. I especially recommend it for online games with anti-cheat, older games, and emulators."),
+                        qsTr("Mouse click-through has been removed. Window and display capture remain available for viewing video.")
                     ]
                     delegate: Text {
                         required property string modelData

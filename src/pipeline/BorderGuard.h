@@ -11,7 +11,7 @@
 
 namespace lumivo::pipeline {
 
-// Post-FG screen-edge repair ("画面边缘修补"): forward-splats single-frame content
+// Post-FG screen-edge repair ("Screen edge repair"): forward-splats single-frame content
 // entering or leaving at the four screen borders while preserving generated motion
 // and leaving interior pixels bit-identical.
 class BorderGuard {

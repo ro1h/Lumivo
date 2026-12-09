@@ -45,7 +45,7 @@ void words() {
     check(clean({w(L"my.leg", 0, 0, 60), w(L"hurts", 70, 0, 50)}) == L"my leg hurts", "glued words split at the dot");
     check(clean({w(L"e.g.", 0, 0, 40), w(L"this", 50, 0, 40)}) == L"e.g. this", "abbreviation kept");
     check(clean({w(L"|", 0, 0, 4), w(L"~", 10, 0, 4)}).empty(), "noise is dropped");
-    check(clean({w(L"你好", 0, 0, 40)}, false) == L"你好", "non-English text kept with two letters");
+    check(clean({w(L"\u4f60\u597d", 0, 0, 40)}, false) == L"\u4f60\u597d", "non-English text kept with two letters");
 }
 
 void similarity() {

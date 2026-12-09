@@ -6,14 +6,14 @@ DialogLayer {
     id: root
     objectName: "live-translation-dialog"
     key: "translation"
-    title: qsTr("实时翻译")
+    title: qsTr("Live translation")
     glyph: "type"
     dialogWidth: 580
     actions: root.supported
-        ? [{ label: qsTr("字幕样式") }, { label: qsTr("完成"), primary: true }]
-        : [{ label: qsTr("完成"), primary: true }]
+        ? [{ label: qsTr("Subtitle style") }, { label: qsTr("Done"), primary: true }]
+        : [{ label: qsTr("Done"), primary: true }]
     onActionTriggered: label => {
-        if (label !== qsTr("字幕样式")) {
+        if (label !== qsTr("Subtitle style")) {
             dialogHost.close()
             return
         }
@@ -34,16 +34,16 @@ DialogLayer {
     property bool showRecognitionFiles: false
     property bool recognitionDirectoryOpenFailed: false
     readonly property var recognitionSources: [
-        {id: "0", label: qsTr("Lumivo 音频")},
-        {id: "1", label: qsTr("Windows 实时字幕（旧方式）"), disabled: !translation || !translation.windowsCaptionsSupported},
-        {id: "2", label: qsTr("画面文字（采集卡 / PS5 字幕）"), disabled: !translation || !translation.screenTextSupported}
+        {id: "0", label: qsTr("Lumivo audio")},
+        {id: "1", label: qsTr("Windows Live Captions (legacy)"), disabled: !translation || !translation.windowsCaptionsSupported},
+        {id: "2", label: qsTr("On-screen text (capture card / PS5 subtitles)"), disabled: !translation || !translation.screenTextSupported}
     ]
     readonly property var recognitionModels: [
-        {id: "0", label: qsTr("Parakeet TDT · 英语")},
-        {id: "1", label: qsTr("Whisper Turbo · 多语言")}
+        {id: "0", label: qsTr("Parakeet TDT · English")},
+        {id: "1", label: qsTr("Whisper Turbo · multilingual")}
     ]
     readonly property var recognitionThreadOptions: [
-        {id: "0", label: qsTr("自动")}, {id: "1", label: "1"}, {id: "2", label: "2"}, {id: "3", label: "3"},
+        {id: "0", label: qsTr("Auto")}, {id: "1", label: "1"}, {id: "2", label: "2"}, {id: "3", label: "3"},
         {id: "4", label: "4"}, {id: "5", label: "5"}, {id: "6", label: "6"}, {id: "7", label: "7"}, {id: "8", label: "8"}
     ]
     readonly property var subtitleLineOptions: [{id: "1", label: "1"}, {id: "2", label: "2"}, {id: "3", label: "3"}]
@@ -57,37 +57,37 @@ DialogLayer {
     readonly property int positionMode: lumivo.preferences.liveSubtitlePosition ?? 0
     readonly property int positionX: lumivo.preferences.liveSubtitleX ?? 50
     readonly property int positionY: lumivo.preferences.liveSubtitleY ?? 20
-    readonly property var positionOptions: [{id:"0",label:qsTr("自动")},{id:"1",label:qsTr("自定义位置")}]
+    readonly property var positionOptions: [{id:"0",label:qsTr("Auto")},{id:"1",label:qsTr("Custom position")}]
     function setChannel(channel, value) {
         const rgb = [subtitleColor.r, subtitleColor.g, subtitleColor.b]
         rgb[channel] = Math.round(value) / 255
         lumivo.setPreference("liveSubtitleColor", Qt.rgba(rgb[0], rgb[1], rgb[2], 1).toString())
     }
     readonly property var regions: [
-        {id: "0", label: qsTr("底部字幕")},
-        {id: "1", label: qsTr("底部整行")},
-        {id: "2", label: qsTr("顶部字幕")},
-        {id: "3", label: qsTr("整个画面")},
-        {id: "4", label: qsTr("自定义区域")}
+        {id: "0", label: qsTr("Bottom subtitles")},
+        {id: "1", label: qsTr("Bottom, full width")},
+        {id: "2", label: qsTr("Top subtitles")},
+        {id: "3", label: qsTr("Whole picture")},
+        {id: "4", label: qsTr("Custom area")}
     ]
     function setRegion(x, y, w, h) {
         if (root.translation) root.translation.customRegion = Qt.rect(x, y, w, h)
     }
     readonly property var providers: [
-        {id: "0", label: qsTr("本地模型")},
-        {id: "1", label: qsTr("自定义 API（OpenAI 兼容）")},
+        {id: "0", label: qsTr("Local model")},
+        {id: "1", label: qsTr("Custom API (OpenAI compatible)")},
         {id: "2", label: "MyMemory"}
     ]
     readonly property var languages: [
-        {id: "zh-CN", label: qsTr("简体中文")}, {id: "zh-TW", label: qsTr("繁體中文")},
-        {id: "en", label: "English"}, {id: "ja", label: "日本語"}, {id: "ko", label: "한국어"},
+        {id: "zh-CN", label: qsTr("\u7b80\u4f53\u4e2d\u6587")}, {id: "zh-TW", label: qsTr("\u7e41\u9ad4\u4e2d\u6587")}, // language self-names: Simplified Chinese, Traditional Chinese
+        {id: "en", label: "English"}, {id: "ja", label: "\u65e5\u672c\u8a9e"}, {id: "ko", label: "\ud55c\uad6d\uc5b4"}, // language self-names: Japanese, Korean
         {id: "fr", label: "Français"}, {id: "de", label: "Deutsch"}, {id: "es", label: "Español"},
         {id: "pt-BR", label: "Português (Brasil)"}, {id: "ru", label: "Русский"}, {id: "tr", label: "Türkçe"},
         {id: "it", label: "Italiano"}, {id: "ar", label: "العربية"},
         {id: "th", label: "ไทย"}, {id: "vi", label: "Tiếng Việt"}
     ]
     readonly property var sourceLanguages: provider === 2 ? languages :
-        [{id: "", label: qsTr("自动识别原文") }].concat(languages)
+        [{id: "", label: qsTr("Detect source language") }].concat(languages)
     function languageLabel(options, value) {
         return options.find(option => option.id === value)?.label || value
     }
@@ -95,12 +95,12 @@ DialogLayer {
     DialogGroup {
         VRow {
             visible: root.translation !== null
-            label: qsTr("字幕来源")
+            label: qsTr("Caption source")
             hintBelow: true
             hint: root.screenSource
-                ? qsTr("用 Windows 文字识别（OCR）读取画面上的字幕：采集卡、PS5 远程游玩、Xbox/电脑串流或视频。")
-                : root.useLumivoAudio ? qsTr("识别播放中的声音，翻译后的字幕显示在 Lumivo 预览画面内。")
-                                     : qsTr("识别系统播放的声音。")
+                ? qsTr("Reads the subtitles on the picture with Windows text recognition (OCR): capture card, PS5 Remote Play, Xbox/PC streaming or video.")
+                : root.useLumivoAudio ? qsTr("Recognize speech during playback and show translated captions in the Lumivo preview.")
+                                     : qsTr("Transcribes the sound the system plays.")
             VSelect {
                 objectName: "live-translation-source"
                 implicitWidth: 248
@@ -110,16 +110,16 @@ DialogLayer {
             }
         }
         VRow {
-            label: qsTr("在画面上显示实时翻译")
+            label: qsTr("Show live translation on video")
             hintBelow: true
             hint: root.useLumivoAudio
-                ? qsTr("识别播放中的声音，翻译后的字幕显示在 Lumivo 预览画面内。")
+                ? qsTr("Recognize speech during playback and show translated captions in the Lumivo preview.")
                 : root.supported
                 ? (root.screenSource
-                    ? qsTr("读取画面上的英文字幕等文字并翻译，译文显示在 Lumivo 预览画面内。")
-                    : qsTr("使用 Windows 实时字幕识别系统播放的声音，译文显示在 Lumivo 预览画面内。"))
-                : (root.screenSource ? qsTr("画面文字识别需要 Windows 10 或更新版本")
-                                     : qsTr("实时翻译需要 Windows 11 22H2 或更新版本"))
+                    ? qsTr("Reads English subtitles and other text on the picture and translates them. Translations appear in the Lumivo preview.")
+                    : qsTr("Windows Live Captions transcribes system audio. Translations appear in the Lumivo preview."))
+                : (root.screenSource ? qsTr("On-screen text recognition needs Windows 10 or later")
+                                     : qsTr("Live translation requires Windows 11 22H2 or later"))
             VSwitch {
                 objectName: "live-translation-enabled"
                 enabled: root.supported
@@ -129,22 +129,22 @@ DialogLayer {
         }
         VRow {
             visible: root.supported && root.source === 1
-            label: qsTr("语音识别")
+            label: qsTr("Speech recognition")
             hintBelow: true
-            hint: qsTr("首次使用请在 Windows 下载语音包，并保持实时字幕窗口打开。")
+            hint: qsTr("Download a speech pack in Windows on first use and keep the Live Captions window open.")
             VButton {
                 objectName: "live-translation-windows"
-                text: qsTr("打开系统字幕")
+                text: qsTr("Open Windows Live Captions")
                 onClicked: root.translation.openWindowsCaptions()
             }
         }
         VRow {
             visible: root.supported && root.screenSource
-            label: qsTr("识别区域")
+            label: qsTr("Area to read")
             hintBelow: true
             hint: root.region === 0 || root.region === 2
-                ? qsTr("只读取这一部分画面，并只保留居中的字幕，忽略两侧的界面文字。")
-                : qsTr("只读取这一部分画面。区域越小，识别越快、越准确。")
+                ? qsTr("Only this part of the picture is read, and only the centred subtitle is kept; interface text at the sides is ignored.")
+                : qsTr("Only this part of the picture is read. A smaller area is read faster and more accurately.")
             VSelect {
                 objectName: "live-translation-region"
                 implicitWidth: 224
@@ -160,9 +160,9 @@ DialogLayer {
             visible: root.supported && root.screenSource && root.translation !== null && root.translation.enabled
             readonly property string reading: root.translation && root.translation.screenReading ? root.translation.screenReading : ""
             readonly property int words: root.translation && root.translation.screenWords ? root.translation.screenWords : 0
-            text: reading.length ? qsTr("画面上读到：%1").arg(reading)
-                : words > 0 ? qsTr("读到 %1 个词，但不像居中的字幕").arg(words)
-                : qsTr("识别区域内暂时没有文字")
+            text: reading.length ? qsTr("Reading now: %1").arg(reading)
+                : words > 0 ? qsTr("Read %1 words, but they don’t look like a centred subtitle").arg(words)
+                : qsTr("No text in the area right now")
             color: reading.length ? Theme.t2 : Theme.t3
             font.family: Theme.fontUi
             font.pixelSize: 12
@@ -172,7 +172,7 @@ DialogLayer {
         }
         VRow {
             visible: root.supported && root.screenSource && root.region === 4
-            label: qsTr("区域左边")
+            label: qsTr("Area left edge")
             VSlider {
                 objectName: "live-translation-region-left"
                 implicitWidth: 170
@@ -184,7 +184,7 @@ DialogLayer {
         }
         VRow {
             visible: root.supported && root.screenSource && root.region === 4
-            label: qsTr("区域宽度")
+            label: qsTr("Area width")
             VSlider {
                 implicitWidth: 170
                 from: 0.05; to: 1; inputScale: 100
@@ -195,7 +195,7 @@ DialogLayer {
         }
         VRow {
             visible: root.supported && root.screenSource && root.region === 4
-            label: qsTr("区域上边")
+            label: qsTr("Area top edge")
             VSlider {
                 implicitWidth: 170
                 from: 0; to: 0.95; inputScale: 100
@@ -206,7 +206,7 @@ DialogLayer {
         }
         VRow {
             visible: root.supported && root.screenSource && root.region === 4
-            label: qsTr("区域高度")
+            label: qsTr("Area height")
             VSlider {
                 implicitWidth: 170
                 from: 0.05; to: 1; inputScale: 100
@@ -217,11 +217,11 @@ DialogLayer {
         }
         VRow {
             visible: root.supported
-            label: qsTr("翻译引擎")
+            label: qsTr("Translation engine")
             hintBelow: true
             hint: root.provider === 0
-                ? qsTr("在本机运行，字幕文本留在本机。")
-                : qsTr("启用后会把识别出的字幕文本发送给所选服务。")
+                ? qsTr("Runs on this device. Caption text stays on this device.")
+                : qsTr("When enabled, recognized captions are sent to the selected service.")
             VSelect {
                 objectName: "live-translation-provider"
                 implicitWidth: 224
@@ -232,9 +232,9 @@ DialogLayer {
         }
         VRow {
             visible: root.supported
-            label: qsTr("原文语言")
+            label: qsTr("Source language")
             hintBelow: root.screenSource
-            hint: root.screenSource ? qsTr("画面文字按此语言识别，“自动识别原文”按英语识别；其他语言需在 Windows 中安装对应语言。") : ""
+            hint: root.screenSource ? qsTr("On-screen text is read in this language; “Detect source language” reads English. Other languages must be installed in Windows.") : ""
             VSelect {
                 enabled: !root.englishOnly
                 options: root.sourceLanguages
@@ -244,7 +244,7 @@ DialogLayer {
         }
         VRow {
             visible: root.supported
-            label: qsTr("翻译成")
+            label: qsTr("Translate to")
             VSelect {
                 objectName: "live-translation-target"
                 options: root.languages
@@ -254,7 +254,7 @@ DialogLayer {
         }
         VRow {
             visible: root.supported
-            label: qsTr("同时显示原文")
+            label: qsTr("Show original text")
             VSwitch {
                 checked: root.translation ? root.translation.showOriginal : true
                 onToggled: value => { root.translation.showOriginal = value }
@@ -265,7 +265,7 @@ DialogLayer {
     DialogGroup {
         visible: root.useLumivoAudio
         VRow {
-            label: qsTr("语音识别模型")
+            label: qsTr("Speech recognition model")
             VSelect {
                 objectName: "live-translation-recognition-model"
                 implicitWidth: 248
@@ -276,17 +276,17 @@ DialogLayer {
             }
         }
         VRow {
-            label: root.translation && root.translation.recognitionInstalled ? qsTr("识别模型已就绪") : qsTr("识别模型按需下载")
+            label: root.translation && root.translation.recognitionInstalled ? qsTr("Speech model ready") : qsTr("Speech model download")
             hintBelow: true
             hint: (root.englishOnly
-                ? qsTr("NVIDIA Parakeet · 仅识别英语 · CC BY 4.0")
-                : qsTr("OpenAI Whisper · MIT · 建议性能较强的 CPU"))
-                + qsTr(" · 首次下载 %1 MB").arg(root.translation ? Math.ceil(root.translation.recognitionBytes / 1000000) : 0)
+                ? qsTr("NVIDIA Parakeet · English speech only · CC BY 4.0")
+                : qsTr("OpenAI Whisper · MIT · Faster CPU recommended"))
+                + qsTr(" · Initial download %1 MB").arg(root.translation ? Math.ceil(root.translation.recognitionBytes / 1000000) : 0)
             RowLayout {
                 VButton {
                     objectName: "live-translation-recognition-download"
-                    text: root.translation && root.translation.recognitionDownloading ? qsTr("取消下载")
-                          : root.translation && root.translation.recognitionRuntimeUpdateAvailable ? qsTr("更新组件") : qsTr("下载模型")
+                    text: root.translation && root.translation.recognitionDownloading ? qsTr("Cancel download")
+                          : root.translation && root.translation.recognitionRuntimeUpdateAvailable ? qsTr("Update components") : qsTr("Download model")
                     enabled: root.translation && (root.translation.recognitionDownloading
                         || !root.translation.recognitionInstalled
                         || (root.translation.recognitionRuntimeUpdateAvailable && !root.translation.enabled))
@@ -299,29 +299,29 @@ DialogLayer {
                     objectName: "live-translation-recognition-delete"
                     visible: root.translation && root.translation.recognitionInstalled
                     enabled: root.translation && !root.translation.enabled && !root.translation.recognitionDownloading
-                    text: qsTr("删除模型")
+                    text: qsTr("Delete model")
                     onClicked: root.translation.deleteRecognitionModel()
                 }
             }
         }
         VRow {
             objectName: "live-translation-recognition-install"
-            label: qsTr("手动安装")
+            label: qsTr("Manual installation")
             hintBelow: true
             hint: root.showRecognitionFiles && root.translation
-                ? qsTr("按下列结构放入文件，再点「下载模型」检查。") + "\n"
+                ? qsTr("Place the files as shown, then select Download Model to check them.") + "\n"
                     + root.translation.recognitionDirectory + "\n" + root.translation.recognitionInstallLayout
                 : ""
             RowLayout {
                 VButton {
                     objectName: "live-translation-recognition-install-toggle"
-                    text: root.showRecognitionFiles ? qsTr("收起") : qsTr("显示")
+                    text: root.showRecognitionFiles ? qsTr("Collapse") : qsTr("Display")
                     onClicked: root.showRecognitionFiles = !root.showRecognitionFiles
                 }
                 VButton {
                     objectName: "live-translation-recognition-install-open"
                     visible: root.showRecognitionFiles
-                    text: qsTr("打开目录")
+                    text: qsTr("Open folder")
                     onClicked: root.recognitionDirectoryOpenFailed = !root.translation.openRecognitionDirectory()
                 }
             }
@@ -331,7 +331,7 @@ DialogLayer {
             Layout.fillWidth: true
             color: Theme.t2
             wrapMode: Text.Wrap
-            text: root.translation ? qsTr("无法打开目录：%1").arg(root.translation.recognitionDirectory) : ""
+            text: root.translation ? qsTr("Could not open the folder: %1").arg(root.translation.recognitionDirectory) : ""
         }
         ProgressBar {
             objectName: "live-translation-recognition-progress"
@@ -341,11 +341,11 @@ DialogLayer {
         }
         VRow {
             objectName: "live-translation-recognition-threads"
-            label: qsTr("识别线程")
+            label: qsTr("Recognition threads")
             hintBelow: true
             hint: root.translation && root.translation.recognitionEffectiveThreads > 0
                 && root.translation.recognitionEffectiveThreads !== root.translation.recognitionThreads
-                ? qsTr("实际使用 %1 个线程").arg(root.translation.recognitionEffectiveThreads) : ""
+                ? qsTr("Using %1 threads").arg(root.translation.recognitionEffectiveThreads) : ""
             VSelect {
                 options: root.recognitionThreadOptions
                 value: root.translation ? root.languageLabel(options, String(root.translation.recognitionThreads)) : ""
@@ -367,15 +367,15 @@ DialogLayer {
     DialogGroup {
         visible: root.supported && root.provider === 0
         VRow {
-            label: root.translation && root.translation.modelInstalled ? qsTr("本地模型已就绪") : qsTr("本地模型")
+            label: root.translation && root.translation.modelInstalled ? qsTr("Local model ready") : qsTr("Local model")
             hintBelow: true
-            hint: qsTr("Qwen2.5 1.5B Q4 与显卡/CPU 运行库 · 按需下载 %1 GB")
+            hint: qsTr("Qwen2.5 1.5B Q4 and GPU/CPU runtime · %1 GB on demand")
                 .arg(root.translation ? (root.translation.downloadBytes / 1000000000).toFixed(2) : "")
             RowLayout {
                 VButton {
                     objectName: "live-translation-download"
-                    text: root.translation && root.translation.downloading ? qsTr("取消下载")
-                        : root.translation && root.translation.modelInstalled ? qsTr("验证运行库") : qsTr("下载模型")
+                    text: root.translation && root.translation.downloading ? qsTr("Cancel download")
+                        : root.translation && root.translation.modelInstalled ? qsTr("Verify runtime") : qsTr("Download model")
                     enabled: root.translation !== null && (!root.translation.enabled || root.translation.downloading
                         || !root.translation.modelInstalled)
                     onClicked: {
@@ -386,9 +386,9 @@ DialogLayer {
             }
         }
         VRow {
-            label: qsTr("用显卡运行本地模型")
+            label: qsTr("Run the local model on the graphics card")
             hintBelow: true
-            hint: qsTr("用显卡（Vulkan）翻译，每句只需不到一秒；没有可用显卡时自动改用 CPU。")
+            hint: qsTr("Translates on the graphics card (Vulkan) in under a second per line; falls back to the CPU when no card is usable.")
             VSwitch {
                 objectName: "live-translation-gpu"
                 checked: root.translation && root.translation.useGpu !== undefined ? root.translation.useGpu : true
@@ -406,7 +406,7 @@ DialogLayer {
     DialogGroup {
         visible: root.supported && root.provider === 1
         VRow {
-            label: qsTr("接口地址")
+            label: qsTr("API endpoint")
             DialogTextField {
                 objectName: "live-translation-api-base"
                 implicitWidth: 248
@@ -416,7 +416,7 @@ DialogLayer {
             }
         }
         VRow {
-            label: qsTr("接口模型名")
+            label: qsTr("API model name")
             DialogTextField {
                 implicitWidth: 248
                 text: root.translation ? root.translation.apiModel : ""
@@ -425,7 +425,7 @@ DialogLayer {
         }
         VRow {
             label: "API Key"
-            hint: qsTr("仅本次运行有效")
+            hint: qsTr("For this session")
             DialogTextField {
                 implicitWidth: 248
                 echoMode: TextInput.Password
@@ -447,7 +447,7 @@ DialogLayer {
         Layout.fillWidth: true
         visible: root.translation && root.translation.enabled &&
             (root.translation.recognitionRtf > 0 || root.translation.averageTranslationMs > 0 || root.translation.skippedSentences > 0)
-        text: !root.translation ? "" : qsTr("识别实时倍率 %1 · 翻译平均 %2 ms · 跳过 %3 句")
+        text: !root.translation ? "" : qsTr("Recognition real-time factor %1 · Translation mean %2 ms · Skipped sentences %3")
             .arg(Number(root.translation.recognitionRtf ?? 0).toFixed(2))
             .arg(Math.round(root.translation.averageTranslationMs ?? 0))
             .arg(root.translation.skippedSentences ?? 0)
@@ -457,7 +457,7 @@ DialogLayer {
         wrapMode: Text.Wrap
     }
 
-    DialogSection { id: styleSection; visible: root.supported; text: qsTr("字幕样式") }
+    DialogSection { id: styleSection; visible: root.supported; text: qsTr("Subtitle style") }
     DialogGroup {
         visible: root.supported
         Rectangle {
@@ -492,7 +492,7 @@ DialogLayer {
                 objectName: "live-subtitle-sample"
                 anchors.centerIn: parent
                 width: parent.width - 32
-                text: qsTr("字幕预览")
+                text: qsTr("Subtitle preview")
                 color: root.subtitleColor
                 font.family: "Microsoft YaHei UI"
                 font.pixelSize: Math.round(root.subtitleSize * 24 / 22)
@@ -503,7 +503,7 @@ DialogLayer {
             }
         }
         VRow {
-            label: qsTr("字号")
+            label: qsTr("Font size")
             value: root.subtitleSize + " px"
             VSlider {
                 objectName: "live-subtitle-size"
@@ -514,7 +514,7 @@ DialogLayer {
             }
         }
         VRow {
-            label: qsTr("文字颜色")
+            label: qsTr("Text colour")
             RowLayout {
                 Rectangle {
                     width: 18; height: 18; radius: 4
@@ -547,7 +547,7 @@ DialogLayer {
                 }
             }
             Repeater {
-                model: [qsTr("红"), qsTr("绿"), qsTr("蓝")]
+                model: [qsTr("Red"), qsTr("Green"), qsTr("Blue")]
                 delegate: VRow {
                     required property int index
                     required property string modelData
@@ -566,7 +566,7 @@ DialogLayer {
             }
         }
         VRow {
-            label: qsTr("译文显示位置")
+            label: qsTr("Translation position")
             VSelect {
                 objectName: "live-subtitle-position"
                 options: root.positionOptions
@@ -576,7 +576,7 @@ DialogLayer {
         }
         VRow {
             visible: root.positionMode === 1
-            label: qsTr("水平位置")
+            label: qsTr("Horizontal position")
             value: root.positionX + "%"
             VSlider {
                 objectName: "live-subtitle-x"
@@ -588,7 +588,7 @@ DialogLayer {
         }
         VRow {
             visible: root.positionMode === 1
-            label: qsTr("垂直位置")
+            label: qsTr("Vertical position")
             value: root.positionY + "%"
             VSlider {
                 objectName: "live-subtitle-y"
@@ -599,7 +599,7 @@ DialogLayer {
             }
         }
         VRow {
-            label: qsTr("阴影距离")
+            label: qsTr("Shadow offset")
             value: root.subtitleShadow + " px"
             VSlider {
                 objectName: "live-subtitle-shadow"
@@ -610,7 +610,7 @@ DialogLayer {
             }
         }
         VRow {
-            label: qsTr("译文行数上限")
+            label: qsTr("Maximum translated lines")
             VSelect {
                 options: root.subtitleLineOptions
                 value: String(root.subtitleLines)
@@ -620,7 +620,7 @@ DialogLayer {
         VButton {
             objectName: "live-subtitle-reset"
             Layout.alignment: Qt.AlignRight
-            text: qsTr("恢复默认")
+            text: qsTr("Reset to default")
             ghost: true
             onClicked: {
                 lumivo.setPreference("liveSubtitlePosition", 0)

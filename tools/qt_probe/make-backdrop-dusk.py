@@ -1,5 +1,5 @@
 # Generates qml/Lumivo/backdrop-dusk.png and backdrop-dusk-strong.png, the window
-# background of the 日落 (dusk) palette (设置 → 外观 → 界面配色).
+# background of the dusk palette (Settings > Appearance > UI colours).
 #
 # Lumivo "Midnight": a calm night sky kept dark enough for the interface on top of
 # it: deep navy throughout, a soft blue glow low on the right, a faint violet haze low
@@ -8,7 +8,7 @@
 # Same method as make-backdrop.py: computed in float, one triangular grain dither,
 # fixed seed, so the dark ramps do not band and the files are reproducible. The
 # gradient is relative to the box, so one 1280x800 image stretched to the window
-# keeps its shape. "strong" (背景渐变强度 = 中) lifts the glows and the ramp.
+# keeps its shape. "strong" (background gradient strength = medium) lifts the glows and the ramp.
 import sys
 from pathlib import Path
 import numpy as np

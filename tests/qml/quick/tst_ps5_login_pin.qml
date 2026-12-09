@@ -66,7 +66,7 @@ Item {
             compare(input.echoMode, TextInput.Password)
             input.text = "012"
             verify(!submit.enabled)
-            input.text = "０１２３"
+            input.text = "\uff10\uff11\uff12\uff13"
             verify(!submit.enabled)
             input.text = "01234567"
             verify(!submit.enabled)

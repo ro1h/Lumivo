@@ -1,13 +1,13 @@
 # Xbox transport: V1 native and V2 enhanced (Chromium/WebView2)
 
-Xbox home streaming offers two selectable transports (传输引擎 in the Xbox
-dialog, persisted; default **V2 增强版**):
+Xbox home streaming offers two selectable transports (Transport engine in the Xbox
+dialog, persisted; default **V2 Enhanced**):
 
-- **V1 原版**, the native libdatachannel session (`XboxSessionSource`):
+- **V1 Original**, the native libdatachannel session (`XboxSessionSource`):
   in-process WebRTC, Lumivo's own NACK/reordering/keyframe recovery, native
   keyboard/mouse reports, and controller-only sessions alongside capture cards
   (`controlOnly`). Slightly lower latency on a clean network.
-- **V2 增强版**, the same receive stack as the reference clients
+- **V2 Enhanced**, the same receive stack as the reference clients
   (XStreaming / Greenlight): the forked `xstreaming-player` (MIT) runs inside
   an offscreen WebView2. Chromium's libwebrtc owns NACK, the jitter buffer and
   reordering; an `RTCRtpScriptTransform` exports the reassembled encoded frames

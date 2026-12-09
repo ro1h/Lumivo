@@ -153,7 +153,7 @@ VPage {
                     Layout.topMargin: 4
                     horizontalAlignment: root.wide ? Text.AlignLeft : Text.AlignHCenter
                     wrapMode: Text.WordWrap
-                    text: qsTr("实时 GPU 超分、AI 补帧与画质增强，适用于任何视频源。")
+                    text: qsTr("Real-time GPU upscaling, AI frame generation and video enhancement for any source.")
                     color: Theme.t2
                     font.family: Theme.fontUi
                     font.pixelSize: 14
@@ -174,7 +174,7 @@ VPage {
                         VButton {
                             objectName: "home-open"
                             primary: true
-                            text: qsTr("打开视频"); iconName: "folder"
+                            text: qsTr("Open video"); iconName: "folder"
                             implicitHeight: 38
                             onClicked: {
                                 lumivo.logUi("ui-source", "home hero act=file")
@@ -183,14 +183,14 @@ VPage {
                         }
                         VButton {
                             objectName: "home-network"
-                            text: qsTr("播放地址…"); iconName: "cast"
+                            text: qsTr("Open media URL…"); iconName: "cast"
                             implicitHeight: 38
                             onClicked: lumivo.openNetworkDialog()
                         }
                         VButton {
                             objectName: "home-playlist"
                             ghost: true
-                            text: qsTr("播放列表 · 导入文件夹"); iconName: "list"
+                            text: qsTr("Playlist · Import folder"); iconName: "list"
                             implicitHeight: 38
                             onClicked: lumivo.showPlaylist()
                         }
@@ -215,23 +215,23 @@ VPage {
                     // (field report 2026-10-02).
                     function cardSub(act) {
                         switch (act) {
-                        case "file": return qsTr("MP4 · MKV · 图片")
-                        case "capture": return lumivo.hasCaptureSession ? lumivo.captureSessionSummary.split(" · ")[0] : qsTr("HDMI 采集设备")
-                        case "ps5": return qsTr("PSN 远程 / 局域网")
-                        case "moonlight": return lumivo.moonlight && lumivo.moonlight.state.lastLabel ? lumivo.moonlight.state.lastLabel : qsTr("Sunshine 主机")
-                        case "xbox": return lumivo.xbox && lumivo.xbox.state.lastLabel ? lumivo.xbox.state.lastLabel : qsTr("账号登录 · 实验")
-                        default: return qsTr("窗口或显示器")
+                        case "file": return qsTr("MP4 · MKV · images")
+                        case "capture": return lumivo.hasCaptureSession ? lumivo.captureSessionSummary.split(" · ")[0] : qsTr("HDMI capture device")
+                        case "ps5": return qsTr("PSN Remote / LAN")
+                        case "moonlight": return lumivo.moonlight && lumivo.moonlight.state.lastLabel ? lumivo.moonlight.state.lastLabel : qsTr("Sunshine host")
+                        case "xbox": return lumivo.xbox && lumivo.xbox.state.lastLabel ? lumivo.xbox.state.lastLabel : qsTr("Account sign-in · experimental")
+                        default: return qsTr("Window or display")
                         }
                     }
                     Repeater {
                         id: sourceCards
                         model: [
-                            { glyph: "folder", title: qsTr("打开视频"), act: "file" },
-                            { glyph: "video", title: qsTr("采集卡"), act: "capture" },
-                            { glyph: "monitor", title: qsTr("屏幕捕获"), act: "screen" },
-                            { glyph: "gamepad", title: qsTr("PS5 / PS4 串流"), act: "ps5" },
-                            { glyph: "cast", title: qsTr("PC 串流"), act: "moonlight" },
-                            { glyph: "gamepad", title: qsTr("Xbox 串流"), act: "xbox" }
+                            { glyph: "folder", title: qsTr("Open video"), act: "file" },
+                            { glyph: "video", title: qsTr("Capture card"), act: "capture" },
+                            { glyph: "monitor", title: qsTr("Screen capture"), act: "screen" },
+                            { glyph: "gamepad", title: qsTr("PS5 / PS4 Streaming"), act: "ps5" },
+                            { glyph: "cast", title: qsTr("PC streaming"), act: "moonlight" },
+                            { glyph: "gamepad", title: qsTr("Xbox streaming"), act: "xbox" }
                         ]
                         // The slot owns the grid cell and the entrance rise; the tile inside
                         // keeps its own transform for the hover lift.
@@ -254,9 +254,9 @@ VPage {
                                 glyph: slot.modelData.glyph
                                 title: slot.modelData.title
                                 subtitle: srcGrid.cardSub(slot.modelData.act)
-                                // PS5 手柄控制 is switched on for the capture card.
+                                // PS5 controller control is switched on for the capture card.
                                 showTag: slot.modelData.act === "capture" && lumivo.ps5Control.enabled === true
-                                tagText: qsTr("PS5 手柄")
+                                tagText: qsTr("PS5 pad")
                                 onActiveFocusChanged: {
                                     if (!activeFocus) return
                                     const top = mapToItem(homeScroll.contentItem, 0, 0).y
@@ -319,7 +319,7 @@ VPage {
                     Layout.fillWidth: true
                     spacing: 2
                     Text {
-                        text: qsTr("继续上次")
+                        text: qsTr("Continue last")
                         color: Theme.t1
                         font.family: Theme.fontUi
                         font.pixelSize: Theme.fsBody
@@ -335,7 +335,7 @@ VPage {
                     }
                 }
                 VButton {
-                    text: qsTr("开始")
+                    text: qsTr("Start")
                     iconName: "play"
                     primary: true
                     onClicked: lumivo.resumeLastSource()
@@ -343,8 +343,8 @@ VPage {
             }
         }
 
-        // Recent files: "最近" then chips; a chip whose file is gone is dimmed and inert.
-        // "清空" sits at the right edge in line with 继续上次's "开始" and confirms first.
+        // Recent files: "Recent" then chips; a chip whose file is gone is dimmed and inert.
+        // "Clear" sits at the right edge in line with Continue's "Start" and confirms first.
         Item {
             id: recentBlock
             Layout.fillWidth: true
@@ -361,7 +361,7 @@ VPage {
                 Text {
                     height: 28
                     verticalAlignment: Text.AlignVCenter
-                    text: qsTr("最近")
+                    text: qsTr("Recent")
                     color: Theme.t3
                     font.family: Theme.fontUi
                     font.pixelSize: 12
@@ -403,7 +403,7 @@ VPage {
                             }
                         }
                         ToolTip.visible: chipHover.hovered && (!modelData.exists || chipText.truncated)
-                        ToolTip.text: modelData.exists ? modelData.label : qsTr("文件已不存在")
+                        ToolTip.text: modelData.exists ? modelData.label : qsTr("The file no longer exists")
                         HoverHandler { id: chipHover; cursorShape: modelData.exists ? Qt.PointingHandCursor : Qt.ArrowCursor }
                         TapHandler { onTapped: if (modelData.exists) lumivo.openPath(modelData.path) }
                     }
@@ -415,10 +415,10 @@ VPage {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.top: parent.top
-                text: qsTr("清空")
+                text: qsTr("Clear")
                 iconName: "trash"
                 ghost: true
-                tip: qsTr("只清空这个列表，不会删除文件。")
+                tip: qsTr("Only clears this list; no file is deleted.")
                 onClicked: clearRecentConfirm.open()
             }
         }
@@ -432,7 +432,7 @@ VPage {
         spacing: 4
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("第一次使用？")
+            text: qsTr("First time here?")
             color: Theme.t2
             font.family: Theme.fontUi
             font.pixelSize: Theme.fsBody
@@ -440,7 +440,7 @@ VPage {
         VButton {
             id: guideEntry
             objectName: "home-onboarding"
-            text: qsTr("查看新手引导")
+            text: qsTr("Open the quick tour")
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: text
@@ -454,7 +454,7 @@ VPage {
         VButton {
             objectName: "home-guide"
             ghost: true
-            text: qsTr("画质与采集速查指南")
+            text: qsTr("Picture & Capture Quick Guide")
             onClicked: root.requestGuide()
         }
     }
@@ -471,10 +471,10 @@ VPage {
         id: clearRecentConfirm
         objectName: "home-clear-recent-confirm"
         glyph: "film"
-        title: qsTr("清空最近播放记录？")
-        text: qsTr("只清空这个列表，不会删除文件。")
-        acceptText: qsTr("清空")
-        rejectText: qsTr("取消")
+        title: qsTr("Clear recent playback history?")
+        text: qsTr("Only clears this list; no file is deleted.")
+        acceptText: qsTr("Clear")
+        rejectText: qsTr("Cancel")
         onAccepted: lumivo.clearRecentFiles()
     }
 }

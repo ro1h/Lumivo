@@ -13,7 +13,8 @@ p.add_argument('--source',type=Path,required=True)
 p.add_argument('--dll',type=Path,required=True)
 p.add_argument('--out',type=Path,required=True)
 a=p.parse_args()
-a.out.resolve().relative_to(Path('E:/项目/Lumivo').resolve())
+# The project folder name in this path is Chinese ("project"), written with escapes.
+a.out.resolve().relative_to(Path('E:/\u9879\u76ee/Lumivo').resolve())
 if a.out.exists():raise SystemExit('Output must be a new directory')
 if subprocess.check_output(['git','rev-parse','HEAD'],cwd=a.source,text=True).strip()!=PIN:
     raise SystemExit('Unexpected upstream source revision')

@@ -61,16 +61,16 @@ struct EnhancementHotkeyBridgeTest {
 
     static void rejections(QmlPlayerBridge& bridge) {
         QSignalSpy notices(&bridge, &QmlPlayerBridge::notice);
-        check(!bridge.setShortcut("srToggle", "Ctrl+Alt+N") && lastNotice(notices) == QmlPlayerBridge::tr("%1 已用于其他操作").arg("Ctrl+Alt+N"),
+        check(!bridge.setShortcut("srToggle", "Ctrl+Alt+N") && lastNotice(notices) == QmlPlayerBridge::tr("%1 is already used for another action").arg("Ctrl+Alt+N"),
               "a key already used by another enhancement action is refused");
         check(!bridge.setShortcut("presetNext", "PgDown") && bridge.shortcuts().value("presetNext").toString() == "Ctrl+Alt+PgDown",
               "a key used by an upstream action (next track) is refused");
-        check(!bridge.setShortcut("nrToggle", "F11") && lastNotice(notices) == QmlPlayerBridge::tr("%1 已被固定功能占用").arg("F11"),
+        check(!bridge.setShortcut("nrToggle", "F11") && lastNotice(notices) == QmlPlayerBridge::tr("%1 is reserved for a fixed function").arg("F11"),
               "a reserved key is refused");
         bool fixedChords = true;
         for (const auto* k : {"Ctrl+Alt+F1", "Ctrl+Alt+M", "Ctrl+Alt+Shift+S", "Ctrl+Alt+Shift+M", "Alt+Enter"})
             fixedChords &= !bridge.setShortcut("compareToggle", QString::fromLatin1(k)) &&
-                           lastNotice(notices) == QmlPlayerBridge::tr("%1 已被固定功能占用").arg(QString::fromLatin1(k));
+                           lastNotice(notices) == QmlPlayerBridge::tr("%1 is reserved for a fixed function").arg(QString::fromLatin1(k));
         check(fixedChords && bridge.shortcuts().value("compareToggle").toString() == "Ctrl+Alt+C",
               "the shell's fixed Ctrl+Alt chords and Alt+Enter cannot be bound");
         check(!bridge.setShortcut("nrToggle", "") && bridge.shortcuts().value("nrToggle").toString() == "Ctrl+Alt+N",
@@ -105,7 +105,7 @@ struct EnhancementHotkeyBridgeTest {
         // The product never shows built-in presets (PlayerUiFacade sets includeBuiltins
         // false): a fresh profile has none, and the key says so.
         check(s.facade.presets().entries().empty() && !bridge.cyclePreset(1) &&
-              lastNotice(notices) == QmlPlayerBridge::tr("没有可切换的预设"),
+              lastNotice(notices) == QmlPlayerBridge::tr("No presets to switch to"),
               "with no saved presets the key reports that nothing can be switched");
         allOff(bridge);
         const int chainOnly = int(engine::presetContentMask(engine::PresetContent::Chain));
@@ -127,7 +127,7 @@ struct EnhancementHotkeyBridgeTest {
         bool order = visited.size() == 5;
         for (size_t i = 0; order && i < 5; ++i) order &= visited[i] == list[i % 4];
         check(order, "next visits every list preset in library order and wraps from the last to the first");
-        check(lastNotice(notices) == QmlPlayerBridge::tr("预设：%1").arg(utf8Of(list[0])) && !lastWasError(notices),
+        check(lastNotice(notices) == QmlPlayerBridge::tr("Preset: %1").arg(utf8Of(list[0])) && !lastWasError(notices),
               "each change is confirmed with the preset name");
         check(bridge.cyclePreset(-1) && s.lastAppliedPresetName == list[3], "previous from the first wraps to the last");
         check(bridge.cyclePreset(-1) && s.lastAppliedPresetName == list[2], "previous steps back one preset");
@@ -140,12 +140,12 @@ struct EnhancementHotkeyBridgeTest {
         check(bridge.cyclePreset(-1) && s.lastAppliedPresetName == list[3], "previous after a refused next starts from the live preset");
         // Going round past refusals back to the live preset is not reported as a switch.
         s.hotkeyFailedPreset = list[2]; s.hotkeyFailedAnchor = list[3]; s.hotkeyFailedStep = 1;
-        check(!bridge.cyclePreset(1) && s.lastAppliedPresetName == list[3] && lastNotice(notices) == QmlPlayerBridge::tr("没有可切换的预设"),
+        check(!bridge.cyclePreset(1) && s.lastAppliedPresetName == list[3] && lastNotice(notices) == QmlPlayerBridge::tr("No presets to switch to"),
               "when every other preset was refused the live one is not re-applied");
         // Node mode: only node presets count, and there are none.
         const auto mode = s.chain.mode;
         s.chain.mode = engine::ChainMode::Node;
-        check(!bridge.cyclePreset(1) && lastNotice(notices) == QmlPlayerBridge::tr("没有可切换的预设"),
+        check(!bridge.cyclePreset(1) && lastNotice(notices) == QmlPlayerBridge::tr("No presets to switch to"),
               "node mode does not offer list presets");
         s.chain.mode = mode;
         check(!bridge.cyclePreset(0), "a zero step does nothing");
@@ -159,7 +159,7 @@ struct EnhancementHotkeyBridgeTest {
         s.hotkeyFailedPreset.clear();
         const auto before = notices.size();
         check(!bridge.cyclePreset(1) && !bridge.cyclePreset(-1) && s.lastAppliedPresetName == list[0] &&
-              notices.size() == before + 2 && lastNotice(notices) == QmlPlayerBridge::tr("没有可切换的预设"),
+              notices.size() == before + 2 && lastNotice(notices) == QmlPlayerBridge::tr("No presets to switch to"),
               "with one preset the live preset is not re-applied in either direction");
         for (size_t i = 1; i < list.size(); ++i) bridge.savePresetAs(QString::fromStdWString(list[i]), chainOnly, false);
         check(listPresets(bridge).size() == 4, "the deleted presets are saved again for the restart checks");
@@ -184,7 +184,7 @@ struct EnhancementHotkeyBridgeTest {
         const auto savedChain = s.chain;
         check(fgNode(bridge) != nullptr, "chain has a frame generation node");
         arm(bridge, engine::EffectType::FrameGeneration, false);
-        check(!bridge.cycleFgMultiplier() && !bridge.fgEnabled() && lastNotice(notices) == QmlPlayerBridge::tr("补帧未开启"),
+        check(!bridge.cycleFgMultiplier() && !bridge.fgEnabled() && lastNotice(notices) == QmlPlayerBridge::tr("Frame gen is off"),
               "multiplier key with FG off leaves FG off and says so");
         // A ceiling-limited backend (XeSS, deterministic through the native-cap path).
         auto pending = bridge.settings();
@@ -200,7 +200,7 @@ struct EnhancementHotkeyBridgeTest {
         arm(bridge, engine::EffectType::FrameGeneration);
         const auto backend = bridge.settings().frameGenerationBackend;
         if (bridge.cycleFgMultiplier()) {
-            check(s.chain.fgMultiplier == 2 && lastNotice(notices) == QmlPlayerBridge::tr("补帧 %1X").arg(2), "XeSS 4X wraps to 2X with a notice");
+            check(s.chain.fgMultiplier == 2 && lastNotice(notices) == QmlPlayerBridge::tr("Frame Gen %1X").arg(2), "XeSS 4X wraps to 2X with a notice");
             check(bridge.cycleFgMultiplier() && s.chain.fgMultiplier == 3, "2X steps to 3X");
             skip("multiplier refusal path not exercised: the engine accepted XeSS here");
         } else {
@@ -211,7 +211,7 @@ struct EnhancementHotkeyBridgeTest {
             check(!bridge.cycleFgMultiplier() && s.chain.fgMultiplier == 4 && s.hotkeyFailedMultiplier == 3,
                   "the next press steps past the refused multiplier (3X)");
             check(!bridge.cycleFgMultiplier() && s.chain.fgMultiplier == 4 && s.hotkeyFailedMultiplier == 0 &&
-                  lastNotice(notices) == QmlPlayerBridge::tr("补帧 %1X").arg(4),
+                  lastNotice(notices) == QmlPlayerBridge::tr("Frame Gen %1X").arg(4),
                   "coming round to the live multiplier is not reported as the backend maximum");
         }
         check(bridge.settings().frameGenerationBackend == backend, "the multiplier key never changes the FG backend");
@@ -229,16 +229,16 @@ struct EnhancementHotkeyBridgeTest {
         s.chain.fgMultiplier = 2;
         s.hotkeyFailedMultiplier = 0;
         check(bridge.cycleFgMultiplier() && s.chain.fgMultiplier == 2 &&
-              lastNotice(notices) == QmlPlayerBridge::tr("补帧 %1X（当前后端上限）").arg(2),
+              lastNotice(notices) == QmlPlayerBridge::tr("Frame Gen %1X (backend maximum)").arg(2),
               "FSR stays at 2X and reports the backend maximum");
         // The confirmation says what will really run.
         s.compareMode = 1;
-        check(bridge.fgRateNotice(3) == QmlPlayerBridge::tr("对比模式下补帧暂停（对比只能用真实帧），关闭对比后自动恢复"),
+        check(bridge.fgRateNotice(3) == QmlPlayerBridge::tr("Frame generation pauses in compare mode (comparison can only use real frames) and resumes automatically when it is off"),
               "with compare on, the FG confirmation says FG is paused");
         s.compareMode = 0; s.snapshot.image = true;
-        check(bridge.fgRateNotice(3) == QmlPlayerBridge::tr("补帧 %1X（图片来源不补帧）").arg(3), "for a still image it says images are not interpolated");
+        check(bridge.fgRateNotice(3) == QmlPlayerBridge::tr("Frame Gen %1X (not applied to images)").arg(3), "for a still image it says images are not interpolated");
         s.snapshot.image = false;
-        check(bridge.fgRateNotice(3) == QmlPlayerBridge::tr("补帧 %1X").arg(3), "otherwise it names the multiplier");
+        check(bridge.fgRateNotice(3) == QmlPlayerBridge::tr("Frame Gen %1X").arg(3), "otherwise it names the multiplier");
         s.snapshot.xessIntelNative = false;
         s.snapshot.xessMaxInterpolatedFrames = 0;
         s.chain = savedChain;
@@ -254,9 +254,9 @@ struct EnhancementHotkeyBridgeTest {
         bridge.setCompareMode(0);
         s.lastCompareMode = 1;
         check(bridge.toggleCompare() && bridge.compareMode() == 1, "compare key turns on 'original only' by default");
-        check(lastNotice(notices) == QmlPlayerBridge::tr("对比") + " · " + QmlPlayerBridge::tr("只看原画"), "compare on is confirmed");
+        check(lastNotice(notices) == QmlPlayerBridge::tr("Compare") + " · " + QmlPlayerBridge::tr("Original only"), "compare on is confirmed");
         check(bridge.toggleCompare() && bridge.compareMode() == 0 &&
-              lastNotice(notices) == QmlPlayerBridge::tr("对比") + " · " + QmlPlayerBridge::tr("已关闭"), "compare key turns compare off");
+              lastNotice(notices) == QmlPlayerBridge::tr("Compare") + " · " + QmlPlayerBridge::tr("Off"), "compare key turns compare off");
         bridge.setCompareMode(2);
         check(bridge.toggleCompare() && bridge.compareMode() == 0, "compare key turns split view off");
         check(bridge.toggleCompare() && bridge.compareMode() == 2, "compare key brings back the last view (split)");
@@ -298,26 +298,26 @@ struct EnhancementHotkeyBridgeTest {
         };
         const auto original = s.chain;
         s.chain = withoutType(engine::EffectType::NrEnhance);
-        check(!bridge.toggleNrHotkey() && lastNotice(notices) == QmlPlayerBridge::tr("未添加 NR 层"), "NR key without layers reports it");
+        check(!bridge.toggleNrHotkey() && lastNotice(notices) == QmlPlayerBridge::tr("No NR layer added"), "NR key without layers reports it");
         s.chain = withoutType(engine::EffectType::SuperResolution);
-        check(!bridge.toggleSrHotkey() && lastNotice(notices) == QmlPlayerBridge::tr("请先添加超分节点"), "SR key without an SR node asks for one");
+        check(!bridge.toggleSrHotkey() && lastNotice(notices) == QmlPlayerBridge::tr("Add a super resolution node first"), "SR key without an SR node asks for one");
         s.chain = withoutType(engine::EffectType::FrameGeneration);
-        check(!bridge.toggleFgHotkey() && lastNotice(notices) == QmlPlayerBridge::tr("请先添加补帧节点"), "FG key without an FG node asks for one");
+        check(!bridge.toggleFgHotkey() && lastNotice(notices) == QmlPlayerBridge::tr("Add a frame generation node first"), "FG key without an FG node asks for one");
         s.chain = original;
         s.revalidate();
-        const auto on = QmlPlayerBridge::tr("已开启"), off = QmlPlayerBridge::tr("已关闭");
+        const auto on = QmlPlayerBridge::tr("On"), off = QmlPlayerBridge::tr("Off");
         check(s.chain.firstOf(engine::EffectType::NrEnhance) && s.chain.firstOf(engine::EffectType::SuperResolution),
               "the profile chain has NR and SR stages");
         flip(bridge, engine::EffectType::NrEnhance, &QmlPlayerBridge::toggleNrHotkey, [&] { return bridge.nrAnyEnabled(); },
              "NR · " + on, "NR · " + off, "NR");
         flip(bridge, engine::EffectType::SuperResolution, &QmlPlayerBridge::toggleSrHotkey, [&] { return bridge.srEnabled(); },
-             QmlPlayerBridge::tr("超分") + " · " + on, QmlPlayerBridge::tr("超分") + " · " + off, "SR");
+             QmlPlayerBridge::tr("SR") + " · " + on, QmlPlayerBridge::tr("SR") + " · " + off, "SR");
         // FG keeps its multiplier and backend across off/on.
         fgNode(bridge);
         s.chain.fgMultiplier = 3;
         const auto backend = bridge.settings().frameGenerationBackend;
         flip(bridge, engine::EffectType::FrameGeneration, &QmlPlayerBridge::toggleFgHotkey, [&] { return bridge.fgEnabled(); },
-             QmlPlayerBridge::tr("补帧") + " · " + on + " · 3X", QmlPlayerBridge::tr("补帧") + " · " + off, "FG");
+             QmlPlayerBridge::tr("Frame Gen") + " · " + on + " · 3X", QmlPlayerBridge::tr("Frame Gen") + " · " + off, "FG");
         check(s.chain.fgMultiplier == 3 && bridge.settings().frameGenerationBackend == backend, "the FG key keeps the multiplier and backend");
     }
 };
@@ -442,11 +442,11 @@ int shell(QmlPlayerBridge& bridge) {
     T::fgNode(bridge);
     T::arm(bridge, lumivo::engine::EffectType::FrameGeneration);
     check(run("fgToggle") && !bridge.fgEnabled(), "fgToggle dispatches to the FG switch");
-    check(run("fgMultiplierCycle") && lastNotice(notices) == QmlPlayerBridge::tr("补帧未开启"), "fgMultiplierCycle dispatches to the multiplier cycle");
+    check(run("fgMultiplierCycle") && lastNotice(notices) == QmlPlayerBridge::tr("Frame gen is off"), "fgMultiplierCycle dispatches to the multiplier cycle");
     const auto list = T::listPresets(bridge);
     check(list.size() == 4, "saved presets survive the restart");
     if (list.size() == 4) {
-        check(run("presetNext") && T::lastPreset(bridge) != std::wstring() && lastNotice(notices).startsWith(QmlPlayerBridge::tr("预设：%1").arg("")),
+        check(run("presetNext") && T::lastPreset(bridge) != std::wstring() && lastNotice(notices).startsWith(QmlPlayerBridge::tr("Preset: %1").arg("")),
               "presetNext dispatches to the preset cycle");
         const auto after = T::lastPreset(bridge);
         int pos = -1;
@@ -525,7 +525,7 @@ int main(int argc, char** argv) {
         writeFile(broken + "/qml-preferences.v1.json", "{ this is not json");
         QmlPlayerBridge bridge(*engine, std::filesystem::path(broken.toStdWString()));
         QSignalSpy notices(&bridge, &QmlPlayerBridge::notice);
-        check(!bridge.setShortcut("srToggle", "Ctrl+Alt+Shift+K") && lastNotice(notices) == QmlPlayerBridge::tr("快捷键保存失败") &&
+        check(!bridge.setShortcut("srToggle", "Ctrl+Alt+Shift+K") && lastNotice(notices) == QmlPlayerBridge::tr("Could not save the shortcut") &&
               bridge.shortcuts().value("srToggle").toString() == "Ctrl+Alt+S",
               "with unreadable preferences a rebind fails, says so and keeps the old key");
     }

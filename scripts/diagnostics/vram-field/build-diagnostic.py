@@ -3,7 +3,8 @@ from pathlib import Path
 import ctypes, hashlib, json, os, re, shutil, subprocess
 
 TASK='nv-vram-field-20261008'
-BASE=Path('E:/项目/Lumivo')
+# The project folder name in this path is Chinese ("project"), written with escapes.
+BASE=Path('E:/\u9879\u76ee/Lumivo')
 HERE=Path(__file__).parent
 SOURCE=HERE.parents[2]
 BUILD=BASE/'build/vfg-next-20261007'

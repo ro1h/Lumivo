@@ -1,80 +1,80 @@
-# 性能诊断
+# Performance diagnostics
 
-在「设置 → 关于 → 性能诊断」选择 3、5 或 10 分钟，再正常播放或采集。遇到卡顿时按 Ctrl+Alt+M。可以提前结束，分析器会处理已经记录的部分。结束后在录制目录下的「诊断」看到报告文件夹和 ZIP。
+Go to "Settings → About → Performance diagnostics", choose 3, 5 or 10 minutes, then play or capture as usual. Press Ctrl+Alt+M whenever you see a stutter. You can stop early; the analyzer processes whatever has been recorded so far. When it finishes, the report folder and ZIP appear under "Diagnostics" in the recording directory.
 
-报告包含输入和送显帧时间、设置变化、系统负载、手动标记和与当次会话相关的日志。屏幕实际刷新与端到端延迟需要单独测量。诊断包由 Lumivo 保存到本机，分析器在本机运行。
+The report contains input and present frame times, settings changes, system load, manual marks and the logs relevant to that session. Actual screen refresh and end-to-end latency must be measured separately. Lumivo saves the diagnostic package on this machine, and the analyzer runs locally.
 
-- `report.html` 用于查看卡顿发生时间、帧间隔和软件能确认的原因。
-- `SUMMARY.md` 和 `report.json` 提供可读摘要和结构化指标。
-- `frames.csv` 和 `raw/` 保留逐帧数据和原始诊断信息。
+- `report.html` shows when stutters happened, the frame intervals and the causes the software can confirm.
+- `SUMMARY.md` and `report.json` provide a readable summary and structured metrics.
+- `frames.csv` and `raw/` keep the per-frame data and raw diagnostic information.
 
-随程序附带的 `lumivo_frame_analyzer.exe` 可以重新分析一个诊断文件夹、ZIP、旧版逐帧 CSV 或播放日志。命令行示例使用当前目录里的文件。
+The bundled `lumivo_frame_analyzer.exe` can re-analyze a diagnostic folder, a ZIP, a legacy per-frame CSV or a playback log. The command-line examples use files in the current directory.
 
 ```powershell
-.\lumivo_frame_analyzer.exe analyze .\Lumivo诊断.zip --out .\analysis
+.\lumivo_frame_analyzer.exe analyze .\Lumivo-diagnostics.zip --out .\analysis
 .\lumivo_frame_analyzer.exe compare .\baseline.zip .\candidate.zip --out .\comparison
 ```
 
-做版本对照时，使用相同的画面、采集格式、补帧档位和显示同步设置。把开始播放时的准备阶段和稳定运行的帧时间分开查看。
+When comparing versions, use the same content, capture format, interpolation tier and display sync settings. Look at the warm-up phase at the start of playback separately from the frame times during steady running.
 
-## 数据包里的文件
+## Files in the package
 
-| 文件 | 内容 |
+| File | Contents |
 |---|---|
-| `raw/trace.csv` | 逐帧记录，格式与 [私有逐帧记录](PRIVATE_FRAME_TRACE.md) 相同（`lumivo-frame-trace/1`），由流式写入器边记录边写盘，另含用户标记 `Mark`。头部多出 `writer=lumivo-diagnostic-stream/2`、`started_utc_ms`（与日志时间对齐）、`finalized`。 |
-| `raw/telemetry.csv` | 每秒一行：系统与 Lumivo 的 CPU、Lumivo 内存、各 GPU 引擎占用（Windows “GPU Engine” 计数器，分 Lumivo 与其他进程，并记下占用最高的其他进程名）、GPU 专用显存、NVIDIA 频率/功耗/温度/降频原因（驱动自带 `nvml.dll`，没有就留空）、界面线程最长间隔，以及引擎每秒统计（提交帧率、1% low、采集帧率、P95 等）。 |
-| `raw/snapshot.json` | 开始时的环境：系统版本、CPU、内存、各显卡与驱动、HAGS（内核驱动报告的实际状态）、显示器（分辨率、刷新率、接口、HDR）、游戏模式与“窗口化游戏优化”、电源计划与电源模式、是否用电池、注入 Lumivo 的已知模块、正在运行的已知叠加与录屏软件、其他 Lumivo 实例数；Lumivo 版本、界面上的设置项、部分播放偏好。 |
-| `raw/events.json` | 标记、记录期间界面设置的变化（名称、前后值、时间）、结束方式、记录条数与丢弃数。 |
-| `raw/lumivo-log.txt`、`raw/lumivo-log-head.txt` | 记录期间写入的日志，以及本次启动的开头部分。 |
+| `raw/trace.csv` | Per-frame records in the same format as the [private frame trace](PRIVATE_FRAME_TRACE.md) (`lumivo-frame-trace/1`), written to disk while recording by a streaming writer, plus user marks `Mark`. The header additionally contains `writer=lumivo-diagnostic-stream/2`, `started_utc_ms` (for aligning with log timestamps) and `finalized`. |
+| `raw/telemetry.csv` | One row per second: system and Lumivo CPU, Lumivo memory, per-engine GPU usage (Windows "GPU Engine" counters, split into Lumivo and other processes, also noting the name of the busiest other process), dedicated GPU memory, NVIDIA clocks/power/temperature/throttle reasons (via the driver's own `nvml.dll`; left empty if unavailable), the longest UI thread gap, and the engine's per-second statistics (submitted frame rate, 1% low, capture frame rate, P95 and so on). |
+| `raw/snapshot.json` | The environment at the start: OS version, CPU, memory, each GPU and its driver, HAGS (the actual state reported by the kernel driver), displays (resolution, refresh rate, connection, HDR), Game Mode and "Optimizations for windowed games", power plan and power mode, whether running on battery, known modules injected into Lumivo, known overlay and screen recording software that is running, the number of other Lumivo instances; the Lumivo version, the settings shown in the UI and some playback preferences. |
+| `raw/events.json` | Marks, UI settings changes during recording (name, old and new value, time), how recording ended, the record count and the drop count. |
+| `raw/lumivo-log.txt`, `raw/lumivo-log-head.txt` | The log written during recording, and the beginning of the log for this launch. |
 
-## 分析方法
+## Analysis method
 
-- **时间线**：所有事件使用同一单调时钟（100 ns），日志按 `started_utc_ms` 换算到同一时间线。
-- **稳定段**：每次播放开始和每次重建后 2 秒不计入统计，但仍出现在逐帧表和图上。
-- **期望间隔**：按设置版本分别取送显间隔的中位数；记录中途改了倍数或档位时，每段各用各的期望值，报告另列“按设置版本”表。
-- **卡顿**：一次送显间隔超过期望间隔的 1.5 倍且多出 4 ms 以上。1 秒内相邻的卡顿合并为一个事件，持续卡顿每 2 秒切一段。
-- **归因**：比较这一帧在“到达→开始处理→GPU 就绪→送显调用”各段比平时多花的时间，多出最多且占额外时间 30% 以上的一段即为原因；附近有重建记为“重建”，该批补帧在评估前被跳过（预算拒绝或降倍数）记为“生成帧被跳过或丢弃”。GPU 原因再找同一时间耗时偏离最大的 GPU 阶段。引擎循环里的等待（`controlAndSchedule`、`ReadyWait`、`DeadlineWait`）不算 CPU 开销。
-- **1% low**：同时给出“帧间隔第 99 百分位换算”（界面和 RTSS 的读法）与“最慢 1% 帧的平均”，并按 10 秒窗口逐秒计算。
-- **显示端**：只有 DXGI 帧统计（日志里的 `display-latency`、`display-stats`），是近似值；屏幕实际刷新需要外部工具。
-- **GPU 时间线**：记录器每秒为处理队列和送显队列各写一个 `GpuClock`（`GetClockCalibration` 得到的 GPU 时间戳与同一时刻的记录时钟），分析器据此把 GPU 时间戳换到记录时间线上，给出“送显调用→可上屏”（这一帧的送显缩放在 GPU 上完成，按真实帧/生成帧分开）、“开始处理→GPU 开工”，以及相邻两帧处理之间 GPU 的空闲（不需要校准）。旧记录没有 `GpuClock` 时只给空闲一项。
-- **画面窗口与优先级**：从日志统计画面窗口无区域/矩形/被挖洞的秒数，以及 GPU 优先级切换和超载守卫触发次数。
+- **Timeline**: all events use the same monotonic clock (100 ns), and logs are converted onto the same timeline using `started_utc_ms`.
+- **Steady segments**: the 2 seconds after each playback start and each rebuild are excluded from statistics, but still appear in the per-frame table and charts.
+- **Expected interval**: the median present interval is taken separately for each settings version; if the multiplier or tier changed mid-recording, each segment uses its own expected value, and the report adds a separate "By settings version" table.
+- **Stutter**: a single present interval longer than 1.5 times the expected interval and at least 4 ms over it. Adjacent stutters within 1 second are merged into one event, and sustained stutter is split into segments every 2 seconds.
+- **Attribution**: for the frame, compare how much extra time each stage of "arrival → processing start → GPU ready → present call" took versus normal; the stage with the most extra time, accounting for more than 30% of the total extra time, is the cause. A nearby rebuild is recorded as "Rebuild", and if that batch of interpolated frames was skipped before evaluation (budget rejection or lowered multiplier) it is recorded as "Generated frames skipped or dropped". For GPU causes, the GPU stage with the largest timing deviation at the same moment is also identified. Waits in the engine loop (`controlAndSchedule`, `ReadyWait`, `DeadlineWait`) do not count as CPU overhead.
+- **1% low**: both "converted from the 99th percentile frame interval" (how the UI and RTSS read it) and "average of the slowest 1% of frames" are given, and both are computed per second over a 10-second window.
+- **Display side**: only DXGI frame statistics are available (`display-latency` and `display-stats` in the log), which are approximate; actual screen refresh requires external tools.
+- **GPU timeline**: every second the recorder writes one `GpuClock` for the processing queue and one for the present queue (a GPU timestamp from `GetClockCalibration` together with the recording clock at the same moment). The analyzer uses these to map GPU timestamps onto the recording timeline, giving "present call → ready for display" (the present scaling for that frame is done on the GPU; reported separately for real and generated frames), "processing start → GPU start", and the GPU idle time between processing of two adjacent frames (which needs no calibration). For older recordings without `GpuClock`, only the idle time is given.
+- **Video window and priority**: from the log, counts the seconds in which the video window had no region, a rectangular region or a cut-out region, as well as the number of GPU priority switches and overload guard triggers.
 
-自动化录制（`--diagnostic-trace`）是安静模式：不显示计时小胶囊和提示，避免它盖在画面上改变送显路径；手动录制时，全屏且控制栏隐藏时小胶囊也不盖在画面上。
+Automated recording (`--diagnostic-trace`) is a quiet mode: the timer pill and hints are not shown, so they do not cover the video and change the present path. In manual recording, the pill also stays off the video when in full screen with the control bar hidden.
 
-## 规则
+## Rules
 
-| 编号 | 发现 | 主要依据 |
+| ID | Finding | Main evidence |
 |---|---|---|
-| R1 | NVIDIA Smooth Motion 作用于 Lumivo | 进程里加载了 `NvPresent64.dll`（证据里附每秒 Present 次数与 DXGI 计数，开启时后者约为前者两倍） |
-| R2 | RTSS、GamePP 注入 | `RTSSHooks64.dll`、`GPP64.dll` 等已加载；卡顿额外时间多在送显调用上时升为严重 |
-| R3 | 驱动可能强制关闭垂直同步 | 固定刷新下送显到上屏中位时间低于 1 ms |
-| R4 | 显示器可变刷新跟随 Lumivo | 半数以上秒数可变刷新生效，而 Lumivo 的可变刷新开关关着 |
-| R5 | 卡顿按固定周期出现（拍频） | 卡顿起点间隔稳定（离散小于 25%），且卡顿主要是节拍、送显或未归因 |
-| R6 | 采集卡送帧不均匀 | 到达间隔标准差大于 1 ms 且 P99 大于 1.3 倍中位 |
-| R7 | 采集卡时钟漂移 | 首尾十分之一时段的“到达减时间戳”变化超过 300 ppm（时间戳连续时才计算） |
-| R8 | 去重判定不稳定 | 去重丢掉的输入在 5%–42% 之间 |
-| R9 | 补帧超出 GPU 预算 | 生成帧丢弃或评估前跳过超过 5%，或补帧对拒绝超过 5%，或补帧 GPU P95 接近源间隔；周期性重试会写进证据 |
-| R10 | 别的程序大量使用 GPU | 其他进程 GPU 占用 P90 超过 30% |
-| R11 | GPU 被限制频率 | 用电池或节能模式，或 NVIDIA 报告功耗/温度降频的秒数占比高 |
-| R12 | CPU 不足或引擎线程被拖住 | 系统 CPU P90 超过 90%、引擎卡顿记录多，或卡顿主要在引擎排队 |
-| R13 | 多次改设置或跳转 | 每分钟一次以上重建，且至少 3 次 |
-| R14 | 画面由系统合成（窗口模式） | 八成以上秒数合成方式为 composed |
-| R15 | 启动或首次开启效果编译很久 | 日志开头的创建或编译耗时超过 5 秒 |
-| R16 | 显存紧张 | Lumivo 显存超过预算的 90% |
-| R17 | “1% low”读数台阶跳动 | 10 秒窗口 P99 读数波动大，而最慢 1% 平均变化不到一半 |
-| R18 | 卡顿主要发生在 GPU 处理 | 未超补帧预算，但卡顿额外时间一半以上在 GPU 段 |
-| R19 | 长间隔来自片源本身的时间戳（变帧率片源） | 文件片源的时间戳在长间隔处跳变 ≥ 中位的 1.5 倍；这类卡顿归为“片源时间戳不连续”，不参与 R5 周期判断 |
-| R20 | 画面上一直盖着界面元素，画面走系统合成 | 日志里画面窗口被界面挖洞（regionType=3）的时间超过一半 |
-| G0/G1/G2 | 整体流畅 / 记录不完整 / 未命中规则时说明主要阶段 | - |
+| R1 | NVIDIA Smooth Motion is acting on Lumivo | `NvPresent64.dll` is loaded in the process (the evidence includes Present calls per second and the DXGI count; when it is on, the latter is about twice the former) |
+| R2 | RTSS or GamePP injection | `RTSSHooks64.dll`, `GPP64.dll` or similar are loaded; raised to severe when the extra stutter time is mostly in the present call |
+| R3 | The driver may be forcing VSync off | With a fixed refresh rate, the median present-to-display time is below 1 ms |
+| R4 | The display's variable refresh is following Lumivo | Variable refresh is active for more than half the seconds while Lumivo's variable refresh toggle is off |
+| R5 | Stutters occur at a fixed period (beat frequency) | Intervals between stutter starts are stable (dispersion below 25%), and stutters are mainly pacing, present or unattributed |
+| R6 | The capture card delivers frames unevenly | Arrival interval standard deviation above 1 ms and P99 above 1.3 times the median |
+| R7 | Capture card clock drift | "Arrival minus timestamp" changes by more than 300 ppm between the first and last tenth of the recording (only computed when timestamps are continuous) |
+| R8 | Unstable deduplication | Inputs dropped by deduplication are in the 5%–42% range |
+| R9 | Interpolation exceeds the GPU budget | More than 5% of generated frames dropped or skipped before evaluation, or more than 5% of interpolation pairs rejected, or interpolation GPU P95 close to the source interval; periodic retries are written into the evidence |
+| R10 | Another program is using the GPU heavily | Other processes' GPU usage P90 above 30% |
+| R11 | The GPU is clock-limited | On battery or power-saving mode, or a high share of seconds in which NVIDIA reports power/thermal throttling |
+| R12 | Not enough CPU, or the engine thread is being held up | System CPU P90 above 90%, many engine stall records, or stutters mainly in engine queuing |
+| R13 | Frequent settings changes or seeks | More than one rebuild per minute, and at least 3 in total |
+| R14 | The video is composed by the system (windowed mode) | Composition mode is composed for more than 80% of seconds |
+| R15 | Startup or first-time effect compilation took a long time | Creation or compilation at the start of the log took more than 5 seconds |
+| R16 | Video memory is tight | Lumivo video memory above 90% of the budget |
+| R17 | The "1% low" reading jumps in steps | The P99 reading over 10-second windows fluctuates widely, while the slowest-1% average changes by less than half as much |
+| R18 | Stutters mainly happen in GPU processing | The interpolation budget is not exceeded, but more than half of the extra stutter time is in GPU stages |
+| R19 | Long intervals come from the source's own timestamps (variable frame rate source) | A file source's timestamps jump by ≥ 1.5 times the median at the long intervals; these stutters are classed as "Source timestamp discontinuity" and are excluded from the R5 period check |
+| R20 | UI elements keep covering the video, so it goes through system composition | The log shows the video window cut out by the UI (regionType=3) for more than half the time |
+| G0/G1/G2 | Smooth overall / incomplete recording / main stage explained when no rule matched | - |
 
-界面只显示前三条，标题和建议随界面语言显示；`report.json` 里的 `id`、`evidence`、`params` 给开发排查用。
+The UI shows only the top three, with titles and suggestions in the UI language; `id`, `evidence` and `params` in `report.json` are for developer troubleshooting.
 
-## 隐私
+## Privacy
 
-- 路径里的用户名替换为 `%USERNAME%`；不含画面、截图和录像。
-- 界面设置只取开关、数值和短文本，名称里含账号、主机地址、PIN、令牌、密码等的项目不记录；播放偏好只保留与播放和渲染有关的少数几项，不含播放历史、下载地址和路径。
-- 其他进程只记录 GPU 占用最高的那个的进程名，以及已知叠加和录屏软件是否在运行。
+- User names in paths are replaced with `%USERNAME%`; no video frames, screenshots or recordings are included.
+- Only toggles, numbers and short text are taken from UI settings, and items whose names contain account, host address, PIN, token, password and the like are not recorded; only a few playback preferences related to playback and rendering are kept, with no playback history, download URLs or paths.
+- For other processes, only the name of the one with the highest GPU usage is recorded, plus whether known overlay and screen recording software is running.
 
-## 自动化
+## Automation
 
-`--diagnostic-trace <目录> --diagnostic-seconds <30–1800>` 在启动时开始一次记录，结束后同样分析和打包，供自动化测试和版本对照使用。不认识这个参数的旧版本会把后面的目录当作片源打开，不要传给旧版本。
+`--diagnostic-trace <directory> --diagnostic-seconds <30–1800>` starts a recording at launch, then analyzes and packages it the same way when it ends, for automated testing and version comparison. Older versions that do not recognize this argument will open the following directory as a source, so do not pass it to older versions.

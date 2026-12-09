@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Public source identity must not pool or duplicate acoustic variants."""
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -146,11 +147,11 @@ class UnifiedPoliceTest(unittest.TestCase):
     def test_subtitles_use_canonical_or_unambiguous_original_alias(self):
         self.lib.subtitle_db=sqlite3.connect(':memory:')
         self.lib.subtitle_db.execute('CREATE TABLE subtitle_cue(audio_id,a,b,src,zh,speaker)')
-        cue=(0.,4.,'Hello.','你好。','Officer')
+        cue=(0.,4.,'Hello.','\u4f60\u597d\u3002','Officer')
         self.lib.subtitle_db.execute('INSERT INTO subtitle_cue VALUES(?,?,?,?,?,?)',('B',*cue))
         self.assertEqual(self.lib.cues('A'),[cue]);self.assertEqual(self.lib.cues('C'),[cue])
         self.lib.cues.cache_clear()
-        self.lib.subtitle_db.execute('INSERT INTO subtitle_cue VALUES(?,?,?,?,?,?)',('C',0.,4.,'Different.','不同。','Officer'))
+        self.lib.subtitle_db.execute('INSERT INTO subtitle_cue VALUES(?,?,?,?,?,?)',('C',0.,4.,'Different.','\u4e0d\u540c\u3002','Officer'))
         self.assertEqual(self.lib.cues('A'),[]);self.assertIn('A',self.lib.subtitle_conflicts)
         self.lib.cues.cache_clear()
         self.lib.subtitle_db.execute('INSERT INTO subtitle_cue VALUES(?,?,?,?,?,?)',('A',*cue))
@@ -165,9 +166,9 @@ class UnifiedPoliceTest(unittest.TestCase):
         self.lib.subtitle_db=sqlite3.connect(':memory:')
         self.lib.subtitle_db.executescript('CREATE TABLE subtitle_cue(audio_id,a,b,src,zh,speaker);'
             'CREATE TABLE subtitle_sources(canonical_source_id PRIMARY KEY,source_asset_id,selection);')
-        first=(0.,2.,'Hello.','你好。','Officer');second=(2.,4.,'Stop.','停下。','Officer')
+        first=(0.,2.,'Hello.','\u4f60\u597d\u3002','Officer');second=(2.,4.,'Stop.','\u505c\u4e0b\u3002','Officer')
         self.lib.subtitle_db.executemany('INSERT INTO subtitle_cue VALUES(?,?,?,?,?,?)',
-            [('B',*first),('B',*second),('C',0.,4.,'Other.','另一套。','Officer')])
+            [('B',*first),('B',*second),('C',0.,4.,'Other.','\u53e6\u4e00\u5957\u3002','Officer')])
         self.lib.subtitle_db.execute('INSERT INTO subtitle_sources VALUES(?,?,?)',('A','B','lexical_alias_fallback'))
         self.assertEqual(self.lib.cues('A'),[first,second])
         self.lib.cues.cache_clear()
@@ -177,7 +178,7 @@ class UnifiedPoliceTest(unittest.TestCase):
     def test_variant_switch_does_not_reload_or_repeat_subtitles(self):
         self.lib.subtitle_db=sqlite3.connect(':memory:')
         self.lib.subtitle_db.execute('CREATE TABLE subtitle_cue(audio_id,a,b,src,zh,speaker)')
-        self.lib.subtitle_db.execute('INSERT INTO subtitle_cue VALUES(?,?,?,?,?,?)',('A',0.,4.,'Hello.','你好。','Officer'))
+        self.lib.subtitle_db.execute('INSERT INTO subtitle_cue VALUES(?,?,?,?,?,?)',('A',0.,4.,'Hello.','\u4f60\u597d\u3002','Officer'))
         self.lib.cues=Mock(wraps=self.lib.cues)
         self.lib.verify_candidate=None
         self.lib.evidence=Mock(side_effect=[Evidence(Match('A',1.5,100.,1.,12,0,0.,'raw:B','raw')),

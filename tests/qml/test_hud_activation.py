@@ -14,7 +14,7 @@ host.setProperty('hudState',dict(active=True,music=song(),musicPosition='right')
 assert window.isVisible() and value(host,'hasContent'), 'Song must open the transparent HUD window from a hidden initial state'
 lyrics=window.findChild(QObject,'radioLyricsOverlay')
 radio=window.findChild(QObject,'gameSubCaption')
-speech=dict(visible=True,source='radio',original='Host over music',translation='主持人正在说话')
+speech=dict(visible=True,source='radio',original='Host over music',translation='\u4e3b\u6301\u4eba\u6b63\u5728\u8bf4\u8bdd')
 for position,hidden in [('right',False),('bottom',True)]:
  host.setProperty('hudState',dict(active=True,music=song(),musicPosition=position,caption=speech,position='belowOfficial'));settle()
  assert window.isVisible() and value(radio,'captionVisible') and lyrics.isVisible()!=hidden

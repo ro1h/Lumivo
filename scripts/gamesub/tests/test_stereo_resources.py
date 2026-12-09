@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Broadcast workers mix once; dialogue policies retain independently clear channels."""
 from dataclasses import replace
 import hashlib
@@ -40,7 +41,7 @@ def library(root, cfg=None, npc=False):
     lib = Library(root/'library.sqlite', cfg)
     lib.add(wav, 'target', info={'categories': ['music'], 'title': 'Track', 'artist': 'Artist'})
     with lib.db:
-        lib.db.execute('INSERT INTO cue VALUES(?,?,?,?,?,NULL)', (lib.by_id['target'], 0., 8., 'Hello', '清楚的声音'))
+        lib.db.execute('INSERT INTO cue VALUES(?,?,?,?,?,NULL)', (lib.by_id['target'], 0., 8., 'Hello', '\u6e05\u695a\u7684\u58f0\u97f3'))
         if npc:
             lib.db.executemany('INSERT INTO meta VALUES(?,?)', [('resource_id', 'npc'), ('audio_revision', 'test')])
     if npc:
@@ -73,7 +74,7 @@ class StereoResourceTests(unittest.TestCase):
                             self.assertNotEqual(display.line.state, 'LOCKED')
                     self.assertEqual(display.line.audio_id, 'target')
                     self.assertEqual(display.line.state, 'LOCKED')
-                    self.assertEqual(display.snapshot(103.5)['translated_text'], '清楚的声音')
+                    self.assertEqual(display.snapshot(103.5)['translated_text'], '\u6e05\u695a\u7684\u58f0\u97f3')
                     self.assertIsNotNone(display.music)
                 unknown = np.random.default_rng(91).normal(0, .3, (round(lib.cfg.window*lib.cfg.rate), 2)).astype('float32')
                 self.assertIsNone(lib.evidence(unknown, 110.).discovery)
@@ -176,7 +177,7 @@ class StereoResourceTests(unittest.TestCase):
                         for end in (3., 3.5):
                             q, n = window(y, end, lib.cfg), window(noise, end, lib.cfg)
                             engine.step(np.column_stack((q, n) if side == 0 else (n, q)), 100+end)
-                        self.assertEqual(display.snapshot(103.5)['translated_text'], '清楚的声音')
+                        self.assertEqual(display.snapshot(103.5)['translated_text'], '\u6e05\u695a\u7684\u58f0\u97f3')
                         self.assertEqual(display.conversation['mode'], 'matched')
                         if cls is PrecisionEngine:
                             self.assertTrue(display.conversation['clarity']['accepted'])
@@ -199,7 +200,7 @@ class StereoResourceTests(unittest.TestCase):
                         self.assertIsNone(engine.base.last_evidence.discovery)
                         self.assertEqual(engine.scoped.selected_view, f'ch{side}')
                         self.assertEqual(display.conversation['mode'], 'context')
-                        self.assertEqual(display.snapshot(103.)['translated_text'], '清楚的声音')
+                        self.assertEqual(display.snapshot(103.)['translated_text'], '\u6e05\u695a\u7684\u58f0\u97f3')
                 display = Display()
                 engine = PrecisionEngine(lib, display)
                 engine.state.observe(Match('target', 2.5, 102.5, .9, 20, 0, 0))

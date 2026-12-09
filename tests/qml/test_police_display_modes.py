@@ -64,12 +64,12 @@ def main():
         rows.append(settings[start:end])
     row = '\n'.join(rows)
     status = dict(visual=dict(state='lost', updatedAt=99),
-                  location=dict(place='繁缕街上的鲍威尔建材', source='officer', updatedAt=95),
-                  mobility=dict(mode='vehicle', description='冒险家女妖', model='冒险家女妖', colorKey='red', updatedAt=97),
-                  deployments=[dict(unit='air', stage='en_route', label='空中单位在途', updatedAt=100)],
-                  majorEvent=dict(kind='officer_down', label='警员倒地', updatedAt=100))
+                  location=dict(place='\u7e41\u7f15\u8857\u4e0a\u7684\u9c8d\u5a01\u5c14\u5efa\u6750', source='officer', updatedAt=95),
+                  mobility=dict(mode='vehicle', description='\u5192\u9669\u5bb6\u5973\u5996', model='\u5192\u9669\u5bb6\u5973\u5996', colorKey='red', updatedAt=97),
+                  deployments=[dict(unit='air', stage='en_route', label='\u7a7a\u4e2d\u5355\u4f4d\u5728\u9014', updatedAt=100)],
+                  majorEvent=dict(kind='officer_down', label='\u8b66\u5458\u5012\u5730', updatedAt=100))
     caption = dict(visible=True, source='police', speakerRole='officer',
-                   translation='调度中心，嫌犯驾驶红色冒险家女妖，最后出现在繁缕街上的鲍威尔建材。',
+                   translation='\u8c03\u5ea6\u4e2d\u5fc3\uff0c\u5acc\u72af\u9a7e\u9a76\u7ea2\u8272\u5192\u9669\u5bb6\u5973\u5996\uff0c\u6700\u540e\u51fa\u73b0\u5728\u7e41\u7f15\u8857\u4e0a\u7684\u9c8d\u5a01\u5c14\u5efa\u6750\u3002',
                    original='Dispatch, suspect last seen near Powell’s.', audioId='mode-demo', presentationId='mode-demo')
     engine.rootContext().setContextProperty('fixtureStatus', status)
     engine.rootContext().setContextProperty('fixtureCaption', caption)
@@ -130,7 +130,7 @@ Window {
     QTest.qWait(150)
     check('missing preference defaults to detailed information', seg.property('current') == '1' and val(police, 'hasAnyStatus'))
     win.grabWindow().copy(crop).save(str(args.out_dir/'detailed.png'))
-    click('简洁播报')
+    click('Compact')
     check('settings pointer selects caption only and hides all status/alerts',
           bridge.selected == [0] and seg.property('current') == '0'
           and val(police, 'captionVisible') and not val(police, 'hasAnyStatus')
@@ -138,29 +138,29 @@ Window {
           and not win.findChild(QQuickItem, 'policeStatusCard').isVisible()
           and not win.findChild(QQuickItem, 'policeMajorEvent').isVisible())
     win.grabWindow().copy(crop).save(str(args.out_dir/'simple.png'))
-    click('详细信息')
+    click('Detailed')
     check('detailed restores original information without refreshing timestamps',
           bridge.selected == [0, 1] and val(police, 'hasAnyStatus')
           and val(police, 'majorEventObj') is None
           and val(police, 'status') == status and val(police, 'captionVisible'))
     win.setProperty('currentCaption', None)
-    click('简洁播报')
+    click('Compact')
     check('simple without a caption leaves no overlay or stale alert', not hud.property('hasContent'))
     check('missing corner preference keeps the existing upper-left layout',
           position_seg.property('current') == '0' and val(police, 'position') == 'topLeft')
-    click('右下角', position_seg)
+    click('Bottom right', position_seg)
     win.setProperty('currentCaption', caption)
     QTest.qWait(100)
     check('corner setting also moves the simple caption without restoring status',
           bridge.positions == [1] and val(police, 'bottomRight')
           and val(police, 'captionVisible') and not val(police, 'hasAnyStatus'))
-    click('详细信息')
+    click('Detailed')
     bounds = val(police, 'statusBounds')
     check('detailed mode restores facts at the lower-right safe edge',
           abs(bounds.right()-1888) < .01 and abs(bounds.bottom()-948) < .01
           and val(police, 'status') == status and val(police, 'majorEventObj') is None)
     win.grabWindow().save(str(args.out_dir/'bottom-right.png'))
-    click('左上角', position_seg)
+    click('Top left', position_seg)
     bounds = val(police, 'statusBounds')
     check('switching back restores upper-left geometry and keeps the display mode',
           bridge.positions == [1, 0] and val(police, 'hasAnyStatus')

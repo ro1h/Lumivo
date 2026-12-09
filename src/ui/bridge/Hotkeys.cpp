@@ -7,7 +7,7 @@
 
 namespace lumivo::ui {
 namespace {
-QString onOff(bool on) { return on ? QmlPlayerBridge::tr("已开启") : QmlPlayerBridge::tr("已关闭"); }
+QString onOff(bool on) { return on ? QmlPlayerBridge::tr("On") : QmlPlayerBridge::tr("Off"); }
 }
 
 bool QmlPlayerBridge::cyclePreset(int step) {
@@ -18,7 +18,7 @@ bool QmlPlayerBridge::cyclePreset(int step) {
     std::vector<int> same;
     for (size_t i = 0; i < entries.size(); ++i)
         if (entries[i].kind == impl_->chain.mode) same.push_back(int(i));
-    if (same.empty()) { emit notice(tr("没有可切换的预设"), false); return false; }
+    if (same.empty()) { emit notice(tr("No presets to switch to"), false); return false; }
     const auto position = [&](const std::wstring& name) {
         for (size_t k = 0; k < same.size(); ++k)
             if (entries[size_t(same[k])].name == name) return int(k);
@@ -42,7 +42,7 @@ bool QmlPlayerBridge::cyclePreset(int step) {
     // tweaks and rebuild the graph without switching anything.
     if (target == anchor) {
         impl_->hotkeyFailedPreset.clear(); impl_->hotkeyFailedAnchor.clear();
-        emit notice(tr("没有可切换的预设"), false);
+        emit notice(tr("No presets to switch to"), false);
         return false;
     }
     const std::wstring name = entries[size_t(same[size_t(target)])].name;  // the library may reload during apply
@@ -51,7 +51,7 @@ bool QmlPlayerBridge::cyclePreset(int step) {
     // other preset was refused, so re-applying (and undoing tweaks) is not a switch.
     if (resume && !anchorName.empty() && name == anchorName) {
         impl_->hotkeyFailedPreset.clear(); impl_->hotkeyFailedAnchor.clear();
-        emit notice(tr("没有可切换的预设"), false);
+        emit notice(tr("No presets to switch to"), false);
         return false;
     }
     if (!applyPresetIndex(same[size_t(target)])) {
@@ -63,17 +63,17 @@ bool QmlPlayerBridge::cyclePreset(int step) {
     }
     impl_->hotkeyFailedPreset.clear(); impl_->hotkeyFailedAnchor.clear();
     lumivo::log::info("ui-hotkey", std::format("preset {} index={}", step > 0 ? "next" : "prev", same[size_t(target)]));
-    // Names the catalog knows (原画, 均衡…) show in the interface language; others as saved.
-    emit notice(tr("预设：%1").arg(uiText(name)), false);
+    // Names the catalog knows (Original, Balanced…) show in the interface language; others as saved.
+    emit notice(tr("Preset: %1").arg(uiText(name)), false);
     return true;
 }
 
 bool QmlPlayerBridge::cycleFgMultiplier() {
     auto& chain = impl_->chain;
     const auto* node = chain.firstOf(engine::EffectType::FrameGeneration);
-    if (!node) { emit notice(tr("请先添加补帧节点"), true); return false; }
+    if (!node) { emit notice(tr("Add a frame generation node first"), true); return false; }
     // setFgMultiplier would also switch FG on; the multiplier key only changes the rate.
-    if (!node->enabled) { emit notice(tr("补帧未开启"), false); return false; }
+    if (!node->enabled) { emit notice(tr("Frame gen is off"), false); return false; }
     std::vector<int> choices;
     for (const auto& choice : fgMultiplierChoices()) choices.push_back(choice.toMap().value("id").toInt());
     const int current = int(chain.fgMultiplier);
@@ -83,15 +83,15 @@ bool QmlPlayerBridge::cycleFgMultiplier() {
         impl_->hotkeyFailedBackend == backend)
         from = int(impl_->hotkeyFailedMultiplier);
     const int next = hotkey::nextMultiplier(choices, from);
-    if (next < 2) { emit notice(tr("补帧倍率超出当前后端范围"), true); return false; }
+    if (next < 2) { emit notice(tr("The frame generation multiplier is outside the current backend's range"), true); return false; }
     if (next == current) {
         impl_->hotkeyFailedMultiplier = 0;
         if (choices.size() == 1) {
-            emit notice(tr("补帧 %1X（当前后端上限）").arg(current), false);
+            emit notice(tr("Frame Gen %1X (backend maximum)").arg(current), false);
             return true;
         }
         // Every other multiplier was refused for this chain: nothing changed.
-        emit notice(tr("补帧 %1X").arg(current), false);
+        emit notice(tr("Frame Gen %1X").arg(current), false);
         return false;
     }
     setFgMultiplier(next);
@@ -111,10 +111,10 @@ bool QmlPlayerBridge::cycleFgMultiplier() {
 // What frame generation will actually do at multiplier m, for the confirmation.
 QString QmlPlayerBridge::fgRateNotice(int multiplier) const {
     // Compare shows real frames only, so frame generation is paused while it is on.
-    if (impl_->compareMode != 0) return tr("对比模式下补帧暂停（对比只能用真实帧），关闭对比后自动恢复");
+    if (impl_->compareMode != 0) return tr("Frame generation pauses in compare mode (comparison can only use real frames) and resumes automatically when it is off");
     // The engine runs a still image at 1X whatever is requested.
-    if (impl_->snapshot.image) return tr("补帧 %1X（图片来源不补帧）").arg(multiplier);
-    return tr("补帧 %1X").arg(multiplier);
+    if (impl_->snapshot.image) return tr("Frame Gen %1X (not applied to images)").arg(multiplier);
+    return tr("Frame Gen %1X").arg(multiplier);
 }
 
 bool QmlPlayerBridge::toggleFgHotkey() {
@@ -129,9 +129,9 @@ bool QmlPlayerBridge::toggleFgHotkey() {
     const bool now = fgEnabled();
     if (now == was) return false;  // the setter already explained
     lumivo::log::info("ui-hotkey", std::format("fg {}", now ? "on" : "off"));
-    emit notice(!now ? tr("补帧") + QStringLiteral(" · ") + onOff(false)
+    emit notice(!now ? tr("Frame Gen") + QStringLiteral(" · ") + onOff(false)
                : impl_->compareMode != 0 || impl_->snapshot.image ? fgRateNotice(fgMultiplier())
-               : tr("补帧") + QStringLiteral(" · ") + onOff(true) + QStringLiteral(" · ") + QString::number(fgMultiplier()) + QStringLiteral("X"), false);
+               : tr("Frame Gen") + QStringLiteral(" · ") + onOff(true) + QStringLiteral(" · ") + QString::number(fgMultiplier()) + QStringLiteral("X"), false);
     return true;
 }
 
@@ -141,12 +141,12 @@ bool QmlPlayerBridge::toggleSrHotkey() {
     const bool now = srEnabled();
     if (now == was) return false;
     lumivo::log::info("ui-hotkey", std::format("sr {}", now ? "on" : "off"));
-    emit notice(tr("超分") + QStringLiteral(" · ") + onOff(now), false);
+    emit notice(tr("SR") + QStringLiteral(" · ") + onOff(now), false);
     return true;
 }
 
 bool QmlPlayerBridge::toggleNrHotkey() {
-    if (!impl_->chain.firstOf(engine::EffectType::NrEnhance)) { emit notice(tr("未添加 NR 层"), false); return false; }
+    if (!impl_->chain.firstOf(engine::EffectType::NrEnhance)) { emit notice(tr("No NR layer added"), false); return false; }
     const bool was = nrAnyEnabled();
     if (!setAllNrEnabled(!was)) return false;
     const bool now = nrAnyEnabled();
@@ -160,7 +160,7 @@ bool QmlPlayerBridge::toggleCompare() {
     const int target = impl_->compareMode == 0 ? impl_->lastCompareMode : 0;
     // Shown first on purpose: when frame generation is live, setCompareMode's
     // "FG paused" notice replaces it in the single toast slot.
-    emit notice(tr("对比") + QStringLiteral(" · ") + (target == 1 ? tr("只看原画") : target == 2 ? tr("分屏") : tr("已关闭")), false);
+    emit notice(tr("Compare") + QStringLiteral(" · ") + (target == 1 ? tr("Original only") : target == 2 ? tr("Split") : tr("Off")), false);
     setCompareMode(target);
     lumivo::log::info("ui-hotkey", std::format("compare {}", target));
     return impl_->compareMode == target;

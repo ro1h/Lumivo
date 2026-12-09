@@ -56,7 +56,7 @@ class SettingsBridge(QObject):
         super().__init__()
         self._prefs = {}
         self._enabled = True
-        self._status = '字幕加载完毕，监听中'
+        self._status = 'Subtitles loaded, listening'
         self._offset = 0
         self._display_mode = 0
         self._npc_mode = 0
@@ -77,7 +77,7 @@ class SettingsBridge(QObject):
     @gameSubEnabled.setter
     def gameSubEnabled(self, v):
         self._enabled = bool(v)
-        self._status = '字幕加载完毕，监听中' if self._enabled else ''
+        self._status = 'Subtitles loaded, listening' if self._enabled else ''
         self.gameSubChanged.emit()
 
     @Property(str, notify=gameSubChanged)
@@ -187,9 +187,9 @@ class SettingsBridge(QObject):
     @Property(float, constant=True)
     def maximumVolume(self): return 1.5
     @Property(str, constant=True)
-    def audioOutputStatus(self): return '默认输出'
+    def audioOutputStatus(self): return 'Default output'
     @Property(str, constant=True)
-    def gpuPriorityStatus(self): return '高'
+    def gpuPriorityStatus(self): return 'High'
     @Property(bool, constant=True)
     def enhancementPrewarmAvailable(self): return False
     @Property(str, constant=True)
@@ -301,9 +301,9 @@ Window {
 
     # 1. Verify top-level menu entry exists and navigates to sec-gamesub.
     sections = val(page, 'sections')
-    check('top-level nav contains gamesub', any(s.get('id') == 'gamesub' and s.get('label') == '游戏字幕增强' for s in sections))
+    check('top-level nav contains gamesub', any(s.get('id') == 'gamesub' and s.get('label') == 'Game Subtitle Enhancement' for s in sections))
     nav = win.findChild(QQuickItem, 'settings-navigation')
-    nav_label = next(item for item in descendants(nav) if val(item, 'text') == '游戏字幕增强')
+    nav_label = next(item for item in descendants(nav) if val(item, 'text') == 'Game Subtitle Enhancement')
     click_item(nav_label)
     check('clicking top-level nav activates gamesub section', val(page, 'section') == 'gamesub')
     sec = win.findChild(QQuickItem, 'sec-gamesub')
@@ -381,16 +381,16 @@ Window {
     lyrics_item = hud.findChild(QObject, 'radioLyricsOverlay')
     police_item = hud.findChild(QObject, 'policeOverlay')
 
-    radio_ch = dict(visible=True, source='radio', original='Welcome to Vice City.', translation='欢迎来到罪恶都市。')
-    podcast_ch = dict(visible=True, source='podcast', original='Tonight on the show.', translation='今晚的播客节目。')
-    npc_ch = dict(visible=True, source='npc', original='Watch where you are going!', translation='走路看点路！')
-    music_ch = dict(visible=True, source='music', original='Neon lights', translation='霓虹灯光')
-    police_ch = dict(visible=True, source='police', speakerRole='dispatcher', original='All units respond.', translation='各单位注意响应。', audioId='p1', presentationId='p1')
+    radio_ch = dict(visible=True, source='radio', original='Welcome to Vice City.', translation='\u6b22\u8fce\u6765\u5230\u7f6a\u6076\u90fd\u5e02\u3002')
+    podcast_ch = dict(visible=True, source='podcast', original='Tonight on the show.', translation='\u4eca\u665a\u7684\u64ad\u5ba2\u8282\u76ee\u3002')
+    npc_ch = dict(visible=True, source='npc', original='Watch where you are going!', translation='\u8d70\u8def\u770b\u70b9\u8def\uff01')
+    music_ch = dict(visible=True, source='music', original='Neon lights', translation='\u9713\u8679\u706f\u5149')
+    police_ch = dict(visible=True, source='police', speakerRole='dispatcher', original='All units respond.', translation='\u5404\u5355\u4f4d\u6ce8\u610f\u54cd\u5e94\u3002', audioId='p1', presentationId='p1')
     music_obj = dict(visible=True, audioId='song-1', title='Night Drive', artist='Synthwave', currentIndex=0,
-                     cues=[dict(index=0, startSeconds=0, endSeconds=3, original='Neon lights', translation='霓虹灯光')])
+                     cues=[dict(index=0, startSeconds=0, endSeconds=3, original='Neon lights', translation='\u9713\u8679\u706f\u5149')])
     police_status = dict(visual=dict(state='lost', updatedAt=10),
-                         location=dict(place='海景大道', source='officer', updatedAt=10),
-                         majorEvent=dict(kind='officer_down', label='警员倒地', updatedAt=15))
+                         location=dict(place='\u6d77\u666f\u5927\u9053', source='officer', updatedAt=10),
+                         majorEvent=dict(kind='officer_down', label='\u8b66\u5458\u5012\u5730', updatedAt=15))
 
     def set_hud(**kwargs):
         state = dict(active=True, reducedMotion=True, displayMode=0, size=1, position='belowOfficial',
@@ -410,7 +410,7 @@ Window {
 
     # NPC switch off hides NPC caption, leaves radio/music/police intact.
     set_hud(caption=dict(visible=True, channels=[npc_ch]), npcEnabled=True)
-    check('npcEnabled=True shows NPC caption', val(radio_item, 'captionVisible') and val(radio_item, 'prefix') == '路人：')
+    check('npcEnabled=True shows NPC caption', val(radio_item, 'captionVisible') and val(radio_item, 'prefix') == '\u8def\u4eba\uff1a')
     set_hud(caption=dict(visible=True, channels=[npc_ch]), npcEnabled=False)
     check('npcEnabled=False hides NPC caption', not val(radio_item, 'captionVisible') and not val(hud, 'hasContent'))
 

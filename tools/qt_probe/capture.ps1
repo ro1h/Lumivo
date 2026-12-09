@@ -3,11 +3,12 @@
 # Get-Process's MainWindowHandle picked a taskbar preview (136x40) instead of the
 # real window, so the window is chosen by enumerating every top-level window the
 # process owns and taking the biggest one that is visible.
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
 param(
-  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
+  [string]$App = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tests\ui-qml-migration-20260925\qml-app",
   [string]$Page = 'pro',
   [string]$Clip = '',
-  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qml-shots',
+  [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\qml-shots",
   [string]$Name = '',
   [int]$WaitSeconds = 9
 )

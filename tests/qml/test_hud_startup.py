@@ -50,11 +50,11 @@ for _ in range(10):
 wait()
 assert bridge.calls == 1, 'Repeated snapshotChanged with unchanged geometry must not call videoOverlayLayout'
 
-bridge.caption = dict(visible=True, source='radio', original='First startup caption', translation='首次启动字幕')
+bridge.caption = dict(visible=True, source='radio', original='First startup caption', translation='\u9996\u6b21\u542f\u52a8\u5b57\u5e55')
 bridge.captionChanged.emit()
 wait(100)
 assert bridge.display_states[-1].get('active') is True
-assert bridge.display_states[-1].get('caption', {}).get('translation') == '首次启动字幕'
+assert bridge.display_states[-1].get('caption', {}).get('translation') == '\u9996\u6b21\u542f\u52a8\u5b57\u5e55'
 assert bridge.calls == 1, 'Caption update alone must not recompute layout'
 
 bridge.gameSubEnabled = False
@@ -63,7 +63,7 @@ assert bridge.display_states[-1].get('active') is False
 bridge.gameSubEnabled = True
 wait()
 assert bridge.display_states[-1].get('active') is True
-assert bridge.display_states[-1].get('caption', {}).get('translation') == '首次启动字幕'
+assert bridge.display_states[-1].get('caption', {}).get('translation') == '\u9996\u6b21\u542f\u52a8\u5b57\u5e55'
 
 video_host.setProperty('width', 1280)
 video_host.setProperty('height', 720)

@@ -100,7 +100,7 @@ VFG, FSR, XeSS, RIFE and ANR frame generation are listed under Experimental beca
 | Offline video export (List mode only) | Queue, trimming, MP4/MKV, multiple audio and subtitle tracks; NVENC, or Media Foundation hardware encoders. | README, `src/sink/NvencD3D12Encoder.cpp`, `src/sink/MfVideoEncoder.cpp` |
 | Live recording and instant replay | Manual recording and replay buffer of the processed picture. | STATUS, RN225, `src/sink/NvencLiveEncoder.cpp` |
 | Screenshots and image export | SDR and HDR. | README, RN224, `src/sink/ImageExportSink.cpp` |
-| Virtual camera (DirectShow) | Outputs the processed picture to OBS and other apps; SDR NV12 only (HDR is converted to SDR at that boundary); video only, no audio. Installing the system component requires a Windows administrator prompt. Built in CI. | STATUS ("虚拟摄像机"), CI, `src/virtualcam/` |
+| Virtual camera (DirectShow) | Outputs the processed picture to OBS and other apps; SDR NV12 only (HDR is converted to SDR at that boundary); video only, no audio. Installing the system component requires a Windows administrator prompt. Built in CI. | STATUS ("Virtual camera"), CI, `src/virtualcam/` |
 | OBS Game Capture compatibility mode | Setting that switches the UI to a capture-friendly renderer. | README |
 | Subtitles | SRT/ASS (libass)/PGS, embedded tracks, styling; composited after enhancement and frame generation. | README, RN225, CI (libass) |
 | Audio | WASAPI output, capture audio monitoring, HDMI bitstream passthrough (Dolby/DTS). | `src/sink/`, `docs/HDMI_BITSTREAM_PASSTHROUGH.md` |

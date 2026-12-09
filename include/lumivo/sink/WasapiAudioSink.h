@@ -44,8 +44,8 @@ constexpr double kAudioLowWatermarkMs = 250.0;
 constexpr double kAudioPrefillMs = 500.0;
 constexpr double kAudioHighWatermarkMs = 1000.0;
 constexpr uint32_t kAudioRate = 48000;
-// 音频落后画面多少毫秒就主动跳过去重新对齐。正常播放 lead 只有几十毫秒，超过它
-// 一定是真的掉了（读包失败恢复中、端点长时间欠载），不校正就会一直不同步。
+// How many ms the audio may lag the picture before we jump ahead to realign. In normal playback the lead is only tens of ms; beyond this
+// audio has really dropped out (recovering from read failures, long endpoint underrun) and stays out of sync unless corrected.
 // How far the audio clock may fall behind the picture before it is re-synced by
 // seeking. Steady playback stays within a few tens of milliseconds, so exceeding
 // this means it really fell behind (recovering from a failed read, a long endpoint
@@ -133,17 +133,17 @@ public:
     void videoReady(double ptsMs);
     void videoPresented(double nextPtsMs);
     bool waitingForVideo() const { return videoWaiting_.load(); }
-    // 视频那边的网络缓冲状态。B 站的音轨是单独打开的（session_ 为空），管道自己看不到
-    // 视频会话的缓冲阶段，于是 shouldPause() 里的 networkHold() 恒为假 -- 结果就是画面
-    // 因缓冲停住、声音却继续播。引擎在缓冲阶段变化时把状态推过来。
+    // Network buffering state of the video side. Bilibili audio tracks are opened separately (session_ is null), so the pipeline cannot see
+    // the video session's buffering phase and networkHold() in shouldPause() is always false -- the result is the picture
+    // stops for buffering while the sound keeps playing. The engine pushes the state here when the buffering phase changes.
     // The video's own buffering state. A Bilibili audio track is opened separately (session_
     // is null), so the pipeline cannot see the video session's phase and networkHold() stays
     // false - the picture stalls for buffering while the sound keeps going. The engine pushes
     // the state here when the phase changes.
     void setNetworkHold(bool hold) { networkHoldExternal_.store(hold); }
     uint64_t videoWaitCount() const { return videoWaitCount_.load(); }
-    // 预读队列里还没解码的音频毫秒数。缓冲闸门把它和 PCM 缓冲一起看，好在声音真正
-    // 断掉之前先停住 -- 等 underrun 出现再补救，用户已经听到断续了。
+    // Milliseconds of not-yet-decoded audio in the read-ahead queue. The buffering gate looks at it together with the PCM buffer so it can
+    // hold before the sound actually breaks -- by the time an underrun shows up, the user has already heard the stutter.
     // Audio still sitting in the packet read-ahead queue. The buffering gate watches it
     // together with the PCM ring so the picture can hold *before* the sound drops.
     double queuedMs();
@@ -159,9 +159,9 @@ public:
     HRESULT endpointError()const{return endpointError_.load();}
     uint64_t endpointRecoveries()const{return endpointRecoveries_.load();}
     bool clockExhausted()const{return clockExhausted_.load();}
-    // 音频正在等网络重试（读包失败、尚未读到下一段）：不是流结束，只是暂时没数据。
-    // 引擎据此冻结媒体时钟，让画面停下来等声音 -- 不这样做，画面会一直往前跑，
-    // 声音恢复后就落后几秒，对不上口型。
+    // Audio is waiting on a network retry (read failed, next chunk not read yet): not end of stream, just no data for now.
+    // The engine uses this to freeze the media clock so the picture waits for the sound -- otherwise the picture keeps running ahead,
+    // and once the sound recovers it is seconds behind and out of lip sync.
     // The audio is waiting for a network read to succeed: not end of stream, just no data
     // yet. The engine freezes the media clock on it so the picture waits for the sound;
     // without that the picture runs ahead and the sound comes back seconds behind.
@@ -187,8 +187,8 @@ private:
     // WASAPI buffer, so it must never wait on file I/O. During steady playback
     // a reader thread owns av_read_frame and queues this track's packets; open,
     // seek and endpoint recovery pause it and read directly as before.
-    // 返回 av_read_frame 的原始结果：>= 0 成功，AVERROR_EOF 才是真正的结束，其它负值
-    // 是这一次没读到（网络源可能是瞬时的），调用方不得当成 EOF。
+    // Returns the raw av_read_frame result: >= 0 is success, only AVERROR_EOF is a real end, other negative values
+    // mean this read failed (possibly transient for network sources); callers must not treat them as EOF.
     // Returns av_read_frame's own result: >= 0 success, AVERROR_EOF is a real end, any
     // other negative value means this read returned nothing (transient on a network
     // source) and must not be treated as EOF.
@@ -211,9 +211,9 @@ private:
     std::vector<media::AudioTrack> tracks_;
     AVFormatContext* fmt_ = nullptr;
     std::shared_ptr<media::DemuxSession> session_;   // shared mode: packets come from here, fmt_ stays null
-    // 独立打开模式下这个音频目标是不是网络地址。B 站这类 DASH 源的音轨是**单独一条
-    // CDN 请求**（`options.audioPath`），走的是 open(path) 而不是 open(session)，
-    // 所以 session_ 为空。容错判断必须同时认这种情况，否则一个坏包就会让声音永久停止。
+    // Whether the audio target in separate-open mode is a network URL. For DASH sources such as Bilibili the audio track is **a separate
+    // CDN request** (`options.audioPath`), opened via open(path) rather than open(session),
+    // so session_ is null. Fault tolerance must cover this case too, or a single bad packet silences the audio for good.
     // Whether the separately-opened audio target is a network address. A DASH source
     // such as Bilibili carries its audio as its OWN CDN request (options.audioPath) and
     // goes through open(path) rather than open(session), so session_ is null there. The
@@ -226,13 +226,13 @@ private:
     bool prefillWait_ = false;                       // audio thread: wait for session packets (open / seek prefill)
     uint64_t damagedAudioPackets_ = 0;               // network audio packets the decoder rejected and we skipped
     unsigned damagedAudioRuns_ = 0;
-    // 预读线程连续读失败的次数；达到阈值就请求跳过损坏区段（见 skipDamagedToMs_）。
+    // Consecutive read failures on the read-ahead thread; at the threshold it asks to skip the damaged region (see skipDamagedToMs_).
     // Consecutive read failures on the read-ahead thread; at the threshold it asks for the
     // damaged stretch to be skipped (see skipDamagedToMs_).
     unsigned readFailureRun_ = 0;
-    // 已经跳过损坏段几次。必须封顶：跳到音频末尾之后，seek 会"成功"但一字节都读不到，
-    // 于是又累计失败再跳同一个位置 -- 现场 2026-10-25 就是这样无限循环
-    // （日志里 58 次 "skipping to 33272 ms"），画面被反复冻住。
+    // How many times a damaged region has been skipped. Must be capped: past the end of the audio, seek "succeeds" but reads nothing,
+    // so failures pile up and it jumps to the same spot again -- the field report of 2026-10-25 looped forever like this
+    // (58 "skipping to 33272 ms" lines in the log), freezing the picture again and again.
     // How many times a damaged stretch has been skipped. This must be capped: once the
     // jump lands past the end of the audio the seek "succeeds" but nothing can be read, so
     // failures accumulate and it jumps to the same place again - the field log of
@@ -253,23 +253,23 @@ private:
     bool demuxEof_ = false;
     bool drainSent_ = false;
     std::atomic<bool> decodedEof_{false};
-    // 网络源读包失败后置位，读到下一段数据或确认 EOF 时清除。引擎用它冻结时钟。
+    // Set after a network source read fails, cleared when the next data arrives or EOF is confirmed. The engine uses it to freeze the clock.
     // Set when a network read fails, cleared once packets flow again or EOF is confirmed.
     // The engine freezes the media clock while it is set.
     std::atomic<bool> readRetrying_{false};
-    // 第一次读失败的时刻。重试超过 10 秒就放弃冻结画面（网络可能真的断了），让视频
-    // 继续播、音频在后面重试；恢复后由落后校正追上来。
+    // Time of the first read failure. After more than 10 s of retries we stop freezing the picture (the network may really be down) and let video
+    // keep playing while audio retries behind it; after recovery the lag correction catches up.
     // When the current burst of read failures started. Past ten seconds the freeze is
     // released - the link may really be gone - so the video keeps playing while the audio
     // retries; the drift correction catches it up if it recovers.
     std::chrono::steady_clock::time_point readRetryingSince_{};
-    // 最后成功读到的包时间戳（毫秒）。读包卡在损坏数据上时，用它算「往前跳多远」。
+    // Timestamp (ms) of the last packet read successfully. When reads stall on damaged data it is used to work out how far to jump ahead.
     // Timestamp of the last packet read successfully, in ms. Used to work out how far to
     // jump when reading is stuck on damaged data.
     std::atomic<double> lastGoodReadMs_{-1.0};
-    // 需要跳过损坏区段时由预读线程写入目标位置，解码线程取走后转成一次 seek。
-    // 用原子变量而不是 seekTargetMs_：预读线程已持有 readerMutex_，再去拿 mutex_ 会
-    // 和解码线程的加锁顺序打结。
+    // The read-ahead thread writes the target here when a damaged region must be skipped; the decode thread takes it and turns it into a seek.
+    // An atomic rather than seekTargetMs_: the read-ahead thread already holds readerMutex_, and taking mutex_ as well would
+    // conflict with the decode thread's lock order.
     // Written by the read-ahead thread when a damaged stretch has to be skipped, taken by
     // the decode thread and turned into a seek. An atomic on purpose: the read-ahead thread
     // already holds readerMutex_, and taking mutex_ there would invert the lock order
@@ -309,7 +309,7 @@ private:
     std::atomic<HRESULT> endpointError_{S_OK};
     std::atomic<uint64_t> endpointRecoveries_{0};
     std::atomic<bool> videoSync_{false},videoHold_{false},videoWaiting_{false};
-    std::atomic<bool> networkHoldExternal_{false};   // 见 setNetworkHold()
+    std::atomic<bool> networkHoldExternal_{false};   // see setNetworkHold()
     std::atomic<double> videoLimitMs_{std::numeric_limits<double>::infinity()};
     std::atomic<uint64_t> videoWaitCount_{0};
 

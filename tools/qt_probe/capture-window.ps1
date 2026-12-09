@@ -4,11 +4,12 @@
 # earlier attempts produced the editor instead of the app: this session runs from a
 # terminal that holds the foreground. PrintWindow with PW_RENDERFULLCONTENT asks the
 # window to render itself, so the capture does not depend on z-order.
+# The project folder name in these paths is Chinese ("project"), written as [char] codes.
 param(
-  [string]$App = 'E:\项目\Lumivo\tests\ui-qml-migration-20260925\qml-app',
+  [string]$App = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\tests\ui-qml-migration-20260925\qml-app",
   [string]$Page = 'pro',
   [string]$Clip = '',
-  [string]$Out = 'E:\项目\Lumivo\logs\ui-qml-migration-20260925\qml-shots',
+  [string]$Out = "E:\$([char]0x9879)$([char]0x76EE)\Lumivo\logs\ui-qml-migration-20260925\qml-shots",
   [string]$Name = '',
   [int]$WaitSeconds = 9,
   # Test switches passed straight to the app (G0.3), one string: '--tab fg --reduced-motion'.

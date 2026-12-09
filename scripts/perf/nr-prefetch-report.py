@@ -1,7 +1,8 @@
 """Calibrated cross-queue dependency overlap, separate from untraced performance."""
 from pathlib import Path
 import json,re,statistics as st,sys
-BASE=Path('E:/项目/Lumivo/logs/perf-nr-20261004');label=sys.argv[1]
+# The project folder name in this path is Chinese ("project"), written with escapes.
+BASE=Path('E:/\u9879\u76ee/Lumivo/logs/perf-nr-20261004');label=sys.argv[1]
 summary=json.loads((BASE/(label+'-summary/summary.json')).read_text(encoding='utf-8'));results=[]
 for run in summary['runs']:
  log=(BASE/run['name']/'engine.log').read_text(encoding='utf-8',errors='replace');clocks={};timings=[]

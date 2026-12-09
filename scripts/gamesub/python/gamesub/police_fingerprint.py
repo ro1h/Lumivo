@@ -16,7 +16,8 @@ from scipy.signal import firwin, resample_poly
 
 
 def load_asset_reader(asset_directory):
-    path = Path(asset_directory) / '提取单条原声.py'
+    # Chinese asset script file name (escaped).
+    path = Path(asset_directory) / '\u63d0\u53d6\u5355\u6761\u539f\u58f0.py'
     spec = importlib.util.spec_from_file_location('police_asset_reader', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

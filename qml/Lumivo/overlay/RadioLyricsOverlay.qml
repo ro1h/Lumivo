@@ -95,8 +95,8 @@ Item {
     }
     FontMetrics {
         id: lyricMetrics
-        font.family: root.lyricFont(root.currentText || "字")
-        font.pixelSize: root.lyricSize(root.currentText || "字")
+        font.family: root.lyricFont(root.currentText || "\u5b57") // sample Han glyph for font selection
+        font.pixelSize: root.lyricSize(root.currentText || "\u5b57") // sample Han glyph for font sizing
         font.weight: Font.Normal
     }
     FontMetrics {

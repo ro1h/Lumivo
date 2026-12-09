@@ -58,7 +58,7 @@ struct GameSubController::Impl {
         QObject::connect(&process, &QProcess::readyReadStandardError, &q, [this] { readError(); });
         QObject::connect(&process, &QProcess::errorOccurred, &q, [this](QProcess::ProcessError e) {
             if (enabled && !stopping && !failed && e == QProcess::FailedToStart)
-                fail(q.tr("无法启动电台/播客字幕：%1").arg(process.errorString()));
+                fail(q.tr("Could not start radio/podcast subtitles: %1").arg(process.errorString()));
         });
         QObject::connect(&process, &QProcess::finished, &q, [this](int code, QProcess::ExitStatus) {
             const bool askedToStop = std::exchange(stopping, false);
@@ -67,8 +67,8 @@ struct GameSubController::Impl {
                 readOutput(); // Keep the worker's diagnostic, if it sent one before exiting.
                 if (!failed) {
                     const auto detail = QString::fromUtf8(stderrTail).simplified().right(200);
-                    auto message = q.tr("电台/播客字幕进程退出（%1）").arg(code);
-                    if (!detail.isEmpty()) message += QStringLiteral("：") + detail;
+                    auto message = q.tr("Radio/podcast subtitle process exited (%1)").arg(code);
+                    if (!detail.isEmpty()) message += QStringLiteral("\uFF1A") + detail;  // U+FF1A fullwidth colon (value unchanged)
                     fail(std::move(message));
                 }
             }
@@ -94,7 +94,7 @@ struct GameSubController::Impl {
         enabled = value;
         failed = false;
         if (enabled) {
-            setStatus(q.tr("正在加载字幕资源…"));
+            setStatus(q.tr("Loading subtitle resources…"));
             timer.start();
         } else {
             detachTap();
@@ -136,7 +136,7 @@ struct GameSubController::Impl {
         detachTap();
         resetStream();
         stopWorker();
-        setStatus(q.tr("正在加载字幕资源…"));
+        setStatus(q.tr("Loading subtitle resources…"));
     }
 
     void setNpcMode(int value) {
@@ -172,13 +172,13 @@ struct GameSubController::Impl {
         const auto config = root.absoluteFilePath(QStringLiteral("engine.json"));
         QStringList missing;
         if (QFileInfo::exists(root.filePath(QStringLiteral(".updates/transaction.json"))))
-            missing << q.tr("GameSub 更新尚未恢复，请重启 Lumivo");
+            missing << q.tr("A GameSub update has not finished recovering; please restart Lumivo");
         if (!QFileInfo(python).isFile())
-            missing << q.tr("缺少字幕运行时（GameSub/runtime/python.exe）");
+            missing << q.tr("Missing subtitle runtime (GameSub/runtime/python.exe)");
         if (!multiResource && database.isEmpty())
-            missing << q.tr("缺少字幕资源清单（GameSub/resources.json）或电台/播客字幕库（Radio_library_CHS.sqlite、Radio_library_CHT.sqlite、library.sqlite）");
+            missing << q.tr("Missing subtitle resource manifest (GameSub/resources.json) or radio/podcast subtitle library (Radio_library_CHS.sqlite, Radio_library_CHT.sqlite, library.sqlite)");
         else if (!multiResource && !QFileInfo(config).isFile())
-            missing << q.tr("缺少电台/播客识别配置（GameSub/engine.json）");
+            missing << q.tr("Missing radio/podcast recognition config (GameSub/engine.json)");
         if (!missing.isEmpty()) {
             fail(missing.join(u'\n'));
             return;
@@ -263,24 +263,24 @@ struct GameSubController::Impl {
         const auto id = issue.value("channel").toString();
         const auto part = issue.value("part").toString();
         const auto path = issue.value("path").toString();
-        auto name = id == QLatin1String("radio") ? q.tr("电台/播客") :
-                    id == QLatin1String("npc") ? q.tr("路人 NPC") :
-                    id == QLatin1String("music") ? q.tr("电台音乐") :
-                    id == QLatin1String("police") ? q.tr("警用电台") :
-                    id == QLatin1String("manifest") ? q.tr("字幕资源清单（resources.json）") : id;
-        if (name.isEmpty()) name = q.tr("字幕资源");
+        auto name = id == QLatin1String("radio") ? q.tr("Radio/Podcast") :
+                    id == QLatin1String("npc") ? q.tr("Ambient NPC") :
+                    id == QLatin1String("music") ? q.tr("Radio music") :
+                    id == QLatin1String("police") ? q.tr("Police radio") :
+                    id == QLatin1String("manifest") ? q.tr("Subtitle resource manifest (resources.json)") : id;
+        if (name.isEmpty()) name = q.tr("Subtitle resources");
         if (!part.isEmpty()) {
-            const auto item = part == QLatin1String("database") ? q.tr("指纹库") :
-                              part == QLatin1String("subtitles") ? q.tr("字幕库") :
-                              part == QLatin1String("index") ? q.tr("指纹索引") :
-                              part == QLatin1String("config") ? q.tr("识别配置") :
-                              part == QLatin1String("conversations") ? q.tr("对话目录") :
-                              part == QLatin1String("references") ? q.tr("参考音频目录") :
-                              part == QLatin1String("police_metadata") ? q.tr("警情资料库") : q.tr("资源文件");
-            return path.isEmpty() ? q.tr("%1：缺少%2").arg(name, item)
-                                  : q.tr("%1：缺少%2（%3）").arg(name, item, path);
+            const auto item = part == QLatin1String("database") ? q.tr("fingerprint database") :
+                              part == QLatin1String("subtitles") ? q.tr("subtitle library") :
+                              part == QLatin1String("index") ? q.tr("fingerprint index") :
+                              part == QLatin1String("config") ? q.tr("recognition config") :
+                              part == QLatin1String("conversations") ? q.tr("dialogue folder") :
+                              part == QLatin1String("references") ? q.tr("reference audio folder") :
+                              part == QLatin1String("police_metadata") ? q.tr("police metadata library") : q.tr("resource file");
+            return path.isEmpty() ? q.tr("%1: missing %2").arg(name, item)
+                                  : q.tr("%1: missing %2 (%3)").arg(name, item, path);
         }
-        return q.tr("%1：无法加载，%2").arg(name, issue.value("message").toString().simplified().left(240));
+        return q.tr("%1: failed to load, %2").arg(name, issue.value("message").toString().simplified().left(240));
     }
 
     QStringList resourceIssues(const QJsonValue& value) {
@@ -292,16 +292,16 @@ struct GameSubController::Impl {
 
     void updateResourceStatus(int loaded, int loading, const QStringList& issues) {
         QStringList lines;
-        if (loading > 0) lines << q.tr("正在加载字幕资源…");
+        if (loading > 0) lines << q.tr("Loading subtitle resources…");
         else if (loaded > 0)
-            lines << (issues.isEmpty() ? q.tr("字幕加载完毕，监听中")
-                                       : q.tr("已加载的字幕正在监听，以下资源未就绪"));
+            lines << (issues.isEmpty() ? q.tr("Subtitles loaded, listening")
+                                       : q.tr("Loaded subtitles are listening; the following resources are not ready"));
         lines << issues;
         setStatus(lines.join(u'\n'));
     }
 
     void setWaitingStatus() {
-        setStatus(active ? q.tr("正在等待 Lumivo 音频…") : q.tr("播放或连接片源后开始匹配"));
+        setStatus(active ? q.tr("Waiting for Lumivo audio…") : q.tr("Play or connect a source to start matching."));
     }
 
     void setCaption(QString original, QString translation, QString id, qint64 untilUs, GameSubSource kind = GameSubSource::Unknown,
@@ -433,7 +433,7 @@ struct GameSubController::Impl {
         const auto data = asr::frame(type, epoch, playoutUs, payload,
             nativePcm ? asr::nativePcmMaxPayload : asr::maxPayload);
         if (!data.isEmpty() && process.write(data) == data.size()) return true;
-        fail(q.tr("无法将音频送入电台/播客字幕进程"));
+        fail(q.tr("Could not send audio to the radio/podcast subtitle process."));
         return false;
     }
 
@@ -490,13 +490,13 @@ struct GameSubController::Impl {
         if (!ready || (reportsResourceStatus && !firstResourceLoaded)) {
             if (now - startedAtMs >= GameSubController::workerStartupTimeoutMs) {
                 log::warn("gamesub", "caption worker ready timeout startup_ms=" + std::to_string(now - startedAtMs));
-                fail(q.tr("字幕资源加载超时"));
+                fail(q.tr("Loading subtitle resources timed out"));
                 return;
             }
         }
         if (!ready) return;
         if (inFlightBytes && now - lastCreditAtMs >= creditTimeoutMs) {
-            fail(q.tr("字幕进程未能及时处理音频，已停止匹配"));
+            fail(q.tr("The subtitle process could not keep up with the audio and stopped matching."));
             return;
         }
         const auto playoutNowUs = sink::recordingClockUs();
@@ -550,14 +550,14 @@ struct GameSubController::Impl {
                 // the matching process, independently of playback settings.
                 samples.assign(block.pcm.begin(), block.pcm.begin() + block.frames * format.channels);
             } else if (!resampler.convert(block, samples)) {
-                fail(q.tr("字幕音频重采样失败"));
+                fail(q.tr("Audio resampling for subtitles failed."));
                 return;
             }
             if (samples.empty()) continue;
             const QByteArrayView payload(reinterpret_cast<const char*>(samples.data()),
                                          qsizetype(samples.size() * sizeof(float)));
             if (payload.size() > pcmBlockBytes()) {
-                fail(q.tr("字幕音频块超过大小限制"));
+                fail(q.tr("The subtitle audio block exceeds the size limit."));
                 return;
             }
             if (!inFlightBytes) lastCreditAtMs = now;
@@ -569,9 +569,9 @@ struct GameSubController::Impl {
         if (lastAudioEndUs && now - lastPcmAtMs >= audioIdleMs) invalidateGap("PCM idle");
         if (!reportsResourceStatus || firstResourceLoaded) {
             if (now - lastPcmAtMs >= idleNoticeMs)
-                setStatus(q.tr("当前片源没有可匹配的 PCM 音频"));
+                setStatus(q.tr("The current source has no PCM audio to match."));
             else if (renderer && !reportsResourceStatus)
-                setStatus(q.tr("正在匹配 Lumivo 音频…"));
+                setStatus(q.tr("Matching Lumivo audio…"));
         }
     }
 
@@ -585,7 +585,7 @@ struct GameSubController::Impl {
         if (!enabled || stopping || failed || bytes.isEmpty()) return;
         stdoutLines += bytes;
         if (stdoutLines.size() > maxOutputBytes) {
-            fail(q.tr("字幕进程返回的数据超过大小限制"));
+            fail(q.tr("The subtitle process returned too much data."));
             return;
         }
         for (qsizetype end; (end = stdoutLines.indexOf('\n')) >= 0;) {
@@ -594,7 +594,7 @@ struct GameSubController::Impl {
             if (line.isEmpty()) continue;
             const auto doc = QJsonDocument::fromJson(line);
             if (!doc.isObject()) {
-                fail(q.tr("无法读取字幕进程返回的数据"));
+                fail(q.tr("Could not read the data returned by the subtitle process."));
                 return;
             }
             const auto event = doc.object();
@@ -602,10 +602,10 @@ struct GameSubController::Impl {
             if (type == QLatin1String("error")) {
                 auto issues = resourceIssues(event.value("issues"));
                 if (!issues.isEmpty()) {
-                    issues.prepend(q.tr("字幕未能加载"));
+                    issues.prepend(q.tr("Subtitles failed to load"));
                     fail(issues.join(u'\n'));
                 } else {
-                    fail(q.tr("字幕：%1").arg(event.value("message").toString().simplified().left(240)));
+                    fail(q.tr("Subtitles: %1").arg(event.value("message").toString().simplified().left(240)));
                 }
                 return;
             }
@@ -638,7 +638,7 @@ struct GameSubController::Impl {
                 const auto protocol = event.value("protocol");
                 // Already shipped workers omitted this field and use protocol 1.
                 if (!protocol.isUndefined() && (!protocol.isDouble() || protocol.toDouble() != asr::protocolVersion)) {
-                    fail(q.tr("字幕后端接口不兼容，请安装支持音频接口 %1 的版本").arg(asr::protocolVersion));
+                    fail(q.tr("Subtitle backend API is incompatible; install a version supporting audio API %1").arg(asr::protocolVersion));
                     return;
                 }
                 for (const auto capability : event.value("audio_protocols").toArray()) {
@@ -657,7 +657,7 @@ struct GameSubController::Impl {
             if (type == QLatin1String("credit")) {
                 const auto consumed = event.value("bytes").toInteger();
                 if (consumed <= 0 || consumed > inFlightBytes) {
-                    fail(q.tr("字幕进程返回了无效的音频确认"));
+                    fail(q.tr("The subtitle process returned an invalid audio acknowledgement."));
                     return;
                 }
                 inFlightBytes -= uint32_t(consumed);

@@ -45,14 +45,16 @@ for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
 for name in ('MOONLIGHT_EXECUTION_2026-10-01.md', 'STREAMING_PLAN_MOONLIGHT_XBOX_2026-10-01.md', 'XBOX_EXECUTION_2026-10-01.md', 'STREAM_FIELD_FIXES_2026-10-01.md', 'MAGEWELL_LOW_LATENCY_2026-10-01.md', 'UI_FIELD_FIXES_2026-10-01.md'):
     if (repo / 'docs' / name).exists():
         shutil.copy2(repo / 'docs' / name, pkg / 'docs' / name)
-shutil.copy2(repo / notes, pkg / '测试说明.md')
+# Chinese file name for the test notes (escaped).
+shutil.copy2(repo / notes, pkg / '\u6d4b\u8bd5\u8bf4\u660e.md')
 (pkg / 'licenses').mkdir(exist_ok=True)
 for sub in ('moonlight', 'xbox', 'magewell'):
     if (repo / 'licenses' / sub).exists():
         shutil.copytree(repo / 'licenses' / sub, pkg / 'licenses' / sub, dirs_exist_ok=True)
 
 # Magewell Pro Capture low-latency mode: the SDK library, unmodified (see licenses/magewell).
-magewell = Path('E:/项目/Lumivo/deps/magewell/3.3.1.1596/bin/x64/LibMWCapture.dll')
+# The project folder name in this path is Chinese ("project"), written with escapes.
+magewell = Path('E:/\u9879\u76ee/Lumivo/deps/magewell/3.3.1.1596/bin/x64/LibMWCapture.dll')
 if magewell.exists():
     (pkg / 'runtime/magewell').mkdir(parents=True, exist_ok=True)
     shutil.copy2(magewell, pkg / 'runtime/magewell/LibMWCapture.dll')

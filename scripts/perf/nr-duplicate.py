@@ -7,7 +7,8 @@ import shutil
 import subprocess
 import sys
 import time
-ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/项目/Lumivo');TASK='perf-nr-20261004'
+# The project folder name in this path is Chinese ("project"), written with escapes.
+ROOT=Path(__file__).resolve().parents[2];BASE=Path('E:/\u9879\u76ee/Lumivo');TASK='perf-nr-20261004'
 spec=importlib.util.spec_from_file_location('matrix',ROOT/'scripts/perf/nr-matrix.py')
 matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 variant,label=sys.argv[1:3]

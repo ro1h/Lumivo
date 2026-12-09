@@ -150,8 +150,9 @@ class _ObsView:
         self.state = self.empty()
         self.until = None
         self.size, self.position = 1, 0
-        self.radio_label = '电台:\u00a0'
-        self.podcast_label = '播客:\u00a0'
+        # Chinese radio / podcast caption prefixes (escaped).
+        self.radio_label = '\u7535\u53f0:\u00a0'
+        self.podcast_label = '\u64ad\u5ba2:\u00a0'
 
     @staticmethod
     def empty(state='SEARCHING'):

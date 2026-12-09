@@ -124,11 +124,12 @@ def normalize_reviewed_effects(document, effects):
         if target == 'deployment':
             if native == {'0a4bfc64'}:
                 values['additional'] = True
-            if native == {'f9868186'} or values.get('label') in ('空中单位奉命返航','空中单位奉命停止行动'):
+            # Chinese air-unit and pursuit labels (escaped) produced by the metadata compiler.
+            if native == {'f9868186'} or values.get('label') in ('\u7a7a\u4e2d\u5355\u4f4d\u5949\u547d\u8fd4\u822a','\u7a7a\u4e2d\u5355\u4f4d\u5949\u547d\u505c\u6b62\u884c\u52a8'):
                 values.update(direction='outbound', action='stand_down' if any(
                     _native_branch(ref) and _native_branch(ref)[1:] == ('f9868186', 2)
-                    for ref in refs) or values.get('label') == '空中单位奉命停止行动' else 'return_to_base')
-            elif native == {'0c365c72'} or values.get('label') in ('准许脱离追捕','命令脱离追捕'):
+                    for ref in refs) or values.get('label') == '\u7a7a\u4e2d\u5355\u4f4d\u5949\u547d\u505c\u6b62\u884c\u52a8' else 'return_to_base')
+            elif native == {'0c365c72'} or values.get('label') in ('\u51c6\u8bb8\u8131\u79bb\u8ffd\u6355','\u547d\u4ee4\u8131\u79bb\u8ffd\u6355'):
                 values.update(direction='outbound',action='stand_down')
             elif values.get('stage') in ('returning', 'withdrawing', 'withdrawn'):
                 values['direction'] = 'outbound'

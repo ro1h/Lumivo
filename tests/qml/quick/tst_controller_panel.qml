@@ -40,8 +40,8 @@ Item {
                 property var bindingConflict: ({})
                 property string feedback: ""
                 property string aimStatus: ""
-                property string profile: "默认"
-                property var profiles: ["默认"]
+                property string profile: "Default"
+                property var profiles: ["Default"]
                 property bool xboxOnlyProfile: false
                 property string driveKeyLabel: "F6"
                 property string quickKeyLabel: "F2"
@@ -49,7 +49,7 @@ Item {
                 property var bindings: {
                     const result = Array(35).fill("–")
                     result[0] = "Space"
-                    result[17] = "鼠标左键"
+                    result[17] = "Left mouse"
                     result[32] = "V"
                     result[34] = "T"
                     return result
@@ -196,7 +196,7 @@ Item {
                 function ps5L2AutoCalibrate() {
                     ps5L2AutoCalCalls++
                     ps5GyroAim = Object.assign({}, ps5GyroAim, {
-                        calStatus: "请按住 L2 举枪并稳住手柄 1.5 秒（松开 L2 可随时取消）…"
+                        calStatus: "Hold L2 to aim and keep the controller steady for 1.5 s (release L2 to cancel)…"
                     })
                 }
                 function ps5Pair(code) {
@@ -374,7 +374,7 @@ Item {
             input.selectProfile("Racing", true)
             verify(!find(panel, "controller-panel-default-binding-hint").visible)
             compare(panel.bindingsDone, true)
-            input.selectProfile("默认")
+            input.selectProfile("Default")
             click(panel, "controller-panel-step-bindings")
             tryCompare(panel, "page", "bindings")
             const editor = find(panel, "controller-panel-bindings")
@@ -421,10 +421,10 @@ Item {
             verify(find(panel, "controller-panel-pad-map").visible)
             compare(bridge.gamepadButtonMap[15], 0)
             compare(bridge.gamepadButtonMap[20], 16384)
-            verify(find(panel, "controller-panel-touchpad-sources").text.indexOf("触摸板") >= 0)
+            verify(find(panel, "controller-panel-touchpad-sources").text.indexOf("Touchpad") >= 0)
             click(panel, "controller-panel-touchpad-from-extra")
             compare(bridge.gamepadButtonMap[15], 16384)
-            tryCompare(find(panel, "controller-panel-touchpad-from-extra"), "text", "取消额外键的触摸板映射")
+            tryCompare(find(panel, "controller-panel-touchpad-from-extra"), "text", "Unmap the extra button from the touchpad")
             click(panel, "controller-panel-touchpad-from-extra")
             compare(bridge.gamepadButtonMap[15], 0)
             verify(bridge.setGamepadButton(16, 16384))
@@ -527,7 +527,7 @@ Item {
             backup[17] = "K"
             backup[19] = "S"
             input.alternateBindings = backup
-            compare(find(panel, "controller-panel-diagram-value-0").text, "空格")
+            compare(find(panel, "controller-panel-diagram-value-0").text, "Space")
             compare(find(panel, "controller-panel-diagram-value-10").text, "L⇧")
             compare(find(panel, "controller-panel-diagram-value-13").text, "Bksp")
             compare(find(panel, "controller-panel-diagram-value-16").text, "Q")

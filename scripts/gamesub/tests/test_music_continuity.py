@@ -1,3 +1,4 @@
+# Chinese subtitle test data in this file is written with \u escapes.
 """Song timing must keep advancing through brief acoustic dropouts."""
 from types import SimpleNamespace
 import threading
@@ -17,7 +18,7 @@ class Library:
         self.db = SimpleNamespace(execute=lambda *a: SimpleNamespace(fetchone=lambda: ('{"categories":["music"],"title":"Song"}',)))
     def evidence(self, *args): return self.next
     def cues(self, audio_id):
-        return [(i, i+.85, f'Line {i}', f'翻译{i}', '') for i in range(180)]
+        return [(i, i+.85, f'Line {i}', f'\u7ffb\u8bd1{i}', '') for i in range(180)]
     def close(self): pass
 
 def hit(now, pos, audio_id='song-a'):
@@ -52,9 +53,9 @@ class MusicContinuityTest(unittest.TestCase):
         self.assertEqual([c['index'] for c in song['cues']],[10,11])
     def test_lyrics_have_dim_context_during_intro_break_and_outro(self):
         self.lock()
-        self.display.cues = [(10.75,10.85,'Before the host','主持人开口前',''),
+        self.display.cues = [(10.75,10.85,'Before the host','\u4e3b\u6301\u4eba\u5f00\u53e3\u524d',''),
                              (11.,11.1,'','',''),
-                             (13.,13.8,'After the host','主持人说完后','')]
+                             (13.,13.8,'After the host','\u4e3b\u6301\u4eba\u8bf4\u5b8c\u540e','')]
         original=self.display.snapshot(2.8)['music']
         self.assertEqual(original['current_index'],0)
         for now, expected in ((2.6,[0]),(3.5,[0,2]),(6.3,[2])):
@@ -162,7 +163,7 @@ class MusicRadioCoexistenceTest(unittest.TestCase):
         radio.music=lambda *args:None
         def caption(now,offset):
             return dict(audio_id='programme',source_kind='radio',channel='radio',priority=10,
-                        source_text='Host speaking over music.',translated_text='主持人在背景音乐上说话。',
+                        source_text='Host speaking over music.',translated_text='\u4e3b\u6301\u4eba\u5728\u80cc\u666f\u97f3\u4e50\u4e0a\u8bf4\u8bdd\u3002',
                         capture_timestamp=3.,valid_until_us=4_000_000) if now<4 else None
         radio.caption=caption
         engine=MultiEngine([]);engine.channels=[music,radio]

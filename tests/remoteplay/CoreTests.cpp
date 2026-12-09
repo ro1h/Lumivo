@@ -277,7 +277,7 @@ TEST(inbox_login_pin_only_once_per_request){
     native.loginPinRequired(false);
     const auto first=inbox.snapshot().loginPin.requestId;
     CHECK(first&&!inbox.snapshot().loginPin.incorrect);
-    for(const auto* invalid:{"", "123", "12345", "12345678", " 123", "01a3", "０１２３"})
+    for(const auto* invalid:{"", "123", "12345", "12345678", " 123", "01a3", "\xEF\xBC\x90\xEF\xBC\x91\xEF\xBC\x92\xEF\xBC\x93" /* fullwidth 0123 */})
         CHECK(!inbox.queueLoginPin(first,invalid));
     CHECK(inbox.queueLoginPin(first,"0123"));
     CHECK(inbox.snapshot().loginPin.pending&&!inbox.queueLoginPin(first,"9876"));

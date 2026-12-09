@@ -32,7 +32,7 @@ class Config:
                 and 0 < self.slew <= self.jump and self.silence_db < 0
                 and self.track_votes >= 3 and 0 < self.track_error <= self.jump
                 and self.track_memory >= self.interval and 0 <= self.overlap_density <= 300):
-            raise ValueError('无效的引擎配置')
+            raise ValueError('Invalid engine configuration')
 
     @classmethod
     def load(cls, path=None):
