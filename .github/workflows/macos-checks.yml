@@ -19,7 +19,7 @@ jobs:
   # The Metal / MetalFX engine on a real Apple Silicon runner: kernels against a
   # CPU reference, then GPU time per backend. Fast: no Qt needed.
   macos-metal-engine:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
@@ -58,7 +58,7 @@ jobs:
           if-no-files-found: ignore
 
   macos-portable:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
