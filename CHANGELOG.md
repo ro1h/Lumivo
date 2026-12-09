@@ -7,10 +7,39 @@ All notable changes to Lumivo are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1-alpha]
+
+Easier to use: the first release with the new Lumivo interface.
+
+### Added
+
+- **Quick setup** on Home: four one-click presets (Light, Sharp, Smooth 60 fps,
+  Maximum). Presets this PC cannot run are greyed out; the best fit for the
+  detected hardware is marked as recommended.
+- **Back** button in Settings that returns to the page you came from.
+- Capture dialog: a hint to turn on frame generation when the source runs
+  below 50 fps.
+
+### Changed
+
+- New look for every control: buttons, input fields, switches, segmented
+  choices, sliders, menus and dialogs.
+- Settings open as a centred sheet with category tiles instead of a side rail.
+- The page bar is always visible and names every page.
+- Pro mode: new layout with the picture on the right and icon tabs.
+- Font Awesome icons and larger, more readable text.
+- The accent colour is always blue.
+- Capture dialog: advanced options are hidden behind "Show advanced".
+
+### Fixed
+
+- Windows release packaging on GitHub Actions (missing Pillow, and CI build
+  labels rejected by the packaging script).
+
 ## [0.1.0-alpha]
 
-First Lumivo release. Lumivo is based on
-This release carries over the
+First Lumivo release. Lumivo is based on a GPL-3.0 open-source project
+(credited in NOTICE.md). This release carries over the
 upstream feature set; see [docs/FEATURE_STATUS.md](docs/FEATURE_STATUS.md).
 
 ### Added
