@@ -21,6 +21,7 @@ LightIntro 1.0 LightIntro.qml
 DuskIntro 1.0 DuskIntro.qml
 LumivoIntro 1.0 LumivoIntro.qml
 SourceTile 1.0 SourceTile.qml
+QuickPresets 1.0 QuickPresets.qml
 HomeAurora 1.0 HomeAurora.qml
 VButton 1.0 VButton.qml
 VFocusRing 1.0 VFocusRing.qml

@@ -283,6 +283,12 @@ VPage {
             }
         }
 
+        // One-click presets so nobody has to work out GPU settings by hand.
+        QuickPresets {
+            Layout.fillWidth: true
+            Layout.topMargin: 6
+        }
+
         // Continue the last source actually used (capture card, PS5 or screen capture).
         // Nothing invented: the text is the recorded session; absent when there is none.
         Rectangle {
