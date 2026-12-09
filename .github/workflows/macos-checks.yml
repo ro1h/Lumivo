@@ -1,0 +1,53 @@
+name: macOS portable checks
+# The player is Direct3D 12 and Windows-only. This job builds and tests what is
+# portable today (docs/MACOS_BUILD.md): the arithmetic/diagnostics unit tests and
+# the QML interface through Qt Quick Test. It ships nothing.
+on:
+  push:
+    branches: [main]
+    paths: ['macos/**', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
+            'shaders/YuvToLinearRgb.hlsl', 'CMakeLists.txt', '.github/workflows/macos-checks.yml']
+  pull_request:
+    paths: ['macos/**', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
+            'shaders/YuvToLinearRgb.hlsl', 'CMakeLists.txt', '.github/workflows/macos-checks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QT_VERSION: '6.8.3'
+jobs:
+  macos-portable:
+    runs-on: macos-14
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - name: Install Qt ${{ env.QT_VERSION }}
+        uses: jurplel/install-qt-action@d325aaf2a8baeeda41ad0b5d39f84a6af9bcf005 # v4.3.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          cache: false
+      - name: Install Ninja
+        run: brew install ninja
+      - name: Configure
+        run: cmake -S . -B out/mac -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+      - name: Build
+        run: cmake --build out/mac --parallel 3
+      - name: Unit tests
+        run: ctest --test-dir out/mac --output-on-failure --timeout 120 -E lumivo_qml_quick_tests
+      - name: QML interface tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          cd out/mac/macos
+          ./lumivo_qml_quick_tests -o results.txt,txt -o -,txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-qml-results
+          path: out/mac/macos/results.txt
+          if-no-files-found: ignore

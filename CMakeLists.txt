@@ -24,6 +24,11 @@ endif()
 # / Win32 bound, so the portable part of the pipeline lives in linux/ instead
 # of growing ifdefs through 100k lines of Windows code. See docs/OBS_FILTER.md.
 # ---------------------------------------------------------------------------
+# macOS: the portable checks (arithmetic, diagnostics, QML interface); see macos/.
+if(APPLE)
+  add_subdirectory(macos)
+  return()
+endif()
 if(NOT WIN32)
   add_subdirectory(linux/obs)
   return()
