@@ -150,6 +150,18 @@ def load_resources(path, language='zh-Hans', *, issues=None):
 
         try:
             backend = row.get('backend', 'landmark')
+            if rid == 'npc' and backend == 'landmark' and row.get('index') is None:
+                # A converted NPC library declares its packed postings sidecar in
+                # its metadata; existing manifests pick it up without changes.
+                declared = row.get('database')
+                if isinstance(declared, dict):
+                    declared = declared.get(language) or declared.get('default')
+                if isinstance(declared, str) and declared and (path.parent/declared).is_file():
+                    from .npc_native import packed_index_path
+                    sidecar = packed_index_path((path.parent/declared).resolve())
+                    if sidecar is not None:
+                        backend = 'compact'
+                        row = dict(row, backend=backend, index=str(sidecar))
             if backend not in ('landmark', 'compact', 'police_target', 'police_unified'):
                 raise ValueError(f'Unknown recognition backend: {backend}')
             if row.get('spectral_templates') is not None and (backend not in ('police_target', 'police_unified') or row.get('templates') is None):

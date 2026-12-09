@@ -95,14 +95,15 @@ Item {
             Layout.minimumWidth: 40
         }
     }
-    // Hairline between rows of one group (not above the first).
+    // A very faint inset divider between rows of one group (not above the first).
     Rectangle {
         visible: row.y > 1 && row.parent && row.parent.parent instanceof Rectangle
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.rightMargin: 2
         anchors.top: parent.top
         height: 1
-        color: Theme.tint(Theme.light ? 0.07 : 0.05)
+        color: Theme.tint(Theme.light ? 0.05 : 0.03)
     }
     Text {
         id: belowHint

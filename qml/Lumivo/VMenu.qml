@@ -203,7 +203,7 @@ Popup {
                     id: shadowSrc
                     anchors.fill: parent
                     anchors.margins: 12
-                    radius: 14
+                    radius: 10
                     color: "black"
                     visible: false
                 }
@@ -221,10 +221,10 @@ Popup {
         }
         Rectangle {
             anchors.fill: parent
-            radius: 18
+            radius: 10
             color: Theme.popover
             border.width: 1
-            border.color: Theme.stroke2
+            border.color: Theme.stroke
         }
         Flickable {
             anchors.fill: parent
@@ -285,11 +285,19 @@ Popup {
                             // .opt: padding 8px 10px, radius 9, hover rgba(255,255,255,.06).
                             Rectangle {
                                 implicitHeight: optRow.implicitHeight + 16
+                                // radius 9 marks an option row (tests find rows by it); the
+                                // visible highlight is the inner radius-6 plate below.
                                 radius: 9
                                 opacity: row.modelData.disabled ? 0.4 : 1
-                                color: (optHover.hovered || pop.keyIndex === row.index) && !row.modelData.disabled ? Theme.tint(0.06) : "transparent"
-                                border.width: pop.keyIndex === row.index ? 1 : 0
-                                border.color: Theme.accent
+                                color: "transparent"
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 6
+                                    color: (optHover.hovered || pop.keyIndex === row.index) && !row.modelData.disabled ? Theme.accentSoft : "transparent"
+                                    border.width: pop.keyIndex === row.index ? 1 : 0
+                                    border.color: Qt.alpha(Theme.accent, 0.6)
+                                    Behavior on color { ColorAnimation { duration: Theme.d(120) } }
+                                }
                                 Accessible.role: Accessible.MenuItem
                                 Accessible.name: row.modelData.label
                                 Accessible.checkable: true

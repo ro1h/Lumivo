@@ -38,7 +38,8 @@ target_compile_definitions(vrr_qml_tests PRIVATE LUMIVO_VRR_SOURCE_ROOT="${LUMIV
 target_link_libraries(vrr_qml_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::QuickTest)
 qt_add_resources(vrr_qml_tests "vrr_test_i18n" PREFIX "/i18n" BASE "${LUMIVO_ROOT}/i18n"
   FILES "${LUMIVO_ROOT}/i18n/catalog.json")
-foreach(language IN ITEMS zh-CN zh-TW en ja)
+# Chinese is no longer a UI language: i18n::apply("zh-CN") finds no catalog column and fails.
+foreach(language IN ITEMS en ja de fr)
   add_test(NAME vrr_qml_${language} COMMAND vrr_qml_tests -input "${LUMIVO_ROOT}/tests/qml/quick/tst_vrr_profile.qml")
   set_tests_properties(vrr_qml_${language} PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QML_DISABLE_DISK_CACHE=1;LUMIVO_TEST_UI_LANGUAGE=${language}"

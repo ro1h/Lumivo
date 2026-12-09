@@ -1,4 +1,6 @@
 """The data optimization must preserve SQL rows and the exact fanout boundary."""
+from contextlib import closing
+import gc
 import hashlib
 import json
 import os
@@ -49,7 +51,7 @@ class CompactPostingsTest(unittest.TestCase):
             (out/'index.json').write_text(json.dumps(meta))
             relocated=Path(td)/'copied.sqlite';shutil.copyfile(path,relocated);os.utime(relocated,ns=(1,2))
             self.assertEqual(CompactPostings(out,relocated,cfg).lookup(11).tolist(),[[1,9]])
-            with sqlite3.connect(relocated) as db:
+            with closing(sqlite3.connect(relocated)) as db, db:
                 db.execute("update meta set value='postings-v2' where key='postings_revision'")
             with self.assertRaises(ValueError):CompactPostings(out,relocated,cfg)
 
@@ -87,7 +89,9 @@ class CompactPostingsTest(unittest.TestCase):
             self.assertEqual(compact.by_id,lib.by_id if lib.by_id else {str(n):n for n in range(1,5)})
             self.assertEqual(compact.an.__class__,lib.an.__class__)
             compact.close();lib.close()
-            with sqlite3.connect(relocated) as db:
+            # Windows keeps memory-mapped files locked until the arrays are released.
+            del compact,index;gc.collect()
+            with closing(sqlite3.connect(relocated)) as db, db:
                 db.execute("UPDATE tracks SET title='changed' WHERE n=1")
             with self.assertRaises(ValueError):
                 CompactPostings(out,relocated,cfg)
@@ -126,6 +130,8 @@ class CompactPostingsTest(unittest.TestCase):
                 self.assertEqual(fast_scores[999, -999], 0)
             finally:
                 sql.db.close()
+            # Windows keeps memory-mapped files locked until the arrays are released.
+            del index;gc.collect()
             with self.assertRaises(ValueError):
                 CompactPostings(out, path, Config(max_postings=4))
 

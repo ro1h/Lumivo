@@ -17,17 +17,39 @@ Rectangle {
 
     implicitWidth: 150
     implicitHeight: compactLabel ? 30 : Math.max(30, valueLabel.implicitHeight + 8)
-    radius: compactLabel || height <= 34 ? height / 2 : 14
+    // Filled field: rounded top corners, square bottom carrying the indicator bar.
+    radius: 8
+    bottomLeftRadius: 0
+    bottomRightRadius: 0
     // A disabled select reads as such (callers may still set their own opacity).
     opacity: enabled ? 1 : 0.4
-    color: hover.hovered ? Theme.tint(0.10) : Theme.tint(0.05)
-    border.width: 1
-    border.color: hover.hovered || menu.visible ? Qt.alpha(Theme.accent, 0.55) : Theme.stroke
-    Behavior on color { ColorAnimation { duration: Theme.d(160) } }
-    Behavior on border.color { ColorAnimation { duration: Theme.d(160) } }
+    QtObject {
+        id: vis
+        readonly property bool active: hover.hovered || menu.visible
+    }
+    color: vis.active ? Theme.tint(0.08) : Theme.tint(0.05)
+    border.width: 0
+    Behavior on color { ColorAnimation { duration: Theme.d(Theme.durFast); easing.type: Easing.OutCubic } }
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
     function openMenu() { menu.openAt(sel, "down") }
     TapHandler { gesturePolicy: TapHandler.WithinBounds; longPressThreshold: 0; onTapped: sel.openMenu() }
+
+    // Bottom bar: stroke at rest, an accent bar grows from the centre when active.
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 2
+        color: Theme.stroke2
+    }
+    VAccentFill {
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: 2
+        width: vis.active || sel.activeFocus ? parent.width : 0
+        visible: width > 0.5
+        Behavior on width { NumberAnimation { duration: Theme.d(220); easing.type: Easing.OutCubic } }
+    }
 
     // Keyboard and screen readers: Tab reaches it, Space/Enter/Down open the
     // menu (arrows and Enter pick there), Narrator reads row label and value.
@@ -45,8 +67,10 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 14
-        anchors.rightMargin: 5
+        anchors.leftMargin: 12
+        anchors.rightMargin: 10
+        anchors.bottomMargin: 1
+        spacing: 6
         Text {
             id: valueLabel
             Layout.fillWidth: true
@@ -59,19 +83,13 @@ Rectangle {
             wrapMode: sel.compactLabel ? Text.NoWrap : Text.Wrap
             elide: sel.compactLabel ? Text.ElideRight : Text.ElideNone
         }
-        Rectangle {
+        VIcon {
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 20
-            implicitHeight: 20
-            radius: 10
-            color: hover.hovered || menu.visible ? Theme.accentSoft : Theme.tint(0.06)
-            VIcon {
-                anchors.centerIn: parent
-                name: "down"; size: 12
-                color: hover.hovered || menu.visible ? Theme.accent : Theme.t3
-                rotation: menu.visible ? 180 : 0
-                Behavior on rotation { NumberAnimation { duration: Theme.d(220); easing.type: Easing.OutCubic } }
-            }
+            name: "down"; size: 12
+            color: vis.active ? Theme.accent : Theme.t3
+            rotation: menu.visible ? 180 : 0
+            Behavior on rotation { NumberAnimation { duration: Theme.d(220); easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: Theme.d(Theme.durFast) } }
         }
     }
 

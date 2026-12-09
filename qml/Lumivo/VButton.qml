@@ -18,9 +18,6 @@ Rectangle {
     property string tip: ""
     // Long labels (a file name in the source button) elide in the middle.
     property int maxTextWidth: 0
-    // Font size override: the default 0 means Theme.fsBody (the normal size for all buttons).
-    // Short buttons in narrow containers (such as the account area in a 100px sidebar) need a smaller size to fit,
-    // but shrinking VButton as a whole would affect the entire app, so it is a per-instance override.
     // Font-size override: 0 means Theme.fsBody, the normal button size. Narrow
     // containers (the 100px rail's account block) need a smaller size for a short
     // label, and changing VButton globally would resize every button, so this is per
@@ -29,43 +26,59 @@ Rectangle {
     signal clicked()
 
     implicitWidth: icon ? Theme.ctlHeight : (Math.min(label.implicitWidth, maxTextWidth > 0 ? maxTextWidth : label.implicitWidth)
-        + (iconName.length ? 25 : 0) + (trailingIcon.length ? 19 : 0) + 30)
+        + (iconName.length ? 25 : 0) + (trailingIcon.length ? 19 : 0) + 32)
     implicitHeight: Theme.ctlHeight
-    radius: height / 2
+    // Lumivo controls: a soft rectangle, never a pill.
+    radius: Math.min(8, height / 2)
+    // Internal visual state (not part of the component's API).
+    QtObject {
+        id: vis
+        readonly property bool hot: hover.hovered && btn.enabled
+        readonly property color dangerTint: Qt.rgba(Theme.err.r, Theme.err.g, Theme.err.b, 0.16)
+    }
+    // Primary: a solid accent block. Secondary: a filled surface. Ghost: no fill.
     color: primary ? (enabled ? Theme.accent : Theme.card3)
-         : danger && hover.hovered ? Qt.rgba(Theme.err.r, Theme.err.g, Theme.err.b, 0.14)
-         : ghost ? (hover.hovered ? Theme.tint(0.07) : "transparent")
-         : (hover.hovered ? Theme.tint(0.10) : Theme.tint(0.05))
-    border.width: ((primary && enabled) || ghost) ? 0 : 1
-    border.color: (primary && !enabled) ? Theme.stroke
-                : danger && hover.hovered ? Qt.rgba(Theme.err.r, Theme.err.g, Theme.err.b, 0.45)
-                : (hover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) : Theme.stroke2)
-    Behavior on border.color { ColorAnimation { duration: Theme.d(Theme.durFast) } }
-    Behavior on color { ColorAnimation { duration: Theme.d(Theme.durFast) } }
-    // .btn:active { transform: scale(.95) }
+         : danger && vis.hot ? vis.dangerTint
+         : ghost ? (vis.hot ? Theme.tint(0.06) : "transparent")
+         : (vis.hot ? Theme.tint(0.11) : Theme.tint(0.07))
+    border.width: 0
+    Behavior on color { ColorAnimation { duration: Theme.d(Theme.durFast); easing.type: Easing.OutCubic } }
     // A disabled button reads as such while keeping disabled primary labels legible.
     opacity: enabled ? 1.0 : (primary ? 0.78 : 0.45)
-    scale: tap.pressed ? 0.95 : 1.0
-    Behavior on scale { NumberAnimation { duration: Theme.d(400); easing.bezierCurve: Theme.spring } }
+    scale: tap.pressed ? 0.98 : 1.0
+    Behavior on scale { NumberAnimation { duration: Theme.d(Theme.durFast); easing.type: Easing.OutCubic } }
+    // A primary button lifts by a pixel under the pointer.
+    transform: Translate {
+        y: btn.primary && vis.hot && !tap.pressed ? -1 : 0
+        Behavior on y { NumberAnimation { duration: Theme.d(180); easing.type: Easing.OutCubic } }
+    }
 
-    // The dusk palette's sunset accent: a primary button is the gradient.
+    // The Midnight accent: a primary button is the gradient.
     VAccentFill {
         anchors.fill: parent
         radius: parent.radius
         visible: btn.primary && btn.enabled && Theme.accentGradient
     }
-    // Primary sheen: a soft highlight on the upper half, brighter on hover.
+    // Hover brightening for the primary block.
     Rectangle {
         anchors.fill: parent
         radius: parent.radius
         visible: btn.primary && btn.enabled
-        opacity: hover.hovered ? 1 : 0.6
-        Behavior on opacity { NumberAnimation { duration: Theme.d(Theme.durFast) } }
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.22) }
-            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.04) }
-            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-        }
+        color: Qt.rgba(1, 1, 1, 0.12)
+        opacity: vis.hot ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.d(Theme.durFast); easing.type: Easing.OutCubic } }
+    }
+    // Inner highlight: a 1px lit line along the top edge of the primary block.
+    Rectangle {
+        visible: btn.primary && btn.enabled
+        anchors.top: parent.top
+        anchors.topMargin: 1
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: parent.radius * 0.6
+        anchors.rightMargin: parent.radius * 0.6
+        height: 1
+        color: Qt.rgba(1, 1, 1, Theme.light ? 0.30 : 0.24)
     }
 
     Row {
@@ -86,8 +99,11 @@ Rectangle {
             elide: Text.ElideMiddle
             anchors.verticalCenter: parent.verticalCenter
             text: btn.glyph.length > 0 ? btn.glyph + (btn.text.length > 0 ? "  " + btn.text : "") : btn.text
-            color: btn.primary ? (btn.enabled ? Theme.accentInk : Theme.t3)
-                 : (btn.danger && hover.hovered ? Theme.err : (btn.ghost ? Theme.t2 : Theme.t1))
+            color: btn.primary ? (btn.enabled ? (Theme.accentWhite ? Theme.accentInk : "#FFFFFF") : Theme.t3)
+                 : btn.danger && vis.hot ? Theme.err
+                 : btn.ghost ? (vis.hot ? Theme.accent : Qt.tint(Theme.t2, Qt.alpha(Theme.accent, 0.55)))
+                 : Theme.t1
+            Behavior on color { ColorAnimation { duration: Theme.d(Theme.durFast) } }
             font.family: Theme.fontUi
             font.pixelSize: btn.fontSize > 0 ? btn.fontSize : Theme.fsBody
             font.weight: btn.primary ? Font.DemiBold : Font.Medium
@@ -98,7 +114,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             name: btn.trailingIcon
             size: 12
-            color: Theme.t3
+            color: btn.primary ? label.color : Theme.t3
         }
     }
     ToolTip.visible: (tip.length > 0 || label.truncated) && hover.hovered

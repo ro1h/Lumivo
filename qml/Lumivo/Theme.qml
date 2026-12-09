@@ -96,7 +96,8 @@ QtObject {
     // Midnight, deep indigo in light), kept so saved settings stay valid; or
     // "white" (monochrome glow in dark; refined graphite ink in light).
     property string accentName: "orange"
-    readonly property bool accentWhite: accentName === "white"
+    // Lumivo is always blue: the old white accent option was removed.
+    readonly property bool accentWhite: false
     readonly property color accent: accentWhite ? (light ? "#1A1E28" : dusk ? "#F3F5FF" : "#F3F3F5")
                                   : (light ? "#4A5FE0" : dusk ? "#7C8CFF" : "#6B8CFF")
     readonly property color accentInk: accentWhite ? (light ? "#FFFFFF" : dusk ? "#0B0D1F" : "#0B0B0E")
@@ -142,8 +143,8 @@ QtObject {
 
     // --- geometry (--r-win / --r-card / --r-ctl) --------------------------
     readonly property int rWindow: 8
-    readonly property int rCard: 16
-    readonly property int rCtl: 10
+    readonly property int rCard: 12
+    readonly property int rCtl: 8
 
     // --- motion (--spring / --spring-soft / --out) ------------------------
     property bool reduced: false
@@ -191,12 +192,12 @@ QtObject {
     readonly property real fsH1: 29
 
     // --- component metrics from the CSS -----------------------------------
-    readonly property int ctlHeight: 34
+    readonly property int ctlHeight: 36
     readonly property int rowMinHeight: 38
-    readonly property int switchWidth: 38
+    readonly property int switchWidth: 40
     readonly property int switchHeight: 22
     readonly property int switchKnob: 16
-    readonly property int sliderKnob: 16
+    readonly property int sliderKnob: 14
     readonly property int tagHeight: 20
     readonly property int dialogWidth: 640
     readonly property int popoverMinWidth: 220

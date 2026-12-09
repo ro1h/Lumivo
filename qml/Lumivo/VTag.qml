@@ -4,7 +4,7 @@ import QtQuick.Layouts
 Rectangle {
     id: tag
     property string text: ""
-    property string kind: ""   // "" | "exp" | "acc" | "warn" | "ok"
+    property string kind: ""   // "" | "exp" | "acc" | "warn" | "ok" | "err"
     property bool elideText: false
     readonly property bool truncated: tagText.truncated
     // Ceil the fractional font advance so RowLayout's integer rounding never
@@ -12,12 +12,14 @@ Rectangle {
     // triggers spurious Text.ElideRight truncation (e.g. "2160p25 · S...").
     implicitWidth: Math.ceil(tagText.implicitWidth) + 16
     implicitHeight: Theme.tagHeight
-    radius: height / 2
+    // A small soft rectangle, not a pill.
+    radius: 6
     color: kind === "exp" ? Theme.expSoft
          : kind === "acc" ? Theme.accentSoft
-         : kind === "warn" ? Qt.rgba(0.961, 0.784, 0.294, 0.13)
-         : kind === "ok" ? Qt.rgba(0.239, 0.863, 0.518, 0.12)
-         : Theme.tint(0.07)
+         : kind === "warn" ? Qt.alpha(Theme.warn, 0.12)
+         : kind === "ok" ? Qt.alpha(Theme.ok, 0.12)
+         : kind === "err" ? Qt.alpha(Theme.err, 0.12)
+         : Theme.tint(0.06)
     Text {
         id: tagText
         anchors.centerIn: parent
@@ -28,9 +30,10 @@ Rectangle {
              : tag.kind === "acc" ? Theme.accent
              : tag.kind === "warn" ? Theme.warn
              : tag.kind === "ok" ? Theme.ok
+             : tag.kind === "err" ? Theme.err
              : Theme.t2
         font.family: Theme.fontUi
         font.pixelSize: 12
-        font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
+        font.weight: Font.Medium; font.variableAxes: Theme.axesMedium
     }
 }

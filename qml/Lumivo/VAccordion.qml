@@ -94,14 +94,14 @@ Rectangle {
     // (field report 2026-10-05).
     readonly property int bodyTopGap: 8
     implicitHeight: headerHeight + (open ? body.implicitHeight + bodyTopGap + body.Layout.bottomMargin : 0)
-    radius: 16
+    radius: 12
     color: Theme.card2
     border.width: 1
-    border.color: open ? Qt.alpha(Theme.accent, 0.35) : Theme.stroke
+    border.color: open ? Qt.alpha(Theme.accent, 0.28) : Theme.tint(Theme.light ? 0.06 : 0.035)
     Behavior on border.color { ColorAnimation { duration: Theme.d(250) } }
     Behavior on implicitHeight {
         enabled: !acc.instantExpansion
-        NumberAnimation { duration: Theme.d(500); easing.bezierCurve: Theme.springSoft }
+        NumberAnimation { duration: Theme.d(250); easing.type: Easing.OutCubic }
     }
     clip: true
 
@@ -134,10 +134,9 @@ Rectangle {
                     visible: !leadingTools.visible
                     implicitWidth: 28
                     implicitHeight: 28
-                    radius: 14
-                    color: Qt.rgba(acc.hue.r, acc.hue.g, acc.hue.b, 0.18)
-                    border.width: 1
-                    border.color: Qt.rgba(acc.hue.r, acc.hue.g, acc.hue.b, 0.30)
+                    radius: 8
+                    color: Qt.rgba(acc.hue.r, acc.hue.g, acc.hue.b, 0.16)
+                    border.width: 0
                     VIcon {
                         anchors.centerIn: parent
                         name: acc.glyph
@@ -194,7 +193,7 @@ Rectangle {
                     name: "right"
                     color: Theme.t3
                     rotation: acc.open ? 90 : 0
-                    Behavior on rotation { NumberAnimation { duration: Theme.d(450); easing.bezierCurve: Theme.spring } }
+                    Behavior on rotation { NumberAnimation { duration: Theme.d(220); easing.type: Easing.OutCubic } }
                 }
             }
 
@@ -260,9 +259,11 @@ Rectangle {
     Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
         y: acc.headerHeight
         height: acc.open ? 1 : 0
-        color: Theme.stroke
+        color: Theme.tint(Theme.light ? 0.06 : 0.04)
         opacity: acc.open ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.d(200) } }
     }

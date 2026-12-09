@@ -1,4 +1,4 @@
-// Shared dialog presentation; extracted without changing geometry or motion.
+// Shared dialog presentation: a section heading led by a small accent dot.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -11,14 +11,10 @@ RowLayout {
     spacing: 8
     VAccentFill {
         Layout.alignment: Qt.AlignVCenter
-        implicitWidth: 3
-        implicitHeight: 14
-        radius: 1.5
+        implicitWidth: 6
+        implicitHeight: 6
+        radius: 3
     }
     VEyebrow { text: parent.text }
-    Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: 1
-        color: Theme.stroke
-    }
+    Item { Layout.fillWidth: true }
 }

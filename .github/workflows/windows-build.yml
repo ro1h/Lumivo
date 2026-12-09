@@ -202,6 +202,8 @@ jobs:
 
       - name: Package installer, portable zip and checksums
         run: |
+          # Installer artwork is composed with Pillow; the runner's Python lacks it.
+          python -m pip install --only-binary=:all: pillow==13.0.0
           python scripts/release/package-windows.py --build C:\b `
             --version $env:LUMIVO_VERSION --label $env:LUMIVO_LABEL `
             --ffmpeg-root C:\v\installed\x64-windows --dovi-root C:\dovi `

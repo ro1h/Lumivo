@@ -285,6 +285,7 @@ VPage {
                             }
                         }
                         VRow {
+                            visible: false  // Always blue; kept so the row can return later.
                             label: qsTr("Accent color")
                             hint: qsTr("Switches, progress, selected state")
                             // .swatch: two colour dots, the chosen one ringed and 1.12x.

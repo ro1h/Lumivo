@@ -18,12 +18,12 @@ Rectangle {
     default property alias content: inner.data
 
     implicitHeight: header.implicitHeight + (expanded ? inner.implicitHeight + 8 : 0)
-    radius: 12
-    color: Theme.tint(0.03)
+    radius: 10
+    color: Theme.tint(0.035)
     clip: true
     Behavior on implicitHeight {
         enabled: !sub.instantExpansion
-        NumberAnimation { duration: Theme.d(450); easing.bezierCurve: Theme.springSoft }
+        NumberAnimation { duration: Theme.d(250); easing.type: Easing.OutCubic }
     }
 
     ColumnLayout {
@@ -62,7 +62,7 @@ Rectangle {
                     name: "down"
                     color: Theme.t3
                     rotation: sub.expanded ? 180 : 0
-                    Behavior on rotation { NumberAnimation { duration: Theme.d(300); easing.bezierCurve: Theme.spring } }
+                    Behavior on rotation { NumberAnimation { duration: Theme.d(220); easing.type: Easing.OutCubic } }
                 }
             }
             HoverHandler { cursorShape: Qt.PointingHandCursor }

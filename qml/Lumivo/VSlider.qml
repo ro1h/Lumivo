@@ -138,18 +138,18 @@ Item {
         id: track
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(1, parent.width - (slider.resettable ? 28 : 0))
-        height: 6
-        radius: 3
-        // 0.12 was 1.4:1 against dark cards; 0.22 makes the empty rail readable.
-        color: Theme.tint(Theme.light ? 0.14 : 0.22)
+        height: 4
+        radius: 2
+        // 0.12 was 1.4:1 against dark cards; 0.20 keeps the slim rail readable.
+        color: Theme.tint(Theme.light ? 0.14 : 0.20)
         gradient: slider.trackGradient
     }
     // The accent, or the sunset gradient laid along the whole track.
     VAccentFill {
         objectName: "vslider-fill"
         anchors.verticalCenter: track.verticalCenter
-        height: 6
-        radius: 3
+        height: 4
+        radius: 2
         visible: (!slider.center || slider.showCenterFill) && !slider.trackGradient
         width: track.width * (slider.center ? Math.abs(slider.frac - 0.5) : slider.frac)
         x: slider.center ? track.width * Math.min(0.5, slider.frac) : 0
@@ -161,14 +161,14 @@ Item {
         width: Theme.sliderKnob
         height: Theme.sliderKnob
         radius: width / 2
-        color: "#FFFFFF"
+        // A ring of accent around a dark centre (a white centre in the light palette).
+        color: Theme.light ? "#FFFFFF" : Theme.dialog
         anchors.verticalCenter: track.verticalCenter
         x: track.width * slider.frac - width / 2
-        scale: drag.active || hover.hovered ? 1.25 : 1.0
-        border.width: slider.activeFocus || drag.active || hover.hovered ? 3 : 2.5
+        scale: drag.active ? 1.2 : hover.hovered ? 1.12 : 1.0
+        border.width: 3
         border.color: Theme.accent
-        Behavior on border.width { NumberAnimation { duration: Theme.d(160) } }
-        Behavior on scale { NumberAnimation { duration: Theme.d(350); easing.bezierCurve: Theme.spring } }
+        Behavior on scale { NumberAnimation { duration: Theme.d(180); easing.type: Easing.OutCubic } }
     }
     // Skip MultiEffect instantiation in software UI mode (software backend ignores shader effects).
     Loader {

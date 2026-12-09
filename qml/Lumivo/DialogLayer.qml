@@ -161,7 +161,7 @@ Rectangle {
     // not the objectName: each dialog below names itself for tests.
     objectName: "videoCover"
     readonly property bool videoCover: true
-    property real coverRadius: 16
+    property real coverRadius: 12
 
     // Centred by position, not anchors: the parent is null while closed.
     x: Math.round((dialogHost.width - width) / 2)
@@ -178,7 +178,7 @@ Rectangle {
     // Swallow presses on the panel itself so they never reach the scrim
     // below (a passive tap on a control used to close the whole dialog).
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; z: -1 }
-    radius: 22
+    radius: 14
     color: Theme.dialog
     border.width: 1
     border.color: Theme.stroke2
@@ -210,7 +210,7 @@ Rectangle {
             Layout.margins: 16
             spacing: 12
             Rectangle {
-                implicitWidth: 36; implicitHeight: 36; radius: 18
+                implicitWidth: 36; implicitHeight: 36; radius: 8
                 color: Theme.accentSoft
                 VIcon { anchors.centerIn: parent; name: dlg.glyph }
             }

@@ -100,11 +100,11 @@ Item {
         id: card
         // Cut out of the native video window (main.cpp syncVideoCovers).
         objectName: "videoCover"
-        property real coverRadius: 16
+        property real coverRadius: 12
         anchors.centerIn: parent
         width: Math.min(box.cardWidth, box.width - 32)
         height: col.implicitHeight + 32
-        radius: 22
+        radius: 14
         color: Theme.dialog
         border.width: 1
         border.color: Theme.stroke2
@@ -112,10 +112,10 @@ Item {
         // As for the box: Tab skips hidden buttons, so not one frame into the fade.
         visible: box.shown || opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.d(200) } }
-        property real motionS: box.shown ? 1 : 0.9
+        property real motionS: box.shown ? 1 : 0.96
         property real motionDy: box.shown ? 0 : 14
-        Behavior on motionS { NumberAnimation { duration: Theme.d(550); easing.bezierCurve: Theme.spring } }
-        Behavior on motionDy { NumberAnimation { duration: Theme.d(550); easing.bezierCurve: Theme.spring } }
+        Behavior on motionS { NumberAnimation { duration: Theme.d(240); easing.type: Easing.OutCubic } }
+        Behavior on motionDy { NumberAnimation { duration: Theme.d(240); easing.type: Easing.OutCubic } }
         transform: [
             Scale { origin.x: card.width / 2; origin.y: card.height / 2; xScale: card.motionS; yScale: card.motionS },
             Translate { y: card.motionDy }
@@ -134,8 +134,8 @@ Item {
                 Layout.fillWidth: true
                 spacing: 12
                 Rectangle {
-                    implicitWidth: 36; implicitHeight: 36; radius: 18
-                    color: Theme.tint(0.06)
+                    implicitWidth: 36; implicitHeight: 36; radius: 8
+                    color: Theme.accentSoft
                     VIcon { anchors.centerIn: parent; name: box.glyph }
                 }
                 Text {

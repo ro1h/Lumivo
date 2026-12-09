@@ -1,21 +1,37 @@
-"""Collect every Chinese source string into i18n/catalog.json, keeping existing translations.
+"""Keep i18n/catalog.json in step with the translatable strings in the sources.
 
 usage: python -B scripts/i18n/extract.py [--check]
 
-Sources (Simplified Chinese is the source language and the lookup key):
-  * QML: the argument of every qsTr("...") in qml/Lumivo;
-  * C++ UI: tr("...") / QCoreApplication::translate(..., "...") and the other Chinese literals in
-    src/ui and apps/lumivo-qml (fixed tables and wide-string messages shown through uiText());
-  * engine messages: Chinese wide literals in src/** that reach the interface as status or error
-    text. std::format slots ({}, {:.1f}) stay in the key; the runtime matches them as patterns.
-Adjacent C++ literals ("a" "b") are joined, as the compiler does.
+Catalog layout: {"entries": [...]}, one object per source string. English is the source
+language and the lookup key: every entry has a non-empty "en" field, an optional "ctx"
+(disambiguation; the runtime in src/ui/UiLanguage.cpp matches any context), "src" (where the
+string was first seen) and one field per translation language in LANGS. Other fields (such as
+"note") are kept as they are. std::format slots ({}, {:.1f}) and %1..%9 stay in the key; the
+runtime matches them as patterns.
 
-Entries no source uses any more are dropped. --check reports placeholder mismatches
-({} count, %1..%9) and missing translations without writing anything.
+Sources scanned:
+  * QML: the argument of every qsTr("...") / qsTr("...", "ctx") under qml/;
+  * C++: tr("...") / tr("...", "ctx") and QCoreApplication::translate("Class", "...") in
+    src/, apps/ and include/ (adjacent literals "a" "b" are joined, as the compiler does).
+Engine and status messages shown through uiText() are plain literals that cannot be told
+apart from other English text, so they are not collected; their catalog entries are kept.
 
-Note: the catalog is now keyed by English (the "en" field; there are no "zh" / "zh-TW"
-fields and Chinese is no longer a UI language). This script still describes and implements
-the earlier Chinese-keyed layout.
+Write mode (no arguments) never drops an entry or changes an existing translation: it keeps
+every entry as it is, adds an entry with empty translations for each collected string the
+catalog does not have yet, and writes the entries sorted by (en, ctx). It refuses to write
+when the catalog itself is invalid (see below). The file's line endings are kept.
+
+--check writes nothing. It exits 1 only for problems in the catalog itself, which are
+deterministic and independent of the source scanning heuristics:
+  * the file is missing, is not valid UTF-8 JSON or is not {"entries": [...]};
+  * an entry is not an object, has no non-empty string "en", or has a non-string "ctx",
+    "src" or translation field;
+  * an entry still uses the retired Chinese layout ("zh" / "zh-TW" fields);
+  * two entries share the same (en, ctx) key;
+  * a translation's placeholders differ from its source ({} count or the %1..%9 set), which
+    would break std::format / QString::arg at runtime.
+Source strings missing from the catalog and empty translations are only listed as warnings
+(exit 0), so a new string does not break unrelated CI jobs before it is translated.
 """
 import json
 import re
@@ -24,10 +40,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / 'i18n/catalog.json'
-LANGS = ('zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'pt-BR', 'ru', 'tr')
-# CJK Unified Ideographs block (escaped).
-HAN = re.compile('[\u4e00-\u9fff]')
-ESC = {'n': '\n', 't': '\t', '"': '"', "'": "'", '\\': '\\', '0': '\0'}
+SOURCE = 'en'
+LANGS = ('ja', 'ko', 'es', 'fr', 'de', 'pt-BR', 'ru', 'tr')
+RETIRED = ('zh', 'zh-TW')
+ESC = {'n': '\n', 't': '\t', 'r': '\r', '"': '"', "'": "'", '\\': '\\', '0': '\0'}
+SHOWN = 20
 
 
 def unescape(body):
@@ -48,103 +65,93 @@ def unescape(body):
     return ''.join(out)
 
 
-def qml_strings(text):
-    """Yield (source, disambiguation) for every qsTr("...") / qsTr("...", "...")."""
-    for m in re.finditer(r'qsTr\(\s*(["\'])', text):
-        q = m.group(1)
-        i = j = m.end()
-        while j < len(text) and text[j] != q:
-            j += 2 if text[j] == '\\' else 1
-        ctx = re.match(r'\s*,\s*"([^"]*)"\s*\)', text[j + 1:])
-        yield unescape(text[i:j]), ctx.group(1) if ctx else ''
-
-
-# tr("<Chinese text>", "off"): a C++ string with a disambiguation.
-CPP_DISAMBIGUATED = re.compile(r'\btr\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"([^"]*)"\s*\)')
-
-
-def cpp_literal_runs(text):
-    """Yield (prefix_before_run, joined_value) for each run of adjacent string literals."""
-    i, n = 0, len(text)
-    tokens = []  # (start, end, value)
+def blank_comments(text):
+    """Replace // and /* */ comments with spaces; keep string and character literals."""
+    out, i, n = [], 0, len(text)
     while i < n:
         if text.startswith('//', i):
             j = text.find('\n', i)
-            i = n if j < 0 else j
+            j = n if j < 0 else j
+            out.append(' ' * (j - i))
+            i = j
             continue
         if text.startswith('/*', i):
             j = text.find('*/', i + 2)
-            i = n if j < 0 else j + 2
+            j = n if j < 0 else j + 2
+            out.append(re.sub(r'[^\n]', ' ', text[i:j]))
+            i = j
             continue
-        if text[i] == "'":
-            j = i + 1
-            while j < n and text[j] != "'":
+        if text[i] in '"\'':
+            q, j = text[i], i + 1
+            while j < n and text[j] != q and text[j] != '\n':
                 j += 2 if text[j] == '\\' else 1
+            out.append(text[i:j + 1])
             i = j + 1
             continue
-        if text[i] == '"':
-            start = i
-            if i >= 1 and text[i - 1] == 'L':
-                start = i - 1
-            elif i >= 2 and text[i - 2:i] == 'u8':
-                start = i - 2
-            if text[start - 1:start] == 'R' or text[i - 1:i] == 'R':
-                j = text.find(')"', i)
-                i = n if j < 0 else j + 2
-                continue
-            j = i + 1
-            while j < n and text[j] != '"':
-                j += 2 if text[j] == '\\' else 1
-            tokens.append((start, j + 1, unescape(text[i + 1:j])))
-            i = j + 1
-            continue
+        out.append(text[i])
         i += 1
-    run = []
-    for tok in tokens:
-        if run and re.fullmatch(r'\s*', text[run[-1][1]:tok[0]]):
-            run.append(tok)
+    return ''.join(out)
+
+
+LITERAL = re.compile(r'\s*(?:u8|L)?"((?:[^"\\\n]|\\.)*)"')
+
+
+def literal_run(text, pos):
+    """Join adjacent string literals starting at pos. Returns (value, end) or (None, pos)."""
+    parts = []
+    while True:
+        m = LITERAL.match(text, pos)
+        if not m:
+            break
+        parts.append(unescape(m.group(1)))
+        pos = m.end()
+    return (''.join(parts), pos) if parts else (None, pos)
+
+
+def call_strings(text, opener):
+    """Yield (source, ctx) for every opener("source"[, "ctx"]) call with literal arguments."""
+    for m in opener.finditer(text):
+        value, end = literal_run(text, m.end())
+        if value is None:
             continue
-        if run:
-            yield text[max(0, run[0][0] - 60):run[0][0]], ''.join(t[2] for t in run)
-        run = [tok]
-    if run:
-        yield text[max(0, run[0][0] - 60):run[0][0]], ''.join(t[2] for t in run)
+        ctx = ''
+        comma = re.match(r'\s*,', text[end:])
+        if comma:
+            extra, _ = literal_run(text, end + comma.end())
+            ctx = extra or ''
+        yield value, ctx
 
 
-LOG_CALL = re.compile(r'(log::(info|warn|error|debug)|logUi|lumivo::log::\w+)\(\s*"[^"]*",\s*(std::format\()?\s*$')
+QML_TR = re.compile(r'\bqsTr\s*\(')
+CPP_TR = re.compile(r'(?<![\w.])(?:\w+::)?tr\s*\(')
+CPP_TRANSLATE = re.compile(r'\btranslate\s*\(\s*"(?:[^"\\\n]|\\.)*"\s*,')
 
 
 def collect():
+    """Map (en, ctx) -> first source file that uses it."""
     found = {}
 
     def add(s, where, ctx=''):
-        if s and HAN.search(s):
+        if s:
             found.setdefault((s, ctx), where)
 
-    for f in sorted((ROOT / 'qml/Lumivo').glob('*.qml')):
-        for s, ctx in qml_strings(f.read_text(encoding='utf-8')):
-            add(s, 'qml/' + f.name, ctx)
-    cpp = list((ROOT / 'src/ui').rglob('*.cpp')) + list((ROOT / 'apps/lumivo-qml').glob('*.cpp'))
-    # The bridge's private state/default strings moved out of its translation
-    # unit. Keep collecting exactly that source alongside its domain modules.
-    cpp += [ROOT / 'src/ui/QmlPlayerBridge_p.h']
-    # The live status words ("normal" / "output below target" / ...) come from this header and
-    # are shown through uiText() in the status bar.
-    cpp += [ROOT / 'apps/lumivo/ui/LiveStatusHistory.h']
-    for d in ('engine', 'source', 'gfx', 'pipeline', 'moonlight', 'xbox', 'remoteplay', 'sink', 'media', 'ngx', 'base'):
-        cpp += list((ROOT / 'src' / d).rglob('*.cpp'))
-        # Default member values (a status set in a class body) live in the headers.
-        cpp += list((ROOT / 'include/lumivo' / d).rglob('*.h'))
+    qml_root = ROOT / 'qml/Lumivo'
+    for f in sorted((ROOT / 'qml').rglob('*.qml')):
+        # Existing entries name QML sources relative to qml/Lumivo as "qml/<file>".
+        rel = f.relative_to(qml_root if f.is_relative_to(qml_root) else ROOT / 'qml').as_posix()
+        text = blank_comments(f.read_text(encoding='utf-8'))
+        for s, ctx in call_strings(text, QML_TR):
+            add(s, 'qml/' + rel, ctx)
+    cpp = []
+    for d in ('src', 'apps', 'include'):
+        for pattern in ('*.cpp', '*.h', '*.hpp'):
+            cpp += (ROOT / d).rglob(pattern)
     for f in sorted(set(cpp)):
         rel = f.relative_to(ROOT).as_posix()
-        source_text = f.read_text(encoding='utf-8', errors='replace')
-        for m in CPP_DISAMBIGUATED.finditer(source_text):
-            add(unescape(m.group(1)), rel, m.group(2))
-        for before, value in cpp_literal_runs(source_text):
-            # Logs and inline bilingual startup messages bypass translation.
-            if LOG_CALL.search(before) or before.rstrip().endswith('/* i18n: bilingual */'):
-                continue
-            add(value, rel)
+        text = blank_comments(f.read_text(encoding='utf-8', errors='replace'))
+        for opener in (CPP_TR, CPP_TRANSLATE):
+            for s, ctx in call_strings(text, opener):
+                add(s, rel, ctx)
     return found
 
 
@@ -152,57 +159,102 @@ def placeholders(s):
     return (len(re.findall(r'\{[^{}]*\}', s)), sorted(set(re.findall(r'%\d', s))))
 
 
+def load_catalog():
+    """Return (entries, newline, errors); errors are fatal catalog problems."""
+    if not CATALOG.is_file():
+        return [], '\n', [f'{CATALOG.relative_to(ROOT).as_posix()} does not exist']
+    try:
+        with CATALOG.open(encoding='utf-8', newline='') as stream:
+            raw = stream.read()
+        document = json.loads(raw)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return [], '\n', [f'catalog is not valid UTF-8 JSON: {exc}']
+    newline = '\r\n' if '\r\n' in raw else '\n'
+    if not isinstance(document, dict) or not isinstance(document.get('entries'), list):
+        return [], newline, ['catalog must be an object with an "entries" list']
+    errors, seen = [], {}
+    for i, e in enumerate(document['entries']):
+        where = f'entry {i}'
+        if not isinstance(e, dict):
+            errors.append(f'{where}: not an object')
+            continue
+        if not isinstance(e.get(SOURCE), str) or not e[SOURCE]:
+            errors.append(f'{where}: missing or empty "{SOURCE}"')
+            continue
+        where = f'entry {i} {e[SOURCE]!r}'
+        retired = [k for k in RETIRED if k in e]
+        if retired:
+            errors.append(f'{where}: retired field(s) {", ".join(retired)}')
+        for k in ('ctx', 'src', *LANGS):
+            if k in e and not isinstance(e[k], str):
+                errors.append(f'{where}: "{k}" must be a string')
+        ctx = e.get('ctx', '')
+        key = (e[SOURCE], ctx if isinstance(ctx, str) else '')
+        if key in seen:
+            errors.append(f'{where}: duplicate of entry {seen[key]}' + (f' (ctx={key[1]!r})' if key[1] else ''))
+        else:
+            seen[key] = i
+        for lang in LANGS:
+            t = e.get(lang)
+            if isinstance(t, str) and t and placeholders(t) != placeholders(e[SOURCE]):
+                errors.append(f'{where}: placeholder mismatch [{lang}] -> {t!r}')
+    return document['entries'], newline, errors
+
+
+def new_entry(key, src):
+    en, ctx = key
+    e = {SOURCE: en}
+    if ctx:
+        e['ctx'] = ctx
+    e['src'] = src
+    for lang in LANGS:
+        e[lang] = ''
+    return e
+
+
 def main():
-    old = {}
-    if CATALOG.exists():
-        for e in json.loads(CATALOG.read_text(encoding='utf-8')).get('entries', []):
-            old[(e['zh'], e.get('ctx', ''))] = e
+    # CI consoles may use a legacy code page; never fail while printing a translation.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8', errors='backslashreplace')
+    check = '--check' in sys.argv
+    entries, newline, errors = load_catalog()
+    for message in errors:
+        print(f'error: {message}')
+    if errors:
+        print(f'catalog errors={len(errors)}; nothing written')
+        sys.exit(1)
     found = collect()
-    entries = []
-    for key in sorted(found):
-        zh, ctx = key
-        e = {'zh': zh}
-        if ctx:
-            e['ctx'] = ctx
-        e['src'] = found[key]
-        for lang in LANGS:
-            e[lang] = old.get(key, {}).get(lang, '')
-        if old.get(key, {}).get('note'):
-            e['note'] = old[key]['note']
-        entries.append(e)
-    problems = 0
-    missing = {lang: 0 for lang in LANGS}
-    for e in entries:
-        want = placeholders(e['zh'])
-        for lang in LANGS:
-            t = e[lang]
-            if not t:
-                missing[lang] += 1
-                continue
-            if placeholders(t) != want:
-                problems += 1
-                print(f'placeholder mismatch [{lang}] {e["zh"]!r} -> {t!r}')
-    added = sorted(set(found) - set(old))
-    dropped = sorted(set(old) - set(found))
-    print(f'entries={len(entries)} added={len(added)} dropped={len(dropped)} missing={missing} placeholder problems={problems}')
-    if '--check' in sys.argv:
-        # A check must fail on anything that leaves a language showing Chinese: a source
-        # string the catalog does not have yet, a stale entry, or an empty translation.
-        # (Until 2026-11-29 it failed only on placeholder mismatches, so "0 missing" was
-        # reported while SettingsPage.qml:240 had no translations in 9 languages.)
-        for zh, ctx in added[:20]:
-            print(f'not in catalog: {zh!r}' + (f' ctx={ctx!r}' if ctx else ''))
-        for zh, ctx in dropped[:20]:
-            print(f'stale catalog entry: {zh!r}' + (f' ctx={ctx!r}' if ctx else ''))
-        shown = 0
-        for e in entries:
-            gaps = [lang for lang in LANGS if not e[lang]]
-            if gaps and (e['zh'], e.get('ctx', '')) not in set(added) and shown < 20:
-                shown += 1
-                print(f'missing {",".join(gaps)}: {e["zh"]!r}')
-        sys.exit(1 if problems or added or dropped or any(missing.values()) else 0)
+    keys = {(e[SOURCE], e.get('ctx', '')) for e in entries}
+    # The runtime ignores the context, so a string already present under another
+    # context is shown translated and does not need a second entry.
+    texts = {e[SOURCE] for e in entries}
+    added = sorted(k for k in found if k not in keys and k[0] not in texts)
+    not_collected = len(keys - set(found))
+    missing = {lang: sum(1 for e in entries if not e.get(lang)) for lang in LANGS}
+    print(f'entries={len(entries)} collected={len(found)} not_in_catalog={len(added)} '
+          f'not_collected={not_collected} missing={missing}')
+    if check:
+        for en, ctx in added[:SHOWN]:
+            print(f'warning: not in catalog: {en!r}' + (f' ctx={ctx!r}' if ctx else '')
+                  + f' ({found[(en, ctx)]})')
+        if len(added) > SHOWN:
+            print(f'warning: ... {len(added) - SHOWN} more strings not in catalog')
+        gaps = [(e, [lang for lang in LANGS if not e.get(lang)]) for e in entries]
+        gaps = [(e, langs) for e, langs in gaps if langs]
+        for e, langs in gaps[:SHOWN]:
+            print(f'warning: missing {",".join(langs)}: {e[SOURCE]!r}')
+        if len(gaps) > SHOWN:
+            print(f'warning: ... {len(gaps) - SHOWN} more entries with missing translations')
+        print('catalog OK')
+        return
+    merged = entries + [new_entry(k, found[k]) for k in added]
+    merged.sort(key=lambda e: (e[SOURCE], e.get('ctx', '')))
+    text = json.dumps({'entries': merged}, ensure_ascii=False, indent=1) + '\n'
     CATALOG.parent.mkdir(exist_ok=True)
-    CATALOG.write_text(json.dumps({'entries': entries}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    with CATALOG.open('w', encoding='utf-8', newline='') as stream:
+        stream.write(text.replace('\n', newline))
+    print(f'wrote {len(merged)} entries ({len(added)} added)')
 
 
 if __name__ == '__main__':

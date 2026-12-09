@@ -1,4 +1,5 @@
 """Packed NPC storage must preserve SQLite order, hot hashes, ranges and evidence."""
+from contextlib import closing
 from dataclasses import asdict
 from pathlib import Path
 import gc
@@ -14,7 +15,7 @@ import numpy as np
 
 from gamesub.config import Config
 from gamesub.fingerprint import Library
-from gamesub.npc_native import open_npc_library
+from gamesub.npc_native import _backend, open_npc_library
 
 
 def packed_index(db,cfg):
@@ -51,7 +52,12 @@ class NpcPackedTests(unittest.TestCase):
         if self.native is not None:self.native.close()
         self.native=self.index=None;self.base.close();gc.collect();self.temp.cleanup()
 
+    def require_native(self):
+        # Without the C++ DLL, open_npc_library falls back to the Python CompactLibrary.
+        if _backend() is None:self.skipTest('Build the native NPC backend (gamesub_compat)')
+
     def open(self,index=None):
+        self.require_native()
         self.native=open_npc_library(self.meta,self.cfg,index=index or self.index)
         if self.native is None:self.skipTest('Build the native NPC backend')
         return self.native
@@ -100,7 +106,7 @@ class NpcPackedTests(unittest.TestCase):
         from gamesub.compact_postings import build
         folder=self.root/'building'
         meta=build(self.path,folder,self.cfg,hashlib.sha256(self.path.read_bytes()).hexdigest(),full_postings=True)
-        with sqlite3.connect(self.meta)as db:
+        with closing(sqlite3.connect(self.meta))as db,db:
             db.execute("INSERT INTO meta VALUES('npc_postings','npc.postings.index.json')")
         meta.update(binding='metadata_sha256',metadata_bytes=self.meta.stat().st_size,
                     metadata_sha256=hashlib.sha256(self.meta.read_bytes()).hexdigest())
@@ -116,6 +122,7 @@ class NpcPackedTests(unittest.TestCase):
         resource,=load_resources(path)
         self.assertEqual(resource.backend,'compact')
         self.assertEqual(resource.index,(self.root/'npc.postings.index.json').resolve())
+        self.require_native()
         self.native=resource.open()
         self.assertEqual(type(self.native).__name__,'NativeNpcLibrary')
         self.assertIsNotNone(self.native.index)
