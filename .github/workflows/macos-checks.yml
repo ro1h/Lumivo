@@ -16,11 +16,12 @@ permissions:
 env:
   QT_VERSION: '6.8.3'
 jobs:
-  # The Metal / MetalFX engine on a real Apple Silicon runner: kernels against a
-  # CPU reference, then GPU time per backend. Fast: no Qt needed.
-  macos-metal-engine:
+  # One Apple Silicon job: the Metal / MetalFX engine (kernels against a CPU
+  # reference, GPU time per backend), then Lumivo.app (build, unit tests,
+  # end-to-end playback per engine, DMG, packaged-app start, QML tests).
+  macos:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:
@@ -57,15 +58,8 @@ jobs:
             bench.txt
           if-no-files-found: ignore
 
-  macos-portable:
-    # One Apple Silicon runner at a time: two at once were not being assigned.
-    needs: macos-metal-engine
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
-        with:
-          persist-credentials: false
+      # --- Lumivo.app: same job, because a second Apple Silicon job was never
+      # assigned a runner (GitHub capacity).
       - name: Install Qt ${{ env.QT_VERSION }}
         uses: jurplel/install-qt-action@d325aaf2a8baeeda41ad0b5d39f84a6af9bcf005 # v4.3.0
         with:
@@ -74,8 +68,6 @@ jobs:
           target: desktop
           arch: clang_64
           cache: false
-      - name: Install Ninja
-        run: brew install ninja
       - name: Configure
         run: cmake -S . -B out/mac -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
       - name: Build
