@@ -92,6 +92,18 @@ jobs:
             LUMIVO_SMOKE_TEST=5 LUMIVO_SMOKE_OPEN="$RUNNER_TEMP/clip.mp4" LUMIVO_SMOKE_TARGET=2560x1440 LUMIVO_SMOKE_ENGINE=$engine               limit 60 out/mac/macos/Lumivo.app/Contents/MacOS/Lumivo > "smoke-$engine.txt" 2>&1 || status=1
             grep -E "^SMOKE" "smoke-$engine.txt" | cut -c1-1500 | sed "s/^/::notice::engine $engine /" || true
             grep -vE "^SMOKE" "smoke-$engine.txt" | grep -iE "error|warning|fail" | head -15 | sed 's/^/::warning::/' || true
+            # The requested engine and size must be what actually ran (0 Automatic and
+            # 1 MetalFX both mean MetalFX here: the runner has it).
+            case $engine in 0|1) want=MetalFX;; 2) want="Metal ";; esac
+            python3 - "smoke-$engine.txt" "$want" <<'PY' || status=1
+          import json, sys
+          line = next(l for l in open(sys.argv[1]) if l.startswith("SMOKE "))
+          r = json.loads(line[6:])
+          ok = r["outputWidth"] == 2560 and r["outputHeight"] == 1440 and r["engine"].startswith(sys.argv[2])
+          print(("" if ok else "::error::") + f"engine {r['engine']}, output {r['outputWidth']}x{r['outputHeight']}, "
+                f"{r['processedFps']:.1f} fps upscaled, GPU {r['gpuMs']:.2f} ms, dropped {r['droppedFrames']}")
+          sys.exit(0 if ok else 1)
+          PY
           done
           LUMIVO_SMOKE_TEST=4 LUMIVO_SMOKE_OPEN="$RUNNER_TEMP/clip.mp4" LUMIVO_SMOKE_TARGET=2560x1440 LUMIVO_SMOKE_COMPARE=1             limit 60 out/mac/macos/Lumivo.app/Contents/MacOS/Lumivo > smoke-compare.txt 2>&1 || status=1
           grep -E "^SMOKE" smoke-compare.txt | sed 's/^/::notice::before-after /' || true
@@ -101,7 +113,7 @@ jobs:
         shell: bash
         run: |
           VERSION=$(sed -nE 's/^project\(lumivo VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
-          if ! scripts/release/package-macos.sh out/mac "$QT_ROOT_DIR" "$VERSION-ci.${GITHUB_SHA::7}" dist > package.log 2>&1; then
+          if ! bash scripts/release/package-macos.sh out/mac "$QT_ROOT_DIR" "$VERSION-ci.${GITHUB_SHA::7}" dist > package.log 2>&1; then
             tail -60 package.log | paste -sd'~' - | fold -w 3500 | sed 's/^/::error::/'
             exit 1
           fi

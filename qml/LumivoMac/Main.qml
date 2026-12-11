@@ -68,6 +68,14 @@ Window {
         return [0, 0]
     }
 
+    // Automated smoke test (apps/lumivo-mac/main.mm): fixed engine and output size.
+    // Assigning here replaces the bindings without touching the saved settings.
+    function applySmokeSettings(engineIndex, width, height, compare) {
+        if (engineIndex >= 0) video.engine = engineIndex
+        if (width > 0 && height > 0) { video.targetWidth = width; video.targetHeight = height }
+        if (compare) video.compare = true
+    }
+
     function openUrl(url) {
         if (!video.openFile(url)) return
         const s = String(url)

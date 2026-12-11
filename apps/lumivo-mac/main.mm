@@ -76,13 +76,13 @@ QtObject {
         if (auto* window = qobject_cast<QQuickWindow*>(rootObject); !video && window)
             video = window->contentItem()->findChild<MacVideoItem*>(QStringLiteral("mac-video"));
         if (!video) { std::fprintf(stderr, "SMOKE no video item\n"); return 2; }
-        if (qEnvironmentVariableIsSet("LUMIVO_SMOKE_ENGINE")) video->setEngine(qEnvironmentVariableIntValue("LUMIVO_SMOKE_ENGINE"));
-        if (qEnvironmentVariableIsSet("LUMIVO_SMOKE_COMPARE")) video->setCompare(true);
-        // A fixed target ("2560x1440") makes the run upscale whatever the window size.
-        if (const QStringList target = qEnvironmentVariable("LUMIVO_SMOKE_TARGET").split(QLatin1Char('x')); target.size() == 2) {
-            video->setTargetWidth(target[0].toInt());
-            video->setTargetHeight(target[1].toInt());
-        }
+        // Through QML, so the window's bindings (engine, output size) do not undo it.
+        const QStringList target = qEnvironmentVariable("LUMIVO_SMOKE_TARGET").split(QLatin1Char('x'));
+        QMetaObject::invokeMethod(rootObject, "applySmokeSettings",
+            Q_ARG(QVariant, qEnvironmentVariableIsSet("LUMIVO_SMOKE_ENGINE") ? qEnvironmentVariableIntValue("LUMIVO_SMOKE_ENGINE") : -1),
+            Q_ARG(QVariant, target.size() == 2 ? target[0].toInt() : 0),
+            Q_ARG(QVariant, target.size() == 2 ? target[1].toInt() : 0),
+            Q_ARG(QVariant, qEnvironmentVariableIsSet("LUMIVO_SMOKE_COMPARE")));
         const QString file = qEnvironmentVariable("LUMIVO_SMOKE_OPEN");
         if (!file.isEmpty() && !video->openFile(QUrl::fromLocalFile(file))) {
             std::fprintf(stderr, "SMOKE cannot open %s: %s\n", qPrintable(file), qPrintable(video->error()));
