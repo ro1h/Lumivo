@@ -134,7 +134,12 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: |
           cd out/mac/macos
-          ./lumivo_qml_quick_tests -o results.txt,txt -o -,txt
+          status=0
+          ./lumivo_qml_quick_tests -o results.txt,txt > /dev/null 2>&1 || status=$?
+          # Each failure with the two lines after it (location, actual/expected).
+          grep -A3 "^FAIL!" results.txt | paste -sd'~' - | fold -w 3500 | sed 's/^/::error::/' || true
+          grep "^Totals" results.txt | sed 's/^/::notice::QML /'
+          exit $status
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
