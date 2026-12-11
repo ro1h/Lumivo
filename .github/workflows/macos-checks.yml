@@ -1,7 +1,7 @@
 name: macOS portable checks
-# The player is Direct3D 12 and Windows-only. This job builds and tests what is
-# portable today (docs/MACOS_BUILD.md): the arithmetic/diagnostics unit tests and
-# the QML interface through Qt Quick Test. It ships nothing.
+# Native Apple Silicon build (docs/MACOS_BUILD.md): the Metal / MetalFX engine
+# checks and benchmark, Lumivo.app with an end-to-end playback test per engine,
+# the DMG (uploaded as an artifact, never published), and the QML tests.
 on:
   push:
     branches: [main]
