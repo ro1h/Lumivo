@@ -20,16 +20,42 @@ enable_language(OBJCXX)
 add_library(lumivo_mac_engine STATIC
   "${LUMIVO_ROOT}/src/mac/MacHardware.mm"
   "${LUMIVO_ROOT}/src/mac/MetalUpscaler.mm"
-  "${LUMIVO_ROOT}/src/mac/MetalFxUpscaler.mm")
+  "${LUMIVO_ROOT}/src/mac/MetalFxUpscaler.mm"
+  "${LUMIVO_ROOT}/src/mac/CoreMlUpscaler.mm")
 target_include_directories(lumivo_mac_engine PUBLIC "${LUMIVO_ROOT}/src")
 target_compile_options(lumivo_mac_engine PUBLIC -fobjc-arc)
 target_link_libraries(lumivo_mac_engine PUBLIC
-  "-framework Foundation" "-framework Metal" "-framework MetalFX")
+  "-framework Foundation" "-framework Metal" "-framework MetalFX" "-framework CoreML"
+  "-framework CoreVideo" "-framework QuartzCore")
+
+# Core ML AI model: a .mlpackage made by tools/coreml/convert_realesrgan.py
+# (CI does this). Compiled here with coremlc and shipped in the app; without
+# it the build works and the AI engine is simply not offered.
+set(LUMIVO_COREML_MODEL "" CACHE PATH "RealESRGAN-general-x4v3.mlpackage to compile into Lumivo.app")
+set(LUMIVO_COREML_COMPILED "")
+if(LUMIVO_COREML_MODEL)
+  if(NOT EXISTS "${LUMIVO_COREML_MODEL}")
+    message(FATAL_ERROR "LUMIVO_COREML_MODEL does not exist: ${LUMIVO_COREML_MODEL}")
+  endif()
+  set(LUMIVO_COREML_COMPILED "${CMAKE_CURRENT_BINARY_DIR}/models/RealESRGAN-general-x4v3.mlmodelc")
+  file(GLOB_RECURSE _coreml_inputs "${LUMIVO_COREML_MODEL}/*")
+  add_custom_command(OUTPUT "${LUMIVO_COREML_COMPILED}/coremldata.bin"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/models"
+    COMMAND xcrun coremlcompiler compile "${LUMIVO_COREML_MODEL}" "${CMAKE_CURRENT_BINARY_DIR}/models"
+    DEPENDS ${_coreml_inputs}
+    COMMENT "Compiling the Core ML model"
+    VERBATIM)
+  add_custom_target(lumivo_coreml_model ALL DEPENDS "${LUMIVO_COREML_COMPILED}/coremldata.bin")
+endif()
 
 # Correctness checks and the backend benchmark; needs a Metal GPU to run.
 add_executable(lumivo_mac_upscale_bench "${LUMIVO_ROOT}/tools/mac_upscale_bench/main.mm")
 target_link_libraries(lumivo_mac_upscale_bench PRIVATE lumivo_mac_engine
   "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo")
+if(TARGET lumivo_coreml_model)
+  # The bench finds the compiled model next to itself (models/).
+  add_dependencies(lumivo_mac_upscale_bench lumivo_coreml_model)
+endif()
 
 lumivo_portable_test(lumivo_edid_peak_tests "${LUMIVO_ROOT}/tests/unit/EdidPeakTests.cpp")
 lumivo_portable_test(lumivo_dovi_cm4_trim_tests "${LUMIVO_ROOT}/tests/unit/DoviCm4TrimTests.cpp")
@@ -105,4 +131,10 @@ if(TARGET Qt6::Quick)
     COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_BUNDLE_CONTENT_DIR:Lumivo>/Resources/qml"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${LUMIVO_ROOT}/qml/Lumivo" "$<TARGET_BUNDLE_CONTENT_DIR:Lumivo>/Resources/qml/Lumivo"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${LUMIVO_ROOT}/qml/LumivoMac" "$<TARGET_BUNDLE_CONTENT_DIR:Lumivo>/Resources/qml/LumivoMac")
+  if(LUMIVO_COREML_COMPILED)
+    add_dependencies(Lumivo lumivo_coreml_model)
+    add_custom_command(TARGET Lumivo POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_BUNDLE_CONTENT_DIR:Lumivo>/Resources/models"
+      COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_BINARY_DIR}/models" "$<TARGET_BUNDLE_CONTENT_DIR:Lumivo>/Resources/models")
+  endif()
 endif()

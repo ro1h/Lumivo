@@ -40,6 +40,7 @@ class MacVideoItem : public QQuickItem {
     Q_PROPERTY(qreal duration READ duration NOTIFY statsChanged)
     Q_PROPERTY(QVariantMap stats READ stats NOTIFY statsChanged)
     Q_PROPERTY(bool metalFxAvailable READ metalFxAvailable NOTIFY hardwareChanged)
+    Q_PROPERTY(bool aiAvailable READ aiAvailable NOTIFY hardwareChanged)
     Q_PROPERTY(QVariantMap hardware READ hardware NOTIFY hardwareChanged)
 
 public:
@@ -73,6 +74,7 @@ public:
     qreal duration() const;
     QVariantMap stats() const { return stats_; }
     bool metalFxAvailable() const { return hardware_.value(QStringLiteral("metalFx")).toBool(); }
+    bool aiAvailable() const { return hardware_.value(QStringLiteral("coreMl")).toBool(); }
     QVariantMap hardware() const { return hardware_; }
 
     Q_INVOKABLE bool openFile(const QUrl& url);

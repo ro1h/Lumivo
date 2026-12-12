@@ -247,7 +247,10 @@ std::unique_ptr<Upscaler> makeUpscaler(id<MTLDevice> device, const UpscaleSettin
                                        MTLPixelFormat inputFormat, std::string* error) {
     Backend wanted = settings.backend;
     if (wanted == Backend::CoreML) {
-        if (error) *error = "Core ML AI is not built yet; using Metal";
+        std::string aiError;
+        auto ai = makeCoreMlUpscaler(device, settings.quality, inputWidth, inputHeight, outputWidth, outputHeight, &aiError);
+        if (ai) return ai;
+        if (error) *error = "Core ML AI unavailable (" + aiError + "); using Metal";
         wanted = Backend::Metal;
     }
     if (wanted == Backend::Automatic || wanted == Backend::MetalFX) {

@@ -21,6 +21,11 @@ APP="$STAGE/Lumivo.app"
 for f in LICENSE NOTICE.md THIRD_PARTY_NOTICES.md; do
   [ -f "$ROOT/$f" ] && cp "$ROOT/$f" "$APP/Contents/Resources/"
 done
+# The AI model's licence (BSD-3-Clause) ships with the model.
+if [ -d "$APP/Contents/Resources/models" ]; then
+  mkdir -p "$APP/Contents/Resources/licenses"
+  cp "$ROOT/third_party/realesrgan/LICENSE" "$APP/Contents/Resources/licenses/Real-ESRGAN_BSD-3-Clause.txt"
+fi
 
 # Qt frameworks and QML plugins into the bundle: users need no Qt, Homebrew or Xcode.
 "$QT/bin/macdeployqt" "$APP" -qmldir="$ROOT/qml" -always-overwrite -verbose=1

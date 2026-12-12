@@ -90,7 +90,7 @@ MacVideoItem::MacVideoItem(QQuickItem* parent) : QQuickItem(parent), sink_(std::
         {QStringLiteral("performanceCores"), hw.performanceCores}, {QStringLiteral("efficiencyCores"), hw.efficiencyCores},
         {QStringLiteral("memoryGB"), double(hw.memoryBytes) / (1024.0 * 1024 * 1024)},
         {QStringLiteral("appleGpuFamily"), hw.appleGpuFamily}, {QStringLiteral("metal3"), hw.metal3},
-        {QStringLiteral("metalFx"), hw.metalFx}, {QStringLiteral("coreMl"), false},
+        {QStringLiteral("metalFx"), hw.metalFx}, {QStringLiteral("coreMl"), coreMlAvailable()},
         {QStringLiteral("osSupported"), hw.osAtLeast14}};
     statsTimer_.setInterval(500);
     connect(&statsTimer_, &QTimer::timeout, this, &MacVideoItem::refreshStats);
@@ -335,11 +335,13 @@ QSGNode* MacVideoItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
             CVPixelBufferRef held = buffer;
             std::shared_ptr<StatsSink> sink = sink_;
             const bool counted = ok;
+            // Core ML time (Neural Engine) is outside the GPU timestamps: add it.
+            const double extraMs = ok && rs.upscaler ? rs.upscaler->lastExtraMs() : 0.0;
             [cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
                 CFRelease(textureRef);
                 CVPixelBufferRelease(held);
                 if (!counted || done.status != MTLCommandBufferStatusCompleted) return;
-                const double gpuMs = (done.GPUEndTime - done.GPUStartTime) * 1000.0;
+                const double gpuMs = (done.GPUEndTime - done.GPUStartTime) * 1000.0 + extraMs;
                 QMutexLocker lock(&sink->mutex);
                 sink->gpuMsSum += gpuMs;
                 sink->latencyMsSum += (CACurrentMediaTime() - now) * 1000.0;

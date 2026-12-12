@@ -366,13 +366,13 @@ Window {
                     VSelect {
                         objectName: "mac-engine"
                         implicitWidth: 170
-                        // Core ML AI joins this list once its model ships; it is not offered before.
+                        // AI (Core ML) is listed only when this build carries the model.
                         options: [
                             { id: "0", label: qsTr("Automatic") },
                             { id: "1", label: qsTr("MetalFX"), disabled: !video.metalFxAvailable },
                             { id: "2", label: qsTr("Metal") }
-                        ]
-                        value: options[Math.min(settings.engine, 2)].label
+                        ].concat(video.aiAvailable ? [{ id: "3", label: qsTr("AI (Core ML)"), note: qsTr("Real-ESRGAN") }] : [])
+                        value: (options.find(o => Number(o.id) === settings.engine) || options[0]).label
                         onPicked: id => settings.engine = Number(id)
                     }
                 }
@@ -380,6 +380,7 @@ Window {
                     Layout.fillWidth: true
                     text: settings.engine === 0 ? qsTr("Automatic uses MetalFX when this Mac has it, otherwise Metal, and lowers the quality preset when the GPU runs out of time.")
                         : settings.engine === 1 ? qsTr("MetalFX spatial: Apple's GPU upscaler. Fastest; lowest latency for games and capture cards.")
+                        : settings.engine === 3 && video.aiAvailable ? qsTr("AI: Real-ESRGAN on the Neural Engine restores detail in soft or compressed video. Much slower than the GPU engines: for films and clips more than for games. The preset sets how much of the picture the model sees.")
                         : qsTr("Metal: Lumivo's own GPU filters. Pick speed or sharpness with the preset below.")
                     color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: Theme.fsSmall; wrapMode: Text.WordWrap
                 }
@@ -391,16 +392,22 @@ Window {
                     Layout.fillWidth: true
                     label: qsTr("Quality preset")
                     hint: video.hasSource && video.stats.effectiveQuality !== undefined && video.stats.effectiveQuality < settings.quality
-                        ? qsTr("Lowered to %1 to keep up (adaptive performance).").arg(["Performance", "Balanced", "Quality"][video.stats.effectiveQuality]) : ""
+                        ? qsTr("Lowered to %1 to keep up (adaptive performance).").arg(["Performance", "Balanced", "Quality", "Ultra"][video.stats.effectiveQuality]) : ""
                     VSelect {
                         objectName: "mac-quality"
                         implicitWidth: 170
-                        options: [
+                        readonly property bool ai: settings.engine === 3 && video.aiAvailable
+                        options: ai ? [
+                            { id: "0", label: qsTr("Performance"), note: qsTr("model at 480 × 270") },
+                            { id: "1", label: qsTr("Balanced"), note: qsTr("model at 640 × 360") },
+                            { id: "2", label: qsTr("Quality"), note: qsTr("model at 960 × 540") },
+                            { id: "3", label: qsTr("Ultra"), note: qsTr("model at 1280 × 720 · slowest") }
+                        ] : [
                             { id: "0", label: qsTr("Performance"), note: qsTr("Catmull-Rom · fastest") },
                             { id: "1", label: qsTr("Balanced"), note: qsTr("Lanczos-2") },
                             { id: "2", label: qsTr("Quality"), note: qsTr("Lanczos-3, anti-ringing") }
                         ]
-                        value: options[Math.min(settings.quality, 2)].label
+                        value: options[Math.min(settings.quality, options.length - 1)].label
                         onPicked: id => settings.quality = Number(id)
                     }
                 }

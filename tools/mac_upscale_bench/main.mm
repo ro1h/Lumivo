@@ -162,7 +162,8 @@ bool run(Upscaler& upscaler, id<MTLCommandQueue> queue, id<MTLTexture> in, id<MT
     [cb commit];
     [cb waitUntilCompleted];
     if (cb.status != MTLCommandBufferStatusCompleted) return false;
-    if (gpuMs) *gpuMs = (cb.GPUEndTime - cb.GPUStartTime) * 1000.0;
+    // Plus time outside the command buffer (Core ML on the Neural Engine).
+    if (gpuMs) *gpuMs = (cb.GPUEndTime - cb.GPUStartTime) * 1000.0 + upscaler.lastExtraMs();
     return true;
 }
 
@@ -286,10 +287,40 @@ int main(int argc, char** argv) {
         // Fallbacks and guards.
         {
             std::string note;
-            auto coreml = makeUpscaler(device, {Backend::CoreML, Quality::Balanced, 0.3f}, 1280, 720, 1920, 1080,
+            if (coreMlAvailable()) {
+                // The AI path end to end: Metal resample in, Real-ESRGAN, Metal resample out.
+                auto px = makePattern(1280, 720);
+                id<MTLTexture> in = makeInput(device, px, 1280, 720);
+                auto ai = makeUpscaler(device, {Backend::CoreML, Quality::Balanced, 0.0f}, 1280, 720, 2560, 1440,
                                        MTLPixelFormatBGRA8Unorm, &note);
-            check(coreml && coreml->backend() == Backend::Metal && !note.empty(),
-                  "Core ML (not built yet) falls back to Metal and says so: " + note);
+                check(ai && ai->backend() == Backend::CoreML, "Core ML AI loads: " + (ai ? ai->description() : note));
+                auto lz = makeMetalUpscaler(device, Quality::Balanced, 0.0f, &error);
+                id<MTLTexture> a = makeOutputTexture(device, 2560, 1440), b = makeOutputTexture(device, 2560, 1440);
+                const bool ok = ai && ai->backend() == Backend::CoreML && lz && run(*ai, queue, in, a) && run(*lz, queue, in, b);
+                const auto aiPixels = ok ? readback(device, queue, a) : std::vector<uint8_t>();
+                const double psnr = ok ? psnrRgb(aiPixels, readback(device, queue, b)) : 0;
+                // Mean per channel: a red/blue swap or a blank output shows up here
+                // even where PSNR is forgiving.
+                double mean[3] = {0, 0, 0}, ref[3] = {0, 0, 0};
+                for (size_t i = 0; ok && i < aiPixels.size(); i += 4)
+                    for (int c = 0; c < 3; ++c) mean[c] += aiPixels[i + c];
+                for (size_t i = 0; i < px.size(); i += 4)
+                    for (int c = 0; c < 3; ++c) ref[c] += px[i + c];
+                double worst = 0;
+                for (int c = 0; ok && c < 3; ++c)
+                    worst = std::max(worst, std::abs(mean[c] / (aiPixels.size() / 4) - ref[c] / (px.size() / 4)));
+                char text[200];
+                std::snprintf(text, sizeof(text),
+                              "Core ML AI 720p -> 1440p shows the same picture (PSNR %.1f dB vs Lanczos-2, need >= 17; "
+                              "colour shift %.1f/255, need <= 8)", psnr, worst);
+                check(ok && psnr >= 17.0 && worst <= 8.0, text);
+            } else {
+                auto coreml = makeUpscaler(device, {Backend::CoreML, Quality::Balanced, 0.3f}, 1280, 720, 1920, 1080,
+                                           MTLPixelFormatBGRA8Unorm, &note);
+                check(coreml && coreml->backend() == Backend::Metal && !note.empty(),
+                      "Core ML without its model falls back to Metal and says so: " + note);
+                std::printf("SKIP  No Core ML model in this build: the AI checks did not run\n");
+            }
             note.clear();
             auto automatic = makeUpscaler(device, {Backend::Automatic, Quality::Balanced, 0.3f}, 1280, 720, 1920, 1080,
                                           MTLPixelFormatBGRA8Unorm, &note);
@@ -359,6 +390,41 @@ int main(int argc, char** argv) {
                 json << (firstResult ? "" : ",") << "{\"case\":\"" << combo.name << "\",\"engine\":\"" << config.name
                      << "\",\"medianMs\":" << median << ",\"p95Ms\":" << p95 << "}";
                 firstResult = false;
+            }
+        }
+        // Core ML AI: whole-frame time (GPU resamples + Neural Engine), fewer frames.
+        if (coreMlAvailable()) {
+            table << "\nCore ML AI (time per frame including the Neural Engine):\n\n"
+                  << "| Input -> output | Engine | ms median | ms p95 | fps |\n|---|---|---|---|---|\n";
+            const Combo aiCombos[] = {{"720p -> 1440p", 1280, 720, 2560, 1440}, {"1080p -> 4K", 1920, 1080, 3840, 2160}};
+            const Quality aiQualities[] = {Quality::Performance, Quality::Balanced, Quality::Quality, Quality::Ultra};
+            for (const Combo& combo : aiCombos) {
+                auto px = makePattern(combo.inW, combo.inH);
+                id<MTLTexture> in = makeInput(device, px, combo.inW, combo.inH);
+                id<MTLTexture> out = makeOutputTexture(device, combo.outW, combo.outH);
+                for (Quality quality : aiQualities) {
+                    std::string note;
+                    auto up = makeCoreMlUpscaler(device, quality, combo.inW, combo.inH, combo.outW, combo.outH, &note);
+                    if (!up) { check(false, std::string("Core ML ") + combo.name + ": " + note); continue; }
+                    std::vector<double> times;
+                    bool ok = true;
+                    const int count = std::min(frames, 15);
+                    for (int i = 0; i < 3 + count && ok; ++i) {
+                        double ms = 0;
+                        ok = run(*up, queue, in, out, &ms);
+                        if (i >= 3) times.push_back(ms);
+                    }
+                    if (!ok || times.empty()) { check(false, std::string("Core ML ") + combo.name + " ran"); continue; }
+                    std::sort(times.begin(), times.end());
+                    const double median = times[times.size() / 2];
+                    const double p95 = times[std::min(times.size() - 1, size_t(times.size() * 0.95))];
+                    char row[256];
+                    std::snprintf(row, sizeof(row), "| %s | %s %s | %.1f | %.1f | %.1f |\n", combo.name,
+                                  up->description().c_str(), qualityName(quality), median, p95, median > 0 ? 1000.0 / median : 0.0);
+                    table << row;
+                    json << ",{\"case\":\"" << combo.name << "\",\"engine\":\"Core ML " << qualityName(quality)
+                         << "\",\"medianMs\":" << median << ",\"p95Ms\":" << p95 << "}";
+                }
             }
         }
         json << "],\"thermalAfter\":\"" << thermalStateNow() << "\",\"failures\":" << failures << "}";

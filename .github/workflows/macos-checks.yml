@@ -5,10 +5,10 @@ name: macOS portable checks
 on:
   push:
     branches: [main]
-    paths: ['macos/**', 'src/mac/**', 'apps/lumivo-mac/**', 'scripts/release/package-macos.sh', 'tools/mac_upscale_bench/**', 'assets/lumivo-app-icon.png', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
+    paths: ['macos/**', 'src/mac/**', 'apps/lumivo-mac/**', 'scripts/release/package-macos.sh', 'tools/mac_upscale_bench/**', 'tools/coreml/**', 'assets/lumivo-app-icon.png', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
             'shaders/YuvToLinearRgb.hlsl', 'CMakeLists.txt', '.github/workflows/macos-checks.yml']
   pull_request:
-    paths: ['macos/**', 'src/mac/**', 'apps/lumivo-mac/**', 'scripts/release/package-macos.sh', 'tools/mac_upscale_bench/**', 'assets/lumivo-app-icon.png', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
+    paths: ['macos/**', 'src/mac/**', 'apps/lumivo-mac/**', 'scripts/release/package-macos.sh', 'tools/mac_upscale_bench/**', 'tools/coreml/**', 'assets/lumivo-app-icon.png', 'qml/**', 'tests/unit/**', 'tests/qml/**', 'include/**', 'src/diagnostics/**',
             'shaders/YuvToLinearRgb.hlsl', 'CMakeLists.txt', '.github/workflows/macos-checks.yml']
   workflow_dispatch:
 permissions:
@@ -27,9 +27,26 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Ninja
-        run: brew install ninja
+        run: brew install ninja uv
+      - name: Core ML model (Real-ESRGAN realesr-general-x4v3, BSD-3-Clause, converted at build time)
+        shell: bash
+        env:
+          WEIGHTS_URL: https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+          # Pinned: the conversion refuses any other file.
+          WEIGHTS_SHA256: pending-first-run
+        run: |
+          uv venv --python 3.11 "$RUNNER_TEMP/coreml-venv"
+          source "$RUNNER_TEMP/coreml-venv/bin/activate"
+          uv pip install torch==2.5.1 coremltools==8.3.0 numpy==1.26.4 pillow==10.4.0
+          curl -fsSL -o "$RUNNER_TEMP/realesr-general-x4v3.pth" "$WEIGHTS_URL"
+          status=0
+          python tools/coreml/convert_realesrgan.py --weights "$RUNNER_TEMP/realesr-general-x4v3.pth" \
+            --sha256 "$WEIGHTS_SHA256" --out "$RUNNER_TEMP/RealESRGAN-general-x4v3.mlpackage" > convert.log 2>&1 || status=$?
+          grep -E "sha256|PSNR|saved|Error|error" convert.log | tail -20 | sed 's/^/::notice::/'
+          [ $status -eq 0 ] || { tail -40 convert.log | paste -sd'~' - | fold -w 3500 | sed 's/^/::error::/'; exit $status; }
+          echo "COREML_MODEL=$RUNNER_TEMP/RealESRGAN-general-x4v3.mlpackage" >> "$GITHUB_ENV"
       - name: Configure
-        run: cmake -S . -B out/engine -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
+        run: cmake -S . -B out/engine -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DLUMIVO_COREML_MODEL="$COREML_MODEL"
       - name: Build the engine and its bench
         shell: bash
         run: |
@@ -69,7 +86,7 @@ jobs:
           arch: clang_64
           cache: false
       - name: Configure
-        run: cmake -S . -B out/mac -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+        run: cmake -S . -B out/mac -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DLUMIVO_COREML_MODEL="$COREML_MODEL"
       - name: Build
         shell: bash
         run: |
@@ -88,13 +105,13 @@ jobs:
           limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           out/mac/macos/lumivo_mac_upscale_bench --write-test-video "$RUNNER_TEMP/clip.mp4"
           status=0
-          for engine in 0 1 2; do
+          for engine in 0 1 2 3; do
             LUMIVO_SMOKE_TEST=5 LUMIVO_SMOKE_OPEN="$RUNNER_TEMP/clip.mp4" LUMIVO_SMOKE_TARGET=2560x1440 LUMIVO_SMOKE_ENGINE=$engine               limit 60 out/mac/macos/Lumivo.app/Contents/MacOS/Lumivo > "smoke-$engine.txt" 2>&1 || status=1
             grep -E "^SMOKE" "smoke-$engine.txt" | cut -c1-1500 | sed "s/^/::notice::engine $engine /" || true
             grep -vE "^SMOKE" "smoke-$engine.txt" | grep -iE "error|warning|fail" | head -15 | sed 's/^/::warning::/' || true
             # The requested engine and size must be what actually ran (0 Automatic and
-            # 1 MetalFX both mean MetalFX here: the runner has it).
-            case $engine in 0|1) want=MetalFX;; 2) want="Metal ";; esac
+            # 1 MetalFX both mean MetalFX here: the runner has it; 3 is the AI model).
+            case $engine in 0|1) want=MetalFX;; 2) want="Metal ";; 3) want="Core ML";; esac
             python3 - "smoke-$engine.txt" "$want" <<'PY' || status=1
           import json, sys
           line = next(l for l in open(sys.argv[1]) if l.startswith("SMOKE "))

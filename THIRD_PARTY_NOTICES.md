@@ -54,6 +54,22 @@ D3D12 queue. Nothing below is committed or bundled; the user places it in
 The shot-change test reuses the sampling idea of `VfgShotChange.hlsl` with a
 motion-compensated block match instead of the histogram/SAD thresholds.
 
+## Real-ESRGAN AI model (macOS, Core ML)
+
+The macOS app's AI engine runs Real-ESRGAN's `realesr-general-x4v3` model
+(SRVGGNetCompact) from [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN),
+BSD-3-Clause, Copyright (c) 2021, Xintao Wang. See
+[third_party/realesrgan/LICENSE](third_party/realesrgan/LICENSE) (distributed in
+Lumivo.app as Contents/Resources/licenses/Real-ESRGAN_BSD-3-Clause.txt).
+
+- The weights are not stored in this repository. The build downloads
+  `realesr-general-x4v3.pth` from the v0.2.5.0 release, checks its pinned
+  SHA-256, and converts it to Core ML with
+  [tools/coreml/convert_realesrgan.py](tools/coreml/convert_realesrgan.py),
+  which restates the network architecture; no Real-ESRGAN or BasicSR code is
+  copied or linked.
+- src/mac/CoreMlUpscaler.mm runs the converted model between two Metal resamples.
+
 ## NVIDIA Image Scaling (NIS)
 
 NIS uses NVIDIA's MIT-licensed Image Scaling SDK v1.0.3 at

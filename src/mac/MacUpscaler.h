@@ -42,6 +42,9 @@ public:
     // Records the work into `commandBuffer`. `input` must be readable by
     // shaders; `output` comes from makeOutputTexture() at the target size.
     virtual bool encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> input, id<MTLTexture> output) = 0;
+    // Time the last encode() spent outside the command buffer (Core ML runs on
+    // the Neural Engine, which Metal's GPU timestamps do not see). 0 for GPU-only backends.
+    virtual double lastExtraMs() const { return 0; }
 };
 
 // RGBA8 private texture usable as a MetalFX/compute target and as a Qt texture.
@@ -62,9 +65,18 @@ std::unique_ptr<Upscaler> makeMetalFxUpscaler(id<MTLDevice> device, int inputWid
                                               int outputWidth, int outputHeight, MTLPixelFormat inputFormat,
                                               float sharpness, std::string* error);
 
+// Core ML AI: Real-ESRGAN realesr-general-x4v3 (tools/coreml), shipped in
+// Lumivo.app/Contents/Resources/models when the build had the model
+// (LUMIVO_COREML_MODEL to override). The preset picks the model input size:
+// Performance 480x270, Balanced 640x360, Quality 960x540, Ultra 1280x720.
+bool coreMlAvailable();
+std::unique_ptr<Upscaler> makeCoreMlUpscaler(id<MTLDevice> device, Quality quality, int inputWidth, int inputHeight,
+                                             int outputWidth, int outputHeight, std::string* error);
+
 // Resolves Automatic and falls back when a backend is unavailable:
 // Automatic -> MetalFX when supported, else Metal. MetalFX -> Metal when
-// unsupported. CoreML -> not built yet: Metal, with *error saying so.
+// unsupported. CoreML -> Metal, with *error saying why, when the model is
+// missing or does not load. Automatic never picks Core ML (not real-time).
 std::unique_ptr<Upscaler> makeUpscaler(id<MTLDevice> device, const UpscaleSettings& settings,
                                        int inputWidth, int inputHeight, int outputWidth, int outputHeight,
                                        MTLPixelFormat inputFormat, std::string* error);
