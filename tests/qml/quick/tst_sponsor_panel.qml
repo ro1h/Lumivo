@@ -56,9 +56,10 @@ Item {
         }
         function test_narrowWraps() {
             panel.width = 410
-            wait(50)
             const first = findChild(panel, "sponsor-link-douyin"), last = findChild(panel, "sponsor-link-youtube")
-            verify(last.mapToItem(panel, 0, 0).y > first.mapToItem(panel, 0, 0).y, "cards wrap onto a second row")
+            // Layouts settle on a later polish; a slow machine needs more than one frame.
+            tryVerify(() => last.mapToItem(panel, 0, 0).y > first.mapToItem(panel, 0, 0).y, 2000, "cards wrap onto a second row")
+            wait(50)
             const wechat = findChild(panel, "sponsor-code-wechat"), alipay = findChild(panel, "sponsor-code-alipay")
             verify(alipay.mapToItem(panel, 0, 0).y > wechat.mapToItem(panel, 0, 0).y, "codes stack")
             const home = findChild(panel, "sponsor-link-patreon")

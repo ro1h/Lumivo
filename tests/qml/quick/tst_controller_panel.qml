@@ -790,8 +790,11 @@ Item {
             fuzzyCompare(input.tuning.horizontal, 3.1, 0.001)
             fuzzyCompare(input.tuning.vertical, 2.4, 0.001)
             click(panel, "controller-panel-reset-feel")
-            const confirmation = findChild(panel.contentItem, "controller-panel-reset-feel-confirm")
-            verify(confirmation && confirmation.visible)
+            let confirmation = null
+            tryVerify(() => {
+                confirmation = findChild(panel.contentItem, "controller-panel-reset-feel-confirm")
+                return confirmation && confirmation.visible && confirmation.width > 0
+            }, 2000, "reset confirmation appears")
             mouseClick(confirmation)
             tryVerify(() => input.tuning.physicalAim)
             compare(input.tuning.aimFullSpeed, 25)
