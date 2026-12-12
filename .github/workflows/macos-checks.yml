@@ -33,11 +33,11 @@ jobs:
         env:
           WEIGHTS_URL: https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
           # Pinned: the conversion refuses any other file.
-          WEIGHTS_SHA256: pending-first-run
+          WEIGHTS_SHA256: 8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292
         run: |
           uv venv --python 3.11 "$RUNNER_TEMP/coreml-venv"
           source "$RUNNER_TEMP/coreml-venv/bin/activate"
-          uv pip install torch==2.5.1 coremltools==8.3.0 numpy==1.26.4 pillow==10.4.0
+          uv pip install torch==2.5.0 coremltools==8.3.0 numpy==1.26.4 pillow==10.4.0
           curl -fsSL -o "$RUNNER_TEMP/realesr-general-x4v3.pth" "$WEIGHTS_URL"
           status=0
           python tools/coreml/convert_realesrgan.py --weights "$RUNNER_TEMP/realesr-general-x4v3.pth" \
