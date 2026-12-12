@@ -45,13 +45,21 @@ Item {
         function test_no_automatic_driver_calls() {
             compare(profile.checks, 0); compare(profile.repairs, 0); compare(profile.restores, 0)
         }
+        // A button that just became visible is laid out on a later polish: click
+        // only once it is (slow machines, such as CI virtual machines, need it).
+        function press(name) {
+            const item = button(name)
+            tryVerify(() => item.visible && item.width > 0, 2000, name + " is laid out")
+            waitForItemPolished(row)
+            mouseClick(item)
+        }
         function test_explicit_check_repair_restore() {
-            mouseClick(button("check")); compare(profile.checks, 1)
+            press("check"); tryCompare(profile, "checks", 1)
             compare(profile.repairs, 0)
             verify(button("repair").visible); verify(!button("restore").visible)
-            mouseClick(button("repair")); compare(profile.repairs, 1)
+            press("repair"); tryCompare(profile, "repairs", 1)
             verify(!button("repair").visible); verify(button("restore").visible)
-            mouseClick(button("restore")); compare(profile.restores, 1)
+            press("restore"); tryCompare(profile, "restores", 1)
         }
         function test_busy_prevents_repeated_actions() {
             profile.busy = true
