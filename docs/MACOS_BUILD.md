@@ -44,8 +44,9 @@ fails unless the requested engine and size are what actually ran. Run of
 | Before/after split | MetalFX + bilinear half | 54.1 | 6.6 | 7.2 ms | 0 |
 
 The same run builds the DMG and starts the app from the mounted DMG. The
-QML interface tests also run on macOS (392 of 393 passed before a timing
-test was made robust to slow virtual machines).
+shared QML interface tests also run on macOS, report-only: 390–392 of 393
+pass per run, the failures being timing-sensitive click/layout tests that
+differ from run to run on the virtual machine (all 393 pass on Windows).
 
 ## Engine benchmark on GitHub's Apple Silicon runner
 

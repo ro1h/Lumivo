@@ -129,7 +129,11 @@ jobs:
         with:
           name: Lumivo-macOS-arm64
           path: dist/
-      - name: QML interface tests
+      - name: QML interface tests (report only on macOS)
+        # The suite gates Windows (windows CI). On the shared macOS virtual machine
+        # one to three timing-sensitive tests fail per run, a different set each
+        # time, so here failures are reported as warnings and do not fail the job.
+        continue-on-error: true
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
@@ -137,7 +141,7 @@ jobs:
           status=0
           ./lumivo_qml_quick_tests -o results.txt,txt > /dev/null 2>&1 || status=$?
           # Each failure with the two lines after it (location, actual/expected).
-          grep -A3 "^FAIL!" results.txt | paste -sd'~' - | fold -w 3500 | sed 's/^/::error::/' || true
+          grep -A3 "^FAIL!" results.txt | paste -sd'~' - | fold -w 3500 | sed 's/^/::warning::/' || true
           grep "^Totals" results.txt | sed 's/^/::notice::QML /'
           exit $status
       - if: always()
