@@ -19,7 +19,7 @@ Mac app has its own engine (`src/mac`) and window (`qml/LumivoMac`).
 | Upscaling engine: Metal | Own compute kernels: Catmull-Rom (Performance), Lanczos-2 (Balanced), Lanczos-3 with anti-ringing (Quality), contrast-adaptive sharpening | Runs on CI; matches a CPU reference within 2/255 |
 | Automatic | MetalFX when the GPU has it, else Metal; adaptive performance steps the preset down when the GPU needs more than 75% of a refresh or the Mac reports serious heat | Selection checked on CI; adaptive behaviour untested on hardware |
 | Core ML AI | Not built yet, so not offered in the app | Planned |
-| Local video | AVPlayer (hardware decode through VideoToolbox, audio clock keeps A/V in sync), `AVPlayerItemVideoOutput` frames pulled for the display time | End-to-end on CI with a VideoToolbox-encoded clip |
+| Local video | AVPlayer (hardware decode through VideoToolbox, audio clock keeps A/V in sync), `AVPlayerItemVideoOutput` frames pulled for the display time | End-to-end on CI: 720p60 → 1440p at 60 fps |
 | Capture cards (PS5 / Xbox via HDMI capture, Elgato and other UVC devices) | `AVCaptureSession`, best format up to 4K preferring 60 fps, newest-frame-only queue, capture-card HDMI audio monitored (the microphone is never used instead) | **Untested**: CI runners have no capture devices |
 | Zero copy | IOSurface-backed `CVPixelBuffer` → `CVMetalTextureCache` → Metal; output shared with Qt's Metal renderer | In the CI path |
 | Output | Fit window, 1080p, 1440p, 4K, 1.5×/2×/3×/4× of the input, custom; aspect ratio kept (landscape and portrait) | In the CI path |
@@ -29,7 +29,25 @@ Mac app has its own engine (`src/mac`) and window (`qml/LumivoMac`).
 | Virtual camera | Not implemented on macOS (a CoreMediaIO camera extension needs Apple signing) | Not offered |
 | Recording | Not implemented on macOS yet | Not offered |
 
-## Measured on GitHub's Apple Silicon runner
+## End-to-end on GitHub's Apple Silicon runner
+
+Every CI run plays a 1280×720 60 fps H.264 clip (encoded on the runner with
+VideoToolbox) in the real `Lumivo.app` window, upscaled to 2560×1440, and
+fails unless the requested engine and size are what actually ran. Run of
+2026-12-11 on Apple M1 (Virtual), macOS 15.8:
+
+| Engine setting | Ran as | Upscaled fps | GPU ms / frame | Pickup → GPU done | Dropped in 5 s |
+| --- | --- | --- | --- | --- | --- |
+| Automatic | MetalFX spatial | 60.5 | 4.4 | 5.0 ms | 1 |
+| MetalFX | MetalFX spatial | 59.9 | 4.9 | 5.6 ms | 6 |
+| Metal (Balanced) | Lanczos-2 + sharpening | 60.1 | 8.8 | 9.3 ms | 0 |
+| Before/after split | MetalFX + bilinear half | 54.1 | 6.6 | 7.2 ms | 0 |
+
+The same run builds the DMG and starts the app from the mounted DMG. The
+QML interface tests also run on macOS (392 of 393 passed before a timing
+test was made robust to slow virtual machines).
+
+## Engine benchmark on GitHub's Apple Silicon runner
 
 GPU time per frame from `lumivo_mac_upscale_bench` on **Apple M1 (Virtual),
 "Apple Paravirtual device", macOS 26.7**, sharpening 35%. GPU work only:
